@@ -1,0 +1,149 @@
+import { unpack } from "../public/net.js";
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { WebSocket } from "ws";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+test(
+  "room state, capacity, ready gate, movement, attacks and disconnects",
+  { timeout: 14000 },
+  async (t) => {
+    const server = spawn(process.execPath, ["server.js"], {
+      env: { ...process.env, PORT: "0" },
+    });
+    t.after(() => server.kill());
+    const port = parseInt((await once(server.stdout, "data"))[0]);
+    const health = await fetch("http://127.0.0.1:" + port + "/healthz");
+    assert.equal(await health.text(), "ok");
+    async function connect(code, opts = {}) {
+      let c = new WebSocket("ws://localhost:" + port);
+      t.after(() => c.terminate());
+      await once(c, "open");
+      c.write = (msg) => c.send(JSON.stringify(msg));
+      c.write({ op: "join", code, ...opts });
+      let msg = JSON.parse((await once(c, "message"))[0]);
+      Object.assign(c, { hello: msg });
+      return c;
+    }
+    async function until(c, cond) {
+      for (;;) {
+        let { frame } = JSON.parse((await once(c, "message"))[0]);
+        const state = frame && unpack(frame);
+        if (state && cond(state)) return state;
+      }
+    }
+    assert.match((await connect(null, { map: 1 })).hello.error, /locked/);
+    assert.match(
+      (await connect(null, { map: 0, mode: 1 })).hello.error,
+      /locked/,
+    );
+    const leader = await connect(null, { map: 1, campaign: [1] }),
+      visitor = await connect(leader.hello.code, {
+        freePlay: true,
+        map: 5,
+        campaign: Array(8).fill(7),
+      });
+    const campaign = await until(visitor, (s) => s.players.length === 2);
+    assert.equal(campaign.map, 1);
+    assert.deepEqual(
+      campaign.players.map((p) => p.cleared),
+      [1, 0],
+    );
+    assert.deepEqual(campaign.campaign, [1, 0, 0, 0, 0, 0, 0, 0]);
+    leader.write({ op: "travel", map: 5, mode: 0, freePlay: true });
+    leader.write({ op: "ready" });
+    assert.equal((await until(visitor, (s) => s.players[0].ready)).map, 1);
+    leader.write({ op: "travel", map: 0, mode: 2 });
+    await until(visitor, (s) => s.map === 0 && s.mode === 2);
+    for (const peer of [leader, visitor]) peer.write({ op: "leave" });
+    const west = await connect(null, { map: 6, freePlay: true }),
+      east = await connect(west.hello.code);
+    west.write({ op: "warp", side: 0 });
+    east.write({ op: "warp", side: 1 });
+    west.write({ op: "place", type: 0, x: -25, z: 0 });
+    const state = await until(
+      east,
+      (s) =>
+        s.builds.length === 1 &&
+        s.players[0].x === -16 &&
+        s.players[1].x === 16,
+    );
+    assert.equal(state.builds[0].x, -25);
+    for (const peer of [east, west]) peer.write({ op: "ready" });
+    const both = await until(west, (s) => s.gold === 160);
+    assert.deepEqual(both.beacons, [1.5, 1.5]);
+    west.write({ op: "warp", side: 1 });
+    const jumped = await until(east, (s) => s.players[0].x === 16);
+    assert.ok(jumped.players[0].warp > 5 && jumped.players[0].warp <= 6);
+    for (const peer of [east, west]) peer.write({ op: "leave" });
+    const first = await connect(null, {
+      freePlay: true,
+      reconnect: true,
+      load: { hero: 2 },
+      map: 2,
+    });
+    const { code: roomCode, id, resume } = first.hello;
+    first.write({ op: "place", type: 7, x: 3, z: 3 });
+    await until(first, (s) => s.builds.length);
+    first.terminate();
+    await once(first, "close");
+    assert.equal(
+      (await connect(roomCode, { resume: "invalid" })).hello.error,
+      "Session expired",
+    );
+    const resumed = await connect(roomCode, { resume });
+    assert.equal(resumed.hello.id, id);
+    const match = await until(resumed, (s) => s.builds.length);
+    assert.equal(match.map, 2);
+    assert.equal(match.players[0].hero, 2);
+    assert.equal(match.players.length, 1);
+    assert.equal(match.builds[0].owner, id);
+    resumed.write({ op: "leave" });
+    const host = await connect(),
+      code = host.hello.code;
+    const peers = await Promise.all([
+      connect(code),
+      connect(code),
+      connect(code),
+    ]);
+    assert.equal((await connect(code)).hello.error, "Room full");
+    host.write({ op: "place", x: 0, z: -6, type: 14 });
+    for (let c of peers) c.write({ op: "ready" });
+    let s = await until(
+      host,
+      (s) => s.players.filter((p) => p.ready).length === 3 && s.builds.length,
+    );
+    assert.equal(s.phase, "Build");
+    assert.equal(s.gold, 25);
+    assert.deepEqual(s.builds[0].pet, { x: 0, z: -6 });
+    peers[1].write({ op: "priority", id: s.builds[0].id, mode: 2 });
+    await until(host, (state) => state.builds[0]?.priority === 2);
+    host.write({ op: "ready" });
+    host.write({ op: "input", x: 1, z: 0, fire: true, auto: true });
+    s = await until(peers[0], (s) => s.enemies.length);
+    assert.equal(s.phase, "Battle");
+    assert.ok(s.players[0].x > -2);
+    // Same tick must describe the same world on every client, including a slow reader.
+    const frames = new Map();
+    await new Promise((resolve) => {
+      const sockets = [host, ...peers];
+      for (const [index, c] of sockets.entries())
+        c.on("message", (raw) => {
+          const { frame, tick } = JSON.parse(raw);
+          if (!frame || !(unpack(frame).builds[0]?.pet?.z < -6)) return;
+          setTimeout(() => {
+            if (!frames.has(tick)) frames.set(tick, []);
+            const group = frames.get(tick);
+            group.push(frame);
+            if (group.length === 4) resolve();
+          }, [0, 25, 50, 80][index]);
+        });
+    });
+    const synced = [...frames.values()].find((arr) => arr.length === 4);
+    for (const frame of synced) assert.deepEqual(frame, synced[0]);
+    assert.equal(unpack(synced[0]).builds[0].priority, 2);
+    assert.ok(unpack(synced[0]).builds[0].target);
+    host.close();
+    await until(peers[2], (s) => s.players.length === 3);
+  },
+);

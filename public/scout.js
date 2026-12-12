@@ -1,0 +1,106 @@
+import { beaconTime } from "./game.js";
+import { maps } from "./campaign.js";
+
+// The inset shows the same world bounds regardless of the main camera zoom.
+
+export function mountScout(hud, view) {
+  const box = document.createElement("div");
+  box.id = "scout";
+  box.hidden = true;
+  box.innerHTML =
+    '<canvas width="420" height="300" aria-label="Tactical map. Drag to scout."></canvas><button id="follow" title="Follow hero [X]">Follow hero [X]</button>';
+  hud.append(box);
+  const map = box.firstElementChild,
+    follow = box.lastElementChild;
+  const ctx = map.getContext("2d");
+  const biome = maps[view.mapId],
+    ward = biome.ward,
+    W = (biome.halfX + 2) * 2,
+    H = (biome.halfZ + 2) * 2;
+  map.width = W * 10;
+  map.height = H * 10;
+  function center(e) {
+    const rect = map.getBoundingClientRect();
+    view.pan(
+      ((e.clientX - rect.left) / rect.width) * W - W / 2,
+      ((e.clientY - rect.top) / rect.height) * H - H / 2,
+    );
+  }
+  map.onpointerdown = (e) => {
+    if (e.button !== 0) return;
+    map.setPointerCapture(e.pointerId);
+    center(e);
+  };
+  map.onpointermove = (e) => {
+    if (map.hasPointerCapture(e.pointerId)) center(e);
+  };
+  follow.onclick = view.follow;
+  let last = -Infinity;
+  function dot(p, r, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.z, r, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+  return (s, id, zoom, time) => {
+    if (zoom === 1) {
+      if (!box.hidden) box.hidden = true;
+      return;
+    }
+    const frame = view.frame();
+    if (!box.hidden && time - last < 50) return;
+    last = time;
+    box.hidden = false;
+    follow.hidden = frame.following;
+    ctx.setTransform(10, 0, 0, 10, W * 5, H * 5);
+    ctx.fillStyle = "#0b1626";
+    ctx.fillRect(-W / 2, -H / 2, W, H);
+    ctx.fillStyle = "#22394a";
+    ctx.fillRect(-biome.halfX, -biome.halfZ, W - 4, H - 4);
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = "#9d8764";
+    for (const route of biome.paths) {
+      ctx.beginPath();
+      for (const [x, z] of route) ctx.lineTo(x, z);
+      ctx.stroke();
+      dot({ x: route[0][0], z: route[0][1] }, 0.85, "#cf7bff");
+    }
+    const { x, z, halfWidth: w, halfDepth: h } = frame;
+    ctx.fillStyle = "#fff2";
+    ctx.fillRect(x - w, z - h, 2 * w, 2 * h);
+    ctx.lineWidth = 0.36;
+    ctx.strokeStyle = "#ffedbb";
+    ctx.strokeRect(x - w, z - h, 2 * w, 2 * h);
+    ctx.fillStyle = "#adccd3";
+    for (const b of s.builds) ctx.fillRect(b.x - 0.44, b.z - 0.44, 0.88, 0.88);
+    if (biome.beacons)
+      biome.jumps.forEach((pt, i) =>
+        dot(pt, 1.35, s.beacons[i] >= beaconTime ? "#71f499" : "#ffd556"),
+      );
+    for (const e of s.enemies)
+      dot(e, e.type === 3 ? 1.42 : biome.jumps ? 0.84 : 0.53, "#ff614c");
+
+    for (const p of ward ? [biome.core, ward] : [biome.core]) {
+      ctx.save();
+      ctx.translate(p.x, p.z);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = p === ward ? "#ffd556" : "#46e8ff";
+      ctx.fillRect(-0.92, -0.92, 1.84, 1.84);
+      ctx.restore();
+    }
+    for (const p of s.players)
+      if (!p.dead) {
+        dot(p, biome.jumps ? 1.7 : 1.04, "#101623");
+        dot(p, biome.jumps ? 1.24 : 0.77, p.id === id ? "#fff" : "#8bfa9a");
+      }
+    for (const m of s.marks)
+      if (m.kind === 2) {
+        ctx.strokeStyle = "#fff06b";
+        ctx.beginPath();
+        ctx.arc(m.x, m.z, 2 + 0.45 * Math.sin(time * 0.01), 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+  };
+}

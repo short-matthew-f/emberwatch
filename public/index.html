@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,user-scalable=no"
+    />
+    <title>Emberwatch • Co-op Tower Defense</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <div id="game" hidden><div id="hud"></div></div>
+    <main>
+      <div id="sparks"></div>
+      <section class="menu">
+        <svg class="crest" viewBox="0 0 320 72" fill="none">
+          <defs>
+            <linearGradient id="gem" x2=".3" y2="1">
+              <stop stop-color="#fffbc7" />
+              <stop offset=".38" stop-color="#73ffff" />
+              <stop offset="1" stop-color="#008bc6" />
+            </linearGradient>
+            <g id="wing">
+              <path
+                fill="#ffd783"
+                d="M149 63 Q132 48 117 44 L58 26 86 41 53 36 109 51 Q126 52 149 63 M138 44 L126 32 93 24 110 34 82 29Z"
+              />
+              <path
+                stroke="#ffdd90"
+                stroke-width="1.6"
+                d="M144 66 Q117 54 93 55 L28 47 M151 57 L132 28 145 34"
+              />
+            </g>
+          </defs>
+          <use href="#wing" />
+          <use href="#wing" transform="translate(320) scale(-1 1)" />
+          <path
+            d="M160 3L177 29 160 63 143 29Z"
+            stroke="#ffd57b"
+            stroke-width="2"
+            fill="#11283d"
+          />
+          <path d="M160 10L172 29 160 55 148 29Z" fill="url(#gem)" />
+          <path d="M160 10L155 30 160 55 148 29Z" fill="#ccffff" />
+          <path d="M160 10L165 30 160 55 172 29Z" fill="#06b5e6" />
+          <path d="M148 29L155 30 160 26 165 30 172 29" stroke="white" />
+        </svg>
+        <h1 data-text="Emberwatch">Emberwatch</h1>
+        <div class="ornament"><i></i><b></b><i></i></div>
+        <nav>
+          <button class="primary" id="solo" data-icon="swords">
+            Play Solo
+          </button>
+          <button id="multi" data-icon="team">Multiplayer</button>
+          <button id="help" data-icon="book">How to Play</button>
+        </nav>
+      </section>
+      <small class="version">v1.7.0</small>
+    </main>
+    <div class="tools">
+      <button hidden id="camera" data-icon="magnify" aria-label="Zoom to hero" title="Zoom to hero [V]"></button>
+      <button
+        data-icon="sound"
+        id="sound"
+        aria-label="Toggle sound"
+        title="Toggle sound"
+      ></button>
+      <button
+        data-icon="settings"
+        id="settings"
+        aria-label="Settings"
+        title="Settings"
+      ></button>
+      <button
+        data-icon="full"
+        id="full"
+        aria-label="Fullscreen"
+        title="Fullscreen"
+      ></button>
+    </div>
+    <div id="shade" hidden><section id="panel"></section></div>
+    <div id="toast" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

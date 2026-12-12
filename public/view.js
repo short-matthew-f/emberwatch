@@ -1,0 +1,1609 @@
+import * as T from "./three.module.js";
+import { cameraFrame, clampCamera } from "./camera.js";
+import { maps, heroes } from "./campaign.js";
+import {
+  CATAPULT_MIN_RANGE,
+  dummy,
+  beaconTime,
+  rangeOf,
+  lanes,
+  spot,
+  towers,
+} from "./game.js";
+export const colors = [0xe63625, 0x22c3e5, 0x94d43d, 0xd678fc];
+export function createView(root, mapId = 0) {
+  const biome = maps[mapId],
+    paths = biome.paths,
+    { halfX: W, halfZ: D, ward, core } = biome,
+    wide = !!biome.jumps;
+  const motion = [];
+  const labels = document.createElement("div");
+  labels.id = "floaters";
+  root.append(labels);
+  const palette = (c, v) => new T.Color(c).multiplyScalar(v).getHex();
+  const renderer = new T.WebGLRenderer({ antialias: true });
+
+  const scenery = new T.WebGLRenderTarget(1, 1, { samples: 2 });
+  scenery.texture.colorSpace = T.SRGBColorSpace;
+  let cacheValid = false,
+    lastCameraX = NaN,
+    lastCameraZ = NaN,
+    pixelLimit = 3200000,
+    previousFrame = 0,
+    slowFrames = 0;
+  const canvas = renderer.domElement;
+  root.prepend(canvas);
+  const scene = new T.Scene(),
+    camera = new T.OrthographicCamera(-24, 24, 15, -15, 0.1, 180);
+  scene.background = new T.Color(0x5e98ac);
+  scene.fog = new T.FogExp2(0x83b5cd, 0.003);
+  let width,
+    height,
+    frame,
+    scouting = null,
+    heroPosition = { x: 0, z: 0 },
+    zoom = 1;
+  function positionCamera() {
+    const target = scouting ?? heroPosition;
+    const center = clampCamera(frame, target.x, target.z);
+    camera.position.x = center.x;
+    camera.position.z = 39 + center.z;
+    camera.updateMatrixWorld();
+  }
+  function resize() {
+    width = innerWidth;
+    height = innerHeight;
+    frame = cameraFrame(width, height, zoom, biome);
+    Object.assign(camera, {
+      left: -frame.halfWidth,
+      right: frame.halfWidth,
+      top: frame.halfHeight,
+      bottom: -frame.halfHeight,
+    });
+    camera.updateProjectionMatrix();
+    positionCamera();
+    // Cap GPU work and render target memory on high-DPI and 4K displays.
+    renderer.setPixelRatio(
+      Math.min(devicePixelRatio, 1.6, Math.sqrt(pixelLimit / (width * height))),
+    );
+    renderer.setSize(width, height);
+    scenery.setSize(renderer.domElement.width, renderer.domElement.height);
+    cacheValid = false;
+  }
+  function quality() {
+    pixelLimit =
+      [3200000, 720000, 5800000][+localStorage.graphics || 0] || 3200000;
+    slowFrames = 0;
+    resize();
+  }
+  camera.position.set(0, 52, 39);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld();
+  quality();
+  const ray = new T.Raycaster(),
+    ground = new T.Plane(new T.Vector3(0, 1, 0));
+  function pick(x, z) {
+    ray.setFromCamera(
+      new T.Vector2((x / width) * 2 - 1, 1 - (z / height) * 2),
+      camera,
+    );
+    return ray.ray.intersectPlane(ground, new T.Vector3());
+  }
+  const sun = new T.DirectionalLight(0xffecd0, 2.36);
+  sun.position.set(-18, 32, 12);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {
+    left: -26,
+    right: 26,
+    top: 24,
+    bottom: -24,
+    near: 0.5,
+    far: 80,
+  });
+  if (wide) {
+    sun.position.multiplyScalar(1.65);
+    Object.assign(sun.shadow.camera, {
+      left: -46,
+      right: 46,
+      top: 42,
+      bottom: -42,
+      far: 130,
+    });
+  }
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.bias = -0.00045;
+  scene.add(sun, new T.HemisphereLight(0xfff5eb, 0xa49bc3, 1.55));
+  const materials = new Map(),
+    shapes = new Map();
+  function group(parent, x = 0, y = 0, z = 0) {
+    const g = new T.Group();
+    parent.add(g);
+    g.position.set(x, y, z);
+    return g;
+  }
+  function mesh(g, geo, c, x, y, z, w, h, d) {
+    if (!materials.has(c))
+      materials.set(
+        c,
+        typeof c === "string"
+          ? new T.MeshBasicMaterial({ color: c })
+          : new T.MeshLambertMaterial({ color: c, flatShading: true }),
+      );
+    let m = new T.Mesh(geo, materials.get(c));
+    m.position.set(x, y, z);
+    m.scale.set(w, h, d);
+    g.add(m);
+    return m;
+  }
+  const cube = new T.BoxGeometry(),
+    rock = new T.DodecahedronGeometry(0.5),
+    gem = new T.OctahedronGeometry(0.5);
+  const box = (g, c, x, y, z, w, h, d) => mesh(g, cube, c, x, y, z, w, h, d);
+  const ball = (g, c, x, y, z, w, h = w, d = w) =>
+    mesh(g, rock, c, x, y, z, w, h, d);
+  function cyl(g, c, x, y, z, w, h, top = 1, n = 8) {
+    let key = top + "," + n;
+    if (!shapes.has(key))
+      shapes.set(key, new T.CylinderGeometry(0.5 * top, 0.5, 1, n));
+    return mesh(g, shapes.get(key), c, x, y, z, w, h, w);
+  }
+  function ring(g, c, x, y, z, r, thick = 0.035) {
+    let key = "r" + thick;
+    if (!shapes.has(key)) shapes.set(key, new T.RingGeometry(1 - thick, 1, 48));
+    let m = mesh(g, shapes.get(key), c, x, y, z, r, r, r);
+    m.rotation.x = -Math.PI / 2;
+    return m;
+  }
+  const shadowMat = new T.MeshBasicMaterial({
+    color: 0x191733,
+    transparent: true,
+    opacity: 0.29,
+    depthWrite: false,
+  });
+  materials.set("shade", shadowMat);
+  function shadow(g, r, x = 0, z = 0) {
+    return cyl(g, "shade", x, 0.075, z, r, 0.005, 1, 12);
+  }
+  let seed = 47;
+  function rand() {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  }
+  const choose = (a) => a[Math.floor(rand() * a.length)];
+  const stone = 0x77798a,
+    dark = 0x3e435a,
+    cream = 0xeee0bb,
+    gold = 0xe8a033,
+    wood = 0x87442d,
+    iron = 0x34344c;
+  const world = group(scene);
+  function pine(x, y, z, h) {
+    let g = group(world, x, y, z);
+    cyl(g, wood, 0, h * 0.24, 0, 0.16 * h, h * 0.5);
+    if (mapId === 6) {
+      const c = choose([0xc5481f, 0xda6425, 0xda8823, 0x818036]);
+      for (const k of [-1, 1, 0]) {
+        ball(
+          g,
+          k === 0 ? palette(c, 1.3) : c,
+          k * h * 0.19,
+          h * (k === 0 ? 0.91 : 0.64),
+          0,
+          h * 0.65,
+          h * 0.72,
+          h * 0.7,
+        );
+      }
+      return;
+    }
+    if (mapId === 7) {
+      for (const k of [-1, 1, 0]) {
+        const c = choose([0x8687f5, 0x7285dc, 0x9957cc, 0x4fb9d5]);
+        const t = mesh(
+          g,
+          gem,
+          c,
+          k * h * 0.14,
+          h * (k === 0 ? 0.44 : 0.25),
+          0,
+          h * 0.4,
+          h * (k === 0 ? 1.3 : 0.84),
+          h * 0.48,
+        );
+        t.rotation.z = -k * 0.3;
+      }
+      return;
+    }
+    if (mapId === 1 || mapId === 5) {
+      cyl(
+        g,
+        mapId === 1 ? 0x704c96 : 0x3f3040,
+        0,
+        h * 0.28,
+        0,
+        h * 0.54,
+        h * 0.69,
+        0.74,
+        6,
+      );
+      mesh(
+        g,
+        gem,
+        mapId === 1 ? 0xc383ef : 0xff5a2e,
+        0,
+        h * 0.67,
+        0,
+        h * 0.38,
+        h * 0.74,
+        h * 0.41,
+      );
+      return;
+    }
+    if (mapId === 4) {
+      cyl(g, cream, 0, h * 0.4, 0, h * 0.37, h * 0.83);
+      cyl(g, gold, 0, h * 0.85, 0, h * 0.54, h * 0.1);
+      return;
+    }
+    let c =
+      mapId === 2
+        ? [0x255374, 0x8fbfd6, 0xf1fcff]
+        : mapId === 3
+          ? [0x035363, 0x1a7371, 0x46a685]
+          : choose([
+              [0x123f43, 0x16544f, 0x207062],
+              [0x214a59, 0x265766, 0x336f71],
+              [0x9d3930, 0xd65720, 0xff9c22],
+            ]);
+    for (let i = 0; i < 3; i++)
+      cyl(
+        g,
+        c[i],
+        0,
+        h * (0.45 + 0.19 * i),
+        0,
+        h * (0.56 - 0.085 * i),
+        h * 0.47,
+        0,
+        7,
+      ).rotation.y = i;
+  }
+  box(
+    world,
+    [
+      0x43a3b2, 0x1e1328, 0x86bbda, 0x116590, 0xdbe5ff, 0xf53e16, 0x45898a,
+      0x241f4f,
+    ][mapId],
+    0,
+    -5.7,
+    0,
+    wide ? 320 : 160,
+    1,
+    wide ? 320 : 130,
+  );
+  for (let i = 0; i < 650; i++) {
+    let x = (rand() - 0.5) * (W * 2 + 54),
+      z = (rand() - 0.5) * (D * 2 + 48);
+    if (Math.abs(x) < W + 2 && Math.abs(z) < D + 2) continue;
+    let y = -4 + rand() * 3;
+    ball(
+      world,
+      choose([0x486572, 0x416573, 0x40586d]),
+      x,
+      y - 1,
+      z,
+      3 + rand() * 5,
+      6,
+      5,
+    );
+    pine(x, y + 0.3, z, 2 + rand() * 6);
+  }
+  box(world, 0x555069, 0, -2.8, 0, W * 2, 5, D * 2);
+  box(world, biome.base, 0, -0.25, 0, W * 2, 0.5, D * 2);
+  for (let i = -W; i <= W; i++)
+    for (let j = -D; j <= D; j++) {
+      if (Math.abs(i) === W || Math.abs(j) === D) {
+        cyl(
+          world,
+          choose([stone, dark, 0x5c5c68]),
+          i,
+          -3.12,
+          j,
+          1.65,
+          6.05,
+          0.85,
+          6,
+        );
+        if (
+          (Math.abs(i) < 2 && j < 0) ||
+          (Math.abs(j + 6) < 2 && Math.abs(i) > W - 2)
+        )
+          continue;
+        let h = rand() * 0.44 + 0.4;
+        box(world, stone, i, h / 2, j, 0.97, h, 0.98);
+        if ((i % 2 === 0 && j % 2 === 0) || rand() < 0.23)
+          box(world, 0xa29b95, i, h + 0.2, j, 0.94, 0.45, 0.94);
+        if (mapId === 0 && j === 13 && Math.abs(i) < 5) continue;
+        if (rand() < 0.21) pine(i, -0.7, j, 2 + rand() * 2.6);
+        else if (rand() < 0.45) ball(world, 0x568843, i, 0.6, j, 1.6, 1.5, 1.5);
+      } else {
+        if (wide && (i % 2 || j % 2)) continue;
+        let x = i + rand() - 0.5,
+          z = j + rand() - 0.5;
+        cyl(
+          world,
+          palette(biome.base, choose([0.88, 0.95, 1, 1.09, 1.19])),
+          x,
+          0.002 + rand() * 0.008,
+          z,
+          (wide ? 1.85 : 1) * (1 + rand() * 1.9),
+          0.005,
+          1,
+          7,
+        );
+        if (
+          mapId === 0 &&
+          (Math.hypot(x - core.x, z - core.z) < 3.5 ||
+            (Math.abs(x) < 1.5 && z >= 4))
+        )
+          continue;
+        if (rand() < 0.35) {
+          for (let k = -1; k <= 1; k++)
+            cyl(
+              world,
+              palette(biome.base, choose([0.72, 0.64, 1.33])),
+              x + k * 0.1,
+              0.1,
+              z,
+              0.15,
+              0.19 + rand() * 0.28,
+              0,
+              4,
+            ).rotation.z = -k * 0.38;
+          if (rand() < 0.3)
+            ball(
+              world,
+              choose([0xffc742, 0xffecbc, 0xe66323]),
+              x,
+              0.29,
+              z,
+              0.18,
+            );
+        }
+      }
+    }
+  function turret(x, z) {
+    let g = group(world, x, 0, z);
+    shadow(g, 3.2, 0.45, 0.38);
+    cyl(g, dark, 0, 0.25, 0, 2.5, 0.6);
+    cyl(g, stone, 0, 1.5, 0, 2.1, 2.5, 0.86);
+    cyl(g, dark, 0, 2.55, 0, 2.25, 0.42);
+    cyl(g, 0x444f78, 0, 3.62, 0, 2.8, 1.9, 0);
+    cyl(g, gold, 0, 4.65, 0, 0.18, 1);
+    box(g, 0xc73425, 0.58, 4.9, 0, 1.22, 0.62, 0.08);
+    box(g, "#ffbe55", 0, 1.65, 1, 0.3, 0.76, 0.1);
+  }
+  const portals = [];
+  const paved = new Set();
+  for (const [route, path] of paths.entries()) {
+    for (let i = 1; i < path.length; i++) {
+      const edge = path[i - 1].join(",") + ";" + path[i].join(",");
+      if (wide && paved.has(edge)) continue;
+      paved.add(edge);
+      // Emberfall's shared last stretch is paved once, below the dirt junction.
+      if (mapId === 0 && i === path.length - 1) continue;
+      let [x, z] = path[i - 1],
+        [a, b] = path[i],
+        l = Math.hypot(a - x, b - z),
+        g = group(world, x, 0, z);
+      g.rotation.y = Math.atan2(a - x, b - z);
+      for (let j = 0; j < l; j += 0.49) {
+        cyl(
+          g,
+          palette(biome.road, 0.63),
+          0,
+          0.016,
+          j,
+          3.5 + rand() * 0.35,
+          0.02,
+          1,
+          10,
+        );
+        cyl(g, biome.road, 0, 0.031, j, 3.13 + rand() * 0.3, 0.02, 1, 10);
+        for (let k of [-1, 1]) {
+          if (rand() < 0.6) {
+            // Keep loose stones off the approach and out of the junction.
+            const vergeX =
+              x +
+              Math.sin(g.rotation.y) * j +
+              Math.cos(g.rotation.y) * k * 1.76;
+            const vergeZ =
+              z +
+              Math.cos(g.rotation.y) * j -
+              Math.sin(g.rotation.y) * k * 1.76;
+            const inJunction =
+              mapId === 0 && Math.abs(vergeX) < 2.1 && vergeZ > 1.6;
+            const diameter = 0.24 + rand() * 0.32;
+            if (!inJunction)
+              ball(
+                g,
+                choose([0xa69679, 0xbba77b, 0x9e886f]),
+                k * 1.76,
+                0.055,
+                j,
+                diameter,
+                0.22,
+                0.33,
+              );
+          }
+          box(
+            g,
+            palette(biome.road, choose([0.85, 1.12, 0.94])),
+            k * rand() * 1.45,
+            0.046,
+            j,
+            rand() * 0.75,
+            0.01,
+            rand() * 0.5,
+          ).rotation.y = rand();
+        }
+      }
+    }
+    if (route >= 3) continue;
+    let [x, z] = path[0],
+      g = group(scene, x, 0.1, z);
+    g.rotation.y = x ? (-Math.sign(x) * Math.PI) / 2 : 0;
+    for (let k of [-1, 1]) {
+      box(g, dark, k * 1.67, 1.25, 0, 0.72, 2.5, 1.1);
+      for (let h of [0.28, 2.45])
+        box(g, stone, k * 1.67, h, 0, 0.96, 0.44, 1.25);
+      cyl(g, 0x803c8e, k * 1.67, 3, 0, 0.86, 0.92, 0, 4);
+    }
+    let portal = group(g);
+    ball(portal, "#832acc", 0, 1.17, 0, 3.6, 4, 0.7);
+    ball(portal, "#361545", 0, 1.1, 0.18, 3.14, 3.6, 0.65);
+    for (let i = 0; i < 6; i++)
+      ball(
+        portal,
+        "#ed91ff",
+        Math.cos(i * 0.6) * 1.26,
+        1.13 + 1.68 * Math.sin(i * 0.6),
+        0.47,
+        0.2,
+      );
+    portals.push(portal);
+  }
+  for (let k of [-1, 1]) {
+    turret(k * 3, -D + 0.4);
+    turret(k * (W - 0.5), -9);
+    turret(k * (W - 0.5), -3);
+    turret(k * (W - 1.2), D - 2);
+    const groves =
+      mapId === 6
+        ? [
+            [7, -16],
+            [18, -11],
+            [25, -15],
+            [7, 1],
+            [24, 10],
+            [15, 14],
+            [26, 16],
+            [21, -2],
+          ]
+        : mapId === 7
+          ? [
+              [10, -18],
+              [26, -18],
+              [17, -7],
+              [5, -6],
+              [5, 7],
+              [26, 5],
+              [31, 14],
+              [8, 18],
+              [30, -1],
+            ]
+          : [
+              [6, -10],
+              [14, 7],
+              [16, 2],
+              [10, 10],
+              [14, -11],
+              [6, -4],
+            ];
+    for (let [x, z] of groves) {
+      for (let i = 0; i < 6; i++) {
+        let a = k * (x + rand() * 3 - 1.5),
+          b = z + rand() * 2 - 1;
+        if (mapId === 6 && Math.hypot(Math.abs(a) - 24, b - 8) < 3.3) continue;
+        if (
+          mapId &&
+          paths.some((path) =>
+            path.slice(1).some(([x, z], i) => {
+              const [sx, sz] = path[i],
+                vx = x - sx,
+                vz = z - sz,
+                t = Math.max(
+                  0,
+                  Math.min(
+                    1,
+                    ((a - sx) * vx + (b - sz) * vz) / (vx * vx + vz * vz),
+                  ),
+                );
+              return Math.hypot(a - sx - t * vx, b - sz - t * vz) < 2.3;
+            }),
+          )
+        )
+          continue;
+        shadow(world, 1.9, a + 0.2, b + 0.25);
+        if (i < 2) pine(a, 0, b, 2 + rand() * 2.1);
+        else
+          ball(
+            world,
+            choose([0x447d41, 0x538c42, 0xc26724, 0x777883]),
+            a,
+            0.39,
+            b,
+            1.65,
+            1.4,
+            1.4,
+          );
+      }
+    }
+  }
+  if (mapId === 0) {
+    const court = group(world, core.x, 0, core.z);
+    const slate = 0x555974,
+      edging = 0xe3b75e;
+    const length = core.z - paths[1].at(-2)[1] - 2.5;
+    for (let j = 0; j < 6; j++) {
+      const z = -2.5 - ((j + 0.5) * length) / 6;
+      for (const k of [-1, 1]) {
+        box(
+          court,
+          j % 2 ? 0xadb0af : 0xbfc0b6,
+          k * 0.57,
+          0.039,
+          z,
+          1.1,
+          0.041,
+          length / 6 - 0.028,
+        );
+        box(court, slate, k * 1.23, 0.04, z, 0.18, 0.06, length / 6 - 0.024);
+      }
+    }
+    cyl(court, slate, 0, 0.027, 0, 6.54, 0.064, 1, 24);
+    ring(court, edging, 0, 0.067, 0, 3.14, 0.025);
+    // Cut-stone wedges and brass inlays stay flush with the playable surface.
+    const step = Math.PI / 12;
+    const paving = new T.RingGeometry(1.91, 3.01, 2, 1, 0, step - 0.018);
+    shapes.set("court", paving);
+    for (let j = 0; j < 24; j++) {
+      const tile = mesh(
+        court,
+        paving,
+        j % 2 ? 0xb2b4bb : 0x9299a6,
+        0,
+        0.069,
+        0,
+        1,
+        1,
+        1,
+      );
+      tile.rotation.x = -Math.PI / 2;
+      tile.rotation.z = j * step + 0.009;
+      if (j % 3 === 0) {
+        const a = j * step;
+        const crest = group(court, Math.sin(a) * 2.59, 0, Math.cos(a) * 2.59);
+        crest.rotation.y = a;
+        box(crest, iron, 0, 0.076, 0, 0.36, 0.01, 0.36).rotation.y =
+          Math.PI / 4;
+        box(crest, edging, 0, 0.084, 0, 0.25, 0.01, 0.25).rotation.y =
+          Math.PI / 4;
+      }
+    }
+  }
+  // Distinct silhouettes frame the two new fronts.
+  if (mapId === 6)
+    for (const side of [-1, 1]) {
+      const x = side * 24,
+        z = 8;
+      const mill = group(world, x, 0, z);
+      cyl(mill, 0xf1d099, 0, 1.7, 0, 3.2, 3.4, 0.68, 10);
+      cyl(mill, 0xaf3b21, 0, 4.45, 0, 3.5, 2.3, 0, 10);
+      box(mill, wood, 0, 0.75, 1.38, 0.77, 1.5, 0.4);
+      const sails = group(scene, x, 3.6, z + 1.54);
+      sails.rotation.x = -0.48;
+      for (let j = 0; j < 4; j++) {
+        const arm = group(sails);
+        arm.rotation.z = (j * Math.PI) / 2;
+        box(arm, wood, 0, 1.5, 0, 0.13, 3, 0.14);
+        box(arm, 0xffefba, 0.31, 1.86, 0, 0.56, 2.12, 0.12);
+        box(arm, 0xcd6737, 0.31, 2.67, 0.08, 0.59, 0.21, 0.04);
+      }
+      ball(sails, gold, 0, 0, 0.1, 0.66);
+      motion.push((time) => (sails.rotation.z = time * 0.00048 * side));
+    }
+  if (mapId === 7) {
+    const moon = group(world, 0, 0, 2);
+    cyl(moon, 0x313654, 0, 0.035, 0, 9, 0.06, 1, 24);
+    for (const r of [2.8, 4.2]) ring(moon, "#aa99ff", 0, 0.1, 0, r, 0.019);
+    for (let i = 0; i < 8; i++) {
+      const spoke = group(moon);
+      spoke.rotation.y = (i * Math.PI) / 4;
+      mesh(spoke, gem, "#6ae7ef", 0, 0.15, 3.48, 0.58, 0.06, 1.14);
+      if (i % 2) mesh(spoke, gem, 0xb2bfff, 0, 1.16, 4.52, 0.77, 3, 0.77);
+    }
+    const orbit = group(scene, 0, 2, 2);
+    mesh(orbit, gem, 0x8d7bed, 0, 0, 0, 2.45, 3.6, 2.45);
+    ring(orbit, "#b0fcff", 0, 0, 0, 1.85, 0.045).rotation.x += 0.58;
+    motion.push((time) => {
+      orbit.rotation.y = time * 0.0007;
+      orbit.position.y = 2.1 + Math.sin(time * 0.0015) * 0.32;
+    });
+  }
+  for (const [i, pad] of (biome.jumps || []).entries()) {
+    const tone = biome.beacons ? "#ffd574" : i ? "#71faff" : "#ffcb73";
+    const disc = group(world, pad.x, 0, pad.z);
+    cyl(disc, 0x393b53, 0, 0.055, 0, 3.92, 0.08, 1, 16);
+    ring(disc, tone, 0, 0.11, 0, 1.93, 0.06);
+    for (let k = 0; k < 8; k++) {
+      const spoke = group(disc);
+      spoke.rotation.y = (k * Math.PI) / 4;
+      mesh(spoke, gem, tone, 0, 0.128, 1.42, 0.34, 0.04, 0.52);
+    }
+    const halo = group(scene, pad.x, 0.15, pad.z);
+    ring(halo, tone, 0, 0, 0, 1.06, 0.075);
+    const rune = mesh(halo, gem, tone, 0, 0.02, 0, 0.7, 0.04, 1.3);
+    motion.push((time, s) => {
+      const charged = biome.beacons && s.beacons[i] >= beaconTime;
+      halo.visible = !charged;
+      halo.position.y = 0.16 + (s.beacons[i] || 0) * 0.64;
+      rune.rotation.y = time * 0.001;
+      halo.scale.setScalar(0.95 + Math.sin(time * 0.005) * 0.09);
+    });
+  }
+  const altar = group(world, core.x, 0, core.z);
+  shadow(altar, 4);
+  for (let i = 0; i < 4; i++)
+    cyl(
+      altar,
+      [dark, stone, gold, iron][i],
+      0,
+      0.14 + i * 0.22,
+      0,
+      3.9 - i * 0.48,
+      0.27,
+    );
+  ring(altar, "#67ffff", 0, 0.96, 0, 1.14, 0.07);
+  for (let i = 0; i < 6; i++) {
+    let a = (i * Math.PI) / 3;
+    cyl(
+      altar,
+      gold,
+      Math.sin(a) * 1.52,
+      0.76,
+      Math.cos(a) * 1.52,
+      0.35,
+      1.1,
+      0,
+      5,
+    );
+  }
+  if (ward) {
+    const shrine = group(world, ward.x, 0, ward.z);
+    cyl(shrine, iron, 0, 0.36, 0, 3, 0.75, 0.8);
+    cyl(shrine, gold, 0, 0.72, 0, 2.6, 0.17);
+    mesh(shrine, gem, 0xffbe38, 0, 2.3, 0, 1.9, 2.9, 1.9);
+    ring(shrine, "#ffdd79", 0, 1.8, 0, 1.1, 0.07);
+  }
+  const crystal = group(scene, core.x, 2.5, core.z);
+  mesh(crystal, gem, 0x1ce7ff, 0, 0, 0, 1.94, 3.35, 1.94);
+  ring(crystal, "#edffff", 0, 0, 0, 1.08).rotation.x += 0.25;
+  scene.add(new T.PointLight(0x02eaff, 23, 6));
+  scene.children.at(-1).position.set(core.x, 1.6, core.z);
+  // Batch the scenery so forest density doesn't dictate the draw count.
+  scene.children.filter((m) => m.isLight).forEach((m) => m.layers.enableAll());
+  world.updateMatrixWorld();
+  let batches = new Map();
+  world.traverse((m) => {
+    if (!m.isMesh) return;
+    let key = m.geometry.uuid + m.material.uuid;
+    if (!batches.has(key)) batches.set(key, []);
+    batches.get(key).push(m);
+  });
+  for (const items of batches.values()) {
+    let m = new T.InstancedMesh(
+      items[0].geometry,
+      items[0].material,
+      items.length,
+    );
+    m.castShadow = items.some((v) => v.scale.y > 0.45);
+    m.receiveShadow = true;
+    m.layers.set(1);
+    items.forEach((v, i) => m.setMatrixAt(i, v.matrixWorld));
+    scene.add(m);
+  }
+  scene.remove(world);
+  world.clear();
+  batches.clear();
+  function hero(g, p) {
+    const c = [0xe53922, 0x2e69ce, 0x9236ce, 0x129369][p.hero];
+    const fur = [0xe86617, 0x833e24, 0xdce0ef, 0xe8d9bd][p.hero];
+    const joints = (g.userData.joints = []);
+    function joint(x, y, z, sign) {
+      const bone = new T.Bone();
+      g.add(bone);
+      bone.position.set(x, y, z);
+      bone.userData.sign = sign;
+      joints.push(bone);
+      return bone;
+    }
+    if (p.hero === 1) g.scale.setScalar(1.17);
+    if (p.hero === 2 || p.hero === 3) {
+      cyl(g, c, 0, 0.69, 0, 1.15, 1, 0.65);
+      cyl(g, gold, 0.63, 1.16, 0.15, 0.11, 2.16);
+      mesh(
+        g,
+        gem,
+        p.hero === 2 ? "#cf78ff" : "#8effb7",
+        0.63,
+        2.38,
+        0.15,
+        0.52,
+        0.8,
+        0.52,
+      );
+    }
+    box(g, 0x223448, 0, 0.84, 0, 0.79, 0.84, 0.64);
+    box(g, gold, 0, 0.67, 0, 0.84, 0.13, 0.68);
+    box(g, c, 0, 1.23, 0, 0.97, 0.23, 0.86);
+    box(g, c, 0, 0.87, -0.6, 0.84, 1.03, 0.15).rotation.x = 0.42;
+    ball(g, fur, 0, 1.72, 0, 1.42, 1.18, 1.32);
+    ball(g, cream, 0, 1.55, 0.45, 1.06, 0.61, 0.83);
+    ball(g, iron, 0, 1.67, 0.81, 0.24);
+    for (let k of [-1, 1]) {
+      box(joint(k * 0.23, 0.55, 0, k), iron, 0, -0.25, 0, 0.32, 0.55, 0.45);
+      if (p.hero === 1) {
+        ball(g, fur, k * 0.49, 2.12, 0, 0.52);
+        ball(g, 0x384669, k * 0.6, 1.21, 0, 0.7, 0.68, 0.77);
+        cyl(g, gold, k * 0.6, 1.34, 0, 0.73, 0.12);
+      } else if (p.hero === 3) {
+        cyl(g, gold, k * 0.49, 2.39, 0, 0.19, 1.1, 0.6).rotation.z = -k * 0.49;
+        cyl(g, gold, k * 0.76, 2.78, 0, 0.12, 0.53, 0.44).rotation.z = k * 0.15;
+        ball(g, fur, k * 0.62, 1.94, 0, 0.6, 0.38, 0.32);
+      } else {
+        cyl(g, fur, k * 0.43, 2.2, 0, 0.58, 0.88, 0, 4).rotation.z = -k * 0.21;
+        cyl(g, iron, k * 0.47, 2.4, 0, 0.32, 0.46, 0, 4).rotation.z = -k * 0.21;
+      }
+      if (p.hero === 2) ball(g, gold, k * 0.31, 1.85, 0.47, 0.52, 0.6, 0.39);
+      ball(
+        g,
+        0x211925,
+        k * 0.33,
+        1.85,
+        p.hero === 2 ? 0.64 : 0.51,
+        0.18,
+        0.23,
+        0.16,
+      );
+      ball(joint(k * 0.49, 1.15, 0, -k), wood, 0, -0.15, 0.16, 0.38, 0.56, 0.4);
+      if (!p.hero)
+        box(g, gold, 0.69, 0.99, 0.39 + k * 0.43, 0.1, 0.13, 0.98).rotation.y =
+          k * 0.58;
+    }
+    if (p.hero === 1) {
+      box(g, 0x344776, -0.55, 0.96, 0.52, 0.79, 1, 0.23);
+      box(g, gold, -0.55, 0.96, 0.65, 0.2, 0.8, 0.07);
+      cyl(g, wood, 0.69, 1, 0.55, 0.14, 1.24);
+      box(g, stone, 0.69, 1.54, 0.55, 0.48, 0.56, 1);
+    }
+    if (p.hero) return;
+    ball(g, 0xe7671d, 0.15, 0.65, -0.94, 0.62, 0.59, 1.34).rotation.x = 0.4;
+    ball(g, cream, 0.16, 0.9, -1.46, 0.48, 0.49, 0.63);
+  }
+  function enemy(g, e) {
+    let c = [
+        0x8433b8, 0xe74753, 0x4d3579, 0x752060, 0xe39027, 0x25ac76, 0x7aceeb,
+        0xc34156, 0x626078,
+      ][e.type],
+      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32][e.type];
+    g.scale.setScalar(h);
+    ball(g, c, 0, 0.69, 0, 1.15, 1.19, 1.03);
+    ball(g, 0x23172e, 0, 0.78, 0.31, 0.96, 0.76, 0.69);
+    for (let k of [-1, 1]) {
+      box(g, "#ffda48", k * 0.2, 0.85, 0.619, 0.23, 0.13, 0.07).rotation.z =
+        k * 0.3;
+      cyl(
+        g,
+        e.type > 1 ? gold : cream,
+        k * 0.38,
+        1.19,
+        0,
+        0.32,
+        0.62,
+        0,
+        4,
+      ).rotation.z = -k * 0.53;
+      ball(g, c, k * 0.51, 0.53, 0.25, 0.39);
+      ball(g, iron, k * 0.25, 0.18, 0, 0.38);
+    }
+    if (e.type === 7 || e.type === 3) {
+      g.userData.wings = [];
+      for (const k of [-1, 1]) {
+        const wing = group(g, 0.35 * k, 1, -0.15);
+        g.userData.wings.push(wing);
+        box(wing, c, 0.61 * k, 0, 0, 1.33, 0.16, 0.68).rotation.y = -k * 0.42;
+        box(wing, iron, 1.23 * k, 0, -0.31, 0.71, 0.1, 0.33).rotation.y =
+          k * 0.62;
+      }
+    }
+    if (e.type === 5) {
+      cyl(g, wood, 0.64, 1, 0.14, 0.11, 1.44);
+      ball(g, "#83ffae", 0.64, 1.8, 0.14, 0.41);
+    }
+    if (e.type === 6) ring(g, "#aadeff", 0, 0.26, 0, 0.69, 0.1);
+    if (e.type === 4) ball(g, 0xf97435, 0, 1.13, -0.44, 0.79);
+    if (e.type === 8)
+      cyl(g, dark, 0, 1.39, 0.4, 0.55, 1.55, 0.72).rotation.x = 1.12;
+    if ([2, 3, 8].includes(e.type)) {
+      box(g, iron, 0, 1.21, 0, 1.08, 0.28, 0.97);
+      cyl(g, gold, 0, 1.5, 0, 0.44, 0.66, 0);
+    }
+  }
+  function specialDefense(g, b) {
+    const k = b.type,
+      accent = towers[k].tint;
+    const glow = "#" + accent.toString(16);
+    cyl(g, iron, 0, 0.15, 0, 1.84, 0.27, 1, 10);
+    cyl(g, stone, 0, 0.3, 0, 1.67, 0.14, 1, 10);
+    ring(g, glow, 0, 0.38, 0, 0.78, 0.065);
+    for (let j = 1; j < b.level; j++) {
+      box(g, gold, (j - b.level / 2) * 0.3, 0.28, 0.83, 0.19, 0.18, 0.09);
+    }
+    if (k === 13) {
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          cyl(
+            g,
+            j === 0 ? gold : cream,
+            i * 0.42,
+            0.69,
+            j * 0.42,
+            0.31,
+            0.68,
+            0,
+            4,
+          );
+        }
+    } else if (k === 14) {
+      cyl(g, wood, 0, 0.94, 0, 0.46, 1.26);
+      cyl(g, gold, 0, 1.25, 0, 0.54, 0.18);
+      cyl(g, wood, 0, 1.57, 0, 1.18, 0.36, 1.28);
+      cyl(g, cream, 0, 1.77, 0, 1.2, 0.07);
+      const bird = (g.userData.pet = group(g, 0, 2.15, 0));
+      bird.userData.wings = [];
+      ball(bird, 0xa04625, 0, 0, 0, 0.58, 0.56, 1.15);
+      ball(bird, cream, 0, 0.2, 0.38, 0.52);
+      cyl(bird, gold, 0, 0.17, 0.69, 0.27, 0.35, 0, 4).rotation.x = Math.PI / 2;
+      for (const side of [-1, 1]) {
+        const wing = group(bird, side * 0.18, 0.08, 0);
+        bird.userData.wings.push(wing);
+        mesh(
+          wing,
+          gem,
+          accent,
+          side * 0.57,
+          0,
+          0,
+          1.48,
+          0.25,
+          0.94,
+        ).rotation.y = side * 0.24;
+        for (let j = 0; j < 3; j++)
+          box(
+            wing,
+            0x773321,
+            side * (0.5 + 0.25 * j),
+            0,
+            -0.32 - j * 0.06,
+            0.22,
+            0.09,
+            0.55,
+          ).rotation.y = side * 0.1;
+      }
+    } else if (k === 15) {
+      cyl(g, wood, 0, 1, 0, 0.21, 1.6);
+      box(g, wood, 0, 1.32, 0, 1.8, 0.18, 0.19);
+      ball(g, 0xeab255, 0, 1.84, 0, 0.87);
+      cyl(g, 0x872933, 0, 1.65, 0, 0.9, 0.18);
+      cyl(g, 0xe04b32, 0, 2.23, 0, 1.15, 0.32, 0.45);
+      for (const side of [-1, 1]) {
+        box(g, iron, side * 0.15, 1.94, 0.36, 0.13, 0.12, 0.08);
+        box(g, accent, side * 0.72, 1.05, 0, 0.31, 0.65, 0.28).rotation.z =
+          -side * 0.2;
+      }
+    } else if (k === 16) {
+      box(g, wood, 0, 0.61, 0, 1.53, 0.47, 1.8);
+      for (const side of [-1, 1]) {
+        box(g, gold, side * 0.57, 1.03, 0, 0.21, 1.06, 0.33);
+        for (const j of [-1, 1])
+          cyl(
+            g,
+            iron,
+            side * 0.79,
+            0.59,
+            j * 0.53,
+            0.66,
+            0.23,
+            1,
+            8,
+          ).rotation.z = Math.PI / 2;
+      }
+      box(g, wood, 0, 1.41, 0, 0.4, 2.18, 0.38).rotation.x = -0.64;
+      cyl(g, gold, 0, 2.16, -0.57, 0.68, 0.35, 1.5);
+      ball(g, accent, 0, 2.49, -0.58, 0.79);
+    } else if (k === 17) {
+      ball(g, 0x241044, 0, 1.05, 0, 1.3);
+      const vortex = (g.userData.rotor = group(g, 0, 1.05, 0));
+      ring(vortex, glow, 0, 0, 0, 1.07, 0.11).rotation.x += 0.5;
+      ring(vortex, "#ecbdff", 0, 0, 0, 0.91, 0.065).rotation.x -= 0.5;
+      for (let i = 0; i < 4; i++)
+        mesh(
+          vortex,
+          gem,
+          accent,
+          Math.cos((i * Math.PI) / 2) * 0.94,
+          0.09,
+          Math.sin((i * Math.PI) / 2) * 0.94,
+          0.29,
+          0.57,
+          0.29,
+        );
+    } else if (k === 18) {
+      cyl(g, dark, 0, 0.96, 0, 1.31, 1.19, 0.65, 5);
+      cyl(g, gold, 0, 1.48, 0, 1.18, 0.17);
+      mesh(g, gem, accent, 0, 2.28, 0, 1.12, 1.82, 1.12);
+      ring(g, "#ffe4ff", 0, 2.24, 0, 0.74, 0.065).rotation.x += 0.48;
+      for (const side of [-1, 1])
+        mesh(g, gem, 0xa85bff, side * 0.62, 2, 0, 0.47, 0.95, 0.47);
+    } else if (k === 19) {
+      cyl(g, 0x355439, 0, 0.48, 0, 1.55, 0.32);
+      for (let i = 0; i < 7; i++) {
+        const leaf = group(g);
+        leaf.rotation.y = (2 * Math.PI * i) / 7;
+        mesh(
+          leaf,
+          gem,
+          i % 2 ? accent : 0x3ca95a,
+          0.5,
+          0.83,
+          0,
+          0.49,
+          1.44,
+          0.74,
+        ).rotation.z = -0.64;
+        cyl(leaf, cream, 0.56, 1.11, 0, 0.18, 0.66, 0, 4);
+      }
+      ball(g, 0xe95381, 0, 1.12, 0, 0.68);
+    } else if (k === 20) {
+      cyl(g, wood, 0, 0.92, 0, 1.17, 1.18, 0.48, 6);
+      for (const side of [-1, 1]) {
+        box(g, 0x268475, side * 0.54, 1.19, 0, 0.31, 1.39, 0.33).rotation.z =
+          -side * 0.46;
+        ball(g, accent, side * 0.86, 1.79, 0, 0.38);
+      }
+      const spirit = (g.userData.pet = group(g, 0, 2.02, 0));
+      mesh(spirit, gem, 0x1bbea2, 0, 0, 0, 1.27, 1.7, 1.24);
+      ball(spirit, accent, 0, 0.3, 0, 1);
+      box(spirit, 0x143445, 0, 0.35, 0.4, 0.76, 0.3, 0.12);
+      for (const side of [-1, 1]) {
+        box(spirit, "#eaffd9", side * 0.17, 0.35, 0.48, 0.13, 0.13, 0.08);
+        mesh(spirit, gem, gold, side * 0.63, 0, 0, 0.46, 0.9, 0.83);
+      }
+      ring(spirit, "#ffdf74", 0, 0.95, 0, 0.54, 0.14);
+    }
+  }
+  function build(g, b) {
+    if (b.type >= 13) return specialDefense(g, b);
+    let c = [
+      0xf6b531,
+      0xeb4419,
+      0x37cdff,
+      wood,
+      gold,
+      stone,
+      wood,
+      0xb37af4,
+      0xff5636,
+      0x8057ff,
+      0x6dffc4,
+      0x4ee577,
+      0x56cefa,
+    ][b.type];
+    if ([3, 6].includes(b.type)) {
+      for (let i = -1; i <= 1; i++) {
+        box(g, wood, i * 0.55, 0.59, 0, 0.53, 1.2, 0.7);
+        cyl(g, stone, i * 0.55, 1.48, 0, 0.7, 0.61, 0, 4);
+      }
+      box(g, iron, 0, 0.75, 0, 1.88, 0.33, 0.81);
+    } else {
+      cyl(g, dark, 0, 0.17, 0, 1.76, 0.35);
+      cyl(g, stone, 0, 0.68, 0, 1.43, 1, 0.76);
+      cyl(g, iron, 0, 1.21, 0, 1.68, 0.36);
+      cyl(g, gold, 0, 1.42, 0, 1.56, 0.11);
+      mesh(g, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
+      if ([0, 4].includes(b.type))
+        for (let k of [-1, 1])
+          box(g, wood, k * 0.5, 1.69, 0.22, 0.93, 0.23, 0.24).rotation.y =
+            k * 0.57;
+      if ([1, 8].includes(b.type))
+        cyl(g, iron, 0, 1.86, 0.51, 0.78, 1.22, 1.15).rotation.x = 1.19;
+      if ([2, 9, 12].includes(b.type))
+        ring(g, "#cfffff", 0, 1.9, 0, 0.85, 0.09);
+    }
+    if (b.type === 5) {
+      const rotor = group(g, 0, 1.85, 0);
+      g.userData.rotor = rotor;
+      for (const a of [0, Math.PI / 2])
+        box(rotor, cream, 0, 0, 0, 2.91, 0.16, 0.31).rotation.y = a;
+    }
+    if (b.type === 6) box(g, gold, 0, 1, 0, 2, 0.13, 0.93);
+    if (b.type === 11)
+      for (const k of [-1, 1]) ball(g, 0x4ed688, k * 0.5, 1.86, 0, 0.68);
+    for (let i = 1; i < b.level; i++)
+      cyl(g, gold, 0, 0.31 + i * 0.25, 0, 1.62, 0.11);
+  }
+  const trails = [];
+  const weather = new T.BufferGeometry();
+  const dust = Float32Array.from({ length: 450 }, (_, i) =>
+    i % 3 === 1
+      ? rand() * 8
+      : (rand() - 0.5) * (i % 3 === 0 ? W * 2 : D * 2 - 2),
+  );
+  weather.setAttribute("position", new T.BufferAttribute(dust, 3));
+  const motes = new T.Points(
+    weather,
+    new T.PointsMaterial({
+      size: mapId === 2 ? 0.11 : 0.072,
+      color:
+        mapId === 2
+          ? 0xffffff
+          : mapId === 1 || mapId === 7
+            ? 0xc791ff
+            : 0xffcf68,
+      transparent: true,
+      opacity: 0.82,
+    }),
+  );
+  scene.add(motes);
+  const models = new Map(),
+    effects = [];
+  function fx(f) {
+    if (f.num) {
+      if (labels.childElementCount > 26) return;
+      const at = new T.Vector3(f.x, 1.72, f.z).project(camera);
+      const el = document.createElement("b");
+      el.style.cssText =
+        "color:#" +
+        f.color.toString(16).padStart(6, "0") +
+        ";left:" +
+        (at.x + 1) * 50 +
+        "%;top:" +
+        (1 - at.y) * 50 +
+        "%";
+      el.innerText = f.num;
+      labels.append(el);
+      el.onanimationend = () => el.remove();
+      return;
+    }
+    if (
+      f.color === 0xff562d &&
+      !matchMedia("(prefers-reduced-motion:reduce)").matches
+    )
+      canvas.animate(
+        [
+          { transform: "translateX(-3px)" },
+          { transform: "translateX(3px)" },
+          { transform: "none" },
+        ],
+        { duration: 110 },
+      );
+    let g = group(scene, f.x, 0.19, f.z);
+    let c = "#" + f.color.toString(16).padStart(6, "0");
+    if (f.tx != null) {
+      g.position.y = 1.13;
+      let dx = f.tx - f.x,
+        dz = f.tz - f.z;
+      if (f.color === towers[18].tint) {
+        const len = Math.hypot(dx, dz);
+        g.position.y = 1.65;
+        g.rotation.y = Math.atan2(dx, dz);
+        box(g, c, 0, 0, len / 2, 0.115, 0.115, len);
+        box(g, "#fff4ff", 0, 0.053, len / 2, 0.04, 0.04, len);
+        effects.push({ g, time: performance.now(), beam: true });
+        return;
+      }
+      if (f.color === towers[16].tint) {
+        ball(g, iron, 0, 0, 0, 0.69);
+        g.userData.end = [dx, dz];
+        effects.push({ g, time: performance.now(), lob: true });
+        return;
+      }
+      const shot = trails.pop() || group(scene);
+      if (!shot.children.length) {
+        ball(shot, "#ffffff", 0, 0, 0, 0.19);
+        box(shot, c, 0, 0, -0.39, 0.09, 0.09, 0.78);
+      }
+      if (!materials.has(c))
+        materials.set(c, new T.MeshBasicMaterial({ color: c }));
+      shot.children[1].material = materials.get(c);
+      shot.rotation.y = Math.atan2(dx, dz);
+      shot.position.set(0, 0, 0);
+      g.add(shot);
+      g.userData.end = [dx, dz];
+    } else {
+      ring(g, c, 0, 0, 0, f.r, 0.063);
+      for (let i = 0; i < 9; i++)
+        ball(
+          g,
+          c,
+          Math.sin(i * 4) * f.r,
+          rand() * 0.83,
+          Math.cos(i * 4) * f.r,
+          0.16,
+        );
+    }
+    effects.push({ g, time: performance.now(), shot: f.tx != null });
+  }
+  let guide = group(scene),
+    preview,
+    previewType,
+    blind = ring(guide, "#ff886a", 0, 0.12, 0, CATAPULT_MIN_RANGE, 0.035),
+    range = ring(guide, "#fcf5aa", 0, 0.1, 0, 1, 0.009);
+  let arrows = paths.slice(0, 3).map((path) => {
+    let [x, z] = path[0],
+      g = group(scene, x, 0, z);
+    g.rotation.y = x ? (-Math.sign(x) * Math.PI) / 2 : 0;
+    for (let i = 0; i < 3; i++)
+      for (let k of [-1, 1])
+        box(
+          g,
+          "#ffebac",
+          k * 0.27,
+          0.14,
+          2 + i * 0.88,
+          0.73,
+          0.06,
+          0.18,
+        ).rotation.y = k * 0.6;
+    return g;
+  });
+  const forkGuides = wide
+    ? [paths[1], paths[3]].map((path) => {
+        const [x, z] = path[1],
+          [a, b] = path[2],
+          fork = group(scene, x, 0, z);
+        fork.rotation.y = Math.atan2(a - x, b - z);
+        for (let i = 0; i < 3; i++)
+          for (const k of [-1, 1])
+            box(
+              fork,
+              "#ffef93",
+              k * 0.31,
+              0.13,
+              2 + i,
+              0.83,
+              0.06,
+              0.21,
+            ).rotation.y = k * 0.56;
+        return fork;
+      })
+    : [];
+  const practice = biome.dummy ?? dummy;
+  const targetDummy = group(scene, practice.x, 0, practice.z);
+  cyl(targetDummy, wood, 0, 0.6, 0, 0.28, 1.2);
+  for (let j = 0; j < 3; j++)
+    cyl(
+      targetDummy,
+      j === 1 ? cream : 0xbd3829,
+      0,
+      1.15 + j * 0.04,
+      0.03 * j,
+      1.2 - j * 0.4,
+      0.18,
+      1,
+      16,
+    ).rotation.x = 0.57;
+  const tide = box(scene, 0x30bed0, 0, 0.077, 8, 38, 0.012, 10);
+  tide.material = tide.material.clone();
+  tide.material.transparent = true;
+  tide.material.opacity = 0.52;
+  const marks = [],
+    arc = group(guide);
+  for (let k of [-1, 1]) {
+    const beam = group(arc);
+    beam.rotation.y = (k * Math.PI) / 3;
+    box(beam, "#ffe592", 0, 0.14, 0.5, 0.012, 0.04, 1);
+  }
+  const lockOn = group(scene);
+  ring(lockOn, "#191d39", 0, 0.18, 0, 1, 0.16);
+  ring(lockOn, "#64fff6", 0, 0.19, 0, 0.96, 0.09);
+  for (let i = 0; i < 4; i++) {
+    const corner = group(lockOn);
+    corner.rotation.y = (i * Math.PI) / 2;
+    box(corner, "#fff4a2", 0, 0.2, 1, 0.11, 0.06, 0.34);
+  }
+  function draw(s, id, type, point, selected, online, heading, relocating) {
+    if (width !== innerWidth || height !== innerHeight) resize();
+    let time = performance.now(),
+      active = new Set(),
+      me = s.players.find((p) => p.id === id);
+    if (
+      !+localStorage.graphics &&
+      width * height * renderer.getPixelRatio() ** 2 > 850000
+    ) {
+      slowFrames =
+        time - previousFrame > 35
+          ? slowFrames + 1
+          : Math.max(0, slowFrames - 1);
+      if (slowFrames > 60) {
+        pixelLimit = Math.max(
+          720000,
+          Math.floor(width * height * renderer.getPixelRatio() ** 2 * 0.7),
+        );
+        resize();
+        slowFrames = 0;
+      }
+    }
+    previousFrame = time;
+    for (const update of motion) update(time, s);
+    for (const arrow of forkGuides)
+      arrow.visible = s.phase === "Build" && lanes(s.wave).includes(1);
+    for (let i = 1; i < dust.length; i += 3) {
+      dust[i] = (dust[i] + (mapId === 2 ? 7.98 : 0.012)) % 8;
+    }
+    weather.attributes.position.needsUpdate = true;
+    motes.position.x = Math.sin(time * 0.001) * 0.22;
+    targetDummy.visible = s.phase === "Build";
+    tide.visible = mapId === 3 && s.time % 14 > 7;
+    for (const m of marks) m.visible = false;
+    s.marks.forEach((a, i) => {
+      if (!marks[i]) {
+        const m = (marks[i] = group(scene));
+        ring(m, "#ff4433", 0, 0.13, 0, 1, 0.08);
+        ring(m, "#ffe383", 0, 0.14, 0, 0.96, 0.04);
+        mesh(m, gem, "#fff277", 0, 1.35, 0, 0.36, 0.74, 0.36);
+        ring(m, "#db81ff", 0, 0.15, 0, 1, 0.11);
+        ring(m, "#f4c2ff", 0, 0.15, 0, 0.85, 0.04);
+      }
+      const m = marks[i];
+      m.visible = true;
+      m.position.set(a.x, 0, a.z);
+      m.scale.set(a.r, 1, a.r);
+      m.children[0].visible = a.kind !== 2 && a.kind !== 3;
+      m.children[3].visible = m.children[4].visible = a.kind === 3;
+      m.children[1].scale.setScalar(
+        0.95 *
+          (a.kind === 2
+            ? 0.85 + 0.12 * Math.sin(time * 0.01)
+            : Math.max(0.1, a.warning / 1.7)),
+      );
+      m.children[2].visible = a.kind === 2;
+    });
+    heroPosition = me;
+    if (zoom > 1 && !scouting) positionCamera();
+    crystal.rotation.y = time * 0.001;
+    crystal.position.y = 2.55 + 0.16 * Math.sin(time * 0.003);
+    portals.forEach((m, i) => {
+      let on = lanes(s.wave).includes(i);
+
+      m.visible = on;
+      arrows[i].visible = on && s.phase === "Build";
+      arrows[i].position.y = 0.13 + 0.1 * Math.sin(time * 0.005);
+    });
+    for (let list of [s.players, s.enemies, s.builds, s.drops])
+      for (let o of list) {
+        let player = list === s.players,
+          mob = list === s.enemies,
+          tower = list === s.builds,
+          coin = list === s.drops;
+        let key = (player ? "p" : "o") + o.id;
+        active.add(key);
+        let m = models.get(key);
+        if (m && (m.level !== o.level || m.kind !== listKind(o))) {
+          scene.remove(m.g);
+          m = null;
+        }
+        if (!m) {
+          let g = group(scene, o.x, 0, o.z),
+            body = group(g);
+          shadow(g, coin ? 0.57 : mob ? 1.24 : 1.82);
+          if (player) {
+            hero(body, o);
+            ring(
+              g,
+              id === o.id ? "#fff4a0" : "#98ddff",
+              0,
+              0.1,
+              0,
+              0.98,
+              0.085,
+            );
+          }
+          if (mob) enemy(body, o);
+          if (tower) {
+            build(body, o);
+            if (body.userData.pet) g.add(body.userData.pet);
+          }
+          if (!coin)
+            body.traverse((v) => {
+              if (v.isMesh) v.receiveShadow = true;
+            });
+          if (coin)
+            cyl(body, "#ffcf38", 0, 0.55, 0, 0.54, 0.14).rotation.x =
+              Math.PI / 2;
+          let bar = group(
+            g,
+            0,
+            player ? 2.92 : tower ? 2.91 : 1.9 * body.scale.x,
+            0,
+          );
+          bar.rotation.x = -0.93;
+          box(bar, iron, 0, 0, 0, 1.5, 0.21, 0.03);
+          let fill = box(
+            bar,
+            player ? "#93ff82" : tower ? "#75eaff" : "#ff464d",
+            0,
+            0,
+            0.03,
+            1.4,
+            0.12,
+            0.03,
+          );
+          m = { g, body, bar, fill, level: o.level, kind: listKind(o) };
+          if (ward && mob && o.type === 3) {
+            ring(
+              g,
+              o.lane === 0 ? "#ffcb65" : "#69edff",
+              0,
+              0.1,
+              0,
+              1.32,
+              0.08,
+            );
+            if (mapId === 7) {
+              const guard = (m.guard = group(g, 0, 1.8, 0));
+              for (const tilt of [-0.75, 0.75])
+                ring(guard, "#c4a0ff", 0, 0, 0, 2.2, 0.04).rotation.x += tilt;
+              for (let i = 0; i < 5; i++) {
+                const spire = group(guard);
+                spire.rotation.y = (i * 2 * Math.PI) / 5;
+                mesh(spire, gem, "#f0c4ff", 0, 0, 2.1, 0.37, 1.05, 0.4);
+              }
+            }
+            m.opening = ring(g, "#82ffdf", 0, 0.11, 0, 1, 0.12);
+          }
+          models.set(key, m);
+        }
+        const { g, body, bar, fill } = m;
+        if (m.opening) {
+          if (m.guard) {
+            m.guard.visible = !!o.shielded;
+            m.guard.rotation.y = time * 0.0014;
+          }
+          m.opening.visible = !o.shielded && o.exposed > 0;
+          m.opening.scale.setScalar(1.65 + 0.09 * Math.sin(time * 0.012));
+        }
+        g.visible = true;
+        body.rotation.z = o.dead ? Math.PI / 2 : 0;
+        const blend =
+          online || Math.hypot(o.x - g.position.x, o.z - g.position.z) > 8
+            ? 1
+            : 0.55;
+        g.position.x += (o.x - g.position.x) * blend;
+        g.position.z += (o.z - g.position.z) * blend;
+        body.rotation.y = coin ? time * 0.004 : o.angle;
+        body.position.y =
+          mob || o.moving ? 0.13 * Math.abs(Math.sin(time * 0.011 + o.id)) : 0;
+        if (player) {
+          for (const joint of body.userData.joints)
+            joint.rotation.x = o.moving
+              ? 0.67 * joint.userData.sign * Math.sin(time * 0.016)
+              : 0;
+          body.rotation.x = o.dash > 2.8 ? Math.PI * 10 * (3 - o.dash) : 0;
+          if (o.dead) body.position.y = 0.1;
+        }
+        if (tower) {
+          body.scale.y = o.delay > 0 ? Math.max(0.1, 1 - o.delay / 1.5) : 1;
+          const pet = body.userData.pet;
+          if (pet && o.pet) {
+            const dx = o.pet.x - o.x - pet.position.x,
+              dz = o.pet.z - o.z - pet.position.z;
+            if (Math.hypot(dx, dz) > 0.06) pet.rotation.y = Math.atan2(dx, dz);
+            pet.position.x += dx * 0.5;
+            pet.position.z += dz * 0.5;
+            pet.visible = o.delay <= 0;
+            const flying = !!pet.userData.wings;
+            pet.position.y =
+              (flying
+                ? 2.26
+                : Math.hypot(o.pet.x - o.x, o.pet.z - o.z) < 0.5
+                  ? 2.12
+                  : 1.13) +
+              0.13 * Math.sin(time * 0.006 + o.id);
+            pet.userData.wings?.forEach(
+              (w, j) =>
+                (w.rotation.z = (j ? 1 : -1) * 0.7 * Math.sin(time * 0.023)),
+            );
+          }
+          if (body.userData.rotor)
+            body.userData.rotor.rotation.y = time * 0.007;
+        }
+        if (mob && body.userData.wings) {
+          body.userData.wings.forEach(
+            (wing, i) =>
+              (wing.rotation.z = (i ? 1 : -1) * Math.sin(time * 0.013) * 0.63),
+          );
+          if (o.type === 7) {
+            body.position.y += 1.22;
+            bar.position.y = 3.17;
+          }
+        }
+        bar.visible = player || o.hp < o.max;
+        let ratio = coin ? 1 : o.hp / o.max;
+        fill.scale.x = 1.4 * ratio;
+        fill.position.x = -0.7 * (1 - ratio);
+      }
+    for (let [key, m] of models)
+      if (!active.has(key)) {
+        scene.remove(m.g);
+        models.delete(key);
+      }
+    for (let i = effects.length - 1; i >= 0; i--) {
+      let { g, time: start, shot, beam, lob } = effects[i],
+        t = (time - start) / (shot ? 120 : beam ? 230 : lob ? 295 : 380);
+      if (t >= 1) {
+        if (shot && trails.length < 45) {
+          trails.push(g.children[0]);
+          g.remove(g.children[0]);
+        }
+        scene.remove(g);
+        effects.splice(i, 1);
+      } else if (beam) {
+        g.scale.x = g.scale.y = 1 - t;
+      } else if (lob) {
+        const [dx, dz] = g.userData.end;
+        g.children[0].position.set(
+          dx * t,
+          1 - t + 3 * Math.sin(t * Math.PI),
+          dz * t,
+        );
+      } else if (shot) {
+        const [dx, dz] = g.userData.end;
+        g.children[0].position.set(
+          dx * t,
+          0.38 * Math.sin(t * Math.PI),
+          dz * t,
+        );
+      } else g.scale.setScalar(0.12 + 0.9 * Math.sqrt(t));
+    }
+    const marked =
+      selected?.target && s.enemies.find((e) => e.id === selected.target);
+    lockOn.visible = !!marked;
+    if (marked) {
+      lockOn.position.set(marked.x, 0, marked.z);
+      lockOn.rotation.y = time * 0.001;
+      lockOn.scale.setScalar(marked.type === 3 ? 1.65 : 1);
+    }
+    guide.visible = type >= 0 || !!selected;
+    if (guide.visible) {
+      let target = type >= 0 ? point : selected;
+      guide.position.set(target.x, 0, target.z);
+      const radius = type >= 0 ? towers[type].range : rangeOf(selected);
+      range.scale.setScalar(radius);
+      const inspected = type >= 0 ? type : selected.type;
+      blind.visible = inspected === 16;
+      arc.visible = inspected === 4;
+      arc.scale.setScalar(radius);
+      arc.rotation.y =
+        type >= 0 ? heading : (selected.heading ?? selected.angle);
+      range.material.color.set(
+        type >= 0 &&
+          !spot(
+            relocating
+              ? { ...s, builds: s.builds.filter((b) => b.id !== relocating) }
+              : s,
+            point,
+          )
+          ? 0xff3939
+          : 0xfff6ae,
+      );
+      if (type !== previewType) {
+        if (preview) guide.remove(preview);
+        preview = group(guide);
+        previewType = type;
+        if (type >= 0) build(preview, { type, level: 1 });
+      }
+      if (preview) preview.rotation.y = heading;
+    }
+    // Reuse stationary scenery at any zoom. While moving, render in a single pass.
+    const moving =
+      camera.position.x !== lastCameraX || camera.position.z !== lastCameraZ;
+    lastCameraX = camera.position.x;
+    lastCameraZ = camera.position.z;
+    if (zoom === 1 || !moving) {
+      if (!cacheValid) {
+        camera.layers.set(1);
+        scene.background = new T.Color(0x5e98ac);
+        renderer.setRenderTarget(scenery);
+        renderer.render(scene, camera);
+        renderer.setRenderTarget(null);
+        cacheValid = true;
+      }
+      camera.layers.set(0);
+      scene.background = scenery.texture;
+    } else {
+      cacheValid = false;
+      camera.layers.enableAll();
+      scene.background = new T.Color(0x5e98ac);
+    }
+    renderer.render(scene, camera);
+  }
+  function listKind(o) {
+    return o.slot !== undefined
+      ? "hero" + o.slot + "-" + o.hero
+      : o.type !== undefined && o.level === undefined
+        ? "foe" + o.type
+        : (o.type ?? "gold");
+  }
+  return {
+    draw,
+    canvas,
+    frame: () => ({
+      ...frame,
+      x: camera.position.x,
+      z: camera.position.z - 39,
+      following: scouting === null,
+    }),
+    pan(x, z) {
+      if (zoom === 1) return;
+      scouting = clampCamera(frame, x, z);
+      positionCamera();
+    },
+    follow() {
+      scouting = null;
+      positionCamera();
+    },
+    mapId,
+    quality,
+    dispose() {
+      scene.traverse((m) => {
+        if (m.isInstancedMesh) m.dispose();
+      });
+      for (const m of materials.values()) m.dispose();
+      for (const g of [cube, rock, gem, ...shapes.values()]) g.dispose();
+      weather.dispose();
+      motes.material.dispose();
+      tide.material.dispose();
+      scenery.dispose();
+      sun.shadow.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+      canvas.remove();
+      labels.remove();
+    },
+    pick,
+    fx,
+    zoom: (v) => {
+      if (v === zoom) return;
+      zoom = v;
+      if (v === 1) scouting = null;
+      resize();
+    },
+  };
+}

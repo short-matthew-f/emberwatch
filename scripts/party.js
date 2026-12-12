@@ -1,0 +1,269 @@
+import {
+  fresh,
+  join,
+  act,
+  tick,
+  distance,
+  ward,
+  priorities,
+  objectiveFor,
+} from "../public/game.js";
+import { heroes, maps } from "../public/campaign.js";
+
+// One entry per unordered party, including duplicate heroes.
+export function* parties(n, min = 0) {
+  if (!n) {
+    yield [];
+    return;
+  }
+  for (let i = min; i < heroes.length; i++)
+    for (const more of parties(n - 1, i)) yield [i, ...more];
+}
+// Each site specifies x, z and the slot in the builder’s defense kit.
+const keep = [
+  [-2, 1, 0],
+  [2, 1, 0],
+  [0, 3, 2],
+  [-4, 6, 0],
+  [4, 6, 0],
+  [-2, 4, 1],
+  [2, 4, 1],
+  [-5, 2, 2],
+  [5, 2, 2],
+];
+const ash = [
+  [-3, 1, 0],
+  [1, 1, 0],
+  [-2, 3, 2],
+  [-7, 3, 0],
+  [4, 5, 0],
+  [-4, 7, 1],
+  [2, 4, 1],
+  [-7, 6, 2],
+  [5, 2, 2],
+];
+const water = [
+  [-2, 1, 0],
+  [2, 1, 0],
+  [0, 3, 2],
+  [-4, 6, 0],
+  [4, 6, 0],
+  [-2, 7, 1],
+  [2, 7, 1],
+  [-5, 8, 2],
+  [5, 8, 2],
+];
+const vale = [
+  [-3, 9, 0],
+  [3, 9, 0],
+  [0, 11, 2],
+  [-2, 12, 0],
+  [2, 12, 0],
+  [-6, 8, 1],
+  [6, 8, 1],
+  [-1, 9, 2],
+  [1, 9, 2],
+];
+const moon = [
+  [-18, 7, 0],
+  [18, 7, 0],
+  [-14, 7, 0],
+  [14, 7, 0],
+  [-16, 8, 2],
+  [16, 8, 2],
+  [-18, 11, 1],
+  [18, 11, 1],
+  [-14, 11, 0],
+  [14, 11, 0],
+  [-16, 5, 0],
+  [16, 5, 0],
+];
+function defendFront(s, p) {
+  const m = maps[s.map];
+  if (s.players.length > 1) return p.slot % 2 ? m.ward : m.core;
+  // Solo uses only local threats and the public jump action. Stay on the
+  // current front until the other crystal is under more immediate pressure.
+  const current = p.x < 0 ? m.ward : m.core;
+  let best = current,
+    score = 13;
+  for (const e of s.enemies) {
+    const target = objectiveFor(s, e);
+    const d = distance(e, target) + (target === current ? 0 : 2);
+    if (d < score) {
+      best = target;
+      score = d;
+    }
+  }
+  if (current !== best && !p.warp)
+    act(s, p, { op: "warp", side: best === m.ward ? 0 : 1 });
+  return best;
+}
+function drive(s, p, input, slot) {
+  // Guard the approaches. Close the gap for melee, retreat from telegraphs.
+  const anchor =
+    s.map === 7
+      ? defendFront(s, p)
+      : s.map === 5 &&
+          slot % 2 === 0 &&
+          (s.players.length > 1 ||
+            s.enemies.some((e) => e.lane === 0 && distance(e, ward) < 8))
+        ? ward
+        : maps[s.map].core;
+  let x = anchor.x + (slot % 2 === 0 ? -1 : 1) * 1.3,
+    z = anchor.z - 2.2;
+  const threat = s.marks.find((m) => distance(m, p) < m.r + 0.6);
+  if (threat) {
+    x = p.x + (p.x > threat.x ? 1 : -1) * 3;
+    z = p.z - 1;
+  } else {
+    let closest = 11;
+    for (const e of s.enemies) {
+      const d = distance(e, anchor);
+      if (d < closest) {
+        closest = d;
+        x = e.x;
+        z = e.z;
+      }
+    }
+    if (closest < 11 && distance({ x, z }, p) < heroes[p.hero].reach * 0.76) {
+      x = p.x;
+      z = p.z;
+    }
+  }
+  const d = Math.hypot(x - p.x, z - p.z);
+  input.x = d > 0.8 ? (x - p.x) / d : 0;
+  input.z = d > 0.8 ? (z - p.z) / d : 0;
+}
+// Use the same gear across classes. Nightmare models a party with a boss reward.
+export function run(
+  party,
+  map,
+  mode,
+  seed,
+  active = true,
+  stats = Array(5).fill(mode === 2 ? 16 : 0),
+  newOpening = false,
+  targetMode = 0,
+) {
+  const original = Math.random;
+  let rng = 1 + ((Math.imul(seed, 2654435761) >>> 0) % 2147483646);
+  Math.random = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
+  try {
+    const s = fresh(map, mode);
+    // Vary which class owns each build site and which crystal they guard.
+    const team = party.slice();
+    for (let n = team.length; n > 1; n--) {
+      const j = Math.floor(Math.random() * n);
+      [team[n - 1], team[j]] = [team[j], team[n - 1]];
+    }
+    const usual =
+      map === 7
+        ? moon
+        : map === 6
+          ? vale
+          : map === 5
+            ? ash
+            : map === 3
+              ? water
+              : keep;
+    // Let one hero spend the opening budget on their two new defenses.
+    // Other players then alternate as usual once there is gold to build.
+    const opening =
+      map === 7
+        ? [
+            [18, 5, 5],
+            [-16, 10, 4],
+          ]
+        : map === 6
+          ? [
+              [0, 8, 5],
+              [0, 12, 4],
+            ]
+          : [
+              [2, 3, 5],
+              [0, 0, 4],
+            ];
+    const plan = newOpening ? [...opening, ...usual] : usual;
+    team.forEach((hero, i) =>
+      join(s, i + 1, heroes[hero].name, { hero, stats, relic: mode === 2 }),
+    );
+    const inputs = Object.fromEntries(
+      s.players.map((p) => [p.id, { fire: true, auto: true }]),
+    );
+    let downs = 0,
+      time = 0,
+      lost = 0;
+    for (let w = 1; w <= 6; w++) {
+      for (const [j, [x, z, slot]] of plan.entries()) {
+        const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
+        const heading = Math.atan2(
+          map === 7
+            ? Math.sign(x) * 16 - x
+            : map === 6
+              ? x * 0.65
+              : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
+          -3,
+        );
+        act(s, p, {
+          op: "place",
+          x,
+          z,
+          type: heroes[p.hero].kit[slot],
+          heading,
+        });
+      }
+      for (const b of s.builds)
+        act(
+          s,
+          s.players.find((p) => p.id === b.owner),
+          { op: "upgrade", id: b.id },
+        );
+      if (targetMode)
+        for (const b of s.builds) {
+          if (priorities(b.type).includes(targetMode))
+            act(
+              s,
+              s.players.find((p) => p.id === b.owner),
+              { op: "priority", id: b.id, mode: targetMode },
+            );
+        }
+      for (const p of s.players) act(s, p, { op: "ready" });
+      for (let i = 0; i < 4000 && s.phase === "Battle"; i++) {
+        if (i % 5 === 0)
+          for (const p of s.players) {
+            if (active) drive(s, p, inputs[p.id], p.slot);
+            if (
+              p.skill <= 0 &&
+              i >= 30 + p.slot * 15 &&
+              s.enemies.some((e) => distance(e, p) < (p.hero === 1 ? 5 : 9))
+            )
+              act(s, p, { op: "burst" });
+          }
+        const count = s.builds.length;
+        tick(s, inputs, 0.05);
+        time++;
+        lost += count - s.builds.length;
+        for (const p of s.players) if (p.dead === 6) downs++;
+      }
+      if (s.phase === "Battle") throw Error("Stalled wave");
+      if (s.phase !== "Build") break;
+    }
+    return {
+      core: s.hp,
+      ward: s.ward,
+      team: party.join(""),
+      map,
+      mode,
+      seed,
+      active,
+      win: +(s.phase === "Victory"),
+      hp: Math.min(s.hp / 10, s.ward / 8.5),
+      downs,
+      lost,
+      time: Math.round(time / 20),
+      wave: s.wave,
+    };
+  } finally {
+    Math.random = original;
+  }
+}

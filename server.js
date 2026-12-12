@@ -1,0 +1,310 @@
+import http from "node:http";
+import { existsSync } from "node:fs";
+import { readFile, stat } from "node:fs/promises";
+import { randomInt, randomUUID } from "node:crypto";
+import { WebSocketServer } from "ws";
+import { campaignRecord, canStart } from "./public/progression.js";
+import { maps } from "./public/campaign.js";
+import { fresh, join, act, tick } from "./public/game.js";
+import { clock, STEP, pack, binaryFrame } from "./public/net.js";
+const files = {
+  "three.module.js": "three/build/three.module.js",
+  "three.core.js": "three/build/three.core.js",
+};
+for (const [name, weight] of [
+  ["cinzel", 900],
+  ["cinzel", 700],
+  ["nunito-sans", 700],
+])
+  files[name + weight + ".woff2"] =
+    "@fontsource/" +
+    name +
+    "/files/" +
+    name +
+    "-latin-" +
+    weight +
+    "-normal.woff2";
+const compressed = existsSync(new URL("./gz/index.html.gz", import.meta.url));
+const server = http.createServer(async (req, res) => {
+  if (req.url === "/healthz") {
+    res.writeHead(200, { "Content-Type": "text/plain" });
+    res.end("ok");
+    return;
+  }
+  const file = req.url.split("?")[0].slice(1) || "index.html";
+  try {
+    if (!/^[\w.-]+$/.test(file)) throw Error();
+    const gzip =
+      compressed &&
+      /\.(js|css|html)$/.test(file) &&
+      /\bgzip\b(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/.test(
+        req.headers["accept-encoding"] || "",
+      );
+    const url = new URL(
+      gzip
+        ? "gz/" + file + ".gz"
+        : Object.hasOwn(files, file)
+          ? "node_modules/" + files[file]
+          : "public/" + file,
+      import.meta.url,
+    );
+    const info = await stat(url);
+    const etag = '"' + info.mtimeMs + "-" + info.size + '"';
+    res.setHeader("Vary", "Accept-Encoding");
+    res.setHeader("Cache-Control", "public, no-cache");
+    res.setHeader("ETag", etag);
+    if (req.headers["if-none-match"] === etag) {
+      res.writeHead(304);
+      res.end();
+      return;
+    }
+    const data = await readFile(url);
+    if (gzip) res.setHeader("Content-Encoding", "gzip");
+    res.writeHead(200, {
+      "Content-Length": data.length,
+      "Content-Type":
+        {
+          js: "text/javascript",
+          css: "text/css",
+          html: "text/html",
+          png: "image/png",
+          woff2: "font/woff2",
+          svg: "image/svg+xml",
+        }[file.split(".").pop()] || "application/octet-stream",
+    });
+    res.end(data);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+});
+const rooms = new Map(),
+  ws = new WebSocketServer({ server, maxPayload: 1024 });
+let uid = 0;
+function send(c, payload) {
+  if (c.readyState === 1 && c.bufferedAmount < 150000)
+    c.send(JSON.stringify(payload));
+}
+ws.on("connection", (c) => {
+  c.on("error", () => c.terminate());
+  let room,
+    id = ++uid,
+    count = 0;
+  // Protocol pongs are handled by the browser even if the render thread is busy.
+  let pending = null;
+  function probe() {
+    if (c.readyState !== 1) return;
+    const now = performance.now();
+    if (pending !== null) {
+      if (now - pending > 12000) c.terminate();
+      return;
+    }
+    pending = now;
+    c.ping(String(now));
+  }
+  const pulse = setInterval(() => {
+    count = 0;
+    probe();
+  }, 3000);
+  c.on("pong", (data) => {
+    if (pending === null || String(pending) !== data.toString()) return;
+    const rtt = Math.round(performance.now() - pending);
+    pending = null;
+    if (room) send(c, { rtt });
+  });
+  c.on("message", (raw) => {
+    if (++count > 300) return;
+    let a;
+    try {
+      a = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!a || typeof a.op !== "string") return;
+    if (!room) {
+      if (a.op !== "join") return;
+      let code = a.code;
+      c.binary = a.binary === true;
+      if (a.resume) {
+        const r = rooms.get(code),
+          entry = r?.tokens.get(a.resume);
+        if (!entry) {
+          send(c, { error: "Session expired" });
+          return;
+        }
+        id = entry.id;
+        const old = r.clients.get(id);
+        if (old) old.close();
+        room = r;
+        c.token = a.resume;
+        clearTimeout(entry.timer);
+        r.clients.set(id, c);
+        const p = r.state.players.find((v) => v.id === id);
+        p.offline = false;
+        r.last = null;
+        send(c, {
+          id,
+          code,
+          resume: c.token,
+          region: process.env.FLY_REGION || "local",
+        });
+        probe();
+        return;
+      }
+      if (!code) {
+        // The host seeds a room once. Guest saves and later travel messages
+        // cannot change its progression or turn Free Play into Campaign.
+        const record = a.freePlay === true ? null : campaignRecord(a.campaign);
+        if (!canStart(record, a.map ?? 0, a.mode ?? 0)) {
+          send(c, { error: "Chapter or difficulty locked" });
+          return;
+        }
+        do {
+          code = Array.from(
+            { length: 5 },
+            () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
+          ).join("");
+        } while (rooms.has(code));
+        rooms.set(code, {
+          code,
+          state: fresh(a.map ?? 0, a.mode ?? 0, record),
+          tokens: new Map(),
+          clients: new Map(),
+          inputs: {},
+        });
+      }
+      let r = rooms.get(code);
+      if (!r || r.state.players.length >= 4) {
+        send(c, { error: r ? "Room full" : "Room not found" });
+        return;
+      }
+      room = r;
+      r.clients.set(id, c);
+      join(
+        r.state,
+        id,
+        (typeof a.name === "string" ? a.name : "Ranger")
+          .replace(/[^a-zA-Z0-9 _-]/g, "")
+          .trim()
+          .slice(0, 14) || "Ranger",
+        a.load,
+        r.state.players.length ? (a.cleared ?? 0) : undefined,
+      );
+      if (a.reconnect === true) {
+        c.token = randomUUID();
+        room.tokens.set(c.token, { id });
+      }
+      room.last = null;
+      send(c, {
+        id,
+        code,
+        resume: c.token,
+        region: process.env.FLY_REGION || "local",
+      });
+      probe();
+      return;
+    }
+    if (a.op === "leave") {
+      c.exit = true;
+      c.close();
+      return;
+    }
+    if (a.op === "claim") {
+      const p = room.state.players.find((v) => v.id === id);
+      if (p?.reward?.wave === a.wave) p.reward = null;
+      return;
+    }
+    if (a.op === "input") {
+      const map = maps[room.state.map];
+      const num = (n, limit = 1) =>
+        Number.isFinite(n) ? Math.max(-limit, Math.min(n, limit)) : 0;
+      room.inputs[id] = {
+        x: num(a.x),
+        z: num(a.z),
+        fire: !!a.fire,
+        auto: !!a.auto,
+        ax: num(a.ax, map.halfX + 2),
+        az: num(a.az, map.halfZ + 2),
+        time: performance.now(),
+      };
+      return;
+    }
+    if (a.op === "place" && !Number.isInteger(a.type)) return;
+    const s = room.state,
+      notice = act(
+        s,
+        s.players.find((p) => p.id === id),
+        a,
+      );
+    if (notice) send(c, { notice });
+  });
+  c.on("close", () => {
+    clearInterval(pulse);
+    if (!room || room.clients.get(id) !== c) return;
+    room.clients.delete(id);
+    delete room.inputs[id];
+    const remove = () => {
+      room.tokens.delete(c.token);
+      room.state.players = room.state.players.filter((p) => p.id !== id);
+      if (!room.state.players.length) rooms.delete(room.code);
+    };
+    if (c.token && !c.exit) {
+      const p = room.state.players.find((p) => p.id === id);
+      p.offline = true;
+      p.ready = false;
+      room.tokens.get(c.token).timer = setTimeout(remove, 20000);
+    } else remove();
+  });
+});
+const advance = clock(performance.now());
+let sequence = 0;
+function simulate() {
+  const now = performance.now();
+  const { steps, wait } = advance(now);
+  setTimeout(simulate, wait);
+  if (!steps) return;
+  sequence += steps;
+  for (const r of rooms.values()) {
+    if (!r.clients.size) continue;
+    for (const [id, i] of Object.entries(r.inputs))
+      if (now - i.time > 500) delete r.inputs[id];
+    const fx = r.state.fx;
+    for (let n = 0; n < steps; n++) {
+      tick(r.state, r.inputs, STEP / 1000);
+      fx.push(...r.state.fx);
+    }
+    r.state.fx = fx;
+    const data = pack(r.state);
+    r.state.fx = [];
+    if (!fx.length && r.last === data && sequence - r.sent < 20) continue;
+    const bytes = Buffer.from(data);
+    const delta = binaryFrame(
+      sequence,
+      bytes,
+      r.sent,
+      r.last && sequence - r.key < 20 ? r.bytes : null,
+    );
+    if (!new DataView(delta.buffer).getUint32(4)) r.key = sequence;
+    r.bytes = bytes;
+    r.last = data;
+    r.sent = sequence;
+    const packet = '{"tick":' + sequence + ',"frame":' + data + "}";
+    for (const [playerId, c] of r.clients) {
+      if (c.readyState !== 1) continue;
+      if (c.bufferedAmount > 8192) {
+        r.last = null;
+        continue;
+      }
+      c.send(c.binary ? delta : packet);
+      const player = r.state.players.find((p) => p.id === playerId);
+      if (player.reward && c.reward !== player.reward) {
+        c.reward = player.reward;
+        send(c, { reward: player.reward, hero: player.hero });
+      }
+    }
+  }
+}
+simulate();
+server.listen(process.env.PORT || 3000, "0.0.0.0", () =>
+  console.log(server.address().port),
+);

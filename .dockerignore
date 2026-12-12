@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!server.js
+!public/
+!public/**
+!scripts/
+scripts/*
+!scripts/precompress.js

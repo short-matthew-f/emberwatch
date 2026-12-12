@@ -1,0 +1,108 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { fresh, join, act, tick } from "../public/game.js";
+import { heroes } from "../public/campaign.js";
+import { pack, binaryFrame } from "../public/net.js";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  });
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on("pageerror", (err) => {
+    errors.push(err);
+    console.error(err);
+  });
+  await page.goto(process.env.URL || "http://localhost:3000/");
+  await page.click("#solo");
+  for (const [i, h] of heroes.entries()) {
+    await page.click('[data-h="' + i + '"]');
+    assert.equal(await page.locator(".kitItem").count(), 6);
+    assert.match(
+      await page.locator(".kitItem").last().textContent(),
+      /1[34]5|140/,
+    );
+  }
+  await page.click('[data-h="1"]');
+  await page.click("#enter");
+  await page.waitForSelector("#ready");
+  assert.equal(await page.locator("#tray button").count(), 6);
+  await page.keyboard.press("6");
+  await page.mouse.move(700, 406);
+  await page.waitForSelector('#tray button.active[data-type="5"]');
+  await page.screenshot({ path: "/tmp/tower-range.jpg" });
+  await page.mouse.click(700, 406);
+  await page.waitForFunction(() =>
+    document.querySelector("#gold").textContent.endsWith(" 25"),
+  );
+  await page.click('#tray button[data-type="4"]');
+  await page.mouse.click(640, 347);
+  await page.waitForFunction(() =>
+    document.querySelector("#gold").textContent.endsWith(" 0"),
+  );
+  assert.equal(await page.locator("#tray .short").count(), 6);
+  await page.keyboard.press("Escape");
+  await page.click("#exit");
+  console.log(
+    "Six defenses, keyboard and click placement, shared prices and affordability OK",
+  );
+
+  // Check the actual renderer against a four-hero room with all new towers.
+  const s = fresh();
+  s.gold = 920;
+  for (const [i, h] of heroes.entries()) {
+    join(s, i + 1, h.name, { hero: i });
+    for (const slot of [4, 5]) {
+      const x = (i - 1.5) * 4.5,
+        z = slot === 4 ? 2 : -2;
+      act(s, s.players[i], { op: "place", type: h.kit[slot], x, z });
+    }
+  }
+  assert.equal(s.builds.length, 8);
+  s.fx = [];
+  let frame,
+    seq = 0;
+  await page.routeWebSocket(/.*/, (socket) => {
+    frame = () =>
+      socket.send(
+        Buffer.from(binaryFrame(++seq, Buffer.from(pack(s)), 0, null)),
+      );
+    socket.onMessage((msg) => {
+      if (JSON.parse(msg).op === "join") {
+        socket.send(JSON.stringify({ id: 1, code: "SPIRE", region: "local" }));
+        frame();
+      }
+    });
+  });
+  await page.click("#multi");
+  await page.click("#create");
+  await page.waitForSelector("#ready");
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: "/tmp/tower-group.jpg", quality: 93 });
+  for (const p of s.players) act(s, p, { op: "ready" });
+  for (let n = 0; n < 180; n++) {
+    tick(s, {}, 0.05);
+    if (n % 10 === 0) frame();
+  }
+  frame();
+  await page.waitForSelector("#ready", { state: "hidden" });
+  for (const [width, height] of [
+    [800, 500],
+    [667, 375],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(400);
+    const rect = await page.locator("#tray").boundingBox();
+    assert.ok(rect.x >= 0 && rect.x + rect.width <= width + 0.5);
+    await page.screenshot({ path: "/tmp/tower-" + width + ".jpg" });
+  }
+  assert.deepEqual(errors, []);
+  console.log("All eight tower models, combat and compact layouts OK");
+} finally {
+  await browser.close();
+}

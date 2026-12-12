@@ -1,0 +1,8 @@
+node_modules
+*.zip
+generated_images
+scratch
+shared
+library-files
+.*
+!.gitignore

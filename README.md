@@ -1,0 +1,291 @@
+# Emberwatch
+
+A real-time, one-to-four-player tower defense game. Four heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+
+## Run locally
+
+The downloadable ZIP includes runtime dependencies. Install Node.js 22 or newer, then run `node server.js` in the extracted folder. For a source-only checkout or to install development tools, use the following commands instead.
+
+```sh
+npm ci
+npm start
+```
+
+Open http://localhost:3000. The server listens on all interfaces. On a trusted home network, friends can use the host machine's LAN IP in place of localhost if the firewall allows TCP port 3000. Everyone must connect to the same server.
+
+## Play over the internet
+
+Deploy the project to **one** persistent Node.js web service that supports WebSocket upgrades. Static hosting and short-lived serverless functions cannot run the match server.
+
+### Fly.io
+
+Install the Fly CLI. Pick a unique app name in place of `your-emberwatch-name` and set `primary_region` in fly.toml to a region close to your group. The default is Northern Virginia (`iad`). Run these commands in the extracted project folder.
+
+```sh
+fly auth login
+fly apps create your-emberwatch-name
+fly deploy --app your-emberwatch-name --ha=false
+fly status --app your-emberwatch-name
+```
+
+Check that one Machine is listed. Share `https://your-emberwatch-name.fly.dev` and a room code. The site is public. HTTPS and secure WebSockets use the same address.
+
+For updates, repeat the deploy command between games. Each Machine stores its own rooms, so always use one Machine and keep `--ha=false`. A restart or deployment ends active matches. Fly can stop the Machine when idle to reduce costs. The first visit after an idle period may take a few seconds. Fly usage charges can apply.
+
+### Fly.io performance and synchronization
+
+For a group of four, start with **one shared vCPU, 512 MB RAM, one Machine**. This is a starting configuration for a private game. The number of HTTP connections is not a tested limit on simultaneous rooms. Keep the app in one region while room state lives in the Node process. Fly Proxy routes requests based on load and proximity and does not know which process owns a room code.
+
+- Pick a region near the group. The default `iad` is Ashburn, Virginia. In a test room each player can read their region and round-trip time under the room code. Compare the slowest player's normal readings across candidate regions between matches. Choosing a closer region can help more than buying a larger CPU when latency comes from distance.
+- The server runs the simulation at 20 Hz and sends shared binary updates. Full snapshots arrive at least once per second, on join and after backpressure. Between full snapshots, matching byte runs are reused. Unchanged rooms drop to one update per second. Missed ticks trigger at most four simulation steps per callback. A slow connection skips stale updates and receives current state when writable.
+- The local hero predicts movement only. The server decides damage, purchases and outcomes. Remote motion uses an 80 ms interpolation buffer. The displayed ping measures WebSocket round-trip time, excluding that buffer. The same tab automatically attempts to reconnect for up to 20 seconds. Reloading or closing the tab ends that recovery path.
+- The container precompresses JavaScript, HTML and CSS at build time. Fly checks `/healthz`. Idle shutdown is enabled. Leave it on for occasional games. If first-load latency matters, setting `min_machines_running = 1` keeps a Machine running at additional cost.
+
+**Measure after deploying.** Check `fly status --app YOUR_NAME` for one Machine and `fly checks list --app YOUR_NAME` for passing checks. In Fly's Grafana, watch CPU Quota Balance and Throttling, memory, and restarts while testing later waves. A shared vCPU gets 5 ms per 80 ms at baseline plus accumulated burst time. If throttling repeatedly coincides with hitching, try a second shared vCPU on the same Machine or a performance CPU. Restart between matches. Adding replicas requires room-aware routing first.
+
+**Reproduce the benchmarks.** Run `npm run waves` to compare the old and new state encodings on the same seeded six-wave battle. For a live test, start a dedicated server, then run `npm run bench` from another terminal or `npm run bench -- wss://YOUR_NAME.fly.dev/` for your own deployment. This starts a four-client room, idles for four seconds, plays 15.5 seconds of wave one and disconnects. The gap figures measure time between state arrivals, not ping.
+
+In the local seeded replay, binary updates used 1.87 MB per player versus 5.33 MB for full JSON snapshots across 212.3 seconds of combat. Wave six averaged 13.3 KB/s per player, down from 31.7 KB/s. Figures exclude HTTP assets, framing, TLS, keepalives and any time between waves. The simulation uses stationary rangers, automatic fire and a fixed build strategy. Actual usage varies. These are local measurements. The test environment's Docker engine did not enforce the requested Fly-style CPU quota or memory limit.
+
+Official Fly references include [CPU performance](https://fly.io/docs/machines/cpu-performance/), [regions](https://fly.io/docs/reference/regions/), [load balancing](https://fly.io/docs/reference/load-balancing/), [app configuration](https://fly.io/docs/reference/configuration/), [autostop](https://fly.io/docs/launch/autostop-autostart/) and [pricing](https://fly.io/docs/about/pricing/).
+
+### Other hosting options
+
+- **Render** — Push this folder to a new Git repository. In Render, create a Blueprint from the repository using the included render.yaml. Alternatively, create a Node web service using `npm ci --omit=dev` and `npm start`. Free instances can sleep, so the first load may take a minute.
+- **Docker** — Build with `docker build -t emberwatch .` and run with `docker run --rm -p 3000:3000 emberwatch`. Use HTTPS and pass WebSocket upgrades through your reverse proxy.
+
+The app uses the platform's PORT variable and serves the game and sockets on the same port. The service URL is the link to share. The host chooses Multiplayer → Create Room and clicks the five-character code to copy an invitation link. Guests choose Multiplayer → Join Room. Players can join mid-match. Codes are invitations, not authenticated access. This is designed for small groups of friends. Rooms live in memory and disappear when the last player leaves or the process restarts. The first remaining player becomes host when the creator leaves or their reconnect window expires.
+
+## Campaign and replays
+
+Campaign is the default in solo and multiplayer. Finish all six Adventure waves in each chapter to open the next one. All four heroes share these unlocks. Hero gear, experience and talents remain individual.
+
+1. Emberfall Keep
+2. Hollow Mines
+3. Frostspire Pass
+4. Sunken Citadel
+5. Skyreach Temple
+6. Sunfall Vale
+7. Moonrift Bastion
+8. The Ashen Crown
+
+Each Adventure victory also opens **Veteran** (+40% enemy health), **Nightmare** (+95%) and **Endless** on that map. Both harder six-wave modes offer better loot. The difficulty menu marks each victory with a check. Endless has no final wave or completion mark. On the victory screen, **Continue** starts the first unfinished chapter on Adventure, even after replaying an earlier map. The host can also start a harder replay with the same party and room code.
+
+Open **Journal** from solo or multiplayer setup to see all 24 campaign victories. Gold stars mark completed difficulties. Choose a star to replay that challenge or a green triangle to attempt an open one. Selecting a cell returns to setup with that map and difficulty selected. Hero, name and room code are preserved.
+
+The host's save sets the room's starting chapters. Friends can join any invited room. Everyone who plays through the victory gets a personal clear if their own save meets the prerequisite. A friend who joins ahead of their campaign still earns XP and gear. Joining on the results screen awards no clear. Changing hosts keeps the room's progress.
+
+### Playing with friends at different chapters
+
+Open **Party camp** with **C**. Each player has eight segments for Adventure clears. The outline marks the selected chapter. Before anyone builds, the host can preview a map and difficulty to see who can advance, who is replaying a chapter and who still needs an earlier one. Use the suggested chapter button, then **Travel**, to play the furthest Adventure chapter open to the whole party. Players who are temporarily disconnected keep their place during the reconnect window.
+
+If the party is still catching up after a win, **Play together** starts the suggested chapter in the same room. **Continue** follows the room's own campaign. For example, if the host is ready for Sunfall Vale and a friend has only completed Emberfall Keep, the party can play Hollow Mines together and then head to Frostspire Pass. The host keeps all existing clears.
+
+Guests share their Adventure chapter count with the room. Counts are sent in build and results snapshots and omitted during combat. The room still uses the host's campaign record for access checks.
+
+For a one-off game choose **Free Play** before launching or creating a room. It opens every map and mode. XP and loot carry over, while campaign progress stays unchanged.
+
+## Your first expedition
+
+Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Keep on Adventure. Press C to open Party camp. Before placing defenses the host can switch among unlocked maps and modes. In the opening build phase you can change hero after selling your own structures. Practice attacks on the striped dummy. It disappears when the wave starts.
+
+| Hero     | Combat                                           | Q skill                                             | Class defenses and gold prices                            |
+| -------- | ------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------- |
+| Ranger   | High crit chance, every third hit pierces a line | Arrow storm hits nearby enemies                     | Bolt 50, Blaze 75, Frost 60, Spikes 25, Roost 145         |
+| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter pushes and stuns, then grants armor    | Ballista 55, Rotor 65, Bulwark 45, Decoy 25, Catapult 145 |
+| Arcanist | Chain to two more foes or focus lightning on one | Meteor shower burns enemies                         | Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
+| Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit 50, Grove 65, Chill 55, Bramble 30, Guardian 140   |
+
+All heroes can build Walls and recover health beside either crystal. Duplicate heroes are welcome. To cover a missing role, try these tactics.
+
+- **Ranger** can clear a crowd by aiming down a long approach. Every third hit continues past the target for 85% damage. Pair Frost and Blaze to catch groups.
+- **Warden** can defend a lane alone. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Rotor and Bulwark only affect ground enemies.
+- **Arcanist** can finish a lone boss. If lightning finds no second enemy, part of the jump damage hits the first target instead. This also works for Arc towers.
+- **Mystic** can set up its own bonus damage with Chill or Time freeze. Chill adds 12% damage to nearby defenses, once regardless of overlap. Spirit towers hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
+
+### Opening choices
+
+Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire starting budget for the team. In co-op, consider splitting that budget across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
+
+| Hero     | Key 5                                                                                  | Key 6                                                                                                                                      |
+| -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ranger   | Spikes repeatedly hit ground enemies. Place them where a Wall holds a crowd.           | Roost sends a falcon to hunt enemies within range. It prioritizes flyers and deals 50% extra damage to them.                               |
+| Warden   | Decoy diverts ordinary ground foes for 1.35 seconds. Bosses ignore the lure.           | Catapult hits groups on the ground up to 10 units away. Put the Decoy outside the red inner ring so the Catapult can aim at the group.     |
+| Arcanist | Well pulls smaller enemies together for a Comet strike. Bosses resist the pull.        | Prism builds up to 2.5× damage after six consecutive hits. Switching targets resets the bonus. Place it where tough enemies stay in range. |
+| Mystic   | Bramble briefly roots ground enemies. They can still attack, and bosses escape sooner. | Guardian sends a spirit that strikes groups on the ground and restores 14 health to the most damaged nearby defense on each hit.           |
+
+A falcon or spirit shares its home tower's slot and upgrades. Both return home between waves. The server controls their movement and targeting in co-op.
+
+### Scouting and target priorities
+
+Press **N** or click **Scout wave** during a build phase. The forecast shows which gates are active, how many enemies of each kind are coming, and where the team has built defenses. Gold dots mark towers. Roads show ground routes. Wyverns fly directly to their objective. Boss summons depend on time in battle and are extra. Counts adjust to the party size before the wave starts. Select a gate to ping it for everyone.
+
+Select a defense to see health, lifetime damage and kills. A cyan ring marks its most recent living target or the enemy its companion is chasing. Damage counts actual HP removed, including splash, chain hits and lingering Comet damage. Blocking, slowing, healing and other support effects can be valuable even when the damage counter is low.
+
+Ten defenses aim at individual targets. Use the buttons or press **T** to change orders for free, even in combat. Any teammate can do this. Orders survive moves and upgrades.
+
+| Order  | Behavior                                                                                                                                |
+| ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Auto   | Preserves the tower's usual behavior. Most fire at the nearest enemy. Prism holds a lock and Roost favors flyers.                       |
+| First  | Targets the shortest remaining route to the enemy's own objective. Useful against leaks near the Ward or Crystal.                       |
+| Heavy  | Favors the highest maximum HP, even as the enemy takes damage. Useful for sustained attacks on bosses.                                  |
+| Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Bolt, Blaze, Ballista, Arc, Comet, Spirit and Prism. |
+
+Orders respect range, directional restrictions and the Catapult's inner ring. Area effects and passive defenses have no target selector. Try a Bolt on First near the crystal, a Prism on Heavy at a junction, and leave nearby splash towers on Auto.
+
+### Camera and minimap
+
+All eight maps start in full view for building. Sunfall Vale and Moonrift Bastion switch to a scrolling 2× follow camera when combat first starts unless you have already changed the zoom. Use the magnifier in the top right or press V to follow your hero at a closer zoom. The map icon or V returns to the overview. Use the mouse wheel or the Settings slider to choose a zoom level.
+
+When zoomed in, drag the minimap to scout a lane. Its white outline shows the area in view. White and green dots show your hero and allies, red dots mark enemies, and yellow rings mark pings. Dragging the ground with the middle mouse button or Alt and the left mouse button also pans the view. Select Follow hero or press X to recenter without changing zoom. Camera changes are local, so teammates can monitor different lanes.
+
+### Controls
+
+| Action                | Key or gesture                                                               |
+| --------------------- | ---------------------------------------------------------------------------- |
+| Camera view           | V or the magnifier/map button                                                |
+| Zoom                  | Mouse wheel or Settings                                                      |
+| Scout                 | Drag the minimap, middle-drag, or Alt + left-drag                            |
+| Follow hero           | X or the Follow hero button                                                  |
+| Move                  | WASD or arrows                                                               |
+| Attack                | Hold Space for the nearest target or hold the left mouse button to aim       |
+| Skill                 | Q                                                                            |
+| Dash and evade        | Shift while moving                                                           |
+| Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
+| Turn a Ballista       | R before placement or Rotate after selecting it                              |
+| Scout wave            | N during a build phase. Click an active gate button to ping it               |
+| Target priority       | T while inspecting a defense that aims at individual enemies                 |
+| Inspect               | Click a defense to upgrade or repair. Move and sell between waves            |
+| Party camp            | C during build phases                                                        |
+| Equipment and talents | I before readying up                                                         |
+| Jump west or east     | Z for west or E for east on the two large maps. The HUD buttons also work.   |
+| Mark a location       | F at the cursor                                                              |
+| Revive                | Remain within two units of a downed teammate                                 |
+| Cancel                | Right-click or Escape                                                        |
+| Ready                 | G. All players must be ready                                                 |
+| Settings              | Escape with nothing selected. Solo pauses. Online play continues             |
+
+The team shares gold and 18 defense slots. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks or more range. Walls can retaliate or gain extra durability. The maximum defense level is five.
+
+### Large expeditions
+
+Both large maps have three gates and four ground routes. The center road forks after the gate and the two branches carry separate groups. During construction press N for the projected split. Numbers beside the fork show how the center gate's enemies divide. Wyverns still take direct flights. The minimap, camera, build zone and movement limits fit each map.
+
+Use **Z** to jump to the west pad or **E** for the east pad from anywhere. These actions are available to every hero. Jumps are free during construction. In battle they share one cooldown per hero of three seconds solo or six seconds with friends. Choose V for an overview and X to resume following your hero when zoomed in.
+
+#### Sunfall Vale · 62 × 40
+
+Both roads converge at a single crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 shared gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
+
+Solo, start with a defense on either side of the last junction. Aim Ballistas out along the incoming roads. You can ignore the pads while learning the map. In co-op, send a hero to each beacon as enemies arrive and use their combined gold to reinforce the junction.
+
+#### Moonrift Bastion · 72 × 46
+
+The Ward in the west and the Crystal in the east are 32 units apart. Losing either ends the expedition. Health bars can be clicked to ping, and the jump buttons highlight nearby enemies. Each front has a long straight approach below its junction. Solo, start with a ranged defense beside each approach. Stand on one side and jump to help the other when a group gets through. In a party, station one hero at each objective.
+
+A boss approaches the Ward first, followed by another at the Crystal. Each shield reduces incoming damage by 65% until a living hero comes within 10 units of its boss. Each break lasts for the rest of that fight. In solo, break the west shield before jumping east. Violet rings target nearby heroes and a successful dodge creates an opening. Watch the boss meters for shield and exposure status.
+
+### Expedition guide
+
+- **Emberfall Keep** has three roads that meet at a junction above the crystal courtyard. Build on either side of the junction and keep a wall in reserve for the stone approach. Stand by the crystal itself to heal.
+- **Hollow Mines** has long switchbacks and early saboteurs. Protect expensive towers.
+- **Frostspire Pass** slows movement in the northern half. Take advantage of the choke point.
+- **Sunken Citadel** floods the lower courtyard for seven seconds at a time, reducing the firing speed of affected towers.
+- **Skyreach Temple** introduces flying attackers early. They bypass walls.
+- **The Ashen Crown** has two crystals, falling embers and two bosses. Losing either crystal ends the match. Tap the Ward or Crystal health bar to signal for help. Their gold and cyan colors match the rings under the bosses and the two boss health bars. In later phases each boss marks its nearest defense for a blast.
+
+**On The Ashen Crown, dodge violet double rings together.** If a boss misses every living hero in a volley, the mint ring under that boss marks a two-second opening. Its melee strikes pause and it takes 125% of normal damage, even during its armored phase. Dash at impact or step outside the circles. Damage to buildings does not spoil the dodge. Red circles warn of other attacks and give no opening.
+
+Bosses gain damage resistance below 68% health and enter a faster final phase below 30%. Bosses can be stunned for up to 0.6 seconds and recover for 1.2 seconds before another stun can land. Time freeze slows bosses for three seconds including the stun. A shorter stun never cancels a longer freeze. Leave warning rings before they collapse. Overlapping blasts on the same simulation tick only inflict the strongest hit per hero or structure. Veteran and Nightmare increase enemy health and loot quality. Endless continues past wave six with recurring bosses.
+
+### Saves and rewards
+
+Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. Every sixth wave awards a legendary weapon whose fifth hit deals double damage. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
+
+**Progress is local to this browser and site address.** Before moving to another browser or deploying on Fly.io, use Settings → Export save, then Settings → Import save on the destination. The backup includes your four heroes and campaign. Import replaces the saved data after confirmation. Older saves only recorded your best wave, so existing heroes keep their gear and levels and begin the campaign at Emberfall Keep. Importing a legacy hero file preserves any current campaign progress. Keep a backup before clearing browser storage. Online loot is rolled by the room server. The server trusts local campaign history when a room is created and caps hero bonuses. This is a game for friends.
+
+Open Settings to change graphics, adjust volume or play a local audio file in place of the synthesized score. The file stays in this tab. Restore original score resumes the adaptive soundtrack.
+
+## Development
+
+Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. With the server running, use `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
+
+- public/progression.js defines chapter prerequisites and clear records. public/chapters.js renders progression and replay choices.
+- public/campaign.js defines classes, maps, item rolls and portable saves.
+- public/score.js sequences music with Web Audio.
+- public/game.js contains the shared fixed-step simulation, cost and damage tables, routes, wave scaling, and hero abilities.
+- public/tactics.js renders the forecast and defense orders. The forecast and real spawns use the same schedule in public/game.js.
+- public/net.js encodes state snapshots, schedules inputs and smooths movement.
+- public/camera.js calculates the visible area and pan limits. public/scout.js draws the interactive minimap.
+- public/view.js generates the 3D models, arena, and combat effects with Three.js.
+- public/app.js handles the menus, controls, sound effects, and local and online clients.
+- server.js serves files and simulates rooms at 20 Hz. No external asset requests or accounts are required.
+
+### Comparing heroes
+
+Run `npm run balance` for all 69 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
+
+The simulation uses the game's own 20 Hz combat rules, map-specific tower layouts, firing at the nearest enemy, movement to intercept threats, dodging warning rings and staggered ability timing. Seeds vary seating and build ownership. Adventure and Veteran use starter characters. Nightmare gives everyone the same simulated +16 to all five stats and a relic. The crystal figure is the mean percentage of health left on the weaker objective, including losses. These tests measure one strategy. Different placements, gear, player coordination and long Endless runs may change the rankings.
+
+#### Version 1.5.0 · Large expeditions
+
+Run `npm run frontiers` to test both large maps. All four solo heroes cleared eight seeds each on Adventure and Veteran with starter gear, and on Nightmare with simulated gear and a relic. The script cleared 192 of 192 solo matches and 130 of 130 Adventure co-op matches (one seed for each of 65 distinct lineups per map). Sunfall Vale used no beacon bonuses. Moonrift used a defense line on each side and solo jumps to intercept threats. The results reflect these particular layouts, movement and timing. They do not measure how challenging the maps will feel to new players.
+
+#### Version 1.4.0 · Target priorities
+
+Run `npm run tactics` for 828 matches on The Ashen Crown. Each run uses the specialist opening, one seed and one order on every eligible defense. Other defenses stay on Auto. Each cell counts clears across 69 lineups. These comparisons illustrate trade-offs for one build strategy. They do not predict human win rates.
+
+| Priority | Adventure | Veteran | Nightmare |
+| -------- | --------: | ------: | --------: |
+| Auto     |        69 |      61 |        61 |
+| First    |        69 |      61 |        59 |
+| Heavy    |        69 |      57 |        63 |
+| Flyers   |        68 |      63 |        62 |
+
+The new network format puts stationary defenses at the beginning of each snapshot so that enemy spawns and changing enemy HP do not shift their byte offsets. Deploy the client and server together. Reload older game tabs after updating.
+
+#### Version 1.3.0 · Specialist defenses
+
+Run `npm run openings` to have one hero start with their two new defenses. Heroes fight actively, then add and upgrade defenses with later earnings. Across six maps, all 65 co-op lineups cleared Adventure on one seed each (390/390). Solo heroes cleared 142 of 144 runs across the three difficulties with two seeds each. Arcanist lost on wave six of The Ashen Crown once on Veteran and once on Nightmare. These results cover a specific opening and follow-up strategy. They do not establish equal power across all builds.
+
+#### Version 1.2.0 · Emberfall Keep
+
+The Keep crystal moved from (0, 6) to (0, 9.25), with all three paths now joining at (0, 3.5). Ground enemies have a shared final approach. Flying enemies still head straight to their target. Map travel, healing and tower restrictions use the map's own crystal position.
+
+All 69 lineups cleared the revised Keep on two seeds each across Adventure, Veteran and Nightmare, for 414 scripted clears. This strategy was very effective on the introductory map, so results on the harder maps are more informative for hero balance.
+
+#### Version 1.1.2 · Ashen Crown duos
+
+Run `npm run duos` for 320 local matches. The same 16 seeds per lineup and difficulty were replayed before and after the changes to boss attacks and the Ranger's Bolt tower (31 to 33 damage). The two modes use different gear, so compare each lineup with others in the same column.
+
+| Duo                 | 1.1.1 total | 1.1.2 Veteran | 1.1.2 Nightmare | 1.1.2 total |
+| ------------------- | ----------: | ------------: | --------------: | ----------: |
+| Ranger + Ranger     |       15/32 |         10/16 |           13/16 |       23/32 |
+| Ranger + Warden     |       32/32 |         16/16 |           16/16 |       32/32 |
+| Ranger + Arcanist   |       25/32 |         16/16 |           16/16 |       32/32 |
+| Ranger + Mystic     |       20/32 |         13/16 |           10/16 |       23/32 |
+| Warden + Warden     |       32/32 |         16/16 |           16/16 |       32/32 |
+| Warden + Arcanist   |       28/32 |         16/16 |           16/16 |       32/32 |
+| Warden + Mystic     |       26/32 |         16/16 |           15/16 |       31/32 |
+| Arcanist + Arcanist |       24/32 |         15/16 |           15/16 |       30/32 |
+| Arcanist + Mystic   |       21/32 |         12/16 |           14/16 |       26/32 |
+| Mystic + Mystic     |       27/32 |         16/16 |           15/16 |       31/32 |
+
+Teams without a Warden improved from 132/192 to 165/192 clears. Teams with one improved from 118/128 to 127/128. Ranger pairs and Ranger with Mystic had the least margin for error. A separate check of all 69 lineups on this map gave 138/138 clears on Adventure, 270/276 on Veteran and 129/138 on Nightmare. These runs include some of the same seeds as the duo comparison.
+
+#### Version 1.1.1 checks
+
+On Veteran, each hero played 96 scripted runs as the only class, across four party sizes, six maps and four seeds per setting. The before and after figures use the same strategy. The update also changes boss health on The Ashen Crown and overlapping damage, so the difference includes encounter tuning.
+
+| Hero     | Previous clears | Updated clears | Updated solo clears |
+| -------- | --------------: | -------------: | ------------------: |
+| Ranger   |           29/96 |          90/96 |               24/24 |
+| Warden   |           93/96 |          95/96 |               24/24 |
+| Arcanist |           81/96 |          93/96 |               24/24 |
+| Mystic   |           69/96 |          95/96 |               23/24 |
+
+Across all lineups the scripts cleared 828/828 Adventure runs, 1,624/1,656 Veteran runs and 809/828 Nightmare runs. The latter used simulated gear. Most maps were easy for this build plan. The Ashen Crown accounted for all losses. Warden still helped there in Veteran duos, with 16/16 clears when present and 16/24 when absent. All ten duos beat that encounter on at least one seed.
+
+### Credits
+
+The title and portrait illustrations were generated for this game. Models, score and sound effects are custom. Three.js and ws are MIT licensed. Cinzel and Nunito Sans are supplied by Fontsource under the SIL Open Font License. Dependency licenses are included with the installed packages.

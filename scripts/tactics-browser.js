@@ -1,0 +1,131 @@
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+import { fresh, join, act } from "../public/game.js";
+import { pack, binaryFrame } from "../public/net.js";
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME || "/usr/bin/chromium",
+  args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 800 },
+  });
+  page.setDefaultTimeout(45000);
+  const errors = [];
+  page.on("pageerror", (err) => {
+    errors.push(err);
+    console.error(err);
+  });
+  const shot = (name) =>
+    page.screenshot({ path: "/tmp/plan-" + name + ".jpg", quality: 93 });
+  const press = (key) => page.keyboard.press(key);
+  const url = process.env.URL || "http://localhost:3000/";
+  await page.goto(url);
+  await page.click("#solo");
+  await page.click('[data-h="0"]');
+  await page.click("#enter");
+  await page.click("#forecast");
+  await page.waitForSelector("#plan");
+  assert.equal(await page.locator("#plan tbody td").nth(1).textContent(), "12");
+  assert.equal(await page.locator("[data-gate]:enabled").count(), 1);
+  await shot("solo");
+  await page.click('[data-gate="1"]');
+  await page.waitForSelector("#plan", { state: "detached" });
+  await press("1");
+  await page.mouse.click(673, 260);
+  await page.waitForFunction(() =>
+    document.querySelector("#gold").textContent.includes("120"),
+  );
+  await page.mouse.click(673, 260);
+  await page.click('[data-mode="2"]');
+  await page.waitForSelector('[data-mode="2"][aria-pressed=true]');
+  await press("t");
+  await page.waitForSelector('[data-mode="3"][aria-pressed=true]');
+  await page.click('[data-op="upgrade"]');
+  await page.waitForSelector('[data-branch="1"]');
+  await shot("orders");
+  await press("g");
+  await page.waitForSelector("#ready", { state: "hidden" });
+  await page.mouse.click(673, 260);
+  await page.waitForSelector('[data-mode="3"][aria-pressed=true]');
+  await page.waitForFunction(
+    () => parseInt(document.querySelector("#towerRecord")?.textContent) > 0,
+  );
+  await shot("combat");
+  await press("Escape");
+  await press("Escape");
+  await page.click("#exit");
+  console.log(
+    "Solo preview, priority controls, upgrade persistence and live damage passed",
+  );
+  const s = fresh(5);
+  for (let i = 0; i < 4; i++)
+    join(s, i + 1, ["Nova", "Bran", "Lux", "Mist"][i], { hero: i });
+  s.wave = 6;
+  s.gold = 630;
+  for (const [type, x, z] of [
+    [0, -8, 1],
+    [14, 3, 0],
+    [13, 0, -4],
+    [0, 4, 4],
+    [3, -6, 4],
+  ])
+    act(s, s.players[0], { op: "place", type, x, z });
+  let frame,
+    seq = 0;
+  await page.routeWebSocket(/.*/, (socket) => {
+    frame = () =>
+      socket.send(
+        Buffer.from(binaryFrame(++seq, Buffer.from(pack(s)), 0, null)),
+      );
+    socket.onMessage((raw) => {
+      const cmd = JSON.parse(raw);
+      if (cmd.op === "join") {
+        socket.send(JSON.stringify({ id: 1, code: "CROWN", region: "local" }));
+        frame();
+      }
+      if (cmd.op === "pingMap") {
+        act(s, s.players[0], cmd);
+        frame();
+      }
+    });
+  });
+  await page.click("#multi");
+  await page.click("#create");
+  await page.waitForSelector("#forecast");
+  await press("n");
+  await page.waitForSelector("[data-kind='3']");
+  assert.deepEqual(await page.locator("[data-kind='3'] td").allTextContents(), [
+    "1",
+    "1",
+    "–",
+  ]);
+  for (const [width, height] of [
+    [1280, 800],
+    [800, 500],
+    [667, 375],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    const bounds = await page
+      .locator("#panel")
+      .evaluate((el) => [
+        el.scrollWidth - el.clientWidth,
+        el.scrollHeight - el.clientHeight,
+      ]);
+    console.log(width, height, "overflow", bounds);
+    assert.ok(bounds[0] <= 1 && bounds[1] <= 1);
+    await shot(width);
+  }
+  act(s, s.players[2], { op: "pingMap", x: 19, z: -6 });
+  frame();
+  await page.waitForSelector(".mapPing");
+  await page.click("[data-gate='0']");
+  await page.waitForSelector("#plan", { state: "detached" });
+  assert.ok(s.marks.some((m) => m.x === -19 && m.z === -6));
+  assert.deepEqual(errors, []);
+  console.log("Two-boss lane forecast, compact layouts and lane ping passed");
+} finally {
+  await browser.close();
+}

@@ -1,0 +1,39 @@
+{
+  "name": "emberwatch",
+  "version": "1.7.0",
+  "description": "One to four player 3D co-op tower defense",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js",
+    "bench": "node scripts/bench.js",
+    "waves": "node scripts/waves.js",
+    "balance": "node scripts/balance.js",
+    "duos": "node scripts/duos.js",
+    "test:crown": "node scripts/crown-browser.js",
+    "test:keep": "node scripts/keep-browser.js",
+    "test:towers": "node scripts/towers-browser.js",
+    "openings": "node scripts/openings.js",
+    "journey": "node journey.cjs",
+    "tactics": "node scripts/tactics.js",
+    "test:tactics": "node scripts/tactics-browser.js",
+    "frontiers": "node scripts/frontiers.js",
+    "test:party": "node scripts/party-browser.js",
+    "test:campaign": "node scripts/campaign-browser.js",
+    "test:frontiers": "node scripts/frontiers-browser.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/nunito-sans": "^5.3.1",
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2"
+  }
+}

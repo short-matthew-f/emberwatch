@@ -1,0 +1,1543 @@
+import {
+  chapters,
+  campaignRecord,
+  chapterCount,
+  needsChapter,
+  nextChapter,
+  canStart,
+  recordVictory,
+} from "./progression.js";
+import {
+  journey,
+  bindJourney,
+  chapterName,
+  results,
+  journal,
+  partyBoard,
+} from "./chapters.js";
+import { closeZoom, dragPosition } from "./camera.js";
+import { mountScout } from "./scout.js";
+import { crownDisplay } from "./crown.js";
+import { soundtrack } from "./score.js";
+import {
+  heroes,
+  maps,
+  settings as modes,
+  profile,
+  level,
+  grant,
+  slots,
+  kit,
+  restore,
+  qualities,
+  itemName,
+  stats,
+  talents,
+  affixes,
+} from "./campaign.js";
+import { capacity, priorities, beaconTime, beaconReward } from "./game.js";
+import { targeting, battlePlan } from "./tactics.js";
+import { controls, timeline, decoder, unpack } from "./net.js";
+import {
+  fresh,
+  join,
+  tick,
+  act,
+  towers,
+  upgrade,
+  repair,
+  distance,
+  lanes,
+} from "./game.js";
+const $ = (s) => document.querySelector(s),
+  main = $("main"),
+  game = $("#game"),
+  panel = $("#panel"),
+  shade = $("#shade"),
+  hud = $("#hud");
+const icons = {
+  spikes: "M2 19L6 6l3 10 3-13 3 13 3-10 4 13zM2 22h20",
+  roost: "M12 11l-5-6-6-2 3 8 5 3 3 7 3-7 5-3 3-8-6 2zM10 15h4",
+  decoy: "M8 3h8l2 6-6 3-6-3zM5 14h14M12 12v10M2 12l3 2-2 4M22 12l-3 2 2 4",
+  catapult:
+    "M4 16l5-9 8 9M3 16h18M7 16l11-12M15 2l5 4 2-3M8 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+  well: "M3 8q9-11 17 0t-8 13C2 21 0 9 10 7s10 10 3 10-6-7-1-6l1 2",
+  prism: "M12 2l7 12-7 8-7-8zM5 14h14M12 2v20M2 6l3 3m14 0 3-3",
+  bramble:
+    "M12 22V10M12 16C4 16 3 10 2 6c8 0 10 5 10 10zM12 11c0-5 5-9 10-9-1 6-3 9-10 9zM12 20l7-5 3 1M5 19l-3 2",
+  guardian: "M12 2L3 6v6q1 6 9 10 8-4 9-10V6zM12 7l3 5-3 5-3-5z",
+  magnify:
+    "M20 20l-5.5-5.5 M16 9A7 7 0 1 1 2 9a7 7 0 1 1 14 0 M5.5 9h7M9 5.5v7",
+  overview: "M3 4l6-2 6 2 6-2v17l-6 2-6-2-6 2zM9 2v17M15 4v17",
+  swords:
+    "M3 3l4 1 13 15-1 1L4 7z M14 19l5-5M18 18l3 3 M14 8l3-4 4-1-1 4-4 4 M10 14l-5 6-1-1 4-6 M5 14l5 5M6 18l-3 3",
+  team: "M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0 M6 20v-2a6 5 0 0 1 12 0v2z M5 6a3 3 0 0 0 1 6M4 14q-3 0-3 5h2M19 6a3 3 0 0 1-1 6M20 14q3 0 3 5h-2",
+  book: "M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14 M5 9l4 .6 M5 13l4 .6 M19 9l-4 .6 M19 13l-4 .6",
+  sound: "M3 9h4l5-5v16l-5-5H3z M16 8q3 4 0 8 M19 5q6 7 0 14",
+  mute: "M3 9h4l5-5v16l-5-5H3z M16 10l5 5 M16 15l5-5",
+  full: "M4 9V4h5 M15 4h5v5 M4 15v5h5 M15 20h5v-5",
+  settings:
+    "M10 2h4l.6 2.6 2 .9 2.3-1.2 2.5 3.5-1.9 2 .2 2.7 2 1.8-1.8 3.8-2.7-.6-2.3 1.7-.4 2.8h-5l-.4-2.8-2.3-1.7-2.7.6-1.8-3.8 2-1.8 .2-2.7-1.9-2 2.5-3.5 2.3 1.2 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+  bolt: "M14 2L4 14h7l-1 8 10-13h-7z",
+  blaze: "M12 22C2 21 3 11 7 8l1 5q5-6 3-11 7 3 6 10l2-3q5 11-7 13z",
+  frost:
+    "M12 2v20 M3 7l18 10 M3 17L21 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-1-1-4 M20 13l-4 1 1 4 M4 13l4 1-1 4 M20 11l-4-1 1-4",
+  wall: "M3 5h18v14H3z M3 10h18M3 15h18 M12 5v5M7 10v5M17 10v5M12 15v4",
+};
+function icon(name) {
+  return (
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="' +
+    icons[name] +
+    '"/></svg>'
+  );
+}
+document
+  .querySelectorAll("[data-icon]")
+  .forEach((b) => b.insertAdjacentHTML("afterbegin", icon(b.dataset.icon)));
+for (let i = 0; i < 56; i++) {
+  let d = document.createElement("i"),
+    size = 1 + Math.random() * 3;
+  d.style.cssText =
+    "left:" +
+    Math.random() * 99 +
+    "%;top:" +
+    (Math.random() * 90 + 30) +
+    "%;width:" +
+    size +
+    "px;height:" +
+    size * 1.5 +
+    "px;animation-duration:" +
+    (4 + Math.random() * 7) +
+    "s;animation-delay:-" +
+    Math.random() * 10 +
+    "s";
+  $("#sparks").append(d);
+}
+let audio,
+  volume = Number(localStorage.volume ?? 0.4),
+  view,
+  s,
+  id,
+  ws,
+  code = "",
+  choice = -1,
+  chosen,
+  keys = {},
+  fire = false,
+  mx = 0,
+  my = 0,
+  paused = false,
+  toastTimer,
+  zoom = 1,
+  lastZoom = closeZoom,
+  panDrag,
+  drawScout,
+  previous = "",
+  touchX = 0,
+  touchZ = 0;
+function tone(hz, duration = 0.085, force = 1) {
+  if (!volume || !audio) return;
+  let osc = audio.createOscillator(),
+    g = audio.createGain(),
+    t = audio.currentTime;
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(hz, t);
+  osc.frequency.exponentialRampToValueAtTime(hz * 0.56, t + duration);
+  g.gain.setValueAtTime(0.095 * volume * force, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+  osc.connect(g).connect(audio.destination);
+  osc.start();
+  osc.stop(t + duration);
+}
+document.addEventListener(
+  "pointerdown",
+  (e) => {
+    if (!audio && window.AudioContext) {
+      audio = new AudioContext();
+      soundtrack(
+        audio,
+        () =>
+          s?.enemies.some((e) => e.type === 3)
+            ? 2
+            : s?.phase === "Battle"
+              ? 1
+              : 0,
+        () => (s && (!paused || ws) && !trackName && volume ? music.volume : 0),
+      );
+    }
+    audio?.resume();
+    if (e.target.closest("button")) tone(610);
+  },
+  true,
+);
+function toast(t) {
+  let el = $("#toast");
+  el.innerText = t;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 2300);
+}
+function endPan() {
+  if (!panDrag) return;
+  const { pointerId } = panDrag;
+  panDrag = null;
+  if (view?.canvas.hasPointerCapture(pointerId))
+    view.canvas.releasePointerCapture(pointerId);
+  game.classList.remove("panning");
+}
+function clear() {
+  endPan();
+  keys = {};
+  fire = false;
+  touchX = touchZ = 0;
+}
+function close() {
+  shade.hidden = true;
+  paused = false;
+  panel.innerHTML = "";
+}
+function modal(title, body, noClose = false) {
+  panel.scrollTop = 0;
+  panel.className = "";
+  clear();
+  paused = true;
+  shade.hidden = false;
+  panel.innerHTML =
+    (noClose ? "" : '<button class="close" aria-label="Close">×</button>') +
+    "<h2>" +
+    title +
+    "</h2>" +
+    body;
+  if (!noClose) $(".close").onclick = close;
+}
+const music = new Audio();
+function musicMute(muted) {
+  music.muted = muted;
+}
+function sound(v) {
+  volume = v;
+  musicMute(!v);
+  localStorage.volume = v;
+  $("#sound").innerHTML = icon(volume ? "sound" : "mute");
+  if ($("#volume")) $("#volume").value = v;
+}
+sound(volume);
+$("#sound").onclick = () => {
+  sound(volume ? 0 : 0.4);
+  tone(740);
+};
+$("#full").onclick = async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  } catch {
+    toast("Fullscreen unavailable in this browser");
+  }
+};
+
+music.loop = true;
+music.volume = Number(localStorage.musicGain ?? 0.23);
+let trackName = "";
+function settings() {
+  modal(
+    "Settings",
+    '<label>Sound effects<input id="volume" type="range" min="0" max="1" step=".05" value="' +
+      volume +
+      '"></label>' +
+      (s
+        ? '<label>Camera zoom<input id="zoom" type="range" min="1" max="2.1" step=".1" value="' +
+          zoom +
+          '"></label><p>' +
+          (ws
+            ? "Online match continues while this menu is open."
+            : "Game paused.") +
+          "</p>"
+        : "") +
+      '<button id="guide">How to Play</button><button class="primary" id="return">' +
+      (s ? "Resume" : "Done") +
+      "</button>" +
+      (s ? '<button id="exit">Leave Match</button>' : ""),
+  );
+  $("#volume").parentElement.insertAdjacentHTML(
+    "afterend",
+    "<label>Graphics" +
+      selectBox(
+        "graphics",
+        ["Adaptive", "Performance", "High"],
+        +localStorage.graphics || 0,
+      ) +
+      "</label>",
+  );
+  $("#graphics").onchange = (e) => {
+    localStorage.graphics = e.target.value;
+    view?.quality();
+  };
+  $("#volume").parentElement.insertAdjacentHTML(
+    "afterend",
+    '<div class="row"><button id="track">Choose music</button><input id="song" type="file" accept="audio/*" hidden><button id="toggleTrack" hidden>Pause</button></div><p id="trackName"></p><label id="trackVolume">Music volume<input id="gain" type="range" min="0" max="1" step=".01"></label>',
+  );
+  function trackStatus() {
+    if (!$("#trackName")) return;
+    $("#trackName").textContent =
+      trackName ||
+      "The original score follows the battle. Choose a local track to replace it in this tab.";
+    $("#toggleTrack").hidden = !trackName;
+    $("#toggleTrack").textContent = music.paused ? "Play" : "Pause";
+    $("#gain").value = music.volume;
+  }
+  trackStatus();
+  $("#gain").oninput = (e) => {
+    music.volume = +e.target.value;
+    localStorage.musicGain = music.volume;
+  };
+  if (trackName) {
+    $("#trackName").insertAdjacentHTML(
+      "afterend",
+      '<button id="original">Restore original score</button>',
+    );
+    $("#original").onclick = () => {
+      music.pause();
+      URL.revokeObjectURL(music.src);
+      music.removeAttribute("src");
+      trackName = "";
+      settings();
+    };
+  }
+  $("#track").onclick = () => $("#song").click();
+  async function play() {
+    try {
+      await music.play();
+    } catch {
+      toast("Could not play that audio file");
+    }
+    trackStatus();
+  }
+  $("#toggleTrack").onclick = () => {
+    if (music.paused) play();
+    else music.pause();
+    trackStatus();
+  };
+  $("#song").onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (music.src) URL.revokeObjectURL(music.src);
+    music.src = URL.createObjectURL(file);
+    trackName = file.name;
+    if (!volume) sound(0.4);
+    play();
+  };
+  $("#volume").oninput = (e) => sound(+e.target.value);
+  $("#volume").onchange = () => tone(620);
+  if (!s) {
+    $("#return").insertAdjacentHTML(
+      "beforebegin",
+      '<div class="row"><button id="backup">Export save</button><button id="import">Import save</button><input type="file" id="saveFile" accept=".json" hidden></div>',
+    );
+    $("#backup").onclick = () => {
+      const url = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify({
+              version: 1,
+              heroes: saves,
+              campaign: readRecord(),
+            }),
+          ],
+          {
+            type: "application/json",
+          },
+        ),
+      );
+      const link = document.createElement("a");
+      link.download = "Emberwatch-save.json";
+      link.href = url;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    };
+    $("#import").onclick = () => $("#saveFile").click();
+    $("#saveFile").onchange = async (e) => {
+      try {
+        const file = e.target.files[0];
+        if (!file) return;
+        if (file.size > 128000) throw Error();
+        const contents = await file.text(),
+          incoming = restore(contents),
+          history = JSON.parse(contents).campaign;
+        if (history !== undefined && !Array.isArray(history)) throw Error();
+        if (
+          !confirm(
+            history === undefined
+              ? "Replace your four heroes and keep your campaign progress?"
+              : "Replace your four heroes and campaign progress with this save?",
+          )
+        )
+          return;
+        incoming.forEach((h, i) => {
+          saves[i] = h;
+          persist(i);
+        });
+        if (history !== undefined) saveRecord(campaignRecord(history));
+        toast("Save restored");
+      } catch {
+        toast("Could not read this hero save");
+      }
+    };
+  }
+  $("#return").onclick = close;
+  $("#guide").onclick = help;
+  if (s) {
+    $("#exit").onclick = leave;
+    $("#zoom").oninput = (e) => setZoom(+e.target.value);
+  }
+}
+$("#settings").onclick = settings;
+function help() {
+  modal(
+    "How to Play",
+    `<p>Protect the crystal through six waves. Glowing arrows mark the next attack routes. Keep the final boss away from the crystal!</p>
+<p><strong>Campaign</strong> · Clear each chapter on Adventure to open the next and unlock Veteran, Nightmare and Endless on that map. All heroes share your chapter progress. Use the Journal to pick a replay or open Party camp to find a chapter everyone can play. Free Play awards XP and gear only.</p>
+<p><strong>Build</strong> · Choose a defense with 1–6, then click open ground. Wall is 4. Your low-cost and high-cost specialties are 5 and 6. Press N for a wave preview and lane pings. On large maps, jump west with Z and east with E. Select a defense to upgrade, repair or sell. Press T to cycle its target priority when available. Right-click cancels. Press G when ready.</p>
+<p><strong>Fight</strong> · Move with WASD or arrows. Hold Space to shoot the nearest foe, or hold the mouse button to aim. Shift dashes. Q uses your hero skill. Try attacks on the training dummy during build phases.</p>
+<p><strong>Camera</strong> · Scroll to zoom or press V to switch views. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.</p>
+<p><strong>Recover</strong> · Stand near the crystal to heal. Collect gold for the team or wait for automatic pickup at wave end. Stand near a fallen hero to revive them faster.</p>
+<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear and talents. C opens party camp. R turns a Ballista before placement.</p>
+<button class="primary" id="ok">Got it</button>`,
+  );
+  $("#ok").onclick = close;
+}
+$("#help").onclick = help;
+function readRecord() {
+  try {
+    return campaignRecord(JSON.parse(localStorage.getItem("emberCampaign")));
+  } catch {
+    return campaignRecord();
+  }
+}
+function saveRecord(record) {
+  progress = record;
+  localStorage.setItem("emberCampaign", JSON.stringify(record));
+}
+let progress = readRecord(),
+  freePlay = false;
+let selected = Math.min(3, Math.max(0, Number(localStorage.champion) || 0)) | 0,
+  mapId = nextChapter(progress) ?? chapters.at(-1),
+  mode = 0;
+let relocating,
+  heading = Math.PI,
+  decode,
+  retry,
+  resumeToken,
+  disconnected,
+  lastClaim = 0;
+const saves = heroes.map((h, i) => {
+  try {
+    return JSON.parse(localStorage.getItem("emberHero" + i)) || profile();
+  } catch {
+    return profile();
+  }
+});
+function persist(h) {
+  localStorage.setItem("emberHero" + h, JSON.stringify(saves[h]));
+  localStorage.champion = selected;
+}
+function reward(item, h) {
+  const { clear, ...drop } = item;
+  const claim = clear ? `clear-${clear.map}-${clear.mode}` : item.wave;
+  if (claim === lastClaim) return;
+  lastClaim = claim;
+  if (clear) {
+    const record = readRecord();
+    if (recordVictory(record, clear.map, clear.mode)) saveRecord(record);
+  }
+  grant(saves[h], drop, item.wave);
+  persist(h);
+  tone(1130, 0.5);
+  toast(
+    "+" + item.xp + " XP · " + qualities[item.rarity] + " " + itemName(item, h),
+  );
+  if (s.phase === "Build" && !me().ready)
+    send({ op: "loadout", load: kit(h, saves[h]) });
+}
+function portrait(i) {
+  return '<i class="portrait art' + i + '"></i>';
+}
+function selectBox(q, choices, current) {
+  return (
+    '<select id="' +
+    q +
+    '">' +
+    choices
+      .map(
+        (v, i) =>
+          '<option value="' +
+          i +
+          '" ' +
+          (current === i ? "selected" : "") +
+          ">" +
+          v +
+          "</option>",
+      )
+      .join("") +
+    "</select>"
+  );
+}
+function openCamp(multi = false, invite = "") {
+  progress = readRecord();
+  freePlay = false;
+  mapId = nextChapter(progress) ?? chapters.at(-1);
+  mode = 0;
+  camp(multi, invite);
+}
+function camp(multi = false, invite = "") {
+  const record = freePlay ? null : progress;
+  const joining = multi && !!invite;
+  const h = heroes[selected],
+    save = saves[selected];
+  modal(
+    multi ? "Gather your party" : "Choose your hero",
+    `
+ <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<b>${v.name}</b><small>${v.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>
+ <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><button id="loadout">Equipment</button></div>
+ ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
+ ${journey(record, mapId, mode, multi ? "create" : "enter", joining)}`,
+  );
+  panel.classList.add("wide", "routePanel");
+  const currentCode = () =>
+    multi ? $("#code").value.trim().toUpperCase() : "";
+  panel.querySelectorAll("[data-h]").forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        selected = +btn.dataset.h;
+        localStorage.champion = selected;
+        camp(multi, currentCode());
+      }),
+  );
+  $("#loadout").onclick = () => {
+    let c = currentCode();
+    armory(selected, () => camp(multi, c));
+  };
+  bindJourney(record, (map, difficulty) => {
+    mapId = map;
+    mode = difficulty;
+  });
+  function switchPlay(free) {
+    if (free === freePlay) return;
+    freePlay = free;
+    if (!free && !canStart(progress, mapId, mode)) {
+      if (!canStart(progress, mapId, 0)) mapId = nextChapter(progress);
+      mode = 0;
+    }
+    camp(multi, currentCode());
+  }
+  if ($("#journal"))
+    $("#journal").onclick = () => {
+      const invite = currentCode(),
+        back = () => camp(multi, invite);
+      modal("Campaign journal", journal(progress));
+      panel.classList.add("journalPanel");
+      $(".close").onclick = $("#journalBack").onclick = back;
+      for (const cell of panel.querySelectorAll("[data-mode]")) {
+        cell.onclick = () => {
+          mapId = +cell.dataset.map;
+          mode = +cell.dataset.mode;
+          back();
+          $("#mode").focus();
+        };
+      }
+    };
+  $("#campaignPlay").onclick = () => switchPlay(false);
+  $("#freePlay").onclick = () => switchPlay(true);
+  if (!multi) {
+    $("#enter").onclick = () => {
+      s = fresh(mapId, mode, record);
+      id = 1;
+      lastClaim = 0;
+      join(s, id, heroes[selected].name, kit(selected, save));
+      begin();
+    };
+    return;
+  }
+  $("#name").value = localStorage.ranger || "";
+  $("#name").oninput = (e) => (localStorage.ranger = e.target.value);
+  $("#code").value = invite;
+  $("#create").onclick = () => connect("");
+  $("#join").onclick = () => {
+    const c = currentCode();
+    if (c.length === 5) connect(c);
+    else toast("Enter a five-character room code");
+  };
+  $("#code").onkeydown = (e) => {
+    if (e.key === "Enter") $("#join").click();
+  };
+  $(".close").onclick = leave;
+}
+function campControls() {
+  return [
+    s.players[0].id,
+    s.map,
+    s.mode,
+    s.wave,
+    !!s.builds.length,
+    me().ready,
+    me().hero,
+    s.builds.some((b) => b.owner === id),
+  ].join("/");
+}
+function refreshBoard() {
+  const board = $("#partyBoard");
+  if (!board) return;
+  if (board.dataset.controls !== campControls()) return council();
+  const map = $("#map") ? +$("#map").value : s.map,
+    mode = $("#mode") ? +$("#mode").value : s.mode;
+  const stamp = [
+    map,
+    mode,
+    ...s.players.flatMap((p) => [
+      p.id,
+      p.hero,
+      p.level,
+      p.ready,
+      p.offline,
+      p.cleared,
+    ]),
+  ].join("/");
+  if (board.dataset.stamp === stamp) return;
+  board.dataset.stamp = stamp;
+  const preview = map !== s.map || mode !== s.mode;
+  $("#destination").textContent =
+    (preview ? "Preview · " : "") + maps[map].name + " · " + modes[mode];
+  $("#destination").title = preview
+    ? "Current map · " + maps[s.map].name + " · " + modes[s.mode]
+    : "";
+  if ($("#travel")) $("#travel").disabled = !preview;
+  board.innerHTML = partyBoard(
+    s,
+    map,
+    mode,
+    me() === s.players[0],
+    !!$("#travel"),
+  );
+}
+function council() {
+  if (s.phase !== "Build") return toast("Camp opens between waves");
+  const host = me() === s.players[0],
+    initial = s.wave === 1 && !s.builds.length;
+  const canSwitch =
+    s.wave === 1 && !s.builds.some((b) => b.owner === id) && !me().ready;
+  const hero = me().hero;
+  modal(
+    "Party camp",
+    `
+ <div class="row"><h3 id="destination"></h3>${code ? '<button id="invite">Invite friends</button>' : ""}</div>
+ <div id="partyBoard"></div>
+ ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
+ ${canSwitch ? `<div class="heroes">${heroes.map((h, i) => `<button data-class="${i}" class="classcard ${i === hero ? "current" : ""}">${portrait(i)}<b>${h.name}</b><small>${h.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>` : ""}
+ <p>${s.campaign && !canStart(progress, s.map, s.mode) ? "You can help here and earn gear. Clear " + maps[nextChapter(progress)].name + " on Adventure to advance your campaign." : initial ? "The host can change maps before anyone builds. Practice on the target beside the crystal." : "Practice on the target beside the crystal."}</p>
+ <div class="row">${me().ready ? "Ready for battle" : '<button id="kit">Equipment & talents</button>'}<button id="back" class="primary">Back to map</button></div>`,
+  );
+  panel.classList.add("wide", "routePanel", "partyPanel");
+  $("#partyBoard").dataset.controls = campControls();
+  if (initial && host) bindJourney(s.campaign, refreshBoard);
+  else refreshBoard();
+  $("#partyBoard").onclick = (event) => {
+    const pick = event.target.closest("#suggestion");
+    if (!pick) return;
+    $("#mode").value = "0";
+    $("#map").value = pick.dataset.map;
+    $("#map").onchange();
+    ($("#travel").disabled ? $("#back") : $("#travel")).focus();
+  };
+  $("#back").onclick = close;
+  if ($("#invite")) $("#invite").onclick = () => $("#team").click();
+  if ($("#kit")) $("#kit").onclick = () => armory(hero, council);
+  if ($("#travel"))
+    $("#travel").onclick = () => {
+      send({ op: "travel", map: +$("#map").value, mode: +$("#mode").value });
+      close();
+    };
+  panel.querySelectorAll("[data-class]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        selected = +el.dataset.class;
+        persist(selected);
+        send({ op: "loadout", load: kit(selected, saves[selected]) });
+        close();
+      }),
+  );
+}
+
+function armory(h, back = close) {
+  const save = saves[h],
+    lv = level(save.xp),
+    available = lv - 1 - save.tree.reduce((a, b) => a + b, 0);
+  const itemText = (item) =>
+    item
+      ? `<b class="tier${item.rarity}">${itemName(item, h)}</b><small>+${item.value}% ${affixes[item.stat]}${item.boss ? " · Double fifth hit" : ""}</small>`
+      : "<small>Empty</small>";
+  const rerender = () => {
+    persist(h);
+    armory(h, back);
+  };
+  modal(
+    heroes[h].name + " · Level " + lv,
+    `
+ <div class="row xp">${portrait(h)}<div>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}<p>${
+   stats(save)
+     .map((n, i) =>
+       n ? "+" + Math.min(n, [75, 75, 95, 40, 35][i]) + "% " + affixes[i] : "",
+     )
+     .filter(Boolean)
+     .join(" · ") || "Clear waves for equipment and experience."
+ }</p></div></div>
+ <div class="gear">${slots.map((slot, i) => `<div>${slot}${itemText(save.gear[i])}</div>`).join("")}</div>
+ <div class="row talent"><strong>${available} talent points</strong>${talents.map((t, i) => `<button data-t="${i}" ${!available || save.tree[i] >= 10 ? "disabled" : ""}>${t} ${save.tree[i]}<small>+${i === 2 ? 6 : 4}% ${affixes[i]}</small></button>`).join("")}<button id="respec">Reset</button></div>
+ <h3>Pack · ${save.bag.length} / 40</h3>
+ <div class="pack">${
+   save.bag
+     .map((item, i) => {
+       const old = save.gear[item.slot],
+         same = old?.stat === item.stat,
+         diff = item.value - (old?.value || 0);
+       return `<div class="row"><div>${itemText(item)}</div><small>${same ? (diff >= 0 ? "+" : "") + diff + "%" : old ? "Replaces +" + old.value + "% " + affixes[old.stat] : ""}</small><button data-e="${i}">Equip</button></div>`;
+     })
+     .join("") ||
+   "<p>Your first item in each slot equips automatically. The pack keeps your 40 strongest spares.</p>"
+ }</div>
+ <button class="primary" id="done">Done</button>`,
+  );
+  panel.classList.add("wide");
+  $("#done").onclick = $(".close").onclick = () => {
+    if (s && s.phase === "Build" && !me().ready)
+      send({ op: "loadout", load: kit(h, save) });
+    back();
+  };
+  panel.querySelectorAll("[data-e]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        const i = +el.dataset.e,
+          item = save.bag[i],
+          old = save.gear[item.slot];
+        save.gear[item.slot] = item;
+        if (old) save.bag[i] = old;
+        else save.bag.splice(i, 1);
+        rerender();
+      }),
+  );
+  panel.querySelectorAll("[data-t]").forEach(
+    (el) =>
+      (el.onclick = () => {
+        save.tree[+el.dataset.t]++;
+        rerender();
+      }),
+  );
+  $("#respec").onclick = () => {
+    save.tree = [0, 0, 0];
+    rerender();
+  };
+}
+$("#solo").onclick = () => openCamp();
+$("#multi").onclick = () => openCamp(true);
+const invite = new URL(location.href).searchParams.get("room");
+if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
+let net, nextInput, lastInput, latency, region;
+function connect(room, resuming = false) {
+  net = timeline();
+  nextInput = controls();
+  lastInput = 0;
+  latency = null;
+  region = "";
+  decode = decoder();
+  if (!resuming) {
+    lastClaim = 0;
+    resumeToken = null;
+    $("#status").textContent = "Connecting…";
+    panel
+      .querySelectorAll("button:not(.close)")
+      .forEach((b) => (b.disabled = true));
+  }
+  ws?.close();
+  const c = (ws = new WebSocket(
+    (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/",
+  ));
+  c.binaryType = "arraybuffer";
+  c.onopen = () =>
+    c.send(
+      JSON.stringify({
+        op: "join",
+        code: room,
+        name: localStorage.ranger || heroes[selected].name,
+        load: kit(selected, saves[selected]),
+        freePlay,
+        campaign: freePlay || room ? undefined : progress,
+        cleared: room && !resuming ? chapterCount(progress) : undefined,
+        map: mapId,
+        mode,
+        binary: true,
+        reconnect: true,
+        resume: resumeToken,
+      }),
+    );
+  c.onmessage = (e) => {
+    if (c !== ws) return;
+    const msg =
+      typeof e.data === "string" ? JSON.parse(e.data) : decode(e.data);
+    if (!msg) return;
+    if (msg.error) {
+      if (resuming) {
+        leave();
+        toast(msg.error);
+      } else {
+        ws = null;
+        c.close();
+        camp(true, room);
+        $("#status").textContent = msg.error;
+      }
+      return;
+    }
+    if (msg.notice) toast(msg.notice);
+    if (msg.id) {
+      id = msg.id;
+      code = msg.code;
+      region = msg.region;
+      resumeToken = msg.resume;
+    }
+    if (msg.reward) {
+      reward(msg.reward, msg.hero);
+      send({ op: "claim", wave: msg.reward.wave });
+    }
+    if (msg.rtt != null)
+      latency = latency === null ? msg.rtt : latency * 0.65 + msg.rtt * 0.35;
+    if (msg.frame) {
+      const state = unpack(msg.frame);
+      if (!net.receive(state, msg.tick, performance.now())) return;
+      if (disconnected) {
+        disconnected = 0;
+        toast("Reconnected");
+      }
+      const first = !s;
+      const arrived =
+        !first &&
+        state.phase === "Build" &&
+        state.wave === 1 &&
+        state.players.some((p) => !s.players.some((prev) => prev.id === p.id));
+      s = state;
+      if (s.phase === "Build" && me()) {
+        if ($("#partyBoard")) refreshBoard();
+        else if (
+          arrived &&
+          s.wave === 1 &&
+          !s.builds.length &&
+          s.campaign &&
+          me() === s.players[0] &&
+          s.players.some((p) => needsChapter(p, s.map, s.mode))
+        ) {
+          toast("Open Party camp [C] to find a chapter everyone can play.");
+        }
+      }
+      if (first) begin();
+      else if (!document.hidden) effects(s.fx);
+    }
+  };
+  c.onclose = () => {
+    if (c !== ws) return;
+    if (s && resumeToken) {
+      if (!disconnected) disconnected = Date.now();
+      if (Date.now() - disconnected < 18500) {
+        clear();
+        toast("Reconnecting to " + code + "…");
+        retry = setTimeout(() => connect(code, true), 1000);
+        return;
+      }
+    }
+    leave();
+    toast("Connection lost. Join the room again.");
+  };
+}
+function leave() {
+  previous = "";
+  clearTimeout(retry);
+  resumeToken = null;
+  disconnected = 0;
+  if (ws?.readyState === 1) ws.send(JSON.stringify({ op: "leave" }));
+  ws?.close();
+  ws = null;
+  s = null;
+  code = "";
+  close();
+  game.hidden = true;
+  $("#camera").hidden = true;
+  drawScout = null;
+  main.hidden = false;
+  hud.innerHTML = "";
+  clear();
+}
+let updateCrown,
+  autoFollow = false;
+let last = 0,
+  acc = 0;
+async function begin() {
+  close();
+  clear();
+  choice = -1;
+  chosen = null;
+  previous = "";
+  relocating = null;
+  heading = Math.PI;
+  zoom = 1;
+  try {
+    if (!view || view.mapId !== s.map) {
+      view?.dispose();
+      let module = await import("./view.js");
+      view = module.createView(game, s.map);
+    }
+  } catch (e) {
+    console.error(e);
+    leave();
+    toast("Unable to start 3D graphics. Enable WebGL 2.");
+    return;
+  }
+  if (!s) return;
+  setZoom(1);
+  autoFollow = !!maps[s.map].jumps;
+  if (autoFollow) lastZoom = 2;
+  last = performance.now();
+  acc = 0;
+  main.hidden = true;
+  game.hidden = false;
+  hud.innerHTML = `<div class="stats plate"><span class="gem">♦</span><div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health"></meter></div><span class="money" id="gold"></span></div>
+<div class="wave plate"><b id="phase"></b><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
+<div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
+<div id="tray"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
+<div id="stick"></div><button id="attack">Fire</button>`;
+  hud.classList.toggle("keep", s.map === 0);
+  hud.classList.remove("crown");
+  const map = maps[s.map];
+  hud.classList.toggle("frontier", !!map.jumps);
+  if (map.jumps) {
+    hud.insertAdjacentHTML(
+      "beforeend",
+      `<div id="jumps" class="plate">${map.jumps.map((pt, i) => `<button data-jump="${i}" title="Jump to ${pt.name} [${i ? "E" : "Z"}]"><b>${i ? "E" : "Z"}</b><span>${pt.name}</span><small></small></button>`).join("")}</div>`,
+    );
+    $("#jumps").onclick = (e) => {
+      const el = e.target.closest("[data-jump]");
+      if (el) jump(+el.dataset.jump);
+    };
+  }
+  updateCrown = map.ward ? crownDisplay(hud, send, s.map) : null;
+  drawScout = mountScout(hud, view);
+  $("#camera").hidden = false;
+  renderTray();
+  $("#tray").onclick = (e) => {
+    let b = e.target.closest("button");
+    if (b) choose(+b.dataset.type);
+  };
+  $("#camp").onclick = council;
+  $("#forecast").onclick = scoutWave;
+  $("#heroHud").onclick = () => {
+    if (s.phase !== "Build" || me().ready)
+      return toast("Manage equipment before readying up");
+    armory(me().hero);
+  };
+  $("#ready").onclick = () => send({ op: "ready" });
+  $("#burst").onclick = () => send({ op: "burst" });
+  $("#dash").onclick = () => send({ op: "dash" });
+  $("#actions").onclick = (e) => {
+    let b = e.target.closest("button");
+    if (b) {
+      if (b.dataset.op === "priority") {
+        send({ op: "priority", id: chosen, mode: +b.dataset.mode });
+        return;
+      }
+      if (b.dataset.op === "move") {
+        relocating = chosen;
+        choice = s.builds.find((v) => v.id === chosen).type;
+        chosen = null;
+        return;
+      }
+      send({ op: b.dataset.op, id: chosen, branch: Number(b.dataset.branch) });
+      if (b.dataset.op === "sell") chosen = null;
+    }
+  };
+  $("#team").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(
+        location.origin + location.pathname + "?room=" + code,
+      );
+      toast("Invite link copied");
+    } catch {
+      toast("Room code " + code);
+    }
+  };
+  let stick = $("#stick");
+  function move(e) {
+    const r = stick.getBoundingClientRect();
+    touchX = ((e.clientX - r.left) / r.width) * 2 - 1;
+    touchZ = ((e.clientY - r.top) / r.height) * 2 - 1;
+  }
+  stick.onpointerdown = (e) => {
+    stick.setPointerCapture(e.pointerId);
+    move(e);
+  };
+  stick.onpointermove = (e) => {
+    if (stick.hasPointerCapture(e.pointerId)) move(e);
+  };
+  stick.onlostpointercapture = () => (touchX = touchZ = 0);
+  $("#attack").onpointerdown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    keys[" "] = true;
+  };
+  $("#attack").onlostpointercapture = () => (keys[" "] = false);
+}
+function me() {
+  return s?.players.find((p) => p.id === id);
+}
+function effects(fx) {
+  for (let f of fx) view?.fx(f);
+  if (fx.length)
+    tone(
+      fx[0].tx != null
+        ? [515, 148, 822, 705][me()?.hero || 0]
+        : fx[0].color === 0xffdb51
+          ? 1100
+          : fx[0].r >= 5
+            ? 88
+            : 135,
+      0.14,
+      0.68,
+    );
+}
+function send(a) {
+  if (!s) return;
+  if (ws) {
+    if (ws.readyState === 1) ws.send(JSON.stringify(a));
+    return;
+  }
+  const reason = act(s, me(), a);
+  if (reason) toast(reason);
+  effects(s.fx);
+  s.fx = [];
+}
+function choose(type) {
+  relocating = null;
+  type = heroes[me().hero].kit[type];
+  choice = choice === type ? -1 : type;
+  chosen = null;
+  fire = false;
+}
+function cancel() {
+  relocating = null;
+  choice = -1;
+  chosen = null;
+  fire = false;
+}
+function input(point) {
+  return {
+    op: "input",
+    x:
+      touchX +
+      Number(!!(keys.d || keys.arrowright)) -
+      Number(!!(keys.a || keys.arrowleft)),
+    z:
+      touchZ +
+      Number(!!(keys.s || keys.arrowdown)) -
+      Number(!!(keys.w || keys.arrowup)),
+    auto: !!keys[" "],
+    fire: !!keys[" "] || fire,
+    ax: point.x,
+    az: point.z,
+  };
+}
+function jump(side) {
+  if (!maps[s.map].jumps || paused || me()?.dead || me()?.warp > 0) return;
+  if (zoom > 1) view.follow();
+  send({ op: "warp", side });
+}
+function updateJumps(p, battle) {
+  const map = maps[s.map];
+  if (!map.jumps) return;
+  const buttons = $("#jumps").children;
+  for (const [i, pad] of map.jumps.entries()) {
+    const button = buttons[i],
+      text = button.lastElementChild;
+    const held = map.beacons && s.beacons[i] >= beaconTime;
+    const enemies = battle
+      ? s.enemies.filter((e) => distance(e, pad) < 10).length
+      : 0;
+    const note =
+      p.warp > 0
+        ? Math.ceil(p.warp) + "s"
+        : map.beacons
+          ? held
+            ? "✓"
+            : s.beacons[i]
+              ? Math.floor((s.beacons[i] / beaconTime) * 100) + "%"
+              : "+" + beaconReward
+          : enemies
+            ? enemies + " near"
+            : "Jump";
+    if (text.textContent !== note) text.textContent = note;
+    button.disabled = p.warp > 0 || !!p.dead;
+    button.classList.toggle("danger", !!enemies && !map.beacons);
+    button.classList.toggle("lit", !!held);
+  }
+}
+function scoutWave() {
+  if (s.phase !== "Build") return;
+  modal("Wave " + s.wave + " forecast", '<div id="plan"></div>');
+  panel.className = "forecastPanel";
+  $("#plan").onclick = (e) => {
+    const gate = e.target.closest("[data-gate]");
+    if (!gate) return;
+    const [x, z] = maps[s.map].paths[+gate.dataset.gate][0];
+    close();
+    send({ op: "pingMap", x, z });
+  };
+  updatePlan();
+}
+function updatePlan() {
+  const plan = $("#plan");
+  if (!plan) return;
+  const stamp = [
+    s.map,
+    s.wave,
+    s.players.length,
+    ...s.builds.flatMap((b) => [b.id, b.x, b.z]),
+    "calls",
+    ...s.marks.filter((m) => m.kind === 2).flatMap((m) => [m.x, m.z]),
+  ].join(",");
+  if (plan.dataset.stamp === stamp) return;
+  plan.dataset.stamp = stamp;
+  plan.innerHTML = battlePlan(s);
+}
+function updateUI(b) {
+  const p = me(),
+    battle = s.phase === "Battle";
+  if (+$("#tray").dataset.hero !== p.hero) {
+    renderTray();
+    toast(heroes[p.hero].name + " equipped");
+  }
+  updateJumps(p, battle);
+  $("#camp").hidden = $("#forecast").hidden = s.phase !== "Build";
+  if (!shade.hidden && !battle) updatePlan();
+  const resultStamp = ["Victory", "Defeat"].includes(s.phase)
+    ? s.players.map((u) => u.id).join("/")
+    : "";
+  if (
+    previous !== s.phase ||
+    (resultStamp && panel.dataset.roster !== resultStamp)
+  ) {
+    previous = s.phase;
+    cancel();
+    if (battle && autoFollow) {
+      autoFollow = false;
+      setZoom(2);
+    }
+    if (battle) close();
+    if (battle) tone(790, 0.42);
+    if (!battle && s.phase !== "Build") {
+      modal(
+        s.phase,
+        `<p style="text-align:center">${maps[s.map].name} · ${modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
+        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${heroes[p.hero].name}</b><p>${p.damage} damage · ${p.kills} kills · ${p.revives} revives</p></div></div>`).join("")}</div>
+        <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · Hero progress saved</p>` +
+          results(s, s.players[0] === p, progress) +
+          '<button id="exit">Main Menu</button>',
+        true,
+      );
+      panel.classList.add("outcome");
+      if (s.players.length > 2) panel.classList.add("fullTeam");
+      panel.dataset.roster = resultStamp;
+      if ($("#together"))
+        $("#together").onclick = () =>
+          send({ op: "together", map: +$("#together").dataset.map });
+      for (const op of ["reset", "continue", "harder"]) {
+        const button = $("#" + op);
+        if (button) button.onclick = () => send({ op });
+      }
+      $("#exit").onclick = leave;
+    }
+  }
+  function label(q, value) {
+    const el = $(q);
+    if (el.textContent !== value) el.textContent = value;
+  }
+  const sovereigns = updateCrown?.(s);
+  if (!updateCrown) {
+    label("#hp", s.hp + " / 1000");
+    $("#health").value = s.hp;
+  }
+  label("#gold", "● " + s.gold);
+  label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
+  const hero = heroes[p.hero],
+    heroText = `<button title="Equipment · I">${portrait(p.hero)}<div><b>${hero.name} · Lv ${level(saves[p.hero].xp)}</b><small>${Math.ceil(p.hp)}/${p.max} HP · ${Math.floor(p.mana)} mana</small><small>${s.builds.length}/${capacity} defenses · Gear [I]</small></div></button>`;
+  if ($("#heroHud").dataset.info !== heroText) {
+    $("#heroHud").innerHTML = heroText;
+    $("#heroHud").dataset.info = heroText;
+  }
+  if (!updateCrown) {
+    const boss = s.enemies.find((e) => e.type === 3);
+    label(
+      "#boss",
+      boss
+        ? maps[s.map].boss +
+            " · Phase " +
+            boss.stage +
+            " · " +
+            Math.ceil((boss.hp / boss.max) * 100) +
+            "%"
+        : s.map === 3 && s.time % 14 > 7
+          ? "High tide"
+          : "",
+    );
+  }
+  label(
+    "#remaining",
+    battle ? s.left + s.enemies.length + " enemies" : maps[s.map].name,
+  );
+  if (code) {
+    let team =
+      "<button>Room " +
+      code +
+      " ⧉</button><span class=ping>" +
+      region.toUpperCase() +
+      " · " +
+      (latency === null ? "…" : Math.round(latency) + " ms") +
+      "</span>" +
+      s.players
+        .map(
+          (u) =>
+            "<span class=member>" +
+            (u.offline ? "Offline · " : u.ready ? "✓ " : "") +
+            u.name +
+            " · " +
+            heroes[u.hero].name +
+            " " +
+            (p === u ? " (you)" : "") +
+            " · " +
+            (u.dead ? "Down" : Math.ceil(u.hp) + " HP") +
+            (u.skill > 0 ? " · Q " + Math.ceil(u.skill) + "s" : " · Q ✓") +
+            "</span>",
+        )
+        .join("");
+    if ($("#team").dataset.info !== team) {
+      $("#team").innerHTML = team;
+      $("#team").dataset.info = team;
+    }
+  }
+  $("#ready").hidden = battle;
+  label(
+    "#ready",
+    code
+      ? (p.ready ? "Unready" : "Ready") +
+          "  " +
+          s.players.filter((u) => u.ready).length +
+          "/" +
+          s.players.length
+      : "Start Wave  [G]",
+  );
+  label(
+    "#burst",
+    p.skill > 0 ? "Q · " + Math.ceil(p.skill) + "s" : hero.skill + " [Q]",
+  );
+  label("#dash", p.dash > 0 ? "Dash " + Math.ceil(p.dash) + "s" : "Dash [⇧]");
+  for (let el of $("#tray").children) {
+    const type = hero.kit[+el.dataset.type];
+    el.classList.toggle("active", choice === type);
+    el.classList.toggle("short", towers[type].price > s.gold);
+  }
+  let actions = b
+    ? `<div class="towerReport"><strong>${towers[b.type].name} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}<div class="maintain">` +
+      (b.level < 5
+        ? b.level === 2
+          ? `<button data-op="upgrade" data-branch="1">${[3, 6].includes(b.type) ? "Thorns" : "Haste"} ● ${upgrade(b)}</button><button data-op="upgrade" data-branch="2">${[3, 6].includes(b.type) ? "Fortify" : "Reach"} ● ${upgrade(b)}</button>`
+          : `<button data-op="upgrade">Upgrade ● ${upgrade(b)}</button>`
+        : "") +
+      (b.type === 4 ? '<button data-op="rotate">Rotate</button>' : "") +
+      (!battle ? '<button data-op="move">Move</button>' : "") +
+      (b.hp < b.max
+        ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
+        : "") +
+      (!battle
+        ? '<button data-op="sell">Sell +' +
+          Math.floor(0.8 * b.spent) +
+          "</button>"
+        : "") +
+      "</div>"
+    : "";
+  if ($("#actions").dataset.info !== actions) {
+    $("#actions").innerHTML = actions;
+    $("#actions").dataset.info = actions;
+  }
+  if (b) {
+    label("#towerHP", Math.ceil(b.hp) + " / " + b.max + " HP");
+    label(
+      "#towerRecord",
+      (b.damage || 0) + " damage · " + (b.kills || 0) + " kills",
+    );
+  }
+  let touch = matchMedia("(pointer:coarse)").matches;
+  label(
+    "#hint",
+    p.dead
+      ? "Respawn in " + Math.ceil(p.dead) + "s"
+      : choice >= 0
+        ? (relocating ? "Move defense" : towers[choice].desc) +
+          (!relocating && towers[choice].price > s.gold
+            ? " · Need " + (towers[choice].price - s.gold) + " more gold"
+            : touch
+              ? " · Tap to place"
+              : " · Click to place")
+        : b
+          ? ""
+          : s.map === 7 && s.enemies.some((e) => e.shielded)
+            ? "Get within 10 units to break each boss shield"
+            : sovereigns
+              ? s.enemies.some((e) => e.exposed > 0)
+                ? "Attack the exposed boss · +25% damage"
+                : "Dodge all violet rings to expose the boss"
+              : maps[s.map].jumps && !battle
+                ? s.map === 6
+                  ? "Hold each beacon for 1.5s in battle · +20 gold"
+                  : s.wave % 6 === 0
+                    ? "Approach each boss to break its shield · Ward first"
+                    : "Guard both crystals · Jump with Z and E"
+                : s.map === 5 && !battle && s.wave % 6 === 0
+                  ? "Two bosses · Dodge violet rings together"
+                  : s.map === 5 && !battle && s.wave === 1
+                    ? "Guard both crystals · Tap a health bar to ping"
+                    : battle
+                      ? touch
+                        ? "Hold Fire to shoot"
+                        : "Space to attack · Q for " + hero.skill
+                      : touch
+                        ? "Pick a defense, then tap the ground"
+                        : "Choose a defense below   ·   WASD to move",
+  );
+}
+function loop(time) {
+  requestAnimationFrame(loop);
+  if (disconnected || !s || !view || game.hidden || !me()) return;
+  if (s.phase === "Build" && !shade.hidden && $("#exit") && !$("#volume")) {
+    close();
+    const p = me();
+    if (!p.ready) send({ op: "loadout", load: kit(p.hero, saves[p.hero]) });
+  }
+  if (view.mapId !== s.map) {
+    if ($("#plan")) close();
+    game.hidden = true;
+    begin();
+    return;
+  }
+  const point = view.pick(mx, my),
+    i = input(point);
+  acc += Math.min(0.2, (time - last) / 1000);
+  last = time;
+  if (ws) {
+    if (time - lastInput >= 30 && ws.bufferedAmount < 4096) {
+      const msg = nextInput(i, time);
+      if (msg) {
+        send(msg);
+        lastInput = time;
+      }
+    }
+    acc = 0;
+  }
+  while (acc >= 0.05) {
+    acc -= 0.05;
+    if (!paused) {
+      tick(s, { [id]: i }, 0.05);
+      effects(s.fx);
+      s.fx = [];
+      if (me().reward) {
+        reward(me().reward, me().hero);
+        me().reward = null;
+      }
+    }
+  }
+  let b = s.builds.find((b) => b.id === chosen);
+  updateUI(b);
+  view.draw(
+    ws ? net.sample(id, i, time, latency ?? 0) : s,
+    id,
+    choice,
+    point,
+    b,
+    !!ws,
+    heading,
+    relocating,
+  );
+  drawScout(s, id, zoom, time);
+}
+requestAnimationFrame(loop);
+function setZoom(value) {
+  autoFollow = false;
+  endPan();
+  zoom = Math.max(1, Math.min(2.1, Math.round(value * 10) / 10));
+  if (zoom > 1) lastZoom = zoom;
+  view.zoom(zoom);
+  const button = $("#camera");
+  const title = zoom === 1 ? "Zoom to hero [V]" : "Full map [V]";
+  button.title = title;
+  button.setAttribute("aria-label", title);
+  button.innerHTML = icon(zoom === 1 ? "magnify" : "overview");
+  if ($("#zoom")) $("#zoom").value = zoom;
+}
+$("#camera").onclick = () => {
+  if (view && s && !paused) setZoom(zoom === 1 ? lastZoom : 1);
+};
+game.addEventListener(
+  "wheel",
+  (e) => {
+    if (paused || !s || !view || !e.deltaY || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const step = e.deltaMode || Math.abs(e.deltaY) >= 60 ? 0.2 : 0.1;
+    setZoom(zoom - Math.sign(e.deltaY) * step);
+  },
+  { passive: false },
+);
+window.addEventListener("blur", clear);
+window.onkeydown = (e) => {
+  let k = e.key.toLowerCase();
+  if (k === "n" && $("#plan") && !e.repeat) {
+    close();
+    return;
+  }
+  if (k === "escape") {
+    if (!shade.hidden) {
+      if ($(".close")) $(".close").click();
+    } else if (choice >= 0 || chosen) cancel();
+    else if (s && view) settings();
+    return;
+  }
+  if (!s || disconnected || paused || e.repeat || game.hidden) return;
+  if (k === " ") e.preventDefault();
+  keys[k] = true;
+  if (/^[1-6]$/.test(k)) choose(+k - 1);
+  if (k === "z" || k === "e") jump(k === "z" ? 0 : 1);
+  if (k === "v") $("#camera").click();
+  if (k === "x" && zoom > 1) {
+    endPan();
+    view.follow();
+  }
+  if (k === "n") scoutWave();
+  if (k === "t" && chosen) {
+    const b = s.builds.find((t) => t.id === chosen);
+    if (b) {
+      const modes = priorities(b.type);
+      if (modes.length)
+        send({
+          op: "priority",
+          id: b.id,
+          mode: modes[(modes.indexOf(b.priority) + 1) % modes.length],
+        });
+    }
+  }
+  if (k === "c") council();
+  if (k === "i") $("#heroHud").click();
+  if (k === "r") heading += Math.PI / 4;
+  if (k === "f") {
+    const { x, z } = view.pick(mx, my);
+    send({ op: "pingMap", x, z });
+  }
+  if (k === "g") send({ op: "ready" });
+  if (k === "shift") send({ op: "dash" });
+  if (k === "q") send({ op: "burst" });
+};
+window.onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
+game.oncontextmenu = (e) => e.preventDefault();
+window.onpointermove = (e) => {
+  if (panDrag?.pointerId === e.pointerId) {
+    const pos = dragPosition(
+      panDrag.start,
+      e.clientX - panDrag.x,
+      e.clientY - panDrag.y,
+      innerWidth,
+      innerHeight,
+    );
+    view.pan(pos.x, pos.z);
+  }
+  mx = e.clientX;
+  my = e.clientY;
+};
+game.onpointerdown = (e) => {
+  if (e.button === 2) {
+    cancel();
+    return;
+  }
+  if (e.target !== view?.canvas || paused || !s) return;
+  if (e.button === 1 || (e.button === 0 && e.altKey)) {
+    e.preventDefault();
+    if (zoom === 1) setZoom(lastZoom);
+    fire = false;
+    panDrag = {
+      pointerId: e.pointerId,
+      start: view.frame(),
+      x: e.clientX,
+      y: e.clientY,
+    };
+    view.canvas.setPointerCapture(e.pointerId);
+    game.classList.add("panning");
+    return;
+  }
+  if (e.button !== 0 || panDrag) return;
+  mx = e.clientX;
+  my = e.clientY;
+  let { x, z } = view.pick(mx, my);
+  if (choice >= 0) {
+    send({
+      op: relocating ? "move" : "place",
+      id: relocating,
+      type: choice,
+      x,
+      z,
+      heading,
+    });
+    if (!e.shiftKey || relocating) cancel();
+    return;
+  }
+  chosen = s.builds.find(
+    (t) =>
+      distance(t, { x, z }) < 1.02 || distance({ x, z: z + 0.95 }, t) < 0.86,
+  )?.id;
+  fire = !chosen;
+};
+window.onpointerup = window.onpointercancel = (e) => {
+  if (e.pointerId === panDrag?.pointerId) endPan();
+  fire = false;
+};
+
+function renderTray() {
+  $("#tray").dataset.hero = me().hero;
+  cancel();
+  $("#tray").innerHTML = heroes[me().hero].kit
+    .map((type) => towers[type])
+    .map(
+      (t, i) =>
+        '<button aria-label="' +
+        (i + 1) +
+        " " +
+        t.name +
+        ", " +
+        t.price +
+        ' gold" ' +
+        (t.tint ? 'style="--accent:#' + t.tint.toString(16) + '" ' : "") +
+        'title="' +
+        t.name +
+        " · " +
+        t.price +
+        " gold · " +
+        t.desc +
+        '" data-type="' +
+        i +
+        '"><small>' +
+        (i + 1) +
+        "</small>" +
+        icon(t.icon || t.name.toLowerCase()) +
+        "<span>" +
+        t.name +
+        "</span><b>● " +
+        t.price +
+        "</b></button>",
+    )
+    .join("");
+}
