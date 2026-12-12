@@ -272,7 +272,16 @@ All four heroes can earn every effect. Only landed primary attacks count toward 
 
 Open Settings to change graphics, adjust volume or play a local audio file in place of the synthesized score. The file stays in this tab. Restore original score resumes the adaptive soundtrack.
 
+## Combat feedback in v2.2
+
+Heroes have separate attack poses and sounds. Look for the Warden’s blue sweep, the Ranger’s arrow trails, the Arcanist’s lightning and the Mystic’s green projectiles. Gold stars mark critical hits. Boss arrivals and phase changes have a banner and a low sound cue. Red circles still mark incoming enemy attacks.
+
+**Settings → Combat motion** follows your device by default. Reduced simplifies impacts and trails, removes hit and defeat animations and disables screen shake. You can also turn off shake alone. **Graphics → Performance** limits the number of active effects and shortens trails. These settings are local to each player. Combat timing, balance and network messages are unchanged.
+
 ## Development
+
+Run `npm run test:combat` with the server running for a scripted four-hero battle using the WebSocket snapshot format. The test checks boss cues, particle limits, motion controls and cleanup. Pass a directory with `npm run test:combat -- <directory>` to save a nine-second sequence of 20 fps JPEGs and the audio cue timeline. The capture includes the 3D arena and omits the HTML overlay.
+
 
 Run `npm run test:ui` with the local server running to check the title menu, dialog focus, hero picker, all eight lane previews, compact widths, build bar and combat cooldowns. The script writes screenshots to `/tmp/ember-ui` or a directory passed with `npm run test:ui -- <directory>`.
 
@@ -282,6 +291,7 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 - public/guide.js drives First Watch. public/recovery.js validates checkpoints and room recovery data.
 - public/progression.js defines chapter prerequisites and clear records. public/chapters.js renders progression and replay choices.
 - public/campaign.js defines classes, maps, item rolls and portable saves.
+- public/combat.js translates existing events into animation and sound cues. public/battle-fx.js batches transient geometry. public/combat-audio.js synthesizes short sound effects.
 - public/score.js sequences music with Web Audio.
 - public/game.js contains the shared fixed-step simulation, cost and damage tables, routes, wave scaling, and hero abilities.
 - public/tactics.js renders the forecast and defense orders. The forecast and real spawns use the same schedule in public/game.js.

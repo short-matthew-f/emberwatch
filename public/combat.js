@@ -1,0 +1,96 @@
+import { heroes } from "./campaign.js";
+import { towers } from "./game.js";
+
+// Existing combat frames carry positions, colors and radii. Only use the
+// source match for presentation. HP, hit timing and targeting stay on the host.
+const casts = ["arrow", "sweep", "lightning", "spirit"];
+const attacks = [
+  "bolt",
+  "fire",
+  "ice",
+  null,
+  "pierce",
+  "rotor",
+  "pulse",
+  "lightning",
+  "fire",
+  "rift",
+  "spirit",
+  "heal",
+  "ice",
+  "spikes",
+  "arrow",
+  "decoy",
+  "lob",
+  "rift",
+  "beam",
+  "roots",
+  "spirit",
+];
+const fieldColors = new Set([
+  0x68eaff, 0xffcc55, 0xdf75ff, 0x53ff99, 0xff6633, 0x99ffee,
+]);
+const direct = new Map([
+  [0xffcb54, "volley"],
+  [0xc68cff, "lightning"],
+  [0xff792d, "meteor"],
+  [0xff6526, "blast"],
+  [0xff562d, "impact"],
+  [0xcd77ff, "vanish"],
+  [0xff4834, "hurt"],
+  [0xff4555, "hostile"],
+  [0xffdb51, "gold"],
+  [0x83ffa3, "heal"],
+  [0x70fcdc, "heal"],
+  [0x72ff90, "heal"],
+  [0x5fff94, "heal"],
+  [0xffcc66, "dash"],
+  [0x82ffdf, "exposed"],
+  [0x9df6ff, "exposed"],
+]);
+export function combatCue(f, s) {
+  if (f.num) return { kind: f.color === 0xffd33d ? "critical" : "damage" };
+  const shot = f.tx != null;
+  const index = heroes.findIndex((h) => h.color === f.color);
+  if (index !== -1) {
+    const kind = shot ? casts[index] : f.r >= 6 ? "ultimate" : "sweep";
+    // A burst of ticks in one packet can put the shooter a step ahead.
+    let distance = 1.6,
+      source;
+    for (const p of s.players)
+      if (p.hero === index) {
+        const d = Math.hypot(p.x - f.x, p.z - f.z);
+        if (d < distance) {
+          distance = d;
+          source = "p" + p.id;
+        }
+      }
+    return { kind, source, hero: index };
+  }
+  const special = towers.findIndex((t) => t.tint === f.color);
+  if (special >= 13 || fieldColors.has(f.color)) {
+    const b = s.builds.find(
+      (b) =>
+        (special < 0 || b.type === special) &&
+        Math.hypot((b.pet?.x ?? b.x) - f.x, (b.pet?.z ?? b.z) - f.z) <
+          (b.pet ? 1.3 : 0.04),
+    );
+    const type = b?.type ?? special;
+    if (type === 16 && !shot) return { kind: "blast" };
+    return {
+      kind: attacks[type] ?? (shot ? "bolt" : "pulse"),
+      source: b && "o" + b.id,
+      tower: type,
+    };
+  }
+  return { kind: direct.get(f.color) ?? (shot ? "bolt" : "pulse") };
+}
+export function motionOptions(mode, systemReduced, shake) {
+  const reduced = mode === "reduced" || (mode !== "full" && systemReduced);
+  return { reduced, shake: !reduced && shake };
+}
+export function bossTransition(previous, stage) {
+  if (previous == null) return "arrival";
+  if (stage > previous) return "phase";
+  return null;
+}

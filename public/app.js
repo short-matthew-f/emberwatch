@@ -1,3 +1,5 @@
+import { motionOptions } from "./combat.js";
+import { combatAudio } from "./combat-audio.js";
 import { fieldGuide } from "./field-guide.js";
 import { mountMeters } from "./meters.js";
 import { emblem, crystal } from "./insignia.js";
@@ -109,7 +111,8 @@ for (let i = 0; i < 56; i++) {
     "s";
   $("#sparks").append(d);
 }
-let audio,
+let voices,
+  audio,
   volume = Number(localStorage.volume ?? 0.4),
   view,
   s,
@@ -151,6 +154,7 @@ document.addEventListener(
   (e) => {
     if (!audio && window.AudioContext) {
       audio = new AudioContext();
+      voices = combatAudio(audio, () => volume);
       soundtrack(
         audio,
         () =>
@@ -281,6 +285,7 @@ function settings() {
   $("#graphics").onchange = (e) => {
     localStorage.graphics = e.target.value;
     view?.quality();
+    view?.preferences();
   };
   $("#volume").parentElement.insertAdjacentHTML(
     "afterend",
@@ -425,6 +430,36 @@ function settings() {
   const playOptions = group("Game options", "gameOptions");
   playOptions.append($("#graphics").parentElement);
   if (s) playOptions.append($("#zoom").parentElement);
+  playOptions.insertAdjacentHTML(
+    "beforeend",
+    `<label>Combat motion<select id="motionMode"><option value="auto">System</option><option value="reduced">Reduced</option><option value="full">Full</option></select></label>
+    <label class="coachOption"><input type="checkbox" id="shake">Screen shake</label>`,
+  );
+  const motion = $("#motionMode"),
+    shake = $("#shake");
+  motion.value = localStorage.emberMotion || "auto";
+  function refreshShake() {
+    const state = motionOptions(
+      motion.value,
+      matchMedia("(prefers-reduced-motion: reduce)").matches,
+      localStorage.emberShake !== "off",
+    );
+    shake.disabled = state.reduced;
+    shake.checked = state.shake;
+    shake.nextSibling.textContent = state.reduced
+      ? "Shake off in reduced motion"
+      : "Screen shake";
+  }
+  refreshShake();
+  motion.onchange = () => {
+    localStorage.emberMotion = motion.value;
+    refreshShake();
+    view?.preferences();
+  };
+  shake.onchange = () => {
+    localStorage.emberShake = shake.checked ? "on" : "off";
+    view?.preferences();
+  };
   playOptions.append($(".coachOption"), $("#guide"));
   if (!s) playOptions.append($("#backup").parentElement);
   if (s) panel.insertBefore(panel.querySelector(":scope > p"), $("#return"));
@@ -1002,6 +1037,7 @@ function leave() {
   code = "";
   close();
   game.hidden = true;
+  view?.clearCombat();
   $("#camera").hidden = true;
   drawScout = null;
   main.hidden = false;
@@ -1053,7 +1089,9 @@ async function begin() {
     if (!view || view.mapId !== s.map) {
       view?.dispose();
       let module = await import("./view.js");
-      view = module.createView(game, s.map);
+      view = module.createView(game, s.map, (kind) => {
+        if (!document.hidden) voices?.(kind);
+      });
     }
   } catch (e) {
     console.error(e);
@@ -1062,6 +1100,8 @@ async function begin() {
     return;
   }
   if (!s) return;
+  view.clearCombat();
+  view.preferences();
   setZoom(1);
   autoFollow = !!maps[s.map].jumps;
   if (autoFollow) lastZoom = 2;
@@ -1172,19 +1212,8 @@ function me() {
   return s?.players.find((p) => p.id === id);
 }
 function effects(fx) {
-  for (let f of fx) view?.fx(f);
-  if (fx.length)
-    tone(
-      fx[0].tx != null
-        ? [515, 148, 822, 705][me()?.hero || 0]
-        : fx[0].color === 0xffdb51
-          ? 1100
-          : fx[0].r >= 5
-            ? 88
-            : 135,
-      0.14,
-      0.68,
-    );
+  if (!view || document.hidden || view.mapId !== s.map) return;
+  for (const f of fx) view.fx(f, s);
 }
 function send(a) {
   if (!s) return;

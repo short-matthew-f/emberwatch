@@ -1454,3 +1454,123 @@ button .emblem {
     font-size: 9px;
   }
 }
+
+/* Combat feedback lives outside the pointer and HUD layers. */
+#motionMode {
+  background: #0b1d2e;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--gold);
+  font: inherit;
+  padding: 5px;
+}
+#floaters b.criticalHit {
+  font-size: clamp(21px, 2.1vw, 32px);
+  text-shadow:
+    0 2px 2px #270c0b,
+    0 0 6px #6f1300,
+    0 0 13px #ff9713;
+  -webkit-text-stroke: 1px #733000;
+  paint-order: stroke fill;
+}
+#floaters .criticalHit:before {
+  content: "✦";
+  font-size: 0.76em;
+  color: #fff8bc;
+  margin-right: 0.1em;
+}
+.arrival {
+  position: absolute;
+  left: 50%;
+  top: 24%;
+  transform: translateX(-50%);
+  width: min(480px, 64vw);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #220e22dc 20%,
+    #290e21f5 50%,
+    #220e22dc 80%,
+    transparent
+  );
+  text-shadow: 0 2px 5px #140816;
+  padding: 10px 0;
+  text-align: center;
+  animation: bossEnter 1.84s ease-out both;
+}
+.arrival:before,
+.arrival:after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #ed8654,
+    #ffe290,
+    #ed8654,
+    transparent
+  );
+}
+.arrival:after {
+  top: auto;
+  bottom: 0;
+}
+.arrival span {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font: clamp(10px, 0.98vw, 14px) Body;
+  color: #ffae8b;
+}
+.arrival strong {
+  display: block;
+  font: clamp(17px, 2.1vw, 34px) Cap;
+  color: #fff1bd;
+}
+@keyframes bossEnter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px) scale(0.93);
+  }
+  14%,
+  75% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0) scale(1.02);
+  }
+}
+@keyframes quietNumber {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+#floaters.quiet b {
+  animation: quietNumber 0.42s linear forwards;
+}
+.quiet .arrival {
+  animation: quietNumber 1.8s linear forwards;
+}
+@media (max-width: 720px), (max-height: 480px) {
+  .arrival {
+    width: 50vw;
+    top: 31%;
+    padding: 5px 0;
+  }
+}
+@media (max-width: 560px) {
+  .arrival {
+    top: 33%;
+    width: 96vw;
+  }
+}

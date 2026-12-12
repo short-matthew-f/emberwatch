@@ -38,6 +38,17 @@ try {
   await shot("title");
   await click("#settings");
   await shot("settings");
+  await p.selectOption("#motionMode", "reduced");
+  assert.ok(await p.isDisabled("#shake"));
+  assert.ok(!(await p.isChecked("#shake")));
+  await p.selectOption("#motionMode", "full");
+  assert.ok(await p.isChecked("#shake"));
+  await p.uncheck("#shake");
+  await p.selectOption("#motionMode", "reduced");
+  await p.selectOption("#motionMode", "full");
+  assert.ok(!(await p.isChecked("#shake")));
+  await p.check("#shake");
+  await p.selectOption("#motionMode", "auto");
   await click("#guide");
   await click('[data-page="1"]');
   await shot("controls");

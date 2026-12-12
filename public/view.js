@@ -1,3 +1,5 @@
+import { battleFX } from "./battle-fx.js";
+import { combatCue, motionOptions, bossTransition } from "./combat.js";
 import * as T from "./three.module.js";
 import { cameraFrame, clampCamera } from "./camera.js";
 import { maps, heroes } from "./campaign.js";
@@ -13,7 +15,7 @@ import {
   towers,
 } from "./game.js";
 export const colors = [0xe63625, 0x22c3e5, 0x94d43d, 0xd678fc];
-export function createView(root, mapId = 0) {
+export function createView(root, mapId = 0, sound = () => {}) {
   const biome = maps[mapId],
     paths = biome.paths,
     { halfX: W, halfZ: D, ward, core } = biome,
@@ -745,12 +747,16 @@ export function createView(root, mapId = 0) {
       joints.push(bone);
       return bone;
     }
+    // Hold the gear at its rest position relative to the right shoulder.
+    const grip = group(g, 0.49, 1.15, 0);
+    const gear = group(grip, -0.49, -1.15, 0);
+    g.userData.grip = grip;
     if (p.hero === 1) g.scale.setScalar(1.17);
     if (p.hero === 2 || p.hero === 3) {
       cyl(g, c, 0, 0.69, 0, 1.15, 1, 0.65);
-      cyl(g, gold, 0.63, 1.16, 0.15, 0.11, 2.16);
+      cyl(gear, gold, 0.63, 1.16, 0.15, 0.11, 2.16);
       mesh(
-        g,
+        gear,
         gem,
         p.hero === 2 ? "#cf78ff" : "#8effb7",
         0.63,
@@ -793,16 +799,26 @@ export function createView(root, mapId = 0) {
         0.23,
         0.16,
       );
-      ball(joint(k * 0.49, 1.15, 0, -k), wood, 0, -0.15, 0.16, 0.38, 0.56, 0.4);
+      const arm = joint(k * 0.49, 1.15, 0, -k);
+      arm.userData.arm = true;
+      ball(arm, wood, 0, -0.15, 0.16, 0.38, 0.56, 0.4);
       if (!p.hero)
-        box(g, gold, 0.69, 0.99, 0.39 + k * 0.43, 0.1, 0.13, 0.98).rotation.y =
-          k * 0.58;
+        box(
+          gear,
+          gold,
+          0.69,
+          0.99,
+          0.39 + k * 0.43,
+          0.1,
+          0.13,
+          0.98,
+        ).rotation.y = k * 0.58;
     }
     if (p.hero === 1) {
       box(g, 0x344776, -0.55, 0.96, 0.52, 0.79, 1, 0.23);
       box(g, gold, -0.55, 0.96, 0.65, 0.2, 0.8, 0.07);
-      cyl(g, wood, 0.69, 1, 0.55, 0.14, 1.24);
-      box(g, stone, 0.69, 1.54, 0.55, 0.48, 0.56, 1);
+      cyl(gear, wood, 0.69, 1, 0.55, 0.14, 1.24);
+      box(gear, stone, 0.69, 1.54, 0.55, 0.48, 0.56, 1);
     }
     if (p.hero) return;
     ball(g, 0xe7671d, 0.15, 0.65, -0.94, 0.62, 0.59, 1.34).rotation.x = 0.4;
@@ -946,9 +962,10 @@ export function createView(root, mapId = 0) {
             8,
           ).rotation.z = Math.PI / 2;
       }
-      box(g, wood, 0, 1.41, 0, 0.4, 2.18, 0.38).rotation.x = -0.64;
-      cyl(g, gold, 0, 2.16, -0.57, 0.68, 0.35, 1.5);
-      ball(g, accent, 0, 2.49, -0.58, 0.79);
+      const thrower = (g.userData.thrower = group(g, 0, 1.41, 0));
+      box(thrower, wood, 0, 0, 0, 0.4, 2.18, 0.38).rotation.x = -0.64;
+      cyl(thrower, gold, 0, 0.75, -0.57, 0.68, 0.35, 1.5);
+      ball(thrower, accent, 0, 1.08, -0.58, 0.79);
     } else if (k === 17) {
       ball(g, 0x241044, 0, 1.05, 0, 1.3);
       const vortex = (g.userData.rotor = group(g, 0, 1.05, 0));
@@ -1038,15 +1055,16 @@ export function createView(root, mapId = 0) {
       cyl(g, stone, 0, 0.68, 0, 1.43, 1, 0.76);
       cyl(g, iron, 0, 1.21, 0, 1.68, 0.36);
       cyl(g, gold, 0, 1.42, 0, 1.56, 0.11);
-      mesh(g, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
+      const crown = (g.userData.crown = group(g));
+      mesh(crown, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
       if ([0, 4].includes(b.type))
         for (let k of [-1, 1])
-          box(g, wood, k * 0.5, 1.69, 0.22, 0.93, 0.23, 0.24).rotation.y =
+          box(crown, wood, k * 0.5, 1.69, 0.22, 0.93, 0.23, 0.24).rotation.y =
             k * 0.57;
       if ([1, 8].includes(b.type))
-        cyl(g, iron, 0, 1.86, 0.51, 0.78, 1.22, 1.15).rotation.x = 1.19;
+        cyl(crown, iron, 0, 1.86, 0.51, 0.78, 1.22, 1.15).rotation.x = 1.19;
       if ([2, 9, 12].includes(b.type))
-        ring(g, "#cfffff", 0, 1.9, 0, 0.85, 0.09);
+        ring(crown, "#cfffff", 0, 1.9, 0, 0.85, 0.09);
     }
     if (b.type === 5) {
       const rotor = group(g, 0, 1.85, 0);
@@ -1060,7 +1078,7 @@ export function createView(root, mapId = 0) {
     for (let i = 1; i < b.level; i++)
       cyl(g, gold, 0, 0.31 + i * 0.25, 0, 1.62, 0.11);
   }
-  const trails = [];
+
   const weather = new T.BufferGeometry();
   const dust = Float32Array.from({ length: 450 }, (_, i) =>
     i % 3 === 1
@@ -1084,10 +1102,89 @@ export function createView(root, mapId = 0) {
   );
   scene.add(motes);
   const models = new Map(),
-    effects = [];
-  function fx(f) {
+    dying = [],
+    particles = battleFX(scene);
+  const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let settings,
+    shakeEffect,
+    lastShake = -Infinity,
+    bannerTimer;
+  const banner = document.createElement("div");
+  banner.className = "arrival";
+  banner.setAttribute("role", "status");
+  banner.hidden = true;
+  labels.append(banner);
+  function preferences() {
+    settings = motionOptions(
+      localStorage.emberMotion,
+      systemMotion.matches,
+      localStorage.emberShake !== "off",
+    );
+    labels.classList.toggle("quiet", settings.reduced);
+    if (!settings.shake) shakeEffect?.cancel();
+    particles.configure(settings.reduced, +localStorage.graphics === 1);
+  }
+  systemMotion.addEventListener("change", preferences);
+  preferences();
+  function shake(force) {
+    const now = performance.now();
+    if (!settings.shake || now - lastShake < 240 || document.hidden) return;
+    lastShake = now;
+    shakeEffect?.cancel();
+    shakeEffect = canvas.animate(
+      [
+        { transform: "translate(0,0)" },
+        { transform: "translate(" + force + "px,-2px)" },
+        { transform: "translate(" + -force * 0.8 + "px,1px)" },
+        { transform: "translate(1px,0)" },
+        { transform: "none" },
+      ],
+      { duration: 160 },
+    );
+  }
+  function encounter(o, m, time) {
+    const change = bossTransition(m.stage, o.stage);
+    m.stage = o.stage;
+    if (!change) return;
+    const first = change === "arrival";
+    m.arrived = first ? time : m.arrived;
+    particles.emit(change, { x: o.x, z: o.z, r: 3, color: 0xff8162 }, time);
+    const side = ward ? (o.lane === 0 ? "Ward" : "Crystal") + " · " : "";
+    return {
+      change,
+      title: side + (first ? "Boss incoming" : "Phase " + o.stage),
+    };
+  }
+  function announce(notices) {
+    const simultaneous =
+      notices.length > 1 && notices.every((n) => n.change === "arrival");
+    const title = simultaneous
+      ? "Both bosses incoming"
+      : notices.map((n) => n.title).join(" / ");
+    banner.innerHTML = `<span>${title}</span><strong>${biome.boss}</strong>`;
+    // Restart the entrance even when another phase began less than two seconds ago.
+    banner.hidden = false;
+    for (const animation of banner.getAnimations()) animation.currentTime = 0;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => {
+      banner.hidden = true;
+    }, 1850);
+    sound(notices[0].change);
+    shake(3);
+  }
+  function fx(f, s) {
+    const cue = combatCue(f, s),
+      time = performance.now();
+    const { source, kind } = cue,
+      m = models.get(source);
+    if (m) {
+      if (kind === "ultimate") m.cast = time;
+      else m.fired = time;
+    }
+    sound(kind);
     if (f.num) {
-      if (labels.childElementCount > 26) return;
+      if (kind === "critical") particles.emit(kind, f, time);
+      if (labels.childElementCount >= (settings.reduced ? 10 : 28)) return;
       const at = new T.Vector3(f.x, 1.72, f.z).project(camera);
       const el = document.createElement("b");
       el.style.cssText =
@@ -1098,69 +1195,61 @@ export function createView(root, mapId = 0) {
         "%;top:" +
         (1 - at.y) * 50 +
         "%";
-      el.innerText = f.num;
+      if (kind === "critical") el.className = "criticalHit";
+      el.textContent = f.num;
       labels.append(el);
       el.onanimationend = () => el.remove();
       return;
     }
-    if (
-      f.color === 0xff562d &&
-      !matchMedia("(prefers-reduced-motion:reduce)").matches
-    )
-      canvas.animate(
-        [
-          { transform: "translateX(-3px)" },
-          { transform: "translateX(3px)" },
-          { transform: "none" },
-        ],
-        { duration: 110 },
-      );
-    let g = group(scene, f.x, 0.19, f.z);
-    let c = "#" + f.color.toString(16).padStart(6, "0");
-    if (f.tx != null) {
-      g.position.y = 1.13;
-      let dx = f.tx - f.x,
-        dz = f.tz - f.z;
-      if (f.color === towers[18].tint) {
-        const len = Math.hypot(dx, dz);
-        g.position.y = 1.65;
-        g.rotation.y = Math.atan2(dx, dz);
-        box(g, c, 0, 0, len / 2, 0.115, 0.115, len);
-        box(g, "#fff4ff", 0, 0.053, len / 2, 0.04, 0.04, len);
-        effects.push({ g, time: performance.now(), beam: true });
-        return;
+    if (kind === "ultimate" || kind === "impact")
+      shake(kind === "impact" ? 2 : 2.5);
+    // A Warden swing supplies a targeting line and a sweep in the same tick.
+    if (kind === "sweep" && f.tx != null && s.phase === "Battle") return;
+    const angle =
+      f.tx != null
+        ? Math.atan2(f.tx - f.x, f.tz - f.z)
+        : (s.players.find((p) => "p" + p.id === source)?.angle ?? 0);
+    particles.emit(kind, f, time, angle, cue.tower >= 0);
+  }
+  function clearCombat() {
+    particles.clear();
+    for (const m of models.values()) scene.remove(m.g);
+    models.clear();
+    for (const m of dying) scene.remove(m.g);
+    dying.length = 0;
+    clearTimeout(bannerTimer);
+    banner.hidden = true;
+    labels.replaceChildren(banner);
+    shakeEffect?.cancel();
+  }
+  function strike(body, o, attack, cast, currentTime) {
+    const grip = body.userData.grip;
+    const windup = Math.sin(attack * Math.PI);
+    const lift = cast * 1.15;
+    const pose = [
+      [-0.65 * attack, 0.32 * windup, 0.23 * attack],
+      [0.78 * windup, -1.85 * attack + 0.7 * windup, -0.67 * windup],
+      [0.87 * attack, -0.2 * attack, -0.42 * windup],
+      [-0.32 * attack, 0.4 * attack, 0.65 * windup],
+    ][o.hero];
+    grip.rotation.set(pose[0] - lift, pose[1], pose[2] - lift * 0.36);
+    for (const joint of body.userData.joints) {
+      const stride = o.moving
+        ? 0.67 * joint.userData.sign * Math.sin(currentTime * 0.016)
+        : 0;
+      if (!joint.userData.arm) {
+        joint.rotation.x = stride;
+        continue;
       }
-      if (f.color === towers[16].tint) {
-        ball(g, iron, 0, 0, 0, 0.69);
-        g.userData.end = [dx, dz];
-        effects.push({ g, time: performance.now(), lob: true });
-        return;
-      }
-      const shot = trails.pop() || group(scene);
-      if (!shot.children.length) {
-        ball(shot, "#ffffff", 0, 0, 0, 0.19);
-        box(shot, c, 0, 0, -0.39, 0.09, 0.09, 0.78);
-      }
-      if (!materials.has(c))
-        materials.set(c, new T.MeshBasicMaterial({ color: c }));
-      shot.children[1].material = materials.get(c);
-      shot.rotation.y = Math.atan2(dx, dz);
-      shot.position.set(0, 0, 0);
-      g.add(shot);
-      g.userData.end = [dx, dz];
-    } else {
-      ring(g, c, 0, 0, 0, f.r, 0.063);
-      for (let i = 0; i < 9; i++)
-        ball(
-          g,
-          c,
-          Math.sin(i * 4) * f.r,
-          rand() * 0.83,
-          Math.cos(i * 4) * f.r,
-          0.16,
-        );
+      const right = joint.userData.sign === -1;
+      joint.rotation.x =
+        stride * (1 - attack) + (right ? pose[0] : -0.7 * windup) - lift;
+      joint.rotation.y = right ? pose[1] : 0;
+      joint.rotation.z = right ? pose[2] - lift * 0.36 : lift * 0.45;
     }
-    effects.push({ g, time: performance.now(), shot: f.tx != null });
+    body.rotation.y +=
+      o.hero === 1 ? -0.68 * attack + 0.38 * windup : 0.19 * windup;
+    body.position.y += cast * 0.21;
   }
   let guide = group(scene),
     preview,
@@ -1308,6 +1397,7 @@ export function createView(root, mapId = 0) {
       arrows[i].visible = on && s.phase === "Build";
       arrows[i].position.y = 0.13 + 0.1 * Math.sin(time * 0.005);
     });
+    const notices = [];
     for (let list of [s.players, s.enemies, s.builds, s.drops])
       for (let o of list) {
         let player = list === s.players,
@@ -1367,7 +1457,20 @@ export function createView(root, mapId = 0) {
             0.12,
             0.03,
           );
-          m = { g, body, bar, fill, level: o.level, kind: listKind(o) };
+          m = {
+            g,
+            body,
+            bar,
+            fill,
+            level: o.level,
+            kind: listKind(o),
+            mob,
+            hp: o.hp,
+            fired: -Infinity,
+            cast: -Infinity,
+            hurt: -Infinity,
+            arrived: -Infinity,
+          };
           if (ward && mob && o.type === 3) {
             ring(
               g,
@@ -1393,6 +1496,15 @@ export function createView(root, mapId = 0) {
           models.set(key, m);
         }
         const { g, body, bar, fill } = m;
+        if (mob && o.type === 3) {
+          const notice = encounter(o, m, time);
+          if (notice) notices.push(notice);
+        }
+        if (mob && o.hp < m.hp) m.hurt = time;
+        m.hp = o.hp;
+        const action = settings.reduced
+          ? 0
+          : Math.max(0, 1 - (time - m.fired) / (player ? 275 : 230));
         if (m.opening) {
           if (m.guard) {
             m.guard.visible = !!o.shielded;
@@ -1413,17 +1525,27 @@ export function createView(root, mapId = 0) {
         body.position.y =
           mob || o.moving ? 0.13 * Math.abs(Math.sin(time * 0.011 + o.id)) : 0;
         if (player) {
-          for (const joint of body.userData.joints)
-            joint.rotation.x = o.moving
-              ? 0.67 * joint.userData.sign * Math.sin(time * 0.016)
-              : 0;
-          body.rotation.x = dashing(o)
-            ? Math.PI * 10 * (dashLength(o) - o.dash)
-            : 0;
+          const cast = settings.reduced
+            ? 0
+            : Math.max(0, 1 - (time - m.cast) / 510);
+          strike(body, o, action, cast, time);
+          body.rotation.x =
+            !settings.reduced && dashing(o)
+              ? Math.PI * 10 * (dashLength(o) - o.dash)
+              : -0.12 * action;
           if (o.dead) body.position.y = 0.1;
         }
         if (tower) {
           body.scale.y = o.delay > 0 ? Math.max(0.1, 1 - o.delay / 1.5) : 1;
+          const kick = Math.sin(action * Math.PI) * action;
+          const { crown, thrower } = body.userData;
+          if (crown) {
+            crown.position.y = kick * 0.34;
+            crown.position.z = -kick * 0.42;
+            crown.rotation.y = [0, 1, 4, 8].includes(o.type) ? 0 : kick * 1.8;
+          } else if (thrower) thrower.rotation.x = kick * 1.88;
+          else if (o.type === 13) body.scale.y *= 1 + kick * 0.85;
+          else if (!o.delay) body.scale.y *= 1 + kick * 0.2;
           const pet = body.userData.pet;
           if (pet && o.pet) {
             const dx = o.pet.x - o.x - pet.position.x,
@@ -1446,7 +1568,19 @@ export function createView(root, mapId = 0) {
             );
           }
           if (body.userData.rotor)
-            body.userData.rotor.rotation.y = time * 0.007;
+            body.userData.rotor.rotation.y = time * 0.007 - action * 2.7;
+        }
+        if (mob) {
+          const hit = settings.reduced
+            ? 0
+            : Math.max(0, 1 - (time - m.hurt) / 180);
+          const entry = settings.reduced
+            ? 0
+            : Math.max(0, 1 - (time - m.arrived) / 560);
+          body.rotation.x = -0.38 * hit;
+          body.rotation.z = hit * 0.22 * (o.id % 2 ? 1 : -1);
+          body.position.y += hit * 0.21 + entry * entry * 3.4;
+          if (o.stun) body.rotation.z += 0.15;
         }
         if (mob && body.userData.wings) {
           body.userData.wings.forEach(
@@ -1463,39 +1597,30 @@ export function createView(root, mapId = 0) {
         fill.scale.x = 1.4 * ratio;
         fill.position.x = -0.7 * (1 - ratio);
       }
+    if (notices.length) announce(notices);
     for (let [key, m] of models)
       if (!active.has(key)) {
-        scene.remove(m.g);
+        if (m.mob && !settings.reduced && dying.length < 14) {
+          m.bar.visible = false;
+          m.death = time;
+          dying.push(m);
+        } else scene.remove(m.g);
         models.delete(key);
       }
-    for (let i = effects.length - 1; i >= 0; i--) {
-      let { g, time: start, shot, beam, lob } = effects[i],
-        t = (time - start) / (shot ? 120 : beam ? 230 : lob ? 295 : 380);
-      if (t >= 1) {
-        if (shot && trails.length < 45) {
-          trails.push(g.children[0]);
-          g.remove(g.children[0]);
-        }
-        scene.remove(g);
-        effects.splice(i, 1);
-      } else if (beam) {
-        g.scale.x = g.scale.y = 1 - t;
-      } else if (lob) {
-        const [dx, dz] = g.userData.end;
-        g.children[0].position.set(
-          dx * t,
-          1 - t + 3 * Math.sin(t * Math.PI),
-          dz * t,
-        );
-      } else if (shot) {
-        const [dx, dz] = g.userData.end;
-        g.children[0].position.set(
-          dx * t,
-          0.38 * Math.sin(t * Math.PI),
-          dz * t,
-        );
-      } else g.scale.setScalar(0.12 + 0.9 * Math.sqrt(t));
+    for (let i = dying.length - 1; i >= 0; i--) {
+      const m = dying[i],
+        t = (time - m.death) / 290;
+      if (t >= 1 || settings.reduced) {
+        scene.remove(m.g);
+        dying.splice(i, 1);
+      } else {
+        m.g.scale.setScalar(1 - t * t);
+        m.g.position.y = 0.53 * 4 * t * (1 - t);
+        m.body.rotation.z = t * 1.85;
+        m.body.rotation.x = -t;
+      }
     }
+    particles.draw(time);
     const marked =
       selected?.target && s.enemies.find((e) => e.id === selected.target);
     lockOn.visible = !!marked;
@@ -1585,7 +1710,18 @@ export function createView(root, mapId = 0) {
     },
     mapId,
     quality,
+    preferences,
+    clearCombat,
+    effectStats: () => ({
+      ...particles.stats(),
+      dying: dying.length,
+      reduced: settings.reduced,
+      shake: settings.shake,
+    }),
     dispose() {
+      systemMotion.removeEventListener("change", preferences);
+      clearCombat();
+      particles.dispose();
       scene.traverse((m) => {
         if (m.isInstancedMesh) m.dispose();
       });

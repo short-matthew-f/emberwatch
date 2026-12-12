@@ -71,6 +71,11 @@ try {
   await page.click("#create");
   await page.waitForSelector(".sovereign.exposed");
   assert.equal(await page.locator(".sovereign:visible").count(), 2);
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".arrival span")?.textContent ===
+      "Both bosses incoming",
+  );
   assert.match(
     await page.textContent(".sovereign.ward"),
     moon ? /Shielded · 43%/ : /Phase 2 · 43%/,
