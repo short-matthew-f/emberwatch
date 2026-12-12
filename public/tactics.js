@@ -14,12 +14,12 @@ export function targeting(b) {
   if (!choices.length) return "";
   const current = b.priority || 0;
   const note =
-    current === 0 && b.type === 14
-      ? "Falcon hunts flyers first"
+    current === 0 && [14, 23].includes(b.type)
+      ? towers[b.type].name + " hunts flyers first"
       : current === 0 && b.type === 18
         ? "Stay on one target to build charge"
-        : current === 0 && b.type === 20
-          ? "Nearest ground foe to the spirit"
+        : current === 0 && [20, 24].includes(b.type)
+          ? "Nearest ground foe to the companion"
           : advice[current];
   return `<div class="orders"><div role="group" aria-label="Target priority"><strong>Target <kbd>T</kbd></strong>${choices.map((i) => `<button data-op="priority" data-mode="${i}" aria-pressed="${current === i}">${names[i]}</button>`).join("")}</div><small>${note}</small></div>`;
 }

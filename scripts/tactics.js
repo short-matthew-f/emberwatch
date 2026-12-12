@@ -24,14 +24,15 @@ for (const difficulty of [0, 1, 2]) {
     const [solo, duos, trios, full] = counts.map(
       (c, i) => c + "/" + samples[i],
     );
+    const total = samples.reduce((x, y) => x + y);
     rows.push({
       priority,
       solo,
       duos,
       trios,
       full,
-      total: counts.reduce((x, y) => x + y) + "/69",
-      meanHP: (health / 69).toFixed(1) + "%",
+      total: counts.reduce((x, y) => x + y) + "/" + total,
+      meanHP: (health / total).toFixed(1) + "%",
     });
   }
   console.log("The Ashen Crown · " + settings[difficulty]);

@@ -49,11 +49,15 @@ export function mountMeters(hud, touch) {
     value(mana, Math.floor(p.mana) + " mana");
     value(
       slots,
-      s.builds.length +
-        "/" +
-        capacity +
-        " defenses · Gear" +
-        (touch ? "" : " [I]"),
+      s.phase === "Battle" && p.hero === 4
+        ? (p.essence || 0) + "/3 souls" + (p.legion ? " · Ping to direct" : "")
+        : s.phase === "Battle" && p.hero === 5
+          ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
+          : s.builds.length +
+            "/" +
+            capacity +
+            " defenses · Gear" +
+            (touch ? "" : " [I]"),
     );
     progress(life, p.hp / p.max);
     progress(mana, p.mana / 100);

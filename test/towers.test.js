@@ -45,7 +45,7 @@ test("five exclusive options each, common Wall, and each new pair fits the share
   for (const [i, h] of heroes.entries()) {
     const s = fresh();
     join(s, 1, h.name, { hero: i });
-    join(s, 2, "Friend", { hero: (i + 1) % 4 });
+    join(s, 2, "Friend", { hero: (i + 1) % heroes.length });
     assert.equal(h.kit[3], 3);
     for (const type of h.kit) if (type !== 3) unique.add(type);
     const low = place(s, h.kit[4]);
@@ -81,7 +81,7 @@ test("five exclusive options each, common Wall, and each new pair fits the share
     }
     assert.equal(s.builds.length, 0);
   }
-  assert.equal(unique.size, 20);
+  assert.equal(unique.size, 30);
 });
 
 test("Spikes pulse once across a group and skip flyers", () => {

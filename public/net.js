@@ -27,7 +27,7 @@ export function pack(s) {
         b.kills || 0,
         b.target || 0,
       ];
-      // Only the two companion towers need a second position.
+      // Only companion towers need a second position.
       if (b.pet) row.push(q(b.pet.x), q(b.pet.z));
       return row;
     }),
@@ -59,8 +59,10 @@ export function pack(s) {
       p.level,
       +!!p.offline,
       +!!p.chilled,
-      ...(maps[s.map].jumps || p.spec ? [cd(p.warp)] : []),
-      ...(p.spec ? [p.spec] : []),
+      ...(maps[s.map].jumps || p.spec || p.hero >= 4 ? [cd(p.warp)] : []),
+      ...(p.spec || p.hero >= 4 ? [p.spec] : []),
+      ...(p.hero === 4 ? [p.essence || 0] : p.hero === 5 ? [p.shots % 3] : []),
+      ...(p.legion ? [p.legion.map((u) => [q(u.x), q(u.z)])] : []),
     ]),
     s.enemies.map((e) => {
       const row = [
@@ -72,7 +74,8 @@ export function pack(s) {
         e.hp,
         e.max,
         e.stage,
-        +!!(e.stun > 0),
+        // Keep one digit per enemy for temporary status effects.
+        (e.stun > 0 ? 1 : 0) | (e.acid > 0 ? 2 : 0) | (e.oil > 0 ? 4 : 0),
       ];
       // Optional type-specific tail. Brutes only need a single armor bit.
       if (e.type === 2 && e.plated) row.push(1);
@@ -179,10 +182,20 @@ export function unpack([
           chilled,
           warp = 0,
           spec = 0,
+          resource = 0,
+          legion,
         ],
         index,
       ) => ({
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
+        ...(hero === 4
+          ? {
+              essence: resource,
+              legion: legion?.map(([x, z]) => ({ x: x / 100, z: z / 100 })),
+            }
+          : hero === 5
+            ? { shots: resource }
+            : {}),
         warp: warp / 100,
         spec,
         chilled,
@@ -218,14 +231,16 @@ export function unpack([
         hp,
         max,
         stage,
-        stun,
+        status,
         laneOrPlate,
         exposed,
         shielded,
       ]) => ({
         shielded,
         stage,
-        stun,
+        stun: status & 1,
+        acid: (status >> 1) & 1,
+        oil: (status >> 2) & 1,
         lane: type === 3 ? laneOrPlate : undefined,
         plated: type === 2 && laneOrPlate === 1,
         exposed,

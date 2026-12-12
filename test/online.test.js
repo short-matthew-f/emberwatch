@@ -37,6 +37,27 @@ test(
       (await connect(null, { map: 0, mode: 1 })).hello.error,
       /locked/,
     );
+    const summoner = await connect(null, { load: { hero: 4 } }),
+      brewer = await connect(summoner.hello.code, { load: { hero: 5 } }),
+      twin = await connect(summoner.hello.code, { load: { hero: 4 } }),
+      archer = await connect(summoner.hello.code, { load: { hero: 0 } });
+    const party = [summoner, brewer, twin, archer];
+    const lobby = await until(brewer, (s) => s.players.length === 4);
+    assert.deepEqual(
+      lobby.players.map((p) => p.hero),
+      [4, 5, 4, 0],
+    );
+    for (const peer of party) peer.write({ op: "ready" });
+    await until(summoner, (s) => s.phase === "Battle");
+    summoner.write({ op: "burst" });
+    brewer.write({ op: "burst" });
+    const fight = await until(
+      archer,
+      (s) => s.players[0].legion && s.players[1].skill > 0,
+    );
+    assert.equal(fight.players[0].legion.length, 3);
+    assert.equal(fight.players[2].legion, undefined);
+    for (const peer of party) peer.write({ op: "leave" });
     const leader = await connect(null, { map: 1, campaign: [1] }),
       visitor = await connect(leader.hello.code, {
         freePlay: true,

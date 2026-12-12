@@ -134,6 +134,60 @@ export const paths = [
       ],
     },
   ],
+
+  [
+    {
+      name: "Soul Reaper",
+      sigil: "skull",
+      text: "Gain 15% more primary damage for each stored soul.",
+      forks: [
+        ["Harvest", "Collect souls at 16 units instead of 10."],
+        ["Leech", "Heal 4 HP for each nearby kill, even at full souls."],
+      ],
+      mastery: ["Fourth Rider", "Raise an extra skeleton with every legion."],
+    },
+    {
+      name: "Tomb Keeper",
+      sigil: "tomb",
+      text: "Your defenses deal 15% more damage while your legion is active.",
+      forks: [
+        ["Deep Sleep", "Legions last 8 seconds instead of 6."],
+        ["Second Wind", "Raise legion recharges in 9 seconds instead of 11."],
+      ],
+      mastery: [
+        "Grave Pact",
+        "Raising a legion restores 12% of each of your defenses’ max HP.",
+      ],
+    },
+  ],
+  [
+    {
+      name: "Volcanist",
+      sigil: "fire",
+      text: "Fire flasks deal 30% more damage.",
+      forks: [
+        ["Wide Mouth", "Flask splashes reach 2.8 units instead of 2."],
+        ["Quick Mix", "Catalyst recharges in 8 seconds instead of 10."],
+      ],
+      mastery: [
+        "Flashpoint",
+        "Catalyst deals 35% more damage to primed targets.",
+      ],
+    },
+    {
+      name: "Distiller",
+      sigil: "flask",
+      text: "Your defenses deal 18% more damage to foes coated with acid or oil.",
+      forks: [
+        ["Solvent", "Your primary acid lasts 4 seconds instead of 2."],
+        ["Tar", "Your primary oil slows enemies for 3 seconds instead of 1.5."],
+      ],
+      mastery: [
+        "Resin",
+        "Catalyst coats all targets in fresh oil and slows them for 3 seconds.",
+      ],
+    },
+  ],
 ];
 export function validSpec(value, level) {
   return Number.isInteger(value) &&

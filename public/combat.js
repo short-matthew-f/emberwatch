@@ -3,7 +3,7 @@ import { towers } from "./game.js";
 
 // Existing combat frames carry positions, colors and radii. Only use the
 // source match for presentation. HP, hit timing and targeting stay on the host.
-const casts = ["arrow", "sweep", "lightning", "spirit"];
+const casts = ["arrow", "sweep", "lightning", "spirit", "beam", "lob"];
 const attacks = [
   "bolt",
   "fire",
@@ -26,11 +26,25 @@ const attacks = [
   "beam",
   "roots",
   "spirit",
+  "bolt",
+  "rotor",
+  "spirit",
+  "sweep",
+  "rift",
+  "lob",
+  "fire",
+  "pulse",
+  "ice",
+  "lob",
 ];
 const fieldColors = new Set([
   0x68eaff, 0xffcc55, 0xdf75ff, 0x53ff99, 0xff6633, 0x99ffee,
 ]);
 const direct = new Map([
+  [0x9cd5ef, "spirit"],
+  [0x9afb42, "pulse"],
+  [0xa780f0, "ice"],
+  [0xff7730, "blast"],
   [0xffcb54, "volley"],
   [0xc68cff, "lightning"],
   [0xff792d, "meteor"],
@@ -76,7 +90,7 @@ export function combatCue(f, s) {
           (b.pet ? 1.3 : 0.04),
     );
     const type = b?.type ?? special;
-    if (type === 16 && !shot) return { kind: "blast" };
+    if ([16, 26, 27, 30].includes(type) && !shot) return { kind: "blast" };
     return {
       kind: attacks[type] ?? (shot ? "bolt" : "pulse"),
       source: b && "o" + b.id,

@@ -263,6 +263,15 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
           layer("arc", 0.74, 0.73);
           layer("burst", 0.8, 0.98, 0.17);
           break;
+        case 4:
+          layer("frost", 0.52, 0.65);
+          for (let i = 0; i < 3; i++)
+            layer("shimmer", 0.31, 0.68 + i * 0.16, 0.085 * i);
+          break;
+        case 5:
+          layer("arc", 0.6, 1.5);
+          layer("burst", 0.76, 0.86, 0.085);
+          break;
         default:
           layer("frost", 0.68, 0.81);
           layer("shimmer", 0.49, 1.14, 0.045);

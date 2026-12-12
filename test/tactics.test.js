@@ -90,7 +90,10 @@ test("only applicable modes are accepted, shared with allies and free to switch 
   const selectable = towers
     .map((_, i) => i)
     .filter((i) => priorities(i).length);
-  assert.deepEqual(selectable, [0, 1, 4, 7, 8, 10, 14, 16, 18, 20]);
+  assert.deepEqual(
+    selectable,
+    [0, 1, 4, 7, 8, 10, 14, 16, 18, 20, 21, 23, 24, 26, 27, 30],
+  );
   for (let t = 0; t < towers.length; t++) {
     const { s, b } = setup(t, 0, []);
     join(s, 22, "Teammate");

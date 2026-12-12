@@ -44,6 +44,8 @@ try {
     "Warden",
     "Arcanist",
     "Mystic",
+    "Summoner",
+    "Alchemist",
     "Boss",
     "Legendary loot",
     "Ranger",

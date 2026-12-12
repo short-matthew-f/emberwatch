@@ -185,7 +185,10 @@ export function battleFX(scene) {
       boss,
       flight,
       duration,
-      tint: colors[kind] ?? f.color,
+      tint:
+        f.color === 0x63daff || f.color === 0xa780f0
+          ? f.color
+          : (colors[kind] ?? f.color),
     });
   }
   function sparks(x, y, z, t, tint, count, reach = 1, high = 1) {

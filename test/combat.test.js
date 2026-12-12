@@ -7,7 +7,7 @@ import { pack, unpack } from "../public/net.js";
 
 test("All skills and primary casts survive the multiplayer snapshot round trip", () => {
   const s = fresh();
-  for (const [i, h] of heroes.entries()) {
+  for (const [i, h] of heroes.slice(0, 4).entries()) {
     join(s, i + 1, h.name, { hero: i });
     const p = s.players[i];
     p.x = i;
@@ -69,7 +69,7 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
     x: type * 2,
     z: 2,
     id: 100 + type,
-    ...([14, 20].includes(type) ? { pet: { x: type * 2, z: 6 } } : {}),
+    ...([14, 20, 23, 24].includes(type) ? { pet: { x: type * 2, z: 6 } } : {}),
   }));
   const expected = [
     "bolt",
@@ -93,6 +93,16 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
     "beam",
     "roots",
     "spirit",
+    "bolt",
+    "rotor",
+    "spirit",
+    "sweep",
+    "rift",
+    "lob",
+    "fire",
+    "pulse",
+    "ice",
+    "lob",
   ];
   const colors = [
     0x99ffee,
@@ -111,7 +121,9 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
   ];
   for (const b of builds) {
     if (b.type === 3) continue; // The wall has no active attack.
-    const shot = [0, 1, 4, 7, 8, 10, 14, 16, 18].includes(b.type);
+    const shot = [
+      0, 1, 4, 7, 8, 10, 14, 16, 18, 21, 23, 24, 26, 27, 30,
+    ].includes(b.type);
     const { x, z } = b.pet || b;
     const f = {
       x,

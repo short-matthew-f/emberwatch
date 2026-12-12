@@ -96,7 +96,7 @@ try {
   const heroes = restore(await readFile(await (await transfer).path(), "utf8"));
   assert.ok(heroes.every((h) => h.spec === 3 && h.tree[0] === 1));
   console.log(
-    "All 16 builds, locks, reset, five viewports, talents and export passed",
+    "All 24 builds, locks, reset, five viewports, talents and export passed",
   );
   await a.reload();
   await a.click("#multi");

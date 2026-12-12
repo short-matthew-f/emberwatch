@@ -54,7 +54,7 @@ try {
   // Check the actual renderer against a four-hero room with all new towers.
   const s = fresh();
   s.gold = 920;
-  for (const [i, h] of heroes.entries()) {
+  for (const [i, h] of heroes.slice(0, 4).entries()) {
     join(s, i + 1, h.name, { hero: i });
     for (const slot of [4, 5]) {
       const x = (i - 1.5) * 4.5,
@@ -101,8 +101,49 @@ try {
     assert.ok(rect.x >= 0 && rect.x + rect.width <= width + 0.5);
     await page.screenshot({ path: "/tmp/tower-" + width + ".jpg" });
   }
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  Object.assign(s, fresh());
+  s.gold = 1200;
+  for (const [index, hero] of [4, 5].entries()) {
+    join(s, index + 1, heroes[hero].name, { hero });
+    const p = s.players[index];
+    p.x = index ? 2 : -2;
+    p.z = 3.6;
+    for (const [column, slot] of [4, 0, 1, 2, 5].entries()) {
+      const x = (index ? 1 : -1) * (2.1 + column * 2.55);
+      const z = [1.6, -1.3, 1.6, -1.3, 1.6][column];
+      assert.equal(
+        act(s, p, { op: "place", type: heroes[hero].kit[slot], x, z }),
+        undefined,
+      );
+    }
+  }
+  frame();
+  await page.waitForSelector("#ready");
+  await page.waitForSelector("#heroHud .art4");
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "/tmp/roster-build.jpg", quality: 93 });
+  for (const p of s.players) act(s, p, { op: "ready" });
+  act(s, s.players[0], { op: "burst" });
+  frame();
+  await page.waitForSelector("#ready", { state: "hidden" });
+  await page.waitForTimeout(450);
+  await page.screenshot({ path: "/tmp/roster-legion.jpg", quality: 93 });
+  for (let n = 0; n < 240; n++) {
+    tick(
+      s,
+      { 1: { fire: true, auto: true }, 2: { fire: true, auto: true } },
+      0.05,
+    );
+    if (n % 10 === 0) frame();
+  }
+  frame();
+  await page.waitForTimeout(400);
   assert.deepEqual(errors, []);
-  console.log("All eight tower models, combat and compact layouts OK");
+  console.log(
+    "All eighteen specialist tower models, combat and compact layouts OK",
+  );
 } finally {
   await browser.close();
 }

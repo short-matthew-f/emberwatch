@@ -53,6 +53,33 @@ export const heroes = [
     kit: [10, 11, 12, 3, 19, 20],
     color: 0x75ffc7,
   },
+
+  {
+    name: "Summoner",
+    role: "Soulbinder",
+    skill: "Raise legion",
+    ability: "Summon three skeletons for 6s. Ping to direct them",
+    style: "Nearby kills empower your next legion. Store up to 3 souls.",
+    hp: 120,
+    reach: 9,
+    delay: 0.34,
+    power: 32,
+    kit: [21, 22, 23, 3, 24, 25],
+    color: 0x63daff,
+  },
+  {
+    name: "Alchemist",
+    role: "Brewer",
+    skill: "Catalyst",
+    ability: "Blast foes. Acid or oil doubles damage",
+    style: "Throw acid, oil and fire in turn. Fire ignites oil.",
+    hp: 115,
+    reach: 8.5,
+    delay: 0.42,
+    power: 36,
+    kit: [26, 27, 28, 3, 29, 30],
+    color: 0xb8ef4a,
+  },
 ];
 export const slots = ["Weapon", "Helm", "Armor", "Boots", "Charm"],
   qualities = ["Common", "Fine", "Rare", "Epic", "Legendary"],
@@ -323,11 +350,18 @@ export const itemName = (item, h) =>
   item.boss
     ? relicId(item)
       ? relics[relicId(item)].name
-      : ["Sunfang", "Kingsguard", "Nightfall", "Heartwood"][h]
+      : [
+          "Sunfang",
+          "Kingsguard",
+          "Nightfall",
+          "Heartwood",
+          "Gravetide",
+          "Dawnfire",
+        ][h]
     : ["Pine", "Moon", "Storm", "Dawn", "Ember"][item.rarity] +
       " " +
       (item.slot === 0
-        ? ["Bow", "Hammer", "Staff", "Wand"][h]
+        ? ["Bow", "Hammer", "Staff", "Wand", "Scepter", "Flask"][h]
         : slots[item.slot]);
 export function loot(wave, mode, map) {
   const boss = wave % 6 === 0,
@@ -374,6 +408,11 @@ export const kit = (h, save) => ({
   origin: relicId(save.gear[0]) ?? 0,
 });
 export function outfit(p, load = {}) {
+  if (p.hero !== load?.hero) {
+    p.shots = 0;
+    delete p.legion;
+    delete p.essence;
+  }
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
   p.spec = validSpec(load?.spec, p.level);
@@ -396,7 +435,7 @@ export function restore(text) {
   if (
     data?.version !== 1 ||
     !Array.isArray(data.heroes) ||
-    data.heroes.length !== 4
+    ![4, heroes.length].includes(data.heroes.length)
   )
     throw Error("Unrecognized save");
   function n(v, max = 100000000) {

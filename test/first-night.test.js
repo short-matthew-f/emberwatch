@@ -127,3 +127,16 @@ test("Four active heroes need defenses but have room to miss attacks on the firs
     );
   }
 });
+
+test("Newcomers have a solo kit but cannot replace a team's towers on opening night", () => {
+  for (const team of [
+    [4, 4, 4, 4],
+    [5, 5, 5, 5],
+    [4, 4, 5, 5],
+    [1, 3, 4, 5],
+  ])
+    for (const map of [0, 1, 2, 3]) {
+      assert.equal(night(team, map, 1867, "Heroes only").win, 0);
+      assert.equal(night(team, map, 1867, "Six with upgrades").win, 1);
+    }
+});

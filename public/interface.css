@@ -1583,3 +1583,53 @@ button .emblem {
     padding: 7px 2px;
   }
 }
+
+.portrait.art4,
+.portrait.art5 {
+  background-image: url(companions.png);
+  background-size: 201% 100%;
+}
+.portrait.art5 {
+  background-position: 100% 0;
+}
+#panel .heroes {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#panel .classcard b {
+  font-size: clamp(12px, 1.24vw, 18px);
+  letter-spacing: 0.015em;
+}
+#panel .classcard small {
+  font-size: clamp(11px, 1.04vw, 14px);
+}
+#panel.routePanel .classcard {
+  height: clamp(124px, min(21vh, 16vw), 196px);
+}
+@media (max-width: 740px) {
+  #panel .heroes,
+  #panel.partyPanel .heroes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #panel.routePanel .classcard {
+    height: clamp(82px, min(14vh, 28vw), 130px);
+    padding-bottom: 5px;
+  }
+  #panel .classcard b {
+    font-size: clamp(11px, 3vw, 15px);
+  }
+  #panel .classcard small {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  #panel.routePanel .classcard {
+    height: clamp(78px, 10vh, 97px);
+  }
+  #panel.routePanel .classcard .portrait {
+    top: -6%;
+  }
+  #panel.routePanel .heroFocus p {
+    font-size: 12px;
+  }
+}

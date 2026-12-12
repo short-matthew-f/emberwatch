@@ -1,6 +1,6 @@
 # Emberwatch
 
-A real-time, one-to-four-player tower defense game. Four heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
 ## First game and recovery
 
@@ -75,7 +75,7 @@ The app uses the platform's PORT variable and serves the game and sockets on the
 
 ## Campaign and replays
 
-Campaign is the default in solo and multiplayer. Finish all six Adventure waves in each chapter to open the next one. All four heroes share these unlocks. Hero gear, experience and talents remain individual.
+Campaign is the default in solo and multiplayer. Finish all six Adventure waves in each chapter to open the next one. All six heroes share these unlocks. Hero gear, experience and talents remain individual.
 
 1. Emberfall Keep
 2. Hollow Mines
@@ -118,6 +118,10 @@ Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Ke
 | Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter pushes and stuns, then grants armor    | Ballista 55, Rotor 65, Bulwark 45, Decoy 25, Catapult 145 |
 | Arcanist | Chain to two more foes or focus lightning on one | Meteor shower burns enemies                         | Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
 | Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit 50, Grove 65, Chill 55, Bramble 30, Guardian 140   |
+| Summoner | Collect souls and fire ranged bolts | Raise legion summons three skeletons for six seconds | Crypt 50, Golem 70, Wisp 65, Bones 30, Lich 140 |
+| Alchemist | Cycle through acid, oil and fire with splash damage | Catalyst blasts enemies within 11 units | Flask 55, Acid 55, Still 70, Oil 25, Reactor 145 |
+
+All six are available from level one with no required picks. Solo players get the same roster as a room of four. There are 15 different four-hero parties with distinct picks and 126 when you count duplicates.
 
 All heroes can build Walls and recover health beside either crystal. Duplicate heroes are welcome. To cover a missing role, try these tactics.
 
@@ -125,6 +129,9 @@ All heroes can build Walls and recover health beside either crystal. Duplicate h
 - **Warden** can defend a lane alone. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Rotor and Bulwark only affect ground enemies.
 - **Arcanist** can finish a lone boss. If lightning finds no second enemy, part of the jump damage hits the first target instead. This also works for Arc towers.
 - **Mystic** can set up its own bonus damage with Chill or Time freeze. Chill adds 12% damage to nearby defenses, once regardless of overlap. Spirit towers hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
+
+- **Summoner** collects up to three souls from kills within 10 units. Spend them with Q for 15% more skeleton damage per soul. You can cast with zero souls. Your skeletons cleave around the nearest target. Ping a position to send them there for the life of the marker. Each Summoner controls a separate group. Legion attacks count as hero damage against armor.
+- **Alchemist** coats enemies in acid (green ring) for 12% more damage from all sources. Oil (purple ring) slows foes and doubles the next fire flask, Still or Reactor hit. Catalyst deals double damage to enemies with either coating and consumes both. Run your own combo with Flask attacks or set one up with towers.
 
 ### Opening choices
 
@@ -136,8 +143,10 @@ Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold
 | Warden   | Decoy diverts ordinary ground foes for 1.35 seconds. Bosses ignore the lure.           | Catapult hits groups on the ground up to 10 units away. Put the Decoy outside the red inner ring so the Catapult can aim at the group.     |
 | Arcanist | Well pulls smaller enemies together for a Comet strike. Bosses resist the pull.        | Prism builds up to 2.5× damage after six consecutive hits. Switching targets resets the bonus. Place it where tough enemies stay in range. |
 | Mystic   | Bramble briefly roots ground enemies. They can still attack, and bosses escape sooner. | Guardian sends a spirit that strikes groups on the ground and restores 14 health to the most damaged nearby defense on each hit.           |
+| Summoner | Bones sends a skeleton after nearby ground enemies. | Lich drains a crowd, restoring 4 HP per target to itself. |
+| Alchemist | Oil slows ground enemies and sets up an ignition. | Reactor blasts a cluster and ignites oil for double damage. |
 
-A falcon or spirit shares its home tower's slot and upgrades. Both return home between waves. The server controls their movement and targeting in co-op.
+Companions share their home tower's slot and upgrades and return home between waves. The server controls their movement and targeting in co-op.
 
 ### First night in v2.6
 
@@ -281,6 +290,10 @@ Choose **Paths** on the hero selection screen, or open **Armory → Paths** with
 | Arcanist | Runesmith | Conduit or Fireburst | Ignition readies your defenses to fire again |
 | Mystic | Frostweaver | Shatter or Quick Thaw | Icebound adds five seconds of slow to Time freeze |
 | Mystic | Lifekeeper | Sanctuary or Renewal | Safe Haven briefly halves incoming damage for the party |
+| Summoner | Soul Reaper | Harvest or Leech | Fourth Rider adds a fourth skeleton |
+| Summoner | Tomb Keeper | Deep Sleep or Second Wind | Grave Pact repairs your defenses |
+| Alchemist | Volcanist | Wide Mouth or Quick Mix | Flashpoint increases Catalyst damage against coated foes |
+| Alchemist | Distiller | Solvent or Tar | Resin coats targets with oil after Catalyst |
 
 Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can split duties. A Trapper with Barbed Trail can cover a junction with Spikes, while a Hawkeye with Finisher shoots wounded enemies from a distance. Defense perks follow the builder. Both Rangers keep their full tower kits.
 
@@ -297,7 +310,7 @@ Open **Armory** in hero selection or press **I** between waves. Select gear in y
 
 #### Relics
 
-All four heroes can earn every effect. Only landed primary attacks count toward the fifth hit. Spells, practice attacks, towers and extra targets cannot trigger the effect. The Keep weapon doubles damage on every fifth attack. The other relics add 50% damage on that attack and apply their own effect.
+All six heroes can earn every effect. Only landed primary attacks count toward the fifth hit. Spells, practice attacks, towers and extra targets cannot trigger the effect. The Keep weapon doubles damage on every fifth attack. The other relics add 50% damage on that attack and apply their own effect.
 
 | Map | Relic | Fifth hit |
 | --- | --- | --- |
@@ -310,7 +323,7 @@ All four heroes can earn every effect. Only landed primary attacks count toward 
 | Moonrift Bastion | Moonguard | Halve incoming damage for 0.6 seconds. |
 | The Ashen Crown | Crownfall | Deal 2.5 times normal damage when targeting a boss. |
 
-**Progress is local to this browser and site address.** Before moving to another browser or deploying on Fly.io, use Settings → Export save, then Settings → Import save on the destination. The backup includes your four heroes and campaign. Import replaces the saved data after confirmation. Older saves only recorded your best wave, so existing heroes keep their gear and levels and begin the campaign at Emberfall Keep. Importing a legacy hero file preserves any current campaign progress. Keep a backup before clearing browser storage. Online loot is rolled by the room server. The server trusts local campaign history when a room is created and caps hero bonuses. This is a game for friends.
+**Progress is local to this browser and site address.** Before moving to another browser or deploying on Fly.io, use Settings → Export save, then Settings → Import save on the destination. The backup includes your six heroes and campaign. A four-hero backup replaces only those four profiles and leaves your Summoner and Alchemist untouched. Import replaces the saved data after confirmation. Older saves only recorded your best wave, so existing heroes keep their gear and levels and begin the campaign at Emberfall Keep. Importing a legacy hero file preserves any current campaign progress. Keep a backup before clearing browser storage. Online loot is rolled by the room server. The server trusts local campaign history when a room is created and caps hero bonuses. This is a game for friends.
 
 Open Settings to change graphics, adjust volume or play a local audio file in place of the synthesized score. The file stays in this tab. Restore original score resumes the adaptive soundtrack.
 
@@ -357,7 +370,7 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 
 ### Comparing first-night strategies
 
-Run `npm run first-night` to compare six strategies across all 35 four-player lineups on the first four Adventure maps. To reproduce the three-seed comparison, use this command.
+Run `npm run first-night` to compare six strategies across all 126 four-player lineups on the first four Adventure maps. To reproduce a three-seed comparison, use this command.
 
 ```sh
 npm run first-night -- 3 "Heroes only" "Four, intermittent fire" "Six, intermittent fire"
@@ -369,9 +382,13 @@ The results measure these specific strategies with automated movement and aiming
 
 ### Comparing heroes
 
-Run `npm run balance` for all 69 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
+Run `npm run balance` for all 209 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
 
 The simulation uses the game's own 20 Hz combat rules, map-specific tower layouts, firing at the nearest enemy, movement to intercept threats, dodging warning rings and staggered ability timing. Seeds vary seating and build ownership. Adventure and Veteran use starter characters. Nightmare gives everyone the same simulated +16 to all five stats and a relic. The crystal figure is the mean percentage of health left on the weaker objective, including losses. These tests measure one strategy. Different placements, gear, player coordination and long Endless runs may change the rankings.
+
+#### Version 2.7.0 · Six heroes
+
+The first-night comparison with seed 1867 covered all 126 four-player parties, including repeats, on each of the four opening Adventure maps. Attacks and skills alone cleared 0 of 504 runs. With active attacks and six upgraded sites, parties cleared 504 of 504. Use `npm run first-night -- 1 "Heroes only" "Six with upgrades"` to repeat it. The latter is a strong scripted strategy. These results do not measure human difficulty. The older reports below used the four-hero roster.
 
 #### Version 2.0.0 · Specialization paths
 

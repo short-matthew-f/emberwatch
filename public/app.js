@@ -398,8 +398,8 @@ function settings() {
         if (
           !confirm(
             history === undefined
-              ? "Replace your four heroes and keep your campaign progress?"
-              : "Replace your four heroes and campaign progress with this save?",
+              ? `Replace the ${incoming.length} heroes in this save and keep your campaign progress?`
+              : `Import ${incoming.length} heroes and campaign progress, replacing their current records?`,
           )
         )
           return;
@@ -459,6 +459,8 @@ function settings() {
     ["Warden", "sweep"],
     ["Arcanist", "lightning"],
     ["Mystic", "spirit"],
+    ["Summoner", "beam"],
+    ["Alchemist", "lob"],
     ["Boss", "arrival"],
     ["Legendary loot", "reward"],
   ];
@@ -548,7 +550,11 @@ function saveRecord(record) {
 }
 let progress = readRecord(),
   freePlay = false;
-let selected = Math.min(3, Math.max(0, Number(localStorage.champion) || 0)) | 0,
+let selected =
+    Math.min(
+      heroes.length - 1,
+      Math.max(0, Number(localStorage.champion) || 0),
+    ) | 0,
   mapId = nextChapter(progress) ?? chapters.at(-1),
   mode = 0;
 let relocating,

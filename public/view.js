@@ -747,8 +747,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
   world.clear();
   batches.clear();
   function hero(g, p) {
-    const c = [0xe53922, 0x2e69ce, 0x9236ce, 0x129369][p.hero];
-    const fur = [0xe86617, 0x833e24, 0xdce0ef, 0xe8d9bd][p.hero];
+    const c = [0xe53922, 0x2e69ce, 0x9236ce, 0x129369, 0x2357a2, 0xf08021][
+      p.hero
+    ];
+    const fur = [0xe86617, 0x833e24, 0xdce0ef, 0xe8d9bd, 0x1c2035, 0x85796e][
+      p.hero
+    ];
     const joints = (g.userData.joints = []);
     function joint(x, y, z, sign) {
       const bone = new T.Bone();
@@ -778,6 +782,28 @@ export function createView(root, mapId = 0, sound = () => {}) {
         0.52,
       );
     }
+
+    if (p.hero === 4) {
+      cyl(g, c, 0, 0.69, 0, 1.28, 1, 0.66);
+      cyl(g, gold, 0, 0.22, 0, 1.28, 0.12);
+      cyl(gear, gold, 0.77, 1.12, 0.18, 0.13, 2.2);
+      ring(gear, gold, 0.77, 2.3, 0.18, 0.36, 0.055).rotation.x = 0;
+      mesh(gear, gem, "#73faff", 0.77, 2.3, 0.18, 0.45, 0.8, 0.43);
+    }
+    if (p.hero === 5) {
+      for (let n = 0; n < 5; n++)
+        ball(
+          g,
+          n % 2 ? cream : iron,
+          0,
+          0.55 + n * 0.12,
+          -0.74 - n * 0.21,
+          0.54,
+        );
+      ball(gear, "#baff37", 0.77, 1.14, 0.61, 0.65, 0.7, 0.65);
+      cyl(gear, gold, 0.77, 1.57, 0.61, 0.27, 0.22);
+      ball(gear, "#fffaba", 0.91, 1.31, 0.84, 0.12);
+    }
     box(g, 0x223448, 0, 0.84, 0, 0.79, 0.84, 0.64);
     box(g, gold, 0, 0.67, 0, 0.84, 0.13, 0.68);
     box(g, c, 0, 1.23, 0, 0.97, 0.23, 0.86);
@@ -791,6 +817,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
         ball(g, fur, k * 0.49, 2.12, 0, 0.52);
         ball(g, 0x384669, k * 0.6, 1.21, 0, 0.7, 0.68, 0.77);
         cyl(g, gold, k * 0.6, 1.34, 0, 0.73, 0.12);
+      } else if (p.hero === 4) {
+        cyl(g, fur, k * 0.45, 2.37, 0, 0.63, 1.26, 0.04, 4).rotation.z =
+          -k * 0.23;
+        cyl(g, gold, k * 0.48, 2.5, 0, 0.41, 0.15, 0.8, 4).rotation.z =
+          -k * 0.23;
+        mesh(g, gem, gold, 0, 2.15, 0.55, 0.29, 0.39, 0.18);
+        ball(g, "#77efff", k * 0.33, 1.85, 0.56, 0.23, 0.22, 0.2);
+      } else if (p.hero === 5) {
+        ball(g, iron, k * 0.55, 2.15, 0, 0.53);
+        ball(g, cream, k * 0.55, 2.15, 0.15, 0.33);
+        ball(g, iron, k * 0.37, 1.81, 0.45, 0.68, 0.39, 0.29);
+        ball(g, gold, k * 0.3, 2.21, 0.36, 0.61, 0.56, 0.34);
+        ball(g, 0x257582, k * 0.3, 2.24, 0.44, 0.49, 0.45, 0.32);
+        ball(g, "#c5ffff", k * 0.3 - 0.07, 2.33, 0.56, 0.12);
       } else if (p.hero === 3) {
         cyl(g, gold, k * 0.49, 2.39, 0, 0.19, 1.1, 0.6).rotation.z = -k * 0.49;
         cyl(g, gold, k * 0.76, 2.78, 0, 0.12, 0.53, 0.44).rotation.z = k * 0.15;
@@ -1108,6 +1148,19 @@ export function createView(root, mapId = 0, sound = () => {}) {
       cyl(g, gold, 0, 1.5, 0, 0.44, 0.66, 0);
     }
   }
+
+  function skeleton(g, glow) {
+    box(g, iron, 0, 0, 0, 0.35, 0.49, 0.29);
+    box(g, cream, 0, 0.4, 0, 0.6, 0.48, 0.47);
+    box(g, cream, 0, 0.14, 0, 0.34, 0.14, 0.32);
+    for (const side of [-1, 1]) {
+      box(g, glow, side * 0.14, 0.43, 0.245, 0.13, 0.12, 0.04);
+      box(g, cream, side * 0.26, 0, 0.03, 0.13, 0.38, 0.16).rotation.x = -0.56;
+      box(g, cream, side * 0.13, -0.39, 0, 0.13, 0.32, 0.14);
+    }
+    box(g, gold, 0, -0.19, 0, 0.45, 0.08, 0.36);
+    ring(g, glow, 0, -0.52, 0, 0.36, 0.025);
+  }
   function specialDefense(g, b) {
     const k = b.type,
       accent = towers[k].tint;
@@ -1117,6 +1170,85 @@ export function createView(root, mapId = 0, sound = () => {}) {
     ring(g, glow, 0, 0.38, 0, 0.78, 0.065);
     for (let j = 1; j < b.level; j++) {
       box(g, gold, (j - b.level / 2) * 0.3, 0.28, 0.83, 0.19, 0.18, 0.09);
+    }
+
+    if (k === 21 || k === 25) {
+      cyl(g, 0x393651, 0, 0.89, 0, 1, 1.13, 0.68, 6);
+      cyl(g, gold, 0, 1.44, 0, 1, 0.14, 1, 6);
+      mesh(g, gem, glow, 0, 1.94, 0, 0.77, 1, 0.77);
+      for (const side of [-1, 1]) {
+        box(g, stone, side * 0.61, 1, 0, 0.32, 1.3, 0.43);
+        cyl(g, gold, side * 0.61, 1.88, 0, 0.41, 0.63, 0, 5);
+      }
+      if (k === 25) {
+        const king = group(g, 0, 2.31, 0);
+        skeleton(king, glow);
+        ring(king, gold, 0, 0.77, 0, 0.42, 0.09);
+        ring(king, glow, 0, 0.04, 0, 0.86, 0.04);
+      }
+      return;
+    }
+    if (k === 22) {
+      box(g, stone, 0, 1, 0, 1.26, 1.2, 1.04);
+      box(g, iron, 0, 1.74, 0, 0.85, 0.69, 0.78);
+      mesh(g, gem, glow, 0, 1, 0.57, 0.41, 0.72, 0.28);
+      for (const side of [-1, 1]) {
+        box(g, stone, side * 0.86, 1.04, 0.12, 0.51, 1.34, 0.94).rotation.z =
+          side * 0.14;
+        box(g, gold, side * 0.87, 0.8, 0.14, 0.6, 0.17, 1);
+        box(g, glow, side * 0.18, 1.82, 0.4, 0.25, 0.13, 0.09);
+      }
+      return;
+    }
+    if (k === 23 || k === 24) {
+      box(g, stone, 0, 0.74, 0, 0.83, 0.87, 0.48);
+      box(g, glow, 0, 0.79, 0.25, 0.17, 0.58, 0.05);
+      const pet = (g.userData.pet = group(g, 0, 1.92, 0));
+      if (k === 24) skeleton(pet, "#32cfff");
+      else {
+        ball(pet, glow, 0, 0, 0, 0.67, 0.85, 0.67);
+        mesh(pet, gem, gold, 0, -0.42, 0, 0.36, 0.57, 0.36);
+        pet.userData.wings = [-1, 1].map((side) => {
+          const wing = group(pet, side * 0.25, 0, 0);
+          mesh(wing, gem, "#aaffff", side * 0.33, 0.08, 0, 0.86, 0.25, 0.41);
+          return wing;
+        });
+      }
+      return;
+    }
+    if (k >= 26) {
+      const height = k === 29 ? 0.53 : k === 30 ? 1.67 : 1;
+      cyl(g, iron, 0, 0.39 + height / 2, 0, 1.19, height, 0.96);
+      for (const y of [0.47, 0.29 + height]) cyl(g, gold, 0, y, 0, 1.24, 0.13);
+      if (k === 29) {
+        cyl(g, glow, 0, 0.41 + height, 0, 1.07, 0.1);
+        for (const side of [-1, 1])
+          ball(g, glow, side * 0.48, 0.94, side * 0.23, 0.29);
+      } else if (k === 28) {
+        for (const side of [-1, 1]) {
+          cyl(g, wood, side * 0.38, 1.68, 0, 0.45, 0.89);
+          cyl(g, glow, side * 0.38, 2.16, 0, 0.32, 0.42, 0);
+        }
+      } else if (k === 30) {
+        for (let j = 0; j < 4; j++) {
+          const pipe = group(g);
+          pipe.rotation.y = (Math.PI * j) / 2;
+          box(pipe, gold, 0, 1.57, 0.65, 0.28, 1.64, 0.24);
+          box(pipe, glow, 0, 1.56, 0.78, 0.13, 1.12, 0.07);
+        }
+        mesh(g, gem, glow, 0, 2.51, 0, 1, 1.42, 1);
+        ring(g, gold, 0, 2.46, 0, 0.75, 0.07);
+      } else {
+        ball(g, glow, 0, 1.66, 0, 1, 1.1, 1);
+        cyl(g, iron, 0, 2.17, 0, 0.44, 0.42);
+        cyl(g, gold, 0, 2.39, 0, 0.53, 0.14);
+        if (k === 26)
+          cyl(g, wood, 0, 1.63, 0.69, 0.47, 0.84).rotation.x = Math.PI / 2;
+        else
+          for (const side of [-1, 1])
+            cyl(g, glow, side * 0.61, 1.55, 0, 0.25, 0.73);
+      }
+      return;
     }
     if (k === 13) {
       for (let i = -1; i <= 1; i++)
@@ -1468,6 +1600,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       [0.78 * windup, -1.85 * attack + 0.7 * windup, -0.67 * windup],
       [0.87 * attack, -0.2 * attack, -0.42 * windup],
       [-0.32 * attack, 0.4 * attack, 0.65 * windup],
+      [0.69 * attack, -0.33 * windup, 0.45 * windup],
+      [-1.3 * attack + 0.86 * windup, 0.34 * attack, -0.26 * windup],
     ][o.hero];
     grip.rotation.set(pose[0] - lift, pose[1], pose[2] - lift * 0.36);
     for (const joint of body.userData.joints) {
@@ -1706,7 +1840,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
           let bar = group(
             g,
             0,
-            player ? 2.92 : tower ? 2.91 : 1.9 * body.scale.x,
+            player
+              ? o.hero >= 4
+                ? 3.75
+                : 2.92
+              : tower
+                ? 2.91
+                : 1.9 * body.scale.x,
             0,
           );
           bar.rotation.x = -0.93;
@@ -1767,6 +1907,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
           const notice = encounter(o, m, time);
           if (notice) notices.push(notice);
         }
+        if (mob) {
+          if (o.acid > 0 && !m.acid)
+            m.acid = ring(g, "#a9ff3d", 0, 0.13, 0, 0.83, 0.05);
+          if (o.oil > 0 && !m.oil)
+            m.oil = ring(g, "#d799ff", 0, 0.15, 0, 1.01, 0.055);
+          if (m.acid) m.acid.visible = o.acid > 0;
+          if (m.oil) m.oil.visible = o.oil > 0;
+        }
         if (mob && o.hp < m.hp) m.hurt = time;
         m.hp = o.hp;
         const action = settings.reduced
@@ -1794,6 +1942,31 @@ export function createView(root, mapId = 0, sound = () => {}) {
         body.position.y =
           mob || o.moving ? 0.13 * Math.abs(Math.sin(time * 0.011 + o.id)) : 0;
         if (player) {
+          if (o.hero === 4) {
+            const units = (m.units ??= []);
+            while (units.length < (o.legion?.length || 0)) {
+              const u = group(g);
+              skeleton(u, "#71eeff");
+              units.push(u);
+            }
+            for (const [i, u] of units.entries()) {
+              const dest = o.legion?.[i];
+              u.visible = !!dest;
+              if (!dest) continue;
+              const x = dest.x - g.position.x,
+                z = dest.z - g.position.z;
+              const dx = x - u.position.x,
+                dz = z - u.position.z;
+              const delta = Math.hypot(dx, dz);
+              if (delta > 0.04) u.rotation.y = Math.atan2(dx, dz);
+              const ease = delta > 2 || settings.reduced ? 1 : 0.55;
+              u.position.x += dx * ease;
+              u.position.z += dz * ease;
+              u.position.y =
+                0.64 +
+                (settings.reduced ? 0 : 0.1 * Math.sin(time * 0.014 + i));
+            }
+          }
           const cast = settings.reduced
             ? 0
             : Math.max(0, 1 - (time - m.cast) / 510);

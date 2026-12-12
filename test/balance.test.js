@@ -112,7 +112,7 @@ test("All classes can clear all eight Adventure maps solo with starter gear", ()
 });
 test("Every class can be omitted on the two-crystal map, including in full rooms", () => {
   for (const [h, hero] of heroes.entries()) {
-    const others = Array.from(heroes.keys()).filter((i) => i !== h);
+    const others = [1, 2, 3].map((n) => (h + n) % heroes.length);
     for (const party of [others, [...others, others[0]]]) {
       assert.equal(
         run(party, 5, 0, 1867).win,
@@ -122,12 +122,17 @@ test("Every class can be omitted on the two-crystal map, including in full rooms
     }
   }
 });
-test("Balance matrix covers all 69 unique lineups, including repeats", () => {
+test("All 15 distinct four-hero parties can hold both Ashen Crown objectives", () => {
+  for (const team of parties(4))
+    if (new Set(team).size === 4)
+      assert.equal(run(team, 5, 0, 1867).win, 1, team.join("+"));
+});
+test("Balance matrix covers all 209 unique lineups, including repeats", () => {
   const teams = [1, 2, 3, 4].flatMap((n) =>
     Array.from(parties(n), (p) => p.join("")),
   );
-  assert.equal(new Set(teams).size, 69);
-  assert.equal(teams.length, 69);
+  assert.equal(new Set(teams).size, 209);
+  assert.equal(teams.length, 209);
   for (const h of heroes.keys()) assert.ok(teams.includes(String(h).repeat(4)));
 });
 
