@@ -1,3 +1,5 @@
+import { pathPanel } from "./path-panel.js";
+import { rootOf, validSpec } from "./paths.js";
 import {
   heroes,
   maps,
@@ -99,11 +101,11 @@ export function prizeCard(item, h, stored) {
   return `${art(item, h)}<div><strong>${itemName(item, h)} · ${stored ? display(item) : "Salvaged"}</strong><p>${stored ? effect.text : "Your pack is full. Unlock a spare to make room for new relics."}</p></div>`;
 }
 
-export function openArmory(root, h, save, commit, done) {
+export function openArmory(root, h, save, commit, done, initialTab = 0) {
   const name = (item) => itemName(item, h);
   const lv = level(save.xp);
   const held = () => [...save.gear, ...save.bag].filter(Boolean);
-  let tab = 0,
+  let tab = initialTab,
     selected = save.bag[0] ?? held()[0],
     slot = 0,
     stat = 1,
@@ -121,6 +123,7 @@ export function openArmory(root, h, save, commit, done) {
       "Forge",
       "Relics",
       "Talents" + (points ? " · " + points : ""),
+      "Paths",
     ];
     const equipped = save.gear
       .map(
@@ -205,10 +208,14 @@ export function openArmory(root, h, save, commit, done) {
     root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small></div>
     <strong class="purse">${gem}${shards} <span>shards</span></strong><button id="done" class="primary">Done</button></header>
     <div class="forgeTabs">${tabs.map((t, i) => `<button data-tab="${i}" ${picked(tab === i)}>${t}</button>`).join("")}</div>
-    <div class="forgeBody"><section class="gear">${equipped}</section>
+    ${
+      tab === 4
+        ? pathPanel(h, save, lv)
+        : `<div class="forgeBody"><section class="gear">${equipped}</section>
     ${tab === 2 ? collection() : tab === 3 ? tree() + totalsHtml : `<section class="forgeMid">${tab === 0 ? bag() : forge()}</section><aside class="inspector">${details(tab === 1 ? recipe(slot, stat) : selected, tab === 1)}</aside>`}
     </div>
-    <footer role="status">${notice || (tab === 2 ? "Select a collected relic to inspect it. All heroes can earn every effect." : tab === 3 ? "Bonuses include gear and talents." : totalsHtml)}</footer>`;
+    <footer role="status">${notice || (tab === 2 ? "Select a collected relic to inspect it. All heroes can earn every effect." : tab === 3 ? "Bonuses include gear and talents." : totalsHtml)}</footer>`
+    }`;
     if (root.querySelector(".packGrid"))
       root.querySelector(".packGrid").scrollTop = scroll;
   }
@@ -237,6 +244,18 @@ export function openArmory(root, h, save, commit, done) {
     notice = "";
     let changed = false;
     if ("tab" in d) tab = +d.tab;
+    if ("spec" in d) {
+      const value = +d.spec;
+      // Selecting an active root should not discard the chosen perk.
+      if (
+        value !== rootOf(save.spec) &&
+        value !== save.spec &&
+        validSpec(value, lv) === value
+      ) {
+        save.spec = value;
+        changed = true;
+      }
+    }
     if ("gear" in d) {
       selected = save.gear[+d.gear];
       tab = 0;

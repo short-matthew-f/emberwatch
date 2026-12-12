@@ -59,7 +59,8 @@ export function pack(s) {
       p.level,
       +!!p.offline,
       +!!p.chilled,
-      ...(maps[s.map].jumps ? [cd(p.warp)] : []),
+      ...(maps[s.map].jumps || p.spec ? [cd(p.warp)] : []),
+      ...(p.spec ? [p.spec] : []),
     ]),
     s.enemies.map((e) => {
       const row = [
@@ -166,11 +167,13 @@ export function unpack([
           offline,
           chilled,
           warp = 0,
+          spec = 0,
         ],
         index,
       ) => ({
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
         warp: warp / 100,
+        spec,
         chilled,
         hero,
         max,
@@ -379,6 +382,8 @@ export function timeline() {
         Math.hypot(local.x - projected.x, local.z - projected.z) < 2
       ) {
         local.dash = p.dash;
+        local.spec = p.spec;
+        local.hero = p.hero;
         move(
           local,
           input,

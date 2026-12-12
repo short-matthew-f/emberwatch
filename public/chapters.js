@@ -1,3 +1,4 @@
+import { pathLabel } from "./paths.js";
 import {
   chapters,
   canStart,
@@ -198,7 +199,7 @@ export function partyBoard(s, map, mode, host, canTravel) {
         ? `<div class="chapterTrack" aria-label="${p.cleared} chapters cleared">${chapters.map((_, k) => `<i class="${k < p.cleared ? "complete" : ""} ${k === index ? "selected" : ""}"></i>`).join("")}</div>
    <small class="${needsChapter(p, map, mode) ? "behind" : "eligible"}">${p.cleared}/${chapters.length} · ${status}</small>`
         : "";
-      return `<div class="partyCard"><div><i class="portrait art${p.hero}"></i><div><b>${p.name}${i === 0 ? " <em>Host</em>" : ""}</b><small>${heroes[p.hero].name} · Lv ${p.level} · ${p.offline ? "Away" : p.ready ? "Ready" : "In camp"}</small></div></div>${meter}</div>`;
+      return `<div class="partyCard"><div><i class="portrait art${p.hero}"></i><div><b>${p.name}${i === 0 ? " <em>Host</em>" : ""}</b><small>${heroes[p.hero].name} · Lv ${p.level} · ${p.offline ? "Away" : p.ready ? "Ready" : "In camp"}</small>${p.spec ? `<small class="partyPath">${pathLabel(p.hero, p.spec)}</small>` : ""}</div></div>${meter}</div>`;
     })
     .join("");
   const shared = partyChapter(s),

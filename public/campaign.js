@@ -1,3 +1,4 @@
+import { validSpec, rootOf, mastered } from "./paths.js";
 import { storeDrop, statCaps, relicId, relics, packSize } from "./forge.js";
 export const heroes = [
   {
@@ -291,6 +292,7 @@ export function profile() {
   return {
     xp: 0,
     shards: 0,
+    spec: 0,
     gear: [null, null, null, null, null],
     bag: [],
     tree: [0, 0, 0],
@@ -367,12 +369,16 @@ export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
   level: level(save.xp),
+  spec: validSpec(save.spec, level(save.xp)),
   relic: !!save.gear[0]?.boss,
   origin: relicId(save.gear[0]) ?? 0,
 });
 export function outfit(p, load = {}) {
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
+  p.spec = validSpec(load?.spec, p.level);
+  p.path = rootOf(p.spec);
+  p.mastered = mastered(p.spec, p.level);
   p.bonus = Array.from({ length: 5 }, (_, i) =>
     Math.max(0, Math.min(statCaps[i], load?.stats?.[i] | 0)),
   );
@@ -425,8 +431,12 @@ export function restore(text) {
       xp = n(h.xp);
     if (tree.reduce((a, b) => a + b, 0) > level(xp) - 1)
       throw Error("Too many talent points");
+    const spec = h.spec ?? 0;
+    if (spec !== validSpec(spec, level(xp)))
+      throw Error("Invalid specialization");
     return {
       xp,
+      spec,
       best: n(h.best),
       shards: n(h.shards ?? 0),
       tree,

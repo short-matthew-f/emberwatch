@@ -374,6 +374,7 @@ export function act(s, p, a) {
         {
           hero: u.hero,
           level: u.level,
+          spec: u.spec,
           stats: u.bonus,
           relic: u.relic,
           origin: u.origin,
@@ -418,6 +419,7 @@ export function act(s, p, a) {
       (s.wave !== 1 || s.builds.some((b) => b.owner === p.id))
     )
       return "Sell your defenses before switching heroes";
+    if (p.hero !== a.load?.hero || p.spec !== a.load?.spec) p.dash = 0;
     outfit(p, a.load);
     return;
   }
@@ -531,14 +533,47 @@ export function act(s, p, a) {
     }
   }
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
-    p.skill = [8, 8, 12, 14][p.hero];
-    const r = [10, 6, 16, 40][p.hero];
+    p.skill = [8, 8, 12, p.spec === 4 ? 12 : 14][p.hero];
+    const assault = p.mastered && p.path === 1;
+    const support = p.mastered && p.path === 2;
+    const r = [assault ? 14 : 10, assault ? 8 : 6, 16, 40][p.hero];
+    if (p.mastered) effect(s, p, assault ? 0xffba55 : 0x70fcdc, 4);
+    if (support && p.hero === 1) {
+      for (const b of s.builds)
+        if (
+          b.owner === p.id &&
+          b.hp > 0 &&
+          b.hp < b.max &&
+          distance(p, b) <= 8
+        ) {
+          heal(b, Math.ceil(b.max * 0.18));
+          effect(s, b, 0x70fcdc, 1.2);
+        }
+    }
+    if (support && p.hero === 2) {
+      for (const b of s.builds)
+        if (b.owner === p.id && b.hp > 0 && b.cd > 0) {
+          b.cd = 0;
+          effect(s, b, 0xe8adff, 1);
+        }
+    }
+    if (support && p.hero === 3) {
+      for (const ally of s.players)
+        if (!ally.dead) {
+          ally.guard = Math.max(ally.guard || 0, 1.5);
+          effect(s, ally, 0x70fcdc, 1.6);
+        }
+    }
     effect(s, p, heroes[p.hero].color, Math.min(r, 8));
     if (p.hero === 1) p.guard = 3;
     if (p.hero === 3) for (const ally of s.players) heal(ally, 55);
     for (const e of s.enemies)
       if (distance(e, p) < r) {
-        if (p.hero === 0) effect(s, p, 0xffcb54, 0, e);
+        if (p.hero === 0) {
+          effect(s, p, 0xffcb54, 0, e);
+          if (p.mastered) e.slow = Math.max(e.slow, support ? 3 : 1.5);
+          if (support && e.type !== 3) e.root = Math.max(e.root || 0, 1.5);
+        }
         if (p.hero === 1 && e.type !== 3) {
           const angle = aim(p, e);
           e.x += Math.sin(angle) * 0.64;
@@ -548,15 +583,18 @@ export function act(s, p, a) {
         // A boss resists the full freeze but remains slowed for its duration.
         if (p.hero === 3 && e.type === 3) e.slow = Math.max(e.slow, 3);
         if (p.hero === 2) {
+          if (assault) stagger(e, 1);
           e.burn = 4;
           e.burnSource = undefined;
           effect(s, e, 0xff792d, 1);
         }
-        hit(s, p, e, [92, 105, 86, 40][p.hero] + s.wave * 9);
+        if (p.hero === 3 && assault) e.slow = Math.max(e.slow, 5);
+        const damage = [92, 105, 86, 40][p.hero] + s.wave * 9;
+        hit(s, p, e, p.hero === 1 && assault ? damage * 1.4 : damage);
       }
   }
   if (a.op === "dash" && p.dash <= 0) {
-    p.dash = 3;
+    p.dash = dashLength(p);
     effect(s, p, 0xffcc66, 2);
   }
 }
@@ -662,6 +700,8 @@ function nearest(arr, p, range) {
   }
   return best;
 }
+export const dashLength = (p) => (p.hero === 0 && p.spec === 4 ? 2 : 3);
+export const dashing = (p) => p.dash > dashLength(p) - 0.2;
 function aim(a, b) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
@@ -670,7 +710,7 @@ export function move(p, i, dt, map = 0) {
     limitZ = maps[map].halfZ - 2;
   let x = +i?.x || 0,
     z = +i?.z || 0;
-  let speed = (dt * (p.dash > 2.8 ? 23 : 6.8)) / Math.max(1, Math.hypot(x, z));
+  let speed = (dt * (dashing(p) ? 23 : 6.8)) / Math.max(1, Math.hypot(x, z));
   p.moving = !!(x || z);
   if (p.moving) p.angle = Math.atan2(x, z);
   p.x = Math.max(-limitX, Math.min(limitX, p.x + x * speed));
@@ -690,6 +730,10 @@ function heal(p, dmg) {
 }
 function hit(s, p, e, amount, crit = false, source) {
   if (e.hp <= 0) return;
+  if (source && p?.path === 2) {
+    if (p.hero === 0 && e.slow > 0) amount *= 1.18;
+    if (p.hero === 2 && e.burn > 0) amount *= 1.2;
+  }
   const multiplier =
     e.exposed > 0 ? 1.25 : e.type === 3 && e.stage === 2 ? 0.82 : 1;
   const dmg = Math.round(amount * multiplier * (e.shielded ? 0.35 : 1));
@@ -721,8 +765,12 @@ function hurt(s, t, dmg) {
     return;
   }
   if (t.slot !== undefined) {
-    if (t.dash > 2.8 || t.dead) return;
+    if (dashing(t) || t.dead) return;
     dmg = Math.ceil(dmg * (t.hero === 1 ? 0.65 : 1) * (t.guard > 0 ? 0.5 : 1));
+  }
+  if (t.owner !== undefined) {
+    const owner = s.players.find((v) => v.id === t.owner);
+    if (owner?.hero === 1 && owner.path === 2) dmg = Math.ceil(dmg * 0.85);
   }
   t.hp = Math.max(0, t.hp - dmg);
   if (!t.hp && t.slot !== undefined) t.dead = 6;
@@ -788,11 +836,18 @@ function relicStrike(s, p, target, base) {
   return 1.5;
 }
 export const dummy = { x: 4, z: 8 };
+// Evaluate Finisher and Hammerfall for each foe in a piercing shot or sweep.
+function weaponBonus(p, e) {
+  if (p.hero === 0 && p.spec === 3 && e.hp < e.max * 0.35) return 1.18;
+  if (p.hero === 1 && p.spec === 4 && e.stun > 0) return 1.25;
+  return 1;
+}
 function hero(s, p, i, dt) {
   const h = heroes[p.hero];
+  const reach = p.hero === 1 && p.path === 1 ? 5.2 : h.reach;
   p.skill -= dt;
   p.cd -= dt;
-  p.dash -= dt;
+  p.dash = p.dash <= dt + 1e-8 ? 0 : p.dash - dt;
   p.signal -= dt;
   if (p.warp > 0) p.warp = p.warp <= dt + 1e-8 ? 0 : p.warp - dt;
   p.guard = Math.max(0, (p.guard || 0) - dt);
@@ -836,13 +891,13 @@ function hero(s, p, i, dt) {
   const practice = maps[s.map].dummy ?? dummy;
   const training = s.phase === "Build";
   const e = training
-    ? distance(p, practice) < h.reach
+    ? distance(p, practice) < reach
       ? practice
       : null
     : i.auto
-      ? nearest(s.enemies, p, h.reach)
+      ? nearest(s.enemies, p, reach)
       : nearest(
-          s.enemies.filter((e) => distance(p, e) < h.reach),
+          s.enemies.filter((e) => distance(p, e) < reach),
           { x: i.ax, z: i.az },
           3.3,
         );
@@ -857,14 +912,17 @@ function hero(s, p, i, dt) {
     h.color,
     0,
     e || {
-      x: p.x + h.reach * Math.sin(p.angle),
-      z: p.z + h.reach * Math.cos(p.angle),
+      x: p.x + reach * Math.sin(p.angle),
+      z: p.z + reach * Math.cos(p.angle),
     },
   );
   if (!e) return;
   const crit =
     Math.random() < 0.06 + (p.hero === 0 ? 0.09 : 0) + p.bonus[4] / 100;
   let dmg = (h.power + 2 * s.wave) * (1 + p.bonus[0] / 100) * (crit ? 2 : 1);
+  if (!training && p.hero === 0 && p.path === 1) {
+    if (distance(p, e) >= 6) dmg *= 1.15;
+  }
   if (training) {
     s.fx.push({
       ...practice,
@@ -878,19 +936,43 @@ function hero(s, p, i, dt) {
   if (p.relic && p.shots % 5 === 0) {
     dmg *= relicStrike(s, p, e, dmg);
   }
-  if (p.hero === 3 && (e.slow > 0 || e.stun > 0)) dmg *= 1.3;
-  hit(s, p, e, dmg, crit);
   if (p.hero === 1) {
-    effect(s, p, h.color, h.reach);
+    if (p.spec === 3) heal(p, 3);
+  }
+  if (p.hero === 3) {
+    if (p.path === 1 && p.shots % 3 === 0) e.slow = Math.max(e.slow, 1.2);
+    if (e.slow > 0 || e.stun > 0) dmg *= p.spec === 3 ? 1.45 : 1.3;
+    if (p.path === 2) {
+      let injured;
+      for (const b of s.builds) {
+        if (
+          b.owner !== p.id ||
+          b.hp <= 0 ||
+          b.hp >= b.max ||
+          distance(p, b) > 6
+        )
+          continue;
+        if (!injured || b.hp / b.max < injured.hp / injured.max) injured = b;
+      }
+      if (injured) {
+        heal(injured, 5);
+        effect(s, injured, 0x70fcdc, 0.8);
+      }
+    }
+  }
+  hit(s, p, e, dmg * weaponBonus(p, e), crit);
+  if (p.hero === 1) {
+    effect(s, p, h.color, reach);
     for (const v of s.enemies)
-      if (v !== e && distance(v, p) < h.reach) hit(s, p, v, dmg * 0.8);
+      if (v !== e && distance(v, p) < reach)
+        hit(s, p, v, dmg * 0.8 * weaponBonus(p, v));
   }
   if (p.hero === 0 && p.shots % 3 === 0) {
     // Every third shot continues past the first target along the aiming line.
     const x = Math.sin(p.angle),
       z = Math.cos(p.angle);
     const d = distance(p, e);
-    effect(s, e, h.color, 0, { x: p.x + x * h.reach, z: p.z + z * h.reach });
+    effect(s, e, h.color, 0, { x: p.x + x * reach, z: p.z + z * reach });
     for (const v of s.enemies) {
       const dx = v.x - p.x,
         dz = v.z - p.z,
@@ -898,26 +980,40 @@ function hero(s, p, i, dt) {
       if (
         v !== e &&
         along >= d &&
-        along <= h.reach &&
+        along <= reach &&
         Math.abs(dx * z - dz * x) < 0.95
       )
-        hit(s, p, v, dmg * 0.85);
+        hit(s, p, v, dmg * 0.85 * weaponBonus(p, v));
     }
   }
   if (p.hero === 2) chain(s, p, e, dmg * 0.64);
   if (p.hero === 3)
-    for (const ally of s.players) if (distance(ally, p) < 6) heal(ally, 4);
+    for (const ally of s.players)
+      if (distance(ally, p) < 6)
+        heal(ally, p.spec === 6 && ally.hp < ally.max / 2 ? 8 : 4);
 }
 function chain(s, p, e, dmg, b) {
-  let remaining = 2;
+  const extra = p?.hero === 2 && (b ? p.spec === 5 : p.path === 1);
+  const radius = !b && p?.hero === 2 && p.spec === 3 ? 6 : 4;
+  let remaining = extra ? 3 : 2;
+  let jumped = false;
   for (const v of s.enemies)
-    if (v !== e && v.hp > 0 && distance(e, v) < 4) {
+    if (v !== e && v.hp > 0 && distance(e, v) < radius) {
+      jumped = true;
       effect(s, e, 0xc68cff, 0, v);
       hit(s, p, v, dmg, false, b);
       if (!--remaining) break;
     }
   // When there is no second target, discharge part of the arc into the first.
-  if (remaining === 2) hit(s, p, e, dmg * 0.75, false, b);
+  if (!jumped)
+    hit(
+      s,
+      p,
+      e,
+      dmg * (!b && p?.hero === 2 && p.spec === 4 ? 1.5 : 0.75),
+      false,
+      b,
+    );
 }
 export const flooded = (s, b) =>
   s.map === 3 && s.phase === "Battle" && s.time % 14 > 7 && b.z > 3;
@@ -1014,6 +1110,8 @@ function fieldPulse(s, b, p, candidates, r, dmg) {
   for (const v of candidates) {
     const d = distance(v, b);
     if (v.hp <= 0 || d >= r) continue;
+    if (k === 13 && p?.hero === 0 && p.spec === 5)
+      v.slow = Math.max(v.slow, 1.5);
     if (k === 15 && v.type !== 3) {
       v.lure = b.id;
       v.lured = 1.35;
@@ -1082,6 +1180,14 @@ function fire(s, b, dt) {
     (1 + 0.72 * (b.level - 1)) *
     (1 + (p?.bonus[1] || 0) / 100) *
     buff;
+  if (p && !p.dead && !p.offline) {
+    if (p.hero === 0 && p.spec === 6 && distance(p, b) >= 6) dmg *= 1.1;
+    if (
+      ((p.hero === 1 && p.spec === 6) || (p.hero === 3 && p.spec === 5)) &&
+      distance(p, b) <= 6
+    )
+      dmg *= 1.12;
+  }
   if (k >= 13) {
     if (k === 14) {
       effect(s, b.pet, t.tint, 0, e);
@@ -1133,9 +1239,10 @@ function fire(s, b, dt) {
   } else {
     effect(s, b, [1, 8].includes(k) ? 0xff6633 : 0x99ffee, 0, e);
     if (k === 1 || k === 8) {
-      effect(s, e, 0xff6526, 2.4);
+      const blast = k === 8 && p?.hero === 2 && p.spec === 6 ? 3.2 : 2.4;
+      effect(s, e, 0xff6526, blast);
       for (const v of s.enemies)
-        if (distance(v, e) < 2.4) {
+        if (distance(v, e) < blast) {
           if (k === 8) {
             v.burn = 2;
             v.burnSource = b;
@@ -1253,7 +1360,7 @@ function march(s, e, dt, near) {
       ) ||
       nearest(nearby, e, k === 8 ? 5 : 1.21) ||
       nearest(
-        s.players.filter((p) => p.dash < 2.8),
+        s.players.filter((p) => !dashing(p)),
         e,
         1.32,
       );
@@ -1267,6 +1374,11 @@ function march(s, e, dt, near) {
       e.cd = k === 3 && e.stage === 3 ? 0.65 : 1;
       if (k === 8 || k === 4) effect(s, e, 0xff4555, 0, target);
       effect(s, target, 0xff4834, 0.8);
+      if (target.type === 3 || target.type === 6) {
+        const owner = s.players.find((v) => v.id === target.owner);
+        if (owner?.hero === 1 && owner.spec === 5)
+          hit(s, owner, e, 18 * target.level, false, target);
+      }
       if (target.type === 3 && target.branch === 1)
         hit(
           s,
@@ -1324,7 +1436,7 @@ function resolveWarnings(s, dt) {
       }
       for (const t of [...s.players, ...s.builds])
         if (distance(t, m) < m.r) {
-          if (m.kind === 3 && t.slot !== undefined && !t.dead && t.dash <= 2.8)
+          if (m.kind === 3 && t.slot !== undefined && !t.dead && !dashing(t))
             missed.set(m.source, false);
           impacts ??= new Map();
           impacts.set(t, Math.max(impacts.get(t) || 0, m.kind === 1 ? 45 : 32));

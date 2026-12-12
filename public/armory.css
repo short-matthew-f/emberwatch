@@ -567,3 +567,225 @@ button .shard {
   font-size: 14px;
   line-height: 1.4;
 }
+
+/* Hero paths */
+.heroActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 122px;
+}
+.heroActions button {
+  padding: 8px 12px;
+}
+.heroActions #choosePath,
+.partyCard .partyPath {
+  color: #96efda;
+}
+#armory .pathHeading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#armory .pathHeading h3 {
+  text-align: left;
+  margin-bottom: 4px;
+}
+#armory .pathHeading button {
+  white-space: nowrap;
+}
+.pathTrees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.pathTree {
+  --branch: #ffc979;
+  --tint: #603c23;
+  display: grid;
+  grid-template-rows: 1fr 30px 1.16fr 30px 1fr;
+  padding: 16px;
+  border-radius: 12px;
+  border: 1px solid #52677c;
+  background:
+    radial-gradient(
+      ellipse at 0 0,
+      color-mix(in srgb, var(--tint) 52%, transparent),
+      transparent 64%
+    ),
+    #071627;
+}
+.pathTree:nth-child(2) {
+  --branch: #82ead8;
+  --tint: #165658;
+}
+.pathTree.active {
+  border-color: var(--branch);
+  box-shadow: inset 0 0 30px #0005;
+}
+#armory .pathTree button,
+.mastery {
+  width: 100%;
+  background: linear-gradient(110deg, #192b41, #102034);
+  text-align: left;
+  padding: 13px 15px;
+  font-size: 14px;
+  color: #d9e5f2;
+  line-height: 1.37;
+  border: 1px solid #526279;
+  border-radius: 8px;
+}
+#armory .pathTree button:hover:not(:disabled),
+#armory .pathTree button[aria-pressed="true"],
+.pathTree .earned {
+  border-color: var(--branch);
+  box-shadow:
+    inset 0 0 0 3px #05132742,
+    0 1px 14px #030e2055;
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--tint) 85%, #15223a),
+    #122238
+  );
+}
+#armory .pathTree button:disabled {
+  opacity: 0.83;
+  filter: saturate(0.42);
+}
+#armory .pathTree small {
+  font-size: 10px;
+  color: #afc2d6;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  display: block;
+}
+#armory .pathTree button[aria-pressed="true"] small,
+#armory .earned small {
+  color: var(--branch);
+}
+.pathTree strong {
+  display: block;
+  font: 17px Cap;
+  color: var(--branch);
+  margin: 3px 0 5px;
+}
+.pathRoot strong {
+  font-size: 22px;
+}
+#armory .pathTree .pathRoot {
+  gap: 14px;
+  justify-content: start;
+}
+#armory .pathRoot .seal {
+  height: 62px;
+  width: 62px;
+  color: var(--branch);
+  filter: drop-shadow(0 0 8px #0008);
+}
+.pathFork {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+#armory .pathFork button {
+  display: block;
+  align-content: start;
+}
+.trails {
+  width: 100%;
+  height: 100%;
+  stroke: #556478;
+  fill: none;
+  stroke-width: 2px;
+}
+.trails path {
+  vector-effect: non-scaling-stroke;
+}
+.trails.merge {
+  transform: scaleY(-1);
+}
+.trails .lit {
+  stroke: var(--branch);
+  filter: drop-shadow(0 0 2px var(--branch));
+}
+.mastery {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.pathStatus {
+  font: 16px Cap;
+  text-align: center;
+  color: var(--gold);
+}
+@media (max-width: 960px) {
+  .pathTree {
+    padding: 9px;
+    grid-template-rows: 1fr 23px 1fr 23px 1fr;
+  }
+  .pathTrees,
+  .pathFork {
+    gap: 8px;
+  }
+  #armory .pathTree button,
+  .mastery {
+    font-size: 13px;
+    padding: 10px;
+  }
+  #armory .pathRoot .seal {
+    width: 42px;
+    height: 42px;
+  }
+  .pathTree strong {
+    font-size: 15px;
+  }
+  .pathRoot strong {
+    font-size: 18px;
+  }
+}
+@media (max-width: 720px) {
+  .heroActions {
+    width: 100%;
+    flex-direction: row;
+  }
+  .heroActions button {
+    flex: 1;
+  }
+  .pathTrees {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .pathTree {
+    grid-template-rows: auto 23px auto 23px auto;
+  }
+  #armory .pathHeading p {
+    font-size: 13px;
+  }
+  #armory .pathTree small {
+    font-size: 9px;
+  }
+  #armory .forgeTabs button {
+    flex: auto;
+  }
+  .pathStatus {
+    font-size: 13px;
+  }
+}
+@media (max-width: 410px) {
+  .forgeTabs {
+    gap: 0;
+  }
+  #armory .forgeTabs button {
+    padding: 9px 3px;
+    font-size: 11px;
+  }
+  #armory .pathTree button,
+  .mastery {
+    padding: 8px;
+  }
+  .pathTree strong {
+    font-size: 14px;
+  }
+}

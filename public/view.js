@@ -4,6 +4,8 @@ import { maps, heroes } from "./campaign.js";
 import {
   CATAPULT_MIN_RANGE,
   dummy,
+  dashLength,
+  dashing,
   beaconTime,
   rangeOf,
   lanes,
@@ -1415,7 +1417,9 @@ export function createView(root, mapId = 0) {
             joint.rotation.x = o.moving
               ? 0.67 * joint.userData.sign * Math.sin(time * 0.016)
               : 0;
-          body.rotation.x = o.dash > 2.8 ? Math.PI * 10 * (3 - o.dash) : 0;
+          body.rotation.x = dashing(o)
+            ? Math.PI * 10 * (dashLength(o) - o.dash)
+            : 0;
           if (o.dead) body.position.y = 0.1;
         }
         if (tower) {

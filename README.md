@@ -215,6 +215,27 @@ A boss approaches the Ward first, followed by another at the Crystal. Each shiel
 
 Bosses gain damage resistance below 68% health and enter a faster final phase below 30%. Bosses can be stunned for up to 0.6 seconds and recover for 1.2 seconds before another stun can land. Time freeze slows bosses for three seconds including the stun. A shorter stun never cancels a longer freeze. Leave warning rings before they collapse. Overlapping blasts on the same simulation tick only inflict the strongest hit per hero or structure. Veteran and Nightmare increase enemy health and loot quality. Endless continues past wave six with recurring bosses.
 
+### Specialization paths
+
+Choose **Paths** on the hero selection screen, or open **Armory → Paths** with **I** during a build phase before readying up. Each hero saves a separate choice. Switching or clearing a path is free and leaves equipment and Valor, Craft and Spirit points intact. Older saves start with no path selected.
+
+- **Level 1** — Select one of your hero’s two paths to gain its passive ability.
+- **Level 3** — Choose one perk on that path. Selecting a perk on the other path switches you over.
+- **Level 6** — With a perk selected, your **Q** skill upgrades automatically. The skill button shows its new name.
+
+| Hero | Path | Perk choices | Skill upgrade |
+| --- | --- | --- | --- |
+| Ranger | Hawkeye | Finisher or Windstep | Skyfall extends Arrow storm and slows targets |
+| Ranger | Trapper | Barbed Trail or Outposts | Net Volley roots ordinary enemies and slows bosses |
+| Warden | Vanguard | Blood Oath or Hammerfall | Aftershock increases Earthshatter’s radius and damage |
+| Warden | Bastion | Spite or Rampart | Rebuild repairs your nearby defenses |
+| Arcanist | Stormcaller | Long Arc or Overload | Thunderclap stuns foes caught in Meteor shower |
+| Arcanist | Runesmith | Conduit or Fireburst | Ignition readies your defenses to fire again |
+| Mystic | Frostweaver | Shatter or Quick Thaw | Icebound adds five seconds of slow to Time freeze |
+| Mystic | Lifekeeper | Sanctuary or Renewal | Safe Haven briefly halves incoming damage for the party |
+
+Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can split duties. A Trapper with Barbed Trail can cover a junction with Spikes, while a Hawkeye with Finisher shoots wounded enemies from a distance. Defense perks follow the builder. Both Rangers keep their full tower kits.
+
 ### Saves and rewards
 
 Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. Each sixth wave awards a legendary weapon tied to the map. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
@@ -267,6 +288,14 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 Run `npm run balance` for all 69 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
 
 The simulation uses the game's own 20 Hz combat rules, map-specific tower layouts, firing at the nearest enemy, movement to intercept threats, dodging warning rings and staggered ability timing. Seeds vary seating and build ownership. Adventure and Veteran use starter characters. Nightmare gives everyone the same simulated +16 to all five stats and a relic. The crystal figure is the mean percentage of health left on the weaker objective, including losses. These tests measure one strategy. Different placements, gear, player coordination and long Endless runs may change the rankings.
+
+#### Version 2.0.0 · Specialization paths
+
+Run `npm run test:paths` with the server running to check the 16 builds, level locks, resets, export, compact layouts and a live two-Ranger party through a perk change, reconnect and skill use.
+
+`npm run paths -- 4 4` runs four seeds per map at +4% in each stat. The bots use level 6 heroes with the Keep relic on Nightmare. Each hero gets an unspecialized baseline, four solo builds and two same-hero duos pairing opposite paths. The last optional argument is a map ID. Losses list those IDs, one per failed run.
+
+Across eight maps the specialized solo builds cleared 506/512 runs and the duos cleared 243/256. The toughest matchup was two Arcanists at The Ashen Crown. Each duo cleared 3/12 with low gear (`npm run paths -- 12 4 5`) and 12/12 at the usual Nightmare bonus (`npm run paths -- 12 16 5`). The bots follow fixed building plans. These results help identify difficult matchups and do not predict human win rates.
 
 #### Version 1.9.0 · Forge and relics
 

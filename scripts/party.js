@@ -145,6 +145,7 @@ export function run(
   newOpening = false,
   targetMode = 0,
   origin = 0,
+  specs = [],
 ) {
   const original = Math.random;
   let rng = 1 + ((Math.imul(seed, 2654435761) >>> 0) % 2147483646);
@@ -188,6 +189,8 @@ export function run(
     team.forEach((hero, i) =>
       join(s, i + 1, heroes[hero].name, {
         hero,
+        spec: specs[i] ?? 0,
+        level: specs.length ? 6 : 1,
         stats,
         relic: mode === 2,
         origin,

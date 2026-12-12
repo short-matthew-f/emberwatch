@@ -1,3 +1,10 @@
+import {
+  specialty,
+  pathLabel,
+  mastered,
+  forkLevel,
+  masteryLevel,
+} from "./paths.js";
 import { openArmory, prizeCard } from "./armory.js";
 import { firstWaveGuide } from "./guide.js";
 import {
@@ -419,7 +426,7 @@ function help() {
 <p><strong>Fight</strong> · Move with WASD or arrows. Hold Space to shoot the nearest foe, or hold the mouse button to aim. Shift dashes. Q uses your hero skill. Try attacks on the training dummy during build phases.</p>
 <p><strong>Camera</strong> · Scroll to zoom or press V to switch views. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.</p>
 <p><strong>Recover</strong> · Stand near the crystal to heal. Collect gold for the team or wait for automatic pickup at wave end. Stand near a fallen hero to revive them faster.</p>
-<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear, the forge and talents. Salvage spare gear for shards. Each map awards a different relic on wave six. C opens party camp. R turns a Ballista before placement.</p>
+<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear, forging, talents and Paths. Pick a path at level 1 and a perk at level 3. At level 6 your perk upgrades your skill. Salvage spare gear for shards. Each map awards a different relic on wave six. C opens party camp. R turns a Ballista before placement.</p>
 <button class="primary" id="ok">Got it</button>`,
   );
   $("#ok").onclick = close;
@@ -470,7 +477,15 @@ function reward(item, h, claimId) {
     const record = readRecord();
     if (recordVictory(record, clear.map, clear.mode)) saveRecord(record);
   }
+  const priorLevel = level(saves[h].xp);
   const { shards, stored } = grant(saves[h], drop, item.wave);
+  const lv = level(saves[h].xp);
+  const unlocked =
+    priorLevel < forkLevel && lv >= forkLevel
+      ? " · New perk in Armory → Paths"
+      : priorLevel < masteryLevel && lv >= masteryLevel
+        ? " · Skill upgrade in Armory → Paths"
+        : "";
   if (s.phase === "Victory" && item.boss) {
     victoryPrize = prizeCard(item, h, stored);
     if ($("#prize")) $("#prize").innerHTML = victoryPrize;
@@ -485,6 +500,7 @@ function reward(item, h, claimId) {
       qualities[item.rarity] +
       " " +
       itemName(item, h) +
+      unlocked +
       (shards
         ? (stored ? " · Spare salvaged" : " · Drop salvaged") +
           " · +" +
@@ -584,8 +600,8 @@ function camp(multi = false, invite = "") {
   modal(
     multi ? "Gather your party" : "Choose your hero",
     `
- <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<b>${v.name}</b><small>${v.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>
- <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><button id="loadout">Armory</button></div>
+ <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<b>${v.name}</b><small>${specialty(i, saves[i].spec)?.name ?? v.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>
+ <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><div class="heroActions"><button id="loadout">Armory</button><button id="choosePath">Paths</button></div></div>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
  ${journey(record, mapId, mode, multi ? "create" : "enter", joining)}`,
   );
@@ -600,6 +616,10 @@ function camp(multi = false, invite = "") {
         camp(multi, currentCode());
       }),
   );
+  $("#choosePath").onclick = () => {
+    const c = currentCode();
+    armory(selected, () => camp(multi, c), 4);
+  };
   $("#loadout").onclick = () => {
     let c = currentCode();
     armory(selected, () => camp(multi, c));
@@ -693,6 +713,7 @@ function refreshBoard() {
       p.id,
       p.hero,
       p.level,
+      p.spec,
       p.ready,
       p.offline,
       p.cleared,
@@ -763,7 +784,7 @@ function council() {
   );
 }
 
-function armory(h, back = close) {
+function armory(h, back = close, initialTab = 0) {
   const save = saves[h];
   modal("Armory", '<div id="armory"></div>');
   panel.classList.add("smithy");
@@ -773,7 +794,7 @@ function armory(h, back = close) {
     back();
   };
   $(".close").onclick = finish;
-  openArmory($("#armory"), h, save, () => persist(h), finish);
+  openArmory($("#armory"), h, save, () => persist(h), finish, initialTab);
 }
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
@@ -1312,7 +1333,8 @@ function updateUI(b) {
   label("#gold", "● " + s.gold);
   label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
   const hero = heroes[p.hero],
-    heroText = `<button title="Equipment · I">${portrait(p.hero)}<div><b>${hero.name} · Lv ${level(saves[p.hero].xp)}</b><small>${Math.ceil(p.hp)}/${p.max} HP · ${Math.floor(p.mana)} mana</small><small>${s.builds.length}/${capacity} defenses · Gear [I]</small></div></button>`;
+    branch = specialty(p.hero, p.spec),
+    heroText = `<button title="Armory · I${branch ? " · " + pathLabel(p.hero, p.spec) : ""}">${portrait(p.hero)}<div><b>${branch?.name ?? hero.name} · Lv ${level(saves[p.hero].xp)}</b><small>${Math.ceil(p.hp)}/${p.max} HP · ${Math.floor(p.mana)} mana</small><small>${s.builds.length}/${capacity} defenses · Gear [I]</small></div></button>`;
   if ($("#heroHud").dataset.info !== heroText) {
     $("#heroHud").innerHTML = heroText;
     $("#heroHud").dataset.info = heroText;
@@ -1378,9 +1400,14 @@ function updateUI(b) {
           s.players.length
       : "Start Wave  [G]",
   );
+  const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
+  const help = ultimate ? ultimate[0] + " · " + ultimate[1] : hero.ability;
+  if ($("#burst").title !== help) $("#burst").title = help;
   label(
     "#burst",
-    p.skill > 0 ? "Q · " + Math.ceil(p.skill) + "s" : hero.skill + " [Q]",
+    p.skill > 0
+      ? "Q · " + Math.ceil(p.skill) + "s"
+      : (ultimate?.[0] ?? hero.skill) + " [Q]",
   );
   label("#dash", p.dash > 0 ? "Dash " + Math.ceil(p.dash) + "s" : "Dash [⇧]");
   for (let el of $("#tray").children) {
