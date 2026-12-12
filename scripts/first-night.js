@@ -29,15 +29,15 @@ function reward(save, drop) {
   save.spec = lv >= 3 ? 3 : 1;
 }
 export function night(team, map, seed, style) {
-  if (!opening.includes(map) || !Object.hasOwn(styles, style))
-    throw Error("Unknown opening map or play style");
+  if (!chapters.includes(map) || !Object.hasOwn(styles, style))
+    throw Error("Unknown campaign map or play style");
   const saves = team.map(() => profile()),
     health = [];
   const options = {
     ...styles[style],
     onBuild(s) {
       if (s.wave === 1) {
-        for (const id of opening.slice(0, opening.indexOf(map)))
+        for (const id of chapters.slice(0, chapters.indexOf(map)))
           for (let w = 1; w <= 6; w++)
             for (const save of saves)
               reward(save, { ...loot(w, 0, id), wave: w });

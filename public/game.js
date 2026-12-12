@@ -765,23 +765,21 @@ export function act(s, p, a) {
 // need less additional pressure than the long, converging roads.
 // Added to the mode multiplier at wave four for a full room, indexed by
 // stable map ID. In particular the flooded Citadel slows friendly towers.
-const pressure = [0.2, 0.78, 0.94, 0.76, 0.78, 0, 0.8, 0];
+const pressure = [0.14, 0.7, 0.96, 0.82, 0.91, 0, 1.36, 0.35];
 function scheduled(s, n) {
   const w = s.wave,
     list = lanes(w),
     leftBoss = maps[s.map].ward && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
-    // Rotate the starting gate every three spawns, or every Brute and
-    // Runner would take one road. Summons can arrive after n reaches zero.
-    rotate =
-      list.length === 3 &&
-      n > 0 &&
-      !(w % 6 === 0 && n === 7) &&
-      !maps[s.map].ward,
+    // Brutes arrive every sixth spawn. Reverse the rotation on split maps
+    // to send the final pair down opposite outside roads. Bosses have fixed gates.
+    rotation = list.length === 3 && n > 0 ? Math.floor((n - 1) / 3) % 3 : 0,
     lane = leftBoss
       ? 0
-      : rotate
-        ? (n + Math.floor((n - 1) / 3)) % 3
-        : list[n % list.length];
+      : w % 6 === 0 && n === 7
+        ? 1
+        : list[
+            (n + (maps[s.map].ward ? 3 - rotation : rotation)) % list.length
+          ];
   // Alternate the fork independently of party size and enemy kind.
   const route =
     maps[s.map].jumps &&
@@ -790,6 +788,13 @@ function scheduled(s, n) {
     !(w % 6 === 0 && n === 7)
       ? 3
       : lane;
+  // Later chapters replace two regular enemies per wave with escorts.
+  // They use existing spawn slots and are visible in the wave forecast.
+  if (w >= 4 && (n === 4 || n === 10)) {
+    if (s.map === 5) return { lane, route, type: 2 };
+    if (s.map === 6) return { lane, route, type: 6 };
+    if (s.map === 7) return { lane, route, type: 4 };
+  }
   const type =
     w % 6 === 0 && (n === 7 || leftBoss)
       ? 3
@@ -878,7 +883,8 @@ function spawn(s, add) {
     return;
   }
   const pack = s.players.length;
-  const pace = interval * (1 - 0.16 * party * ramp);
+  const pace =
+    interval * (1 - (maps[s.map].jumps ? 0.23 : 0.16) * party * ramp);
   const gap = pace * 0.44;
   s.next = s.left % pack === 0 ? pace * pack - gap * (pack - 1) : gap;
 }
@@ -918,9 +924,13 @@ export function move(p, i, dt, map = 0) {
   p.x = Math.max(-limitX, Math.min(limitX, p.x + x * speed));
   p.z = Math.max(-limitZ, Math.min(limitZ, p.z + z * speed));
 }
-// Overlaps never shorten an existing freeze. Bosses get time to act between stuns.
+// Plated Brutes can take a full stun, then get three seconds to move.
+// A defense breaking their armor immediately removes that protection.
 function stagger(e, seconds) {
-  if (e.type === 3) {
+  if (e.plated) {
+    if (e.recovery > 0) return;
+    e.recovery = seconds + 3;
+  } else if (e.type === 3) {
     if (e.recovery > 0) return;
     seconds = Math.min(0.6, seconds);
     e.recovery = seconds + 1.2;
@@ -933,6 +943,7 @@ function heal(p, dmg) {
 function breakPlate(s, e) {
   if (!e.plated) return;
   e.plated = false;
+  e.recovery = 0;
   effect(s, e, 0x9df6ff, 1.45);
 }
 function hit(s, p, e, amount, crit = false, source) {
@@ -1787,23 +1798,28 @@ function march(s, e, dt, near, banners) {
     dx = x + e.offset - e.x,
     dz = z - e.z,
     d = Math.hypot(dx, dz);
-  if (d < 0.16) {
-    e.index++;
-    return;
-  }
   const rally =
     k !== HERALD &&
     k !== 3 &&
     banners.some(
       (b) => b.hp > 0 && !(b.stun > 0) && distance(b, e) < BANNER_RANGE,
     );
-  const f =
-    (dt *
-      e.speed *
-      (rally ? 1.18 : 1) *
-      (e.slow > 0 ? 0.48 : 1) *
-      (e.stage === 3 ? 1.6 : 1)) /
-    d;
+  // Cross the outer roads quickly, then slow to normal speed for the approach.
+  const marchBonus = maps[s.map].jumps && e.index <= 3 && k !== 7 ? 1.45 : 1;
+  const stride =
+    dt *
+    e.speed *
+    marchBonus *
+    (rally ? 1.18 : 1) *
+    (e.slow > 0 ? 0.48 : 1) *
+    (e.stage === 3 ? 1.6 : 1);
+  // A rally in late Endless can move a Runner more than twice the waypoint
+  // tolerance in a tick. Always accept a waypoint within half a stride.
+  if (d < 0.16 || d <= stride / 2) {
+    e.index++;
+    return;
+  }
+  const f = stride / d;
   e.x += dx * f;
   e.z += dz * f;
   e.angle = Math.atan2(dx, dz);

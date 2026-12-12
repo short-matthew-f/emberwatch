@@ -135,9 +135,17 @@ export function battlePlan(s) {
       return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${lanes.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
     })
     .join("");
+  const escortTip =
+    s.wave === 4 &&
+    {
+      5: "Armored Brutes attack both objectives. Put a damaging defense on each approach.",
+      6: "Wraiths pass through walls. Cover the last junction with ranged defenses.",
+      7: "Saboteurs attack both fronts. Keep costly defenses back from the roads.",
+    }[s.map];
   const tips =
-    s.wave === 3
-      ? "Brutes push past heroes. Break their blue armor with a tower hit or a wall across the road."
+    escortTip ||
+    (s.wave === 3
+      ? "Brutes resist repeated stuns. Break their blue armor with a tower hit or a wall across the road."
       : lanes.some((g) => g.types[3])
         ? encounters[s.map].tip
         : s.map === 6
@@ -152,7 +160,7 @@ export function battlePlan(s) {
                   ? "Keep costly defenses back from the road. Saboteurs favor them."
                   : lanes.some((g) => g.types[1])
                     ? "Use First to catch runners slipping past the front line."
-                    : "Place a ranged defense beside the center road. Save space near the crystal.";
+                    : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
  <div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>

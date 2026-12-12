@@ -148,13 +148,15 @@ Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold
 
 Companions share their home tower's slot and upgrades and return home between waves. The server controls their movement and targeting in co-op.
 
-### First night in v2.6
+### First night in v2.8
 
 Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend the shared gold on upgrades as well as replacements. The first wave uses one road, the second opens the flanks and the third introduces **armored Brutes**.
 
-Brutes with blue shoulder plates push past heroes. They resist 80% of hero damage on wave three and 92% afterward. A single damaging defense hit or a strike against a wall breaks their armor permanently. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+Brutes with blue shoulder plates push past heroes. They resist 80% of hero damage on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
-Co-op enemies arrive in groups with short gaps to reposition. Enemy health scales with party size, map and wave. The extra health reaches its full value on wave four. Solo pacing and solo enemy health stay the same. Maps with two objectives retain their previous timing and health scaling.
+Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. Solo enemy health and spawn cadence stay the same. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
+
+Ground enemies cross the first three road segments of Sunfall Vale and Moonrift Bastion 45% faster. They return to normal speed on the approach. From wave four, two grunts in each of the final three chapters are replaced by specialists. Expect Wraiths in Sunfall Vale, Saboteurs at Moonrift Bastion and armored Brutes at The Ashen Crown. Scout the wave with **N** to see the updated counts. Free Play and replays use the same map rules.
 
 ### Boss encounters in v2.5
 
@@ -385,6 +387,30 @@ The results measure these specific strategies with automated movement and aiming
 Run `npm run balance` for all 209 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
 
 The simulation uses the game's own 20 Hz combat rules, map-specific tower layouts, firing at the nearest enemy, movement to intercept threats, dodging warning rings and staggered ability timing. Seeds vary seating and build ownership. Adventure and Veteran use starter characters. Nightmare gives everyone the same simulated +16 to all five stats and a relic. The crystal figure is the mean percentage of health left on the weaker objective, including losses. These tests measure one strategy. Different placements, gear, player coordination and long Endless runs may change the rankings.
+
+#### Version 2.8.0 · Campaign balance
+
+Run `npm run campaign:balance` for all eight Adventure chapters in story order. Results use the same reward and skill assumptions as the first-night test. The default includes every distinct subset of the six heroes plus all six single-class four-player parties. It measures the weaker objective on split maps. Add a seed count and choose `small` for solo through trios, `four` for full rooms or `all` for both. Use `--repeats` to include every duplicate composition. The optional `--json` flag emits one JSON object per chapter, party size and strategy, including individual runs.
+
+```sh
+npm run campaign:balance -- 3 four
+npm run --silent campaign:balance -- 1 all --repeats --json > runs.jsonl
+```
+
+With seed 1867 and six upgraded sites, all 496 lineups across eight chapters cleared with intermittent input. Four-player groups using no defenses cleared 0/168. The four-site comparison below uses 21 four-player parties, no upgrades, and intermittent input over three seeds (1867, 3734 and 5601). The same team can appear three times in a chapter. The bots replace destroyed towers.
+
+| Chapter | Four sites, clears out of 63 |
+| --- | ---: |
+| Emberfall Keep | 56 |
+| Hollow Mines | 57 |
+| Frostspire Pass | 60 |
+| Sunken Citadel | 51 |
+| Skyreach Temple | 50 |
+| Sunfall Vale | 46 |
+| Moonrift Bastion | 24 |
+| The Ashen Crown | 28 |
+
+The main jump comes when the party must cover two objectives. With four unupgraded sites, groups of four Summoners won only 10/24 runs, while four Rangers won 21/24. In mixed teams of four different heroes, groups containing a given hero won 182–189 of 240 runs, depending on the hero. Well-placed upgraded defenses were very effective. Only four of the 496 six-site runs took objective damage. These are scripted outcomes. Human playtests are still needed to judge how forgiving the upgrade curve feels.
 
 #### Version 2.7.0 · Six heroes
 

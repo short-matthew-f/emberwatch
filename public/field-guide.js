@@ -21,7 +21,7 @@ const pages = [
       [
         "3+",
         "Armored Brutes",
-        "From wave three, blue armor lets Brutes push past heroes and shrug off most hero damage. One tower hit or a clash with a wall breaks it. Cover every approach.",
+        "From wave three, armored Brutes push past heroes, resist most hero damage and ignore new stuns for 3s after one ends. One tower hit or a clash with a wall breaks the armor.",
       ],
       [
         "4",

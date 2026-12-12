@@ -140,3 +140,44 @@ test("Newcomers have a solo kit but cannot replace a team's towers on opening ni
       assert.equal(night(team, map, 1867, "Six with upgrades").win, 1);
     }
 });
+
+test("An armored Brute takes the first freeze, then resists another until recovery or a tower hit", () => {
+  for (const strip of [false, true]) {
+    const s = room(3, 3);
+    act(s, s.players[0], { op: "place", type: 10, x: 0, z: 0 });
+    const e = launch(s);
+    Object.assign(e, { x: 1, z: 0, speed: 0, hp: 5000, max: 5000 });
+    s.builds[0].cd = 20;
+    act(s, s.players[0], { op: "burst" });
+    assert.equal(e.stun, 3);
+    for (let i = 0; i < 62; i++) tick(s, {}, 0.05);
+    act(s, s.players[1], { op: "burst" });
+    assert.ok(e.stun <= 0);
+    if (strip) s.builds[0].cd = 0;
+    for (let i = 0; i < (strip ? 1 : 60); i++) tick(s, {}, 0.05);
+    assert.equal(e.plated, !strip);
+    act(s, s.players[2], { op: "burst" });
+    assert.equal(e.stun, 3);
+  }
+});
+test("Eight chapters remain defensible without a required class, and the finale needs defenses", () => {
+  for (const id of [4, 6, 7, 5]) {
+    for (const team of [
+      [0, 1, 2, 4],
+      [1, 3, 4, 5],
+      [0, 2, 3, 5],
+      [3, 3, 3, 3],
+    ]) {
+      assert.equal(
+        night(team, id, 1867, "Six, intermittent fire").win,
+        1,
+        maps[id].name + " with " + team,
+      );
+      assert.equal(
+        night(team, id, 1867, "Heroes only").win,
+        0,
+        maps[id].name + " with " + team,
+      );
+    }
+  }
+});

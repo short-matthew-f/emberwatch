@@ -202,3 +202,58 @@ test("Moonrift shields reduce distant damage and break permanently for any livin
   assert.equal(bolt.damage, shielded + base);
   assert.equal(boss.shielded, false);
 });
+
+test("Split maps distribute Brutes across objectives without moving the bosses", () => {
+  for (const id of [5, 7])
+    for (const n of [1, 2, 3, 4])
+      for (const w of [3, 4, 5, 6]) {
+        const s = game(id, n);
+        s.wave = w;
+        const { gates } = forecast(s);
+        assert.ok(gates[0].types[2] > 0 && gates[2].types[2] > 0);
+        if (w === 3) assert.ok(gates[1].types[2] > 0);
+        if (w === 6)
+          assert.deepEqual(
+            gates.map((g) => g.types[3]),
+            [1, 1, 0],
+          );
+      }
+});
+test("Late chapter escorts replace grunts without adding spawns", () => {
+  for (const [map, type] of [
+    [6, 6],
+    [7, 4],
+    [5, 2],
+  ]) {
+    const s = game(map);
+    s.wave = 4;
+    const count = forecast(s).total;
+    assert.equal(count, 27);
+    start(s);
+    for (const left of [10, 4]) {
+      s.left = left;
+      s.next = 0;
+      ticks(s, 1);
+      assert.equal(s.enemies.at(-1).type, type);
+    }
+    if (map !== 6)
+      assert.equal(new Set(s.enemies.map((e) => objectiveFor(s, e))).size, 2);
+  }
+});
+
+test("A rallied Runner in late Endless clears the corner even at half a stride", () => {
+  const s = game(6);
+  s.mode = 3;
+  s.wave = 18;
+  start(s);
+  s.left = 3;
+  s.next = 0;
+  ticks(s, 1);
+  const runner = s.enemies[0];
+  assert.equal(runner.type, 1);
+  const [x, z] = maps[6].paths[runner.route][1];
+  Object.assign(runner, { x: x - 0.18, z, offset: 0 });
+  s.enemies.push({ ...runner, id: s.uid++, type: 9, speed: 0 });
+  ticks(s, 3);
+  assert.ok(runner.index > 1);
+});
