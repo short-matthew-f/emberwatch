@@ -11,6 +11,7 @@ import {
   forecast,
   objectiveFor,
   beaconTime,
+  towers,
 } from "../public/game.js";
 import { pack, unpack, timeline } from "../public/net.js";
 import { cameraFrame, clampCamera } from "../public/camera.js";
@@ -189,13 +190,15 @@ test("Moonrift shields reduce distant damage and break permanently for any livin
   assert.equal(wire(s).enemies[0].shielded, 1);
   Object.assign(boss, { x: -16, z: 4, speed: 0 });
   ticks(s, 1);
-  assert.equal(bolt.damage, 12);
+  const base = towers[bolt.type].damage;
+  const shielded = Math.round(base * 0.35);
+  assert.equal(bolt.damage, shielded);
   warp(s, 0);
   ticks(s, 1);
   assert.equal(wire(s).enemies[0].shielded, 0);
   p.x = 16;
   bolt.cd = 0;
   ticks(s, 1);
-  assert.equal(bolt.damage, 45);
+  assert.equal(bolt.damage, shielded + base);
   assert.equal(boss.shielded, false);
 });

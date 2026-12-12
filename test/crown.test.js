@@ -1,4 +1,5 @@
 import test from "node:test";
+import { heroes } from "../public/campaign.js";
 import assert from "node:assert/strict";
 import { fresh, join, act, tick } from "../public/game.js";
 import { pack, unpack, decoder, binaryFrame } from "../public/net.js";
@@ -73,7 +74,8 @@ test("Dash avoids a violet cast and the two-second opening replaces phase two ar
   assert.equal(p.hp, p.max);
   assert.ok(boss.exposed > 0);
   tick(s, { 1: { fire: true, auto: true } }, 0.05);
-  assert.equal(boss.hp, 500 - Math.round((26 + 12) * 1.25));
+  const damage = heroes[p.hero].power + 2 * s.wave;
+  assert.equal(boss.hp, 500 - Math.round(damage * 1.25));
 });
 test("A missed ember or tower strike cannot expose a boss", () => {
   const s = encounter();
