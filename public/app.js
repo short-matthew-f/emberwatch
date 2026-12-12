@@ -1,3 +1,4 @@
+import { openArmory, prizeCard } from "./armory.js";
 import { firstWaveGuide } from "./guide.js";
 import {
   checkpoint,
@@ -33,14 +34,10 @@ import {
   profile,
   level,
   grant,
-  slots,
   kit,
   restore,
   qualities,
   itemName,
-  stats,
-  talents,
-  affixes,
 } from "./campaign.js";
 import { capacity, priorities, beaconTime, beaconReward } from "./game.js";
 import { targeting, battlePlan } from "./tactics.js";
@@ -422,7 +419,7 @@ function help() {
 <p><strong>Fight</strong> · Move with WASD or arrows. Hold Space to shoot the nearest foe, or hold the mouse button to aim. Shift dashes. Q uses your hero skill. Try attacks on the training dummy during build phases.</p>
 <p><strong>Camera</strong> · Scroll to zoom or press V to switch views. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.</p>
 <p><strong>Recover</strong> · Stand near the crystal to heal. Collect gold for the team or wait for automatic pickup at wave end. Stand near a fallen hero to revive them faster.</p>
-<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear and talents. C opens party camp. R turns a Ballista before placement.</p>
+<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear, the forge and talents. Salvage spare gear for shards. Each map awards a different relic on wave six. C opens party camp. R turns a Ballista before placement.</p>
 <button class="primary" id="ok">Got it</button>`,
   );
   $("#ok").onclick = close;
@@ -462,6 +459,7 @@ function persist(h) {
   localStorage.setItem("emberHero" + h, JSON.stringify(saves[h]));
   localStorage.champion = selected;
 }
+let victoryPrize = "";
 function reward(item, h, claimId) {
   const { clear, ...drop } = item;
   const claim =
@@ -472,12 +470,27 @@ function reward(item, h, claimId) {
     const record = readRecord();
     if (recordVictory(record, clear.map, clear.mode)) saveRecord(record);
   }
-  grant(saves[h], drop, item.wave);
+  const { shards, stored } = grant(saves[h], drop, item.wave);
+  if (s.phase === "Victory" && item.boss) {
+    victoryPrize = prizeCard(item, h, stored);
+    if ($("#prize")) $("#prize").innerHTML = victoryPrize;
+  }
   persist(h);
   if (ws) saveSeat();
   tone(1130, 0.5);
   toast(
-    "+" + item.xp + " XP · " + qualities[item.rarity] + " " + itemName(item, h),
+    "+" +
+      item.xp +
+      " XP · " +
+      qualities[item.rarity] +
+      " " +
+      itemName(item, h) +
+      (shards
+        ? (stored ? " · Spare salvaged" : " · Drop salvaged") +
+          " · +" +
+          shards +
+          " shards"
+        : ""),
   );
   if (s.phase === "Build" && !me().ready)
     send({ op: "loadout", load: kit(h, saves[h]) });
@@ -572,7 +585,7 @@ function camp(multi = false, invite = "") {
     multi ? "Gather your party" : "Choose your hero",
     `
  <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<b>${v.name}</b><small>${v.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>
- <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><button id="loadout">Equipment</button></div>
+ <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><button id="loadout">Armory</button></div>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
  ${journey(record, mapId, mode, multi ? "create" : "enter", joining)}`,
   );
@@ -717,7 +730,7 @@ function council() {
  ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
  ${canSwitch ? `<div class="heroes">${heroes.map((h, i) => `<button data-class="${i}" class="classcard ${i === hero ? "current" : ""}">${portrait(i)}<b>${h.name}</b><small>${h.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>` : ""}
  <p>${s.campaign && !canStart(progress, s.map, s.mode) ? "You can help here and earn gear. Clear " + maps[nextChapter(progress)].name + " on Adventure to advance your campaign." : initial ? "The host can change maps before anyone builds. Practice on the target beside the crystal." : "Practice on the target beside the crystal."}</p>
- <div class="row">${me().ready ? "Ready for battle" : '<button id="kit">Equipment & talents</button>'}<button id="back" class="primary">Back to map</button></div>`,
+ <div class="row">${me().ready ? "Ready for battle" : '<button id="kit">Armory & talents</button>'}<button id="back" class="primary">Back to map</button></div>`,
   );
   panel.classList.add("wide", "routePanel", "partyPanel");
   $("#partyBoard").dataset.controls = campControls();
@@ -751,73 +764,16 @@ function council() {
 }
 
 function armory(h, back = close) {
-  const save = saves[h],
-    lv = level(save.xp),
-    available = lv - 1 - save.tree.reduce((a, b) => a + b, 0);
-  const itemText = (item) =>
-    item
-      ? `<b class="tier${item.rarity}">${itemName(item, h)}</b><small>+${item.value}% ${affixes[item.stat]}${item.boss ? " · Double fifth hit" : ""}</small>`
-      : "<small>Empty</small>";
-  const rerender = () => {
-    persist(h);
-    armory(h, back);
-  };
-  modal(
-    heroes[h].name + " · Level " + lv,
-    `
- <div class="row xp">${portrait(h)}<div>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}<p>${
-   stats(save)
-     .map((n, i) =>
-       n ? "+" + Math.min(n, [75, 75, 95, 40, 35][i]) + "% " + affixes[i] : "",
-     )
-     .filter(Boolean)
-     .join(" · ") || "Clear waves for equipment and experience."
- }</p></div></div>
- <div class="gear">${slots.map((slot, i) => `<div>${slot}${itemText(save.gear[i])}</div>`).join("")}</div>
- <div class="row talent"><strong>${available} talent points</strong>${talents.map((t, i) => `<button data-t="${i}" ${!available || save.tree[i] >= 10 ? "disabled" : ""}>${t} ${save.tree[i]}<small>+${i === 2 ? 6 : 4}% ${affixes[i]}</small></button>`).join("")}<button id="respec">Reset</button></div>
- <h3>Pack · ${save.bag.length} / 40</h3>
- <div class="pack">${
-   save.bag
-     .map((item, i) => {
-       const old = save.gear[item.slot],
-         same = old?.stat === item.stat,
-         diff = item.value - (old?.value || 0);
-       return `<div class="row"><div>${itemText(item)}</div><small>${same ? (diff >= 0 ? "+" : "") + diff + "%" : old ? "Replaces +" + old.value + "% " + affixes[old.stat] : ""}</small><button data-e="${i}">Equip</button></div>`;
-     })
-     .join("") ||
-   "<p>Your first item in each slot equips automatically. The pack keeps your 40 strongest spares.</p>"
- }</div>
- <button class="primary" id="done">Done</button>`,
-  );
-  panel.classList.add("wide");
-  $("#done").onclick = $(".close").onclick = () => {
+  const save = saves[h];
+  modal("Armory", '<div id="armory"></div>');
+  panel.classList.add("smithy");
+  const finish = () => {
     if (s && s.phase === "Build" && !me().ready)
       send({ op: "loadout", load: kit(h, save) });
     back();
   };
-  panel.querySelectorAll("[data-e]").forEach(
-    (el) =>
-      (el.onclick = () => {
-        const i = +el.dataset.e,
-          item = save.bag[i],
-          old = save.gear[item.slot];
-        save.gear[item.slot] = item;
-        if (old) save.bag[i] = old;
-        else save.bag.splice(i, 1);
-        rerender();
-      }),
-  );
-  panel.querySelectorAll("[data-t]").forEach(
-    (el) =>
-      (el.onclick = () => {
-        save.tree[+el.dataset.t]++;
-        rerender();
-      }),
-  );
-  $("#respec").onclick = () => {
-    save.tree = [0, 0, 0];
-    rerender();
-  };
+  $(".close").onclick = finish;
+  openArmory($("#armory"), h, save, () => persist(h), finish);
 }
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
@@ -984,6 +940,7 @@ function connect(room, resuming = false) {
 function leave() {
   saveRun();
   clearInterval(reconnectTimer);
+  victoryPrize = "";
   previous = "";
   clearTimeout(retry);
   resumeToken = null;
@@ -1309,6 +1266,7 @@ function updateUI(b) {
     (resultStamp && panel.dataset.roster !== resultStamp)
   ) {
     previous = s.phase;
+    if (s.phase !== "Victory") victoryPrize = "";
     cancel();
     if (battle && autoFollow) {
       autoFollow = false;
@@ -1322,6 +1280,9 @@ function updateUI(b) {
         `<p style="text-align:center">${maps[s.map].name} · ${modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
         <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${heroes[p.hero].name}</b><p>${p.damage} damage · ${p.kills} kills · ${p.revives} revives</p></div></div>`).join("")}</div>
         <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · Hero progress saved</p>` +
+          (s.phase === "Victory"
+            ? `<div id="prize">${victoryPrize}</div>`
+            : "") +
           results(s, s.players[0] === p, progress) +
           '<button id="exit">Main Menu</button>',
         true,

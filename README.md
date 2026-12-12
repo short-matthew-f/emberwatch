@@ -217,7 +217,29 @@ Bosses gain damage resistance below 68% health and enter a faster final phase be
 
 ### Saves and rewards
 
-Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. Every sixth wave awards a legendary weapon whose fifth hit deals double damage. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
+Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. Each sixth wave awards a legendary weapon tied to the map. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
+
+Open **Armory** in hero selection or press **I** between waves. Select gear in your pack to see exactly which bonuses change after the stat caps. Compare the relic effects as well as the numbers. Your loadout applies to the next wave when you leave the armory.
+
+- **Salvage** an unlocked spare for shards. Common, Fine, Rare, Epic and Legendary pieces give 1, 2, 3, 5 and 8 shards respectively. Each hero keeps their own supply.
+- **Forge** a Rare piece with your choice of slot and +11% bonus for 12 shards. It equips if the slot is empty. Otherwise you need pack space.
+- **Temper** any piece up to three times for 3, 6 and 9 shards. Each rank adds two percentage points up to 25% per item.
+- **Lock** protects a piece from salvage. Forged items and your first copy of each relic arrive locked. A full pack salvages the lowest-value unlocked spare, including the incoming drop. If all 40 are locked, the incoming spare becomes shards even if it is a new relic.
+
+#### Relics
+
+All four heroes can earn every effect. Only landed primary attacks count toward the fifth hit. Spells, practice attacks, towers and extra targets cannot trigger the effect. The Keep weapon doubles damage on every fifth attack. The other relics add 50% damage on that attack and apply their own effect.
+
+| Map | Relic | Fifth hit |
+| --- | --- | --- |
+| Emberfall Keep | Sunfang, Kingsguard, Nightfall or Heartwood | Double damage. Older saves keep this ability. |
+| Hollow Mines | Ironroot | Repair 5% of the maximum health of your most damaged defense within 8 units. |
+| Frostspire Pass | Rimeheart | Slow enemies within 3 units of the target for 1.2 seconds. |
+| Sunken Citadel | Tidecaller | Heal for 8% of your own maximum health. |
+| Skyreach Temple | Stormsong | Arc to two more enemies within 4 units for half damage. |
+| Sunfall Vale | Daybreak | Remove 0.6 seconds from an active skill cooldown. |
+| Moonrift Bastion | Moonguard | Halve incoming damage for 0.6 seconds. |
+| The Ashen Crown | Crownfall | Deal 2.5 times normal damage when targeting a boss. |
 
 **Progress is local to this browser and site address.** Before moving to another browser or deploying on Fly.io, use Settings → Export save, then Settings → Import save on the destination. The backup includes your four heroes and campaign. Import replaces the saved data after confirmation. Older saves only recorded your best wave, so existing heroes keep their gear and levels and begin the campaign at Emberfall Keep. Importing a legacy hero file preserves any current campaign progress. Keep a backup before clearing browser storage. Online loot is rolled by the room server. The server trusts local campaign history when a room is created and caps hero bonuses. This is a game for friends.
 
@@ -225,8 +247,9 @@ Open Settings to change graphics, adjust volume or play a local audio file in pl
 
 ## Development
 
-Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. Use `npm run test:claims` for a live wave with interrupted reward delivery. With the server running, use `npm run test:recovery` for guided placement, touch layouts, solo saves, same-tab refresh and room recovery, `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
+Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. Use `npm run test:claims` for a live wave with interrupted reward delivery. With the server running, use `npm run test:forge` for armory interactions, comparisons and portable saves, `npm run test:recovery` for guided placement, touch layouts, solo saves, same-tab refresh and room recovery, `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
 
+- public/forge.js defines item protections, recipes, costs and relic data. public/armory.js renders the four armory tabs.
 - public/guide.js drives First Watch. public/recovery.js validates checkpoints and room recovery data.
 - public/progression.js defines chapter prerequisites and clear records. public/chapters.js renders progression and replay choices.
 - public/campaign.js defines classes, maps, item rolls and portable saves.
@@ -244,6 +267,12 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 Run `npm run balance` for all 69 unique one-to-four-player lineups, including repeated heroes, on all eight maps. The default runs two seeds per lineup on Adventure, Veteran and Nightmare. Use `npm run balance -- 4 Veteran` for four seeds on just Veteran. The report lists solo and same-class performance, plus win rates with and without each hero at equal party size. It breaks out The Ashen Crown because the second crystal and simultaneous threats make it the hardest test.
 
 The simulation uses the game's own 20 Hz combat rules, map-specific tower layouts, firing at the nearest enemy, movement to intercept threats, dodging warning rings and staggered ability timing. Seeds vary seating and build ownership. Adventure and Veteran use starter characters. Nightmare gives everyone the same simulated +16 to all five stats and a relic. The crystal figure is the mean percentage of health left on the weaker objective, including losses. These tests measure one strategy. Different placements, gear, player coordination and long Endless runs may change the rankings.
+
+#### Version 1.9.0 · Forge and relics
+
+Use `npm run relics -- 8 4` for eight seeds per hero, relic and map with a deliberately modest +4% per stat on Nightmare. The first four seeds exposed a Ranger shortfall, particularly in Sunken Citadel and The Ashen Crown. Raising Ranger attack power from 26 to 29 and Bolt damage from 33 to 36 moved solo Ranger clears from 200/256 to 245/256. On seeds five through eight the same adjustment moved clears from 191/256 to 223/256.
+
+With the usual starter and Nightmare loadouts, `npm run balance -- 1 Adventure Nightmare` cleared 552/552 Adventure and 548/552 Nightmare encounters across all 69 lineups. These are scripted outcomes using one seed for each lineup and map.
 
 #### Version 1.5.0 · Large expeditions
 

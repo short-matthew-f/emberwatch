@@ -90,7 +90,9 @@ try {
   finish();
   await page.waitForSelector("#continue");
   assert.match(await page.textContent("#continue"), /Hollow Mines/);
-  await page.screenshot({ path: "/tmp/victory16.jpg" });
+  await page.waitForSelector("#prize strong");
+  assert.match(await page.textContent("#prize"), /double damage/);
+  await page.screenshot({ path: "/tmp/victory19.jpg" });
   await page.click("#harder");
   await page.waitForSelector("#camp:visible");
   assert.equal(room.mode, 1);

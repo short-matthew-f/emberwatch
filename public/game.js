@@ -7,6 +7,7 @@ import {
   nextChapter,
   recordVictory,
 } from "./progression.js";
+import { relics } from "./forge.js";
 import { maps, heroes, outfit, loot } from "./campaign.js";
 export const ward = maps[5].ward;
 export function objectiveFor(s, e) {
@@ -32,7 +33,7 @@ export const towers = [
     range: 6,
     life: 165,
     rate: 0.54,
-    damage: 33,
+    damage: 36,
     desc: "Rapid single shots",
   },
   {
@@ -375,6 +376,7 @@ export function act(s, p, a) {
           level: u.level,
           stats: u.bonus,
           relic: u.relic,
+          origin: u.origin,
         },
         u.cleared,
       );
@@ -725,6 +727,66 @@ function hurt(s, t, dmg) {
   t.hp = Math.max(0, t.hp - dmg);
   if (!t.hp && t.slot !== undefined) t.dead = 6;
 }
+// Resolve the effect once per landed primary attack. Secondary hits cannot
+// trigger another relic. Allies cannot stack one another's defensive perks.
+function relicStrike(s, p, target, base) {
+  const color = relics[p.origin].color;
+  effect(s, target, color, p.origin === 2 ? 3 : 1.6);
+  switch (p.origin) {
+    case 0:
+      return 2;
+    case 1: {
+      let repair;
+      for (const b of s.builds) {
+        if (
+          b.owner !== p.id ||
+          b.hp <= 0 ||
+          b.hp >= b.max ||
+          distance(p, b) > 8
+        )
+          continue;
+        if (!repair || b.hp / b.max < repair.hp / repair.max) repair = b;
+      }
+      if (repair) {
+        repair.hp = Math.min(
+          repair.max,
+          repair.hp + Math.ceil(repair.max * 0.05),
+        );
+        effect(s, repair, color, 1.3);
+      }
+      break;
+    }
+    case 2:
+      for (const e of s.enemies)
+        if (e.hp > 0 && distance(e, target) <= 3)
+          e.slow = Math.max(e.slow, 1.2);
+      break;
+    case 3:
+      heal(p, p.max * 0.08);
+      effect(s, p, color, 1.3);
+      break;
+    case 4: {
+      let left = 2;
+      for (const e of s.enemies)
+        if (e !== target && e.hp > 0 && distance(e, target) <= 4) {
+          effect(s, target, color, 0, e);
+          hit(s, p, e, base * 0.5);
+          if (!--left) break;
+        }
+      break;
+    }
+    case 5:
+      return target.type === 3 ? 2.5 : 1.5;
+    case 6:
+      if (p.skill > 0) p.skill = Math.max(0, p.skill - 0.6);
+      break;
+    case 7:
+      p.guard = Math.max(p.guard, 0.6);
+      effect(s, p, color, 1.5);
+      break;
+  }
+  return 1.5;
+}
 export const dummy = { x: 4, z: 8 };
 function hero(s, p, i, dt) {
   const h = heroes[p.hero];
@@ -814,8 +876,7 @@ function hero(s, p, i, dt) {
   }
   p.shots++;
   if (p.relic && p.shots % 5 === 0) {
-    dmg *= 2;
-    effect(s, e, 0xffd369, 1.6);
+    dmg *= relicStrike(s, p, e, dmg);
   }
   if (p.hero === 3 && (e.slow > 0 || e.stun > 0)) dmg *= 1.3;
   hit(s, p, e, dmg, crit);

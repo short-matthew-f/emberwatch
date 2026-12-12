@@ -144,6 +144,7 @@ export function run(
   stats = Array(5).fill(mode === 2 ? 16 : 0),
   newOpening = false,
   targetMode = 0,
+  origin = 0,
 ) {
   const original = Math.random;
   let rng = 1 + ((Math.imul(seed, 2654435761) >>> 0) % 2147483646);
@@ -185,7 +186,12 @@ export function run(
             ];
     const plan = newOpening ? [...opening, ...usual] : usual;
     team.forEach((hero, i) =>
-      join(s, i + 1, heroes[hero].name, { hero, stats, relic: mode === 2 }),
+      join(s, i + 1, heroes[hero].name, {
+        hero,
+        stats,
+        relic: mode === 2,
+        origin,
+      }),
     );
     const inputs = Object.fromEntries(
       s.players.map((p) => [p.id, { fire: true, auto: true }]),

@@ -1,0 +1,569 @@
+#panel.smithy {
+  width: min(1090px, 96vw);
+  max-height: 95dvh;
+  padding: clamp(14px, 2.25vw, 28px);
+  background:
+    radial-gradient(ellipse at 5% 0%, #264760, transparent 60%),
+    linear-gradient(125deg, #14273d, #0b1626);
+  color: #edf3f7;
+  grid-template-columns: minmax(0, 1fr);
+  scrollbar-color: #887457 #142337;
+}
+.smithy > h2,
+.smithy > .close {
+  display: none;
+}
+#armory {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+  font-size: 15px;
+  --dim: #aabfd4;
+}
+#armory button {
+  font-size: inherit;
+  box-shadow: none;
+  padding: 0.57em 0.8em;
+}
+#armory button:disabled {
+  filter: saturate(0.55);
+  opacity: 0.6;
+  cursor: default;
+  transform: none;
+}
+#armory button[aria-pressed="true"] {
+  background: linear-gradient(150deg, #644825, #342739);
+  border-color: #ffcf76;
+  box-shadow: inset 0 0 0 1px #ffd58d77;
+}
+#armory small,
+#armory em {
+  color: var(--dim);
+  font: 13px/1.35 Body;
+}
+#armory h3 {
+  font-size: 19px;
+}
+#armory p {
+  font-size: 14px;
+  line-height: 1.45;
+}
+#armory .forgeRow,
+.forgeButtons,
+.purse,
+.forgeTabs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#armory header .portrait {
+  width: 58px;
+  border: 1px solid #deb772;
+  border-radius: 9px;
+}
+#armory header h2 {
+  font-size: 23px;
+  text-align: left;
+}
+.purse {
+  color: #ffda95;
+  gap: 5px;
+  margin-left: auto;
+  margin-right: 8px;
+}
+.shard,
+button .shard {
+  height: 1.25em;
+  width: 1em;
+  vertical-align: middle;
+  filter: drop-shadow(0 0 6px #f5694455);
+}
+.forgeTabs {
+  gap: 4px;
+  border-bottom: 1px solid #857457;
+}
+#armory .forgeTabs button {
+  flex: 1;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+  color: #bacedf;
+  background: transparent;
+  font: 16px Cap;
+  padding: 0.65em 0.28em;
+}
+#armory .forgeTabs button[aria-pressed="true"] {
+  background: linear-gradient(transparent, #ffb9471a);
+  box-shadow: none;
+  border-bottom-color: #ffcf76;
+  color: var(--gold);
+}
+.forgeBody {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1.08fr;
+  gap: 14px;
+  min-height: 410px;
+}
+.forgeBody > * {
+  min-width: 0;
+}
+#armory .gear {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: repeat(5, 1fr);
+  gap: 7px;
+}
+#armory .gear button {
+  min-width: 0;
+  background: #0b192aba;
+  border-color: #546a80;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  line-height: 1.25;
+}
+#armory .gear small {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+#armory .gear b {
+  display: block;
+  font-size: 16px;
+}
+#armory .gear em {
+  display: block;
+}
+#armory .lootArt {
+  display: block;
+  flex: none;
+  width: 44px;
+  height: auto;
+  color: inherit;
+  filter: drop-shadow(0 3px 4px #0009);
+}
+#armory .tier1,
+#armory .lootArt.tier1 {
+  color: #76e8c6;
+}
+#armory .tier2,
+#armory .lootArt.tier2 {
+  color: #6ec3ff;
+}
+#armory .tier3,
+#armory .lootArt.tier3 {
+  color: #d8a0ff;
+}
+#armory .tier4,
+#armory .lootArt.tier4 {
+  color: #ffcf6f;
+}
+.forgeMid,
+.skillTree,
+.inspector,
+.forgeBody > .bonuses {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #425770;
+  background: #06132199;
+  border-radius: 10px;
+}
+#armory select {
+  min-width: 0;
+  max-width: 56%;
+  font: 14px Body;
+  background: #172f48;
+  color: #e1edfb;
+  padding: 6px;
+  border: 1px solid #647890;
+  border-radius: 6px;
+}
+.forgeMid .forgeRow {
+  justify-content: space-between;
+}
+.packGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  align-content: start;
+  max-height: clamp(260px, 38vh, 350px);
+  overflow: auto;
+  scrollbar-width: thin;
+  flex: 1;
+}
+.packGrid p {
+  grid-column: 1/-1;
+  margin: auto;
+  text-align: center;
+  padding: 3em 0.6em;
+}
+#armory .packGrid button {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 6px 2px;
+  border-color: color-mix(in srgb, currentColor 47%, #10253b);
+  background: radial-gradient(
+    ellipse at 50% 0%,
+    color-mix(in srgb, currentColor 20%, #101a30),
+    #0b192a 90%
+  );
+  font-size: 13px;
+}
+#armory .packGrid button[aria-pressed="true"] {
+  border-color: #ffe3a8;
+  background: #563f28;
+}
+#armory .packGrid button svg:not(.lootArt) {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 13px;
+  color: #ffe7be;
+}
+#armory .packGrid .lootArt {
+  width: min(86%, 50px);
+}
+.forgeMid > small {
+  margin-top: auto;
+}
+.inspector {
+  text-align: center;
+  gap: 8px;
+  border-color: #af8959;
+  background: linear-gradient(170deg, #293953, #101e30 48%);
+  box-shadow: inset 0 0 0 4px #111e30;
+}
+.focusArt {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 94px;
+  isolation: isolate;
+}
+.focusArt:before,
+.focusArt:after {
+  position: absolute;
+  content: "";
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  opacity: 0.45;
+  box-shadow:
+    0 0 42px -4px currentColor,
+    inset 0 0 25px -6px currentColor;
+  z-index: -1;
+}
+.focusArt:after {
+  width: 61px;
+  height: 61px;
+  border-radius: 8px;
+  transform: rotate(45deg);
+  opacity: 0.26;
+  box-shadow: none;
+}
+#armory .focusArt .lootArt,
+#armory .forgeEmpty .lootArt {
+  width: 65px;
+}
+#armory .eyebrow {
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+#armory .inspector h3 {
+  font-size: 23px;
+  line-height: 1.08;
+}
+.compare {
+  display: grid;
+  gap: 3px;
+  border-top: 1px solid #6171867d;
+  padding: 9px 0 3px;
+  margin-top: auto;
+  font-size: 14px;
+}
+.gain {
+  color: #8bf3c9;
+}
+.loss {
+  color: #ffada2;
+}
+.forgeButtons {
+  gap: 6px;
+}
+#armory .forgeButtons button {
+  flex: auto;
+  font-size: 14px;
+  padding: 9px 2px;
+  gap: 4px;
+}
+#armory #confirmSalvage {
+  background: #702c25;
+  border-color: #ffab8c;
+}
+.forgeEmpty {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+#armory footer {
+  min-height: 26px;
+  text-align: center;
+  color: #8ce8c8;
+  align-content: center;
+}
+.bonuses {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+  color: #bdcee0;
+}
+.bonuses b {
+  margin-left: 6px;
+  color: #ffe1a0;
+}
+.forgeBody > .bonuses {
+  justify-content: center;
+  gap: 20px;
+}
+.forgeBody > .bonuses span,
+.skillTree button {
+  display: flex;
+  justify-content: space-between;
+}
+.skillTree {
+  justify-content: center;
+  text-align: center;
+}
+#armory .skillTree button {
+  flex-wrap: wrap;
+  padding: 14px 10px;
+}
+.skillTree strong {
+  color: var(--gold);
+}
+.skillTree span {
+  color: var(--dim);
+  font-size: 13px;
+}
+.molds {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+#armory .molds button {
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  font-size: 13px;
+  border-color: #50617a;
+}
+.relicShelf {
+  grid-column: 2/-1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+#armory .relicShelf button {
+  display: grid;
+  text-align: left;
+  gap: 3px;
+  justify-content: stretch;
+  align-content: start;
+  padding: 10px 14px;
+  border-color: #7a8c9e;
+  background: #0d1b2a;
+}
+#armory .relicShelf button:disabled {
+  opacity: 1;
+  filter: none;
+  border-color: #384d61;
+  background: #09172577;
+}
+#armory .relicShelf span {
+  font: 16px Cap;
+}
+#armory .relicShelf p {
+  font-size: 13px;
+  line-height: 1.32;
+}
+@media (max-width: 980px) {
+  .forgeBody {
+    gap: 8px;
+  }
+  .forgeMid,
+  .skillTree,
+  .inspector,
+  .forgeBody > .bonuses {
+    padding: 10px;
+  }
+  #armory {
+    font-size: 14px;
+  }
+  #armory .gear button {
+    padding: 6px;
+    gap: 4px;
+  }
+  #armory .gear .lootArt {
+    width: 32px;
+  }
+  #armory .gear em {
+    font-size: 12px;
+  }
+  #armory .gear b {
+    font-size: 14px;
+  }
+  #armory h3 {
+    font-size: 16px;
+  }
+  .packGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  #armory .inspector h3 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 760px) {
+  .forgeBody {
+    grid-template-columns: 1fr 1fr;
+    min-height: 0;
+  }
+  #armory .gear {
+    grid-column: 1/-1;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-rows: auto;
+  }
+  #armory .gear button {
+    flex-direction: column;
+    justify-content: start;
+    text-align: center;
+  }
+  #armory .gear b {
+    font-size: 12px;
+  }
+  #armory .gear em {
+    display: none;
+  }
+  #armory .forgeTabs button {
+    font: 14px Body;
+  }
+  .relicShelf {
+    grid-column: 1/-1;
+  }
+  #armory header h2 {
+    font-size: 17px;
+  }
+  .purse span {
+    display: none;
+  }
+  #armory header .portrait {
+    width: 38px;
+  }
+}
+@media (max-width: 540px) {
+  #armory {
+    gap: 9px;
+    font-size: 13px;
+  }
+  #armory .forgeRow {
+    gap: 5px;
+  }
+  #armory .forgeTabs button {
+    font-size: 12px;
+  }
+  #armory header h2 {
+    font-size: 15px;
+  }
+  #armory header small {
+    font-size: 11px;
+  }
+  #armory .gear {
+    gap: 3px;
+  }
+  #armory .gear button {
+    padding: 5px 0;
+  }
+  #armory .gear b {
+    display: none;
+  }
+  #armory .gear small {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  .forgeBody,
+  .relicShelf {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .forgeMid {
+    gap: 9px;
+  }
+  .packGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-height: 166px;
+    flex: auto;
+  }
+  .packGrid p {
+    padding: 8px;
+  }
+  .molds {
+    grid-template-columns: repeat(5, 1fr);
+  }
+  #armory .molds .lootArt {
+    width: 29px;
+  }
+  #armory .molds button {
+    padding: 5px 0;
+    font-size: 11px;
+  }
+  .focusArt {
+    height: 70px;
+  }
+  .focusArt:before {
+    width: 58px;
+    height: 58px;
+  }
+  .focusArt:after {
+    width: 45px;
+    height: 45px;
+  }
+  #armory .focusArt .lootArt {
+    width: 50px;
+  }
+  #armory .gear button {
+    font-size: 10px;
+  }
+  #armory .bonuses {
+    font-size: 12px;
+  }
+}
+#prize:empty {
+  display: none;
+}
+#prize {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  border: 1px solid #d5ac6b;
+  background: linear-gradient(115deg, #4b3725, #1a2030);
+  color: var(--gold);
+}
+#prize .lootArt {
+  width: 50px;
+  flex: none;
+}
+#prize p {
+  font-size: 14px;
+  line-height: 1.4;
+}

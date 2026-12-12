@@ -1,3 +1,4 @@
+import { storeDrop, statCaps, relicId, relics, packSize } from "./forge.js";
 export const heroes = [
   {
     name: "Ranger",
@@ -8,7 +9,7 @@ export const heroes = [
     hp: 120,
     reach: 10,
     delay: 0.27,
-    power: 26,
+    power: 29,
     kit: [0, 1, 2, 3, 13, 14],
     color: 0xffb347,
   },
@@ -289,6 +290,7 @@ for (const map of maps) {
 export function profile() {
   return {
     xp: 0,
+    shards: 0,
     gear: [null, null, null, null, null],
     bag: [],
     tree: [0, 0, 0],
@@ -304,9 +306,22 @@ export function stats(save) {
   values[2] += save.tree[2] * 6;
   return values;
 }
+export function effectiveStats(save) {
+  return stats(save).map((value, i) => Math.min(statCaps[i], value));
+}
+export function comparison(save, item) {
+  const current = effectiveStats(save);
+  const gear = save.gear.slice();
+  gear[item.slot] = item;
+  return effectiveStats({ ...save, gear }).map(
+    (value, i) => value - current[i],
+  );
+}
 export const itemName = (item, h) =>
   item.boss
-    ? ["Sunfang", "Kingsguard", "Nightfall", "Heartwood"][h]
+    ? relicId(item)
+      ? relics[relicId(item)].name
+      : ["Sunfang", "Kingsguard", "Nightfall", "Heartwood"][h]
     : ["Pine", "Moon", "Storm", "Dawn", "Ember"][item.rarity] +
       " " +
       (item.slot === 0
@@ -333,6 +348,7 @@ export function loot(wave, mode, map) {
     stat,
     rarity,
     boss,
+    ...(boss ? { origin: map } : {}),
     value:
       3 +
       rarity * 3 +
@@ -344,31 +360,27 @@ export function loot(wave, mode, map) {
 export function grant(save, reward, wave) {
   save.xp += reward.xp;
   save.best = Math.max(save.best, wave);
-  if (!save.gear[reward.slot]) save.gear[reward.slot] = reward;
-  else {
-    save.bag.unshift(reward);
-    if (save.bag.length > 40) {
-      const weakest = Math.min(...save.bag.map((i) => i.value));
-      save.bag.splice(
-        save.bag.findLastIndex((i) => i.value === weakest),
-        1,
-      );
-    }
-  }
+  const { xp, wave: waveNumber, clear, ...item } = reward;
+  return storeDrop(save, item);
 }
 export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
   level: level(save.xp),
   relic: !!save.gear[0]?.boss,
+  origin: relicId(save.gear[0]) ?? 0,
 });
 export function outfit(p, load = {}) {
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
   p.bonus = Array.from({ length: 5 }, (_, i) =>
-    Math.max(0, Math.min([75, 75, 95, 40, 35][i], load?.stats?.[i] | 0)),
+    Math.max(0, Math.min(statCaps[i], load?.stats?.[i] | 0)),
   );
   p.relic = load?.relic === true;
+  p.origin =
+    p.relic && Number.isInteger(load.origin) && relics[load.origin]
+      ? load.origin
+      : 0;
   p.hp = p.max = Math.round(heroes[p.hero].hp * (1 + p.bonus[2] / 100));
 }
 
@@ -393,10 +405,21 @@ export function restore(text) {
       value: n(v.value, 25),
       rarity: n(v.rarity, 4),
       boss: v.boss === true,
+      ...(v.boss === true
+        ? { origin: n(v.origin ?? 0, relics.length - 1) }
+        : {}),
+      ...(v.rank !== undefined ? { rank: n(v.rank, 3) } : {}),
+      ...(v.locked === true ? { locked: true } : {}),
+      ...(v.crafted === true ? { crafted: true } : {}),
     };
   }
   return data.heroes.map((h) => {
-    if (h.gear?.length !== 5 || h.tree?.length !== 3 || h.bag?.length > 40)
+    if (
+      h.gear?.length !== 5 ||
+      h.tree?.length !== 3 ||
+      !Array.isArray(h.bag) ||
+      h.bag.length > packSize
+    )
       throw Error("Invalid inventory");
     let tree = h.tree.map((x) => n(x, 10)),
       xp = n(h.xp);
@@ -405,6 +428,7 @@ export function restore(text) {
     return {
       xp,
       best: n(h.best),
+      shards: n(h.shards ?? 0),
       tree,
       bag: h.bag.map(item),
       gear: h.gear.map((v, i) => {

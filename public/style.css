@@ -587,8 +587,7 @@ meter::-webkit-meter-optimum-value {
   font-size: clamp(21px, 3vw, 34px);
   line-height: 1.15;
 }
-.heroes,
-.gear {
+.heroes {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: clamp(5px, 1vw, 16px);
@@ -626,10 +625,7 @@ meter::-webkit-meter-optimum-value {
   margin-top: 5px;
 }
 .classcard small,
-.gear small,
-.pack small,
 #heroHud small,
-.talent small,
 .biography small {
   color: #c9d9eb;
   display: block;
@@ -642,17 +638,14 @@ meter::-webkit-meter-optimum-value {
   border-color: var(--gold);
 }
 .biography,
-.journey,
-.gear > div,
-.pack > .row {
+.journey {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 .biography strong,
-.journey label,
-.talent strong {
+.journey label {
   color: var(--gold);
 }
 .journey {
@@ -694,65 +687,13 @@ meter::-webkit-meter-optimum-value {
   text-transform: none;
   letter-spacing: 0;
 }
-.xp,
 .result {
   justify-content: start;
 }
-.xp i,
 .result i {
   width: 60px;
   border: 1px solid var(--gold);
   border-radius: 8px;
-}
-.gear {
-  grid-template-columns: repeat(5, 1fr);
-  gap: 8px;
-}
-.gear > div {
-  align-items: start;
-  flex-direction: column;
-  border: 1px solid #526174;
-  background: #071727;
-  padding: 10px;
-  border-radius: 6px;
-  justify-content: start;
-  gap: 6px;
-}
-.gear b,
-.pack b {
-  display: block;
-}
-.tier1 {
-  color: #82eaab;
-}
-.tier2 {
-  color: #70bdff;
-}
-.tier3 {
-  color: #dc91ff;
-}
-.tier4 {
-  color: #ffd566;
-}
-.talent button {
-  display: block;
-  font-size: 14px;
-  padding: 8px;
-}
-.talent button:disabled {
-  opacity: 0.65;
-  cursor: default;
-}
-.pack {
-  max-height: 24vh;
-  overflow: auto;
-}
-.pack > .row {
-  padding: 8px;
-  border-top: 1px solid #ffffff24;
-}
-.pack > .row > div {
-  flex: 1;
 }
 #heroHud {
   right: 2vw;
@@ -843,7 +784,6 @@ meter::-webkit-meter-optimum-value {
     font-size: 12px;
   }
   .journey,
-  .talent,
   .biography {
     flex-wrap: wrap;
   }
@@ -853,9 +793,6 @@ meter::-webkit-meter-optimum-value {
   .journey select {
     width: 100%;
     font-size: 14px;
-  }
-  .gear {
-    grid-template-columns: repeat(2, 1fr);
   }
   #heroHud {
     top: 18%;
