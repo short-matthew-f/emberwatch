@@ -1,3 +1,4 @@
+import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
@@ -1486,19 +1487,40 @@ function updateUI(b) {
   updateMeters(s, p, level(saves[p.hero].xp));
   if (!updateCrown) {
     const boss = s.enemies.find((e) => e.type === 3);
-    label(
-      "#boss",
-      boss
-        ? maps[s.map].boss +
-            " · Phase " +
-            boss.stage +
-            " · " +
-            Math.ceil((boss.hp / boss.max) * 100) +
-            "%"
-        : s.map === 3 && s.time % 14 > 7
-          ? "High tide"
-          : "",
-    );
+    const panel = $("#boss");
+    if (!boss) {
+      panel.classList.remove("encounter");
+      label("#boss", s.map === 3 && s.time % 14 > 7 ? "High tide" : "");
+    } else {
+      const attack = encounters[s.map];
+      const cast = s.marks.find((m) => m.kind === attack.kind);
+      if (!panel.classList.contains("encounter")) {
+        panel.classList.add("encounter");
+        panel.innerHTML =
+          "<div><strong></strong><b></b></div><i></i><small></small>";
+        panel.style.setProperty("--cue", attack.color);
+        label("#boss strong", maps[s.map].boss);
+      }
+      const health = boss.hp / boss.max;
+      panel.style.setProperty("--health", health);
+      label(
+        "#boss b",
+        "Phase " + boss.stage + " · " + Math.ceil(health * 100) + "%",
+      );
+      let cue = "";
+      if (cast) {
+        const side =
+          cast.kind === BLOOM ? (cast.x < 0 ? "West · " : "East · ") : "";
+        cue =
+          side +
+          attack.instruction +
+          " · " +
+          (Math.ceil(cast.warning * 10 - 1e-8) / 10).toFixed(1) +
+          "s";
+      } else if (boss.exposed > 0) cue = "Exposed · +25% damage";
+      panel.classList.toggle("opening", !cast && boss.exposed > 0);
+      label("#boss small", cue);
+    }
   }
   label(
     "#remaining",

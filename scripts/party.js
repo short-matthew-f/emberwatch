@@ -1,3 +1,4 @@
+import { isBoon, FROST, SAFE_EYE } from "../public/encounters.js";
 import {
   fresh,
   join,
@@ -111,7 +112,11 @@ function drive(s, p, input, slot) {
         : maps[s.map].core;
   let x = anchor.x + (slot % 2 === 0 ? -1 : 1) * 1.3,
     z = anchor.z - 2.2;
-  const threat = s.marks.find((m) => distance(m, p) < m.r + 0.6);
+  const threat = s.marks.find((m) => {
+    if (m.kind === 2 || isBoon(m.kind)) return false;
+    const d = distance(m, p);
+    return d < m.r + 0.6 && (m.kind !== FROST || d >= SAFE_EYE);
+  });
   if (threat) {
     x = p.x + (p.x > threat.x ? 1 : -1) * 3;
     z = p.z - 1;

@@ -1,3 +1,4 @@
+import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { atlas, atlasScale } from "./atlas.js";
 import { maps, heroes } from "./campaign.js";
 import { calls, callSymbol } from "./signals.js";
@@ -71,15 +72,12 @@ function drawUnits(s, id) {
         '" stroke-width="3"/>';
     });
   for (const m of s.marks)
-    if (m.kind !== 2)
-      art +=
-        '<circle transform="' +
-        at(m) +
-        '" r="' +
-        scale * m.r +
-        '" fill="#ff615532" stroke="' +
-        (m.kind === 3 ? "#cf83ff" : "#ff8375") +
-        '" stroke-width="2"/>';
+    if (m.kind !== 2) {
+      const color = markerColor(s.map, m.kind);
+      art += `<circle transform="${at(m)}" r="${scale * m.r}" fill="${color}33" stroke="${color}" stroke-width="2"/>`;
+      if (m.kind === FROST)
+        art += `<circle transform="${at(m)}" r="${scale * SAFE_EYE}" fill="#25775f" stroke="#8fffd9" stroke-width="2"/>`;
+    }
   for (const b of s.builds)
     art +=
       '<rect transform="' +
@@ -89,11 +87,13 @@ function drawUnits(s, id) {
       '" stroke="#352312" stroke-width="2"/>';
   for (const e of s.enemies) {
     const glyph =
-      e.type === 3
-        ? '<path d="M-14 9-17-11-7-3 0-16 7-3 17-11 14 9Z" fill="#ff795f" stroke="#ffedaf"/>'
-        : e.type === 7
-          ? '<path d="M-12-6 0-1 12-6 0 9Z" fill="#ffa8e1"/>'
-          : '<circle r="6" fill="#ff7464"/>';
+      e.type === HERALD
+        ? '<path d="M-6 11V-12H10L5-5 10 2H-6" fill="#ffcb56" stroke="#45211e" stroke-width="3"/>'
+        : e.type === 3
+          ? '<path d="M-14 9-17-11-7-3 0-16 7-3 17-11 14 9Z" fill="#ff795f" stroke="#ffedaf"/>'
+          : e.type === 7
+            ? '<path d="M-12-6 0-1 12-6 0 9Z" fill="#ffa8e1"/>'
+            : '<circle r="6" fill="#ff7464"/>';
     art +=
       '<g stroke="#461525" stroke-width="2" transform="' +
       at(e) +
@@ -163,7 +163,7 @@ export function openTactical(
     <i class="mapCursor" hidden></i>
     <span class="compass">N</span>
    </div>
-   <div class="mapLegend"><span>● Enemy</span><span>▼ Flyer</span><span>♛ Boss</span><span>■ Defense</span><span>✚ Down</span></div>
+   <div class="mapLegend"><span>● Enemy</span><span>⚑ Herald</span><span>▼ Flyer</span><span>♛ Boss</span><span>■ Defense</span><span>✚ Down</span></div>
  </div>
  <aside class="mapRoster"><h3>Objectives</h3><div class="objectives"></div><h3>Party</h3><div class="squad"></div></aside>
  </div>

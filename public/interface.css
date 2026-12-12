@@ -1224,7 +1224,7 @@ button .emblem {
 }
 .guideTabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
 }
 .guideTabs button {
@@ -1572,5 +1572,14 @@ button .emblem {
   .arrival {
     top: 33%;
     width: 96vw;
+  }
+}
+
+@media (max-width: 530px) {
+  .guideTabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .guideTabs button {
+    padding: 7px 2px;
   }
 }

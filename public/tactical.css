@@ -122,10 +122,11 @@
   padding: 0.6em 0.25em;
   color: #ff9080;
 }
-.mapLegend span:nth-child(2) {
+.mapLegend span:nth-child(3) {
   color: #ffb4eb;
 }
-.mapLegend span:nth-child(3),
+.mapLegend span:nth-child(5),
+.mapLegend span:nth-child(2),
 .mapLegend span:nth-child(4) {
   color: #ffe09e;
 }

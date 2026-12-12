@@ -1,3 +1,14 @@
+import {
+  CHALLENGE,
+  FROST,
+  SAFE_EYE,
+  FROST_RADIUS,
+  HERALD,
+  BANNER_RANGE,
+  encounters,
+  isBoon,
+  castDuration,
+} from "./encounters.js";
 import { battleFX } from "./battle-fx.js";
 import { combatCue, motionOptions, bossTransition } from "./combat.js";
 import * as T from "./three.module.js";
@@ -824,13 +835,206 @@ export function createView(root, mapId = 0, sound = () => {}) {
     ball(g, 0xe7671d, 0.15, 0.65, -0.94, 0.62, 0.59, 1.34).rotation.x = 0.4;
     ball(g, cream, 0.16, 0.9, -1.46, 0.48, 0.49, 0.63);
   }
+  // Broad silhouettes read from above, with a shared dark face and luminous eyes.
+  function bossModel(g, lane) {
+    const pale = mapId === 7 && lane === 0;
+    const body = [
+      0x99142c,
+      0x53455c,
+      0x498acb,
+      0x007c81,
+      0x1558ac,
+      0x442042,
+      0x864321,
+      pale ? 0xa7a8eb : 0x361b6c,
+    ][mapId];
+    const light = [
+      "#ff7249",
+      "#ffab33",
+      "#9affff",
+      "#77ffcb",
+      "#fff594",
+      "#ff5621",
+      "#fbff9f",
+      "#efaaff",
+    ][mapId];
+    const trim = [
+      gold,
+      0xd84912,
+      0xbceeff,
+      0x21d6ae,
+      gold,
+      0xdc390f,
+      0xffb621,
+      pale ? 0x451583 : 0xb6a0ff,
+    ][mapId];
+    const spike = (x, y, z, w, h, tilt = 0, c = trim) => {
+      const m = cyl(g, c, x, y, z, w, h, 0, 5);
+      m.rotation.z = tilt;
+      return m;
+    };
+    const jewel = (x, y, z, w, h, c = light) =>
+      mesh(g, gem, c, x, y, z, w, h, w);
+    ball(g, body, 0, 0.8, -0.16, 1.6, 1.55, 1.54);
+    ball(g, 0x1a122c, 0, 0.95, 0.42, 1.23, 1.04, 0.92);
+    jewel(0, 1.42, 0.58, 0.24, 0.35);
+    if (mapId === 0) {
+      cyl(g, body, 0, 0.66, -0.53, 1.86, 1.18, 0.6).rotation.x = 0.45;
+      cyl(g, gold, 0, 1.42, 0, 1.46, 0.29, 1.12);
+      cyl(g, 0x961537, 0, 1.57, 0, 1.17, 0.27);
+      for (let i = 0; i < 7; i++) {
+        const a = (i * 2 * Math.PI) / 7,
+          x = 0.65 * Math.sin(a),
+          z = 0.65 * Math.cos(a);
+        spike(x, 1.79, z, 0.41, i ? 0.64 : 0.89, -x * 0.4);
+        jewel(x * 1.17, 1.5, z * 1.17, 0.17, 0.25, i ? "#ffeda0" : "#ff3052");
+      }
+    }
+    if (mapId === 2 || mapId === 6) {
+      ball(g, body, 0, 0.74, 0.9, 0.72, 0.56, 0.69);
+      ball(g, iron, 0, 0.85, 1.17, 0.39, 0.28, 0.24);
+    }
+    if (mapId === 3) {
+      ring(g, light, 0, 1.89, 0, 0.79, 0.065);
+      jewel(0, 1.89, 0, 0.66, 0.85, 0xffdb80);
+    }
+    if (mapId === 4 || mapId === 5) g.userData.wings = [];
+    if (mapId === 7) {
+      ring(g, light, 0, 1.88, -0.36, 1.04, 0.045);
+      jewel(0, 1.99, -0.43, 0.42, 0.91);
+    }
+    for (const k of [-1, 1]) {
+      box(g, light, 0.26 * k, 1.08, 0.831, 0.31, 0.14, 0.09).rotation.z =
+        k * 0.31;
+      ball(g, iron, 0.4 * k, 0.23, 0.14, 0.53);
+      switch (mapId) {
+        case 0:
+          ball(g, gold, k * 0.82, 0.85, 0, 0.65, 0.62, 0.8);
+          ball(g, iron, k * 0.89, 0.56, 0.44, 0.61);
+          jewel(k * 0.92, 0.79, 0.68, 0.19, 0.26);
+          break;
+        case 1:
+          ball(g, body, k * 0.91, 1, -0.29, 1.09, 1.1, 1.14);
+          box(g, trim, k * 1.05, 0.75, 0.33, 0.88, 0.81, 0.68);
+          ball(g, body, k * 1.05, 0.64, 0.62, 1.12, 1.14, 1.05);
+          for (let j = 0; j < 3; j++) {
+            jewel(
+              k * (0.38 + j * 0.39),
+              1.51,
+              -0.31,
+              0.49,
+              j === 1 ? 1.64 : 1,
+              j === 1 ? trim : light,
+            ).rotation.z = -k * 0.41;
+            box(g, light, k * (0.85 + j * 0.2), 0.86, 1.04, 0.085, 0.36, 0.09);
+          }
+          break;
+        case 2:
+          for (let j = 0; j < 4; j++)
+            spike(
+              k * (0.51 + j * 0.13),
+              1.42 - j * 0.2,
+              -0.27 - j * 0.05,
+              0.55,
+              1.26,
+              -k * (0.34 + j * 0.49),
+              j % 2 ? 0x60ccff : trim,
+            );
+          spike(k * 0.46, 0.65, 0.87, 0.2, 0.53, Math.PI, cream);
+          ball(g, trim, 0.64 * k, 0.33, 0.69, 0.56, 0.49, 0.74);
+          break;
+        case 3:
+          for (let j = 0; j < 3; j++) {
+            const arm = group(g, k * 0.39, 0.48, 0);
+            arm.rotation.y = k * (j * 0.96 + 0.57);
+            ball(arm, j === 1 ? trim : body, 0, 0, 0.56, 0.42, 0.55, 1.32);
+            ball(arm, trim, 0, 0.17, 1.13, 0.42, 0.7, 0.45);
+            ball(arm, light, 0, 0.49, 1.1, 0.28);
+          }
+          spike(k * 0.49, 1.54, 0, 0.36, 0.74, -k * 0.4, gold);
+          break;
+        case 4:
+        case 5: {
+          const fire = mapId === 5;
+          const wing = group(g, k * 0.5, 1, -0.06);
+          g.userData.wings.push(wing);
+          for (let j = 0; j < 4; j++) {
+            const feather = mesh(
+              wing,
+              gem,
+              j === 0 ? trim : j === 2 ? light : body,
+              k * (0.77 - j * 0.088),
+              0.2 - j * 0.055,
+              0.14 - j * 0.31,
+              1.95 - j * 0.26,
+              0.48,
+              0.6,
+            );
+            feather.rotation.y = k * (fire ? 0.57 : 0.32);
+          }
+          spike(
+            k * 0.45,
+            1.61,
+            -0.06,
+            0.43,
+            fire ? 1.25 : 0.8,
+            -k * 0.45,
+          ).rotation.x = -0.62;
+          if (fire)
+            jewel(k * 0.76, 2, -0.34, 0.29, 0.66).rotation.z = -k * 0.31;
+          else if (k === 1) spike(0, 0.9, 1, 0.41, 0.57).rotation.x = 1.88;
+          break;
+        }
+        case 6:
+          for (let j = 0; j < 3; j++)
+            ball(
+              g,
+              j === 1 ? 0x419b56 : 0x106144,
+              k * 0.62,
+              0.54 + j * 0.29,
+              -0.43 + j * 0.19,
+              0.76,
+            );
+          cyl(g, trim, k * 0.83, 1.73, 0, 0.21, 1.66, 0.55).rotation.z =
+            -k * 0.8;
+          for (let j = 0; j < 3; j++) {
+            const x = k * (0.59 + j * 0.35),
+              y = 1.89 + j * 0.21;
+            spike(x, y, 0, 0.21, 0.92, -k * 0.13);
+            jewel(x, y + 0.4, 0, 0.15, 0.3);
+          }
+          break;
+        case 7:
+          for (let j = 0; j < 5; j++) {
+            const a = j * 0.58 - 0.78;
+            ball(
+              g,
+              trim,
+              k * (0.66 + 0.51 * Math.cos(a)),
+              1.4 + 0.81 * Math.sin(a),
+              0.07,
+              0.6 - j * 0.082,
+            );
+          }
+          jewel(k * 0.99, 0.49, 0.64, 0.45, 0.93);
+          break;
+      }
+    }
+  }
   function enemy(g, e) {
     let c = [
         0x8433b8, 0xe74753, 0x4d3579, 0x752060, 0xe39027, 0x25ac76, 0x7aceeb,
-        0xc34156, 0x626078,
+        0xc34156, 0x626078, 0xb05e0f,
       ][e.type],
-      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32][e.type];
+      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1][e.type];
     g.scale.setScalar(h);
+    if (e.type === 3) return bossModel(g, e.lane);
+    if (e.type === HERALD) {
+      cyl(g, wood, -0.61, 1.27, 0, 0.12, 2.54);
+      box(g, 0xb8272b, -1.03, 2.01, 0, 0.86, 0.84, 0.1);
+      box(g, gold, -1.03, 2.43, 0, 1, 0.12, 0.16);
+      mesh(g, gem, "#ffe675", -1.03, 2.01, 0, 0.44, 0.63, 0.26);
+    }
     ball(g, c, 0, 0.69, 0, 1.15, 1.19, 1.03);
     ball(g, 0x23172e, 0, 0.78, 0.31, 0.96, 0.76, 0.69);
     for (let k of [-1, 1]) {
@@ -850,7 +1054,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       ball(g, c, k * 0.51, 0.53, 0.25, 0.39);
       ball(g, iron, k * 0.25, 0.18, 0, 0.38);
     }
-    if (e.type === 7 || e.type === 3) {
+    if (e.type === 7) {
       g.userData.wings = [];
       for (const k of [-1, 1]) {
         const wing = group(g, 0.35 * k, 1, -0.15);
@@ -868,7 +1072,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     if (e.type === 4) ball(g, 0xf97435, 0, 1.13, -0.44, 0.79);
     if (e.type === 8)
       cyl(g, dark, 0, 1.39, 0.4, 0.55, 1.55, 0.72).rotation.x = 1.12;
-    if ([2, 3, 8].includes(e.type)) {
+    if ([2, 8].includes(e.type)) {
       box(g, iron, 0, 1.21, 0, 1.08, 0.28, 0.97);
       cyl(g, gold, 0, 1.5, 0, 0.44, 0.66, 0);
     }
@@ -1371,32 +1575,49 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const near = hazards.reduce((a, b) =>
         distance(a) < distance(b) ? a : b,
       );
-      sound("warning", { x: near.x, z: near.z });
+      sound(isBoon(near.kind) ? "boon" : "warning", { x: near.x, z: near.z });
     }
     warned = hazards.length > 0;
     for (const m of marks) m.visible = false;
     s.marks.forEach((a, i) => {
       if (!marks[i]) {
         const m = (marks[i] = group(scene));
-        ring(m, "#ff4433", 0, 0.13, 0, 1, 0.08);
-        ring(m, "#ffe383", 0, 0.14, 0, 0.96, 0.04);
-        mesh(m, gem, "#fff277", 0, 1.35, 0, 0.36, 0.74, 0.36);
-        ring(m, "#db81ff", 0, 0.15, 0, 1, 0.11);
-        ring(m, "#f4c2ff", 0, 0.15, 0, 0.85, 0.04);
+        const zone = group(m);
+        const boon = isBoon(encounters[mapId].kind);
+        ring(zone, encounters[mapId].color, 0, 0.14, 0, 1, 0.073);
+        if (mapId === 2)
+          ring(zone, "#69ffbf", 0, 0.16, 0, SAFE_EYE / FROST_RADIUS, 0.14);
+        if (boon || mapId === 2) {
+          const r = boon ? 0.63 : 0.24;
+          for (const k of [-1, 1]) {
+            box(zone, "#84ffcc", k * r, 0.21, 0, r * 0.39, 0.04, r * 0.12);
+            box(zone, "#84ffcc", k * r, 0.21, 0, r * 0.12, 0.04, r * 0.39);
+          }
+        }
+        m.userData = {
+          zone,
+          red: ring(m, "#ff4433", 0, 0.13, 0, 1, 0.08),
+          timer: ring(m, "#ffe383", 0, 0.18, 0, 0.96, 0.04),
+          ping: mesh(m, gem, "#fff277", 0, 1.35, 0, 0.36, 0.74, 0.36),
+          volley: ring(m, "#db81ff", 0, 0.15, 0, 1, 0.11),
+          inner: ring(m, "#f4c2ff", 0, 0.15, 0, 0.85, 0.04),
+        };
       }
       const m = marks[i];
       m.visible = true;
       m.position.set(a.x, 0, a.z);
       m.scale.set(a.r, 1, a.r);
-      m.children[0].visible = a.kind !== 2 && a.kind !== 3;
-      m.children[3].visible = m.children[4].visible = a.kind === 3;
-      m.children[1].scale.setScalar(
-        0.95 *
-          (a.kind === 2
-            ? 0.85 + 0.12 * Math.sin(time * 0.01)
-            : Math.max(0.1, a.warning / 1.7)),
+      const { zone, red, timer, ping, volley, inner } = m.userData;
+      zone.visible = a.kind >= CHALLENGE;
+      red.visible = a.kind < 2;
+      volley.visible = inner.visible = a.kind === 3;
+      ping.visible = a.kind === 2;
+      const end = a.kind === FROST ? SAFE_EYE / a.r : 0.09;
+      timer.scale.setScalar(
+        ping.visible
+          ? 0.81 + 0.11 * Math.sin(time * 0.01)
+          : end + ((0.92 - end) * a.warning) / castDuration(a.kind),
       );
-      m.children[2].visible = a.kind === 2;
     });
     heroPosition = me;
     if (zoom > 1 && !scouting) positionCamera();
@@ -1483,6 +1704,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
             hurt: -Infinity,
             arrived: -Infinity,
           };
+          if (mob && o.type === HERALD)
+            m.banner = ring(g, "#ffcc4c", 0, 0.09, 0, BANNER_RANGE, 0.012);
+          if (mob && o.type === 3)
+            m.opening = ring(g, "#82ffdf", 0, 0.11, 0, 1, 0.12);
           if (ward && mob && o.type === 3) {
             ring(
               g,
@@ -1503,7 +1728,6 @@ export function createView(root, mapId = 0, sound = () => {}) {
                 mesh(spire, gem, "#f0c4ff", 0, 0, 2.1, 0.37, 1.05, 0.4);
               }
             }
-            m.opening = ring(g, "#82ffdf", 0, 0.11, 0, 1, 0.12);
           }
           models.set(key, m);
         }
@@ -1517,6 +1741,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         const action = settings.reduced
           ? 0
           : Math.max(0, 1 - (time - m.fired) / (player ? 275 : 230));
+        if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
           if (m.guard) {
             m.guard.visible = !!o.shielded;
@@ -1592,7 +1817,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
           body.rotation.x = -0.38 * hit;
           body.rotation.z = hit * 0.22 * (o.id % 2 ? 1 : -1);
           body.position.y += hit * 0.21 + entry * entry * 3.4;
-          if (o.stun) body.rotation.z += 0.15;
+          if (o.stun > 0) body.rotation.z += 0.15;
         }
         if (mob && body.userData.wings) {
           body.userData.wings.forEach(

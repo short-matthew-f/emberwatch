@@ -1,3 +1,4 @@
+import { encounters, HERALD } from "./encounters.js";
 import { maps } from "./campaign.js";
 import { forecast, priorities, towers, beaconReward } from "./game.js";
 
@@ -78,6 +79,7 @@ const enemies = [
     "#ed97fa",
     "M5 20L17 8M13 6l3-4 6 1-1 6-4 2zM2 13l4-1m4 9 1-4",
   ],
+  ["Herald", "Speeds up nearby troops", "#ffd26e", "M5 22V3m0 1h14l-3 5 3 5H5"],
 ];
 function chart(s, lanes, routes) {
   const map = maps[s.map];
@@ -126,29 +128,21 @@ function chart(s, lanes, routes) {
 }
 export function battlePlan(s) {
   const { total, gates: lanes, routes } = forecast(s);
-  const rows = [3, 7, 4, 5, 6, 8, 2, 1, 0]
+  const rows = [3, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
     .map((k) => {
       const [name, note, color, path] = enemies[k];
       if (!lanes.some((g) => g.types[k])) return "";
       return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${lanes.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
     })
     .join("");
-  const tips =
-    s.map === 6
+  const tips = lanes.some((g) => g.types[3])
+    ? encounters[s.map].tip
+    : s.map === 6
       ? `Hold each gold beacon for 1.5s to stun nearby foes and earn ${beaconReward} gold. Both are optional.`
       : s.map === 7
-        ? lanes.some((g) => g.types[3])
-          ? "Get within 10 units to break each shield. Ward boss first, Crystal boss second."
-          : `Ward · ${routes[0] + routes[3]} enemies   ◆   Crystal · ${routes[1] + routes[2]} enemies. Jump with Z and E.`
-        : lanes.some((g) => g.types[3])
-          ? [
-              "Set a single-target tower to Heavy to focus the boss.",
-              "The boss can summon extra saboteurs. Keep expensive defenses out of reach.",
-              "The boss chills nearby heroes. Dash clear of its volleys.",
-              "The boss heals its allies. Use Heavy to focus your strongest towers.",
-              "The boss can summon extra wyverns. Set a ranged defense to Flyers.",
-              "Two bosses approach. Split the defense and dodge the violet rings together.",
-            ][s.map]
+        ? `Ward · ${routes[0] + routes[3]} enemies   ◆   Crystal · ${routes[1] + routes[2]} enemies. Jump with Z and E.`
+        : lanes.some((g) => g.types[HERALD])
+          ? "Stun or defeat the flag bearer to stop its allies speeding up."
           : lanes.some((g) => g.types[7])
             ? "Set a ranged tower to Flyers or build a Roost to intercept wyverns."
             : lanes.some((g) => g.types[4])

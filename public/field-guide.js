@@ -123,6 +123,37 @@ const pages = [
       ],
     ],
   ],
+  [
+    "Bosses",
+    "Reading the battlefield",
+    [
+      [
+        "N",
+        "Scout wave six",
+        "Check the forecast for your boss’s special attack. Below 68% health, bosses gain armor and mark defenses. At 30% they accelerate.",
+      ],
+      [
+        "✚",
+        "Shelter",
+        "Look for mint plus signs. Stand inside when the gold ring closes. Red strikes can still hurt you there.",
+      ],
+      [
+        "Shift",
+        "Dodge",
+        "Step clear or dash at impact. Overlapping blasts count once if they land together. For violet volleys, everyone must dodge to expose the caster.",
+      ],
+      [
+        "+25%",
+        "Exposed",
+        "A mint ring under a boss gives you two seconds to attack. Even an armored boss takes extra damage during this opening.",
+      ],
+      [
+        "⚑",
+        "Herald",
+        "The gold circle around a flag bearer speeds up nearby troops. Stun or defeat the Herald to stop the boost.",
+      ],
+    ],
+  ],
 ];
 
 export function fieldGuide(root) {

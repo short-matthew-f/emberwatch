@@ -75,6 +75,8 @@ try {
   await p.check("#shake");
   await p.selectOption("#motionMode", "auto");
   await click("#guide");
+  await click('[data-page="4"]');
+  assert.match(await p.locator("#fieldGuide section").textContent(), /Herald/);
   await click('[data-page="1"]');
   await shot("controls");
   await click("#ok");

@@ -1,3 +1,4 @@
+import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { calls } from "./signals.js";
 import { beaconTime } from "./game.js";
 import { maps } from "./campaign.js";
@@ -81,7 +82,11 @@ export function mountScout(hud, view) {
         dot(pt, 1.35, s.beacons[i] >= beaconTime ? "#71f499" : "#ffd556"),
       );
     for (const e of s.enemies)
-      dot(e, e.type === 3 ? 1.42 : biome.jumps ? 0.84 : 0.53, "#ff614c");
+      dot(
+        e,
+        e.type === 3 ? 1.42 : biome.jumps ? 0.84 : 0.53,
+        e.type === HERALD ? "#ffcf50" : "#ff614c",
+      );
 
     for (const p of ward ? [biome.core, ward] : [biome.core]) {
       ctx.save();
@@ -110,6 +115,18 @@ export function mountScout(hud, view) {
         ctx.beginPath();
         ctx.arc(m.x, m.z, 2 + 0.45 * Math.sin(time * 0.01), 0, 2 * Math.PI);
         ctx.stroke();
+      } else {
+        ctx.strokeStyle = markerColor(s.map, m.kind);
+        ctx.lineWidth = biome.jumps ? 0.65 : 0.35;
+        ctx.beginPath();
+        ctx.arc(m.x, m.z, m.r, 0, 2 * Math.PI);
+        ctx.stroke();
+        if (m.kind === FROST) {
+          ctx.strokeStyle = "#82ffdf";
+          ctx.beginPath();
+          ctx.arc(m.x, m.z, SAFE_EYE, 0, 2 * Math.PI);
+          ctx.stroke();
+        }
       }
   };
 }

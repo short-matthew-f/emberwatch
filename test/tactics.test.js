@@ -28,7 +28,7 @@ test("lane forecast equals scheduled spawns across every map, party size and wav
         assert.equal(pack(s), prior);
         for (const p of s.players) act(s, p, { op: "ready" });
         assert.equal(total, s.left);
-        const observed = gates.map(() => Array(9).fill(0));
+        const observed = gates.map(() => Array(10).fill(0));
         for (let i = 0; i < total; i++) {
           s.next = 0;
           s.enemies = [];

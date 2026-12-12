@@ -139,6 +139,27 @@ Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold
 
 A falcon or spirit shares its home tower's slot and upgrades. Both return home between waves. The server controls their movement and targeting in co-op.
 
+### Boss encounters in v2.5
+
+Scout wave six with **N** for a map-specific tip. During battle the shrinking gold ring shows when an attack lands. Mint plus signs mark places to stand. Watch for overlapping red strikes even inside these zones. Every hero can use the counters below.
+
+| Map | How to respond |
+| --- | --- |
+| Emberfall Keep | Dodge the Hollow King’s challenge. If nobody gets hit, the King is exposed. |
+| Hollow Mines | Lure the Tyrant into the cave-in and step clear. Falling rocks expose him and stun nearby escorts. |
+| Frostspire Pass | Hold the inner circle to expose the Maw or escape the entire ring. The outer band damages and chills heroes for two seconds. |
+| Sunken Citadel | Intercept the mint pool to expose the Drowned Crown. A missed pool restores 20 health to each escort. |
+| Skyreach Temple | Move across the line of lightning. Stormwing alternates east–west and north–south strikes. Each wyvern caught in a strike is stunned for 2.5 seconds. |
+| The Ashen Crown | Dodge the violet volleys together. New embers stop forming while either Sovereign is exposed. |
+| Sunfall Vale | Jump west or east to meet the bloom. It exposes the Hart and stuns nearby escorts even on a captured beacon. Missing it costs nothing. |
+| Moonrift Bastion | Get within 10 units of each twin to shatter its shield. Nearby escorts are stunned for two seconds. One hero can do both in sequence. |
+
+An exposed boss takes 125% of normal damage for two seconds. Look for a mint ring beneath its feet. The armor and speed thresholds on the single-boss health bar mark 68% and 30% health.
+
+**Heralds** enter from wave five. Their gold circles give ordinary enemies within four units an 18% movement boost. The boost never stacks or affects bosses or other Heralds. Stun the flag bearer or take it down to stop the effect.
+
+Run `npm run test:bosses` against the local server to check all eight models, their audio cues and the multiplayer countdown. To capture staged portraits and a sample HUD, run `node scripts/boss-browser.js bosses.jpg frost.jpg`.
+
 ### Tactical map and team calls in v2.4
 
 Press **M** or select the wave number at any time during construction or combat. Solo play pauses while the map is open. In co-op the match continues and the map updates live. Close with **M** or Escape.
@@ -232,7 +253,7 @@ A boss approaches the Ward first, followed by another at the Crystal. Each shiel
 
 **On The Ashen Crown, dodge violet double rings together.** If a boss misses every living hero in a volley, the mint ring under that boss marks a two-second opening. Its melee strikes pause and it takes 125% of normal damage, even during its armored phase. Dash at impact or step outside the circles. Damage to buildings does not spoil the dodge. Red circles warn of other attacks and give no opening.
 
-Bosses gain damage resistance below 68% health and enter a faster final phase below 30%. Bosses can be stunned for up to 0.6 seconds and recover for 1.2 seconds before another stun can land. Time freeze slows bosses for three seconds including the stun. A shorter stun never cancels a longer freeze. Leave warning rings before they collapse. Overlapping blasts on the same simulation tick only inflict the strongest hit per hero or structure. Veteran and Nightmare increase enemy health and loot quality. Endless continues past wave six with recurring bosses.
+Bosses gain damage resistance below 68% health and enter a faster final phase below 30%. Bosses can be stunned for up to 0.6 seconds and recover for 1.2 seconds before another stun can land. Time freeze slows bosses for three seconds including the stun. A shorter stun never cancels a longer freeze. Leave danger zones before they collapse or dash at impact. Overlapping blasts on the same simulation tick only inflict the strongest hit per hero or structure. Veteran and Nightmare increase enemy health and loot quality. Endless continues past wave six with recurring bosses.
 
 ### Specialization paths
 

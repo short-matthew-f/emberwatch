@@ -1412,6 +1412,11 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 625px) {
+  #plan td,
+  #plan th {
+    padding: 0.09em 0.21em;
+    line-height: 1.1;
+  }
   .planBody {
     grid-template-columns: 1fr;
     gap: 0.84em;
@@ -1435,9 +1440,13 @@ meter::-webkit-meter-optimum-value {
   #plan th small {
     display: none;
   }
+  #plan th svg {
+    height: 1.27em;
+  }
   #plan td,
   #plan th {
-    padding: 0.12em 0.44em;
+    padding: 0.04em 0.44em;
+    line-height: 1.08;
   }
   #plan section {
     max-width: 37vw;
@@ -1455,7 +1464,8 @@ meter::-webkit-meter-optimum-value {
 @media (min-width: 626px) and (min-height: 471px) and (max-height: 550px) {
   #plan td,
   #plan th {
-    padding: 0.09em 0.25em;
+    padding: 0.04em 0.25em;
+    line-height: 1.06;
   }
   #plan .planTip {
     padding-top: 0.5em;
@@ -2455,4 +2465,83 @@ nav:has(#resumeSolo:not([hidden])) {
 .coachOption input {
   width: 18px;
   height: 18px;
+}
+
+#hud #boss.encounter {
+  display: block;
+  top: calc(2.8vh + clamp(69px, 5.85vw, 98px));
+  width: min(340px, 60vw);
+  border: 1px solid #cb9065;
+  box-shadow:
+    0 3px 12px #07091573,
+    inset 0 0 0 3px #140e1b6b;
+  background: linear-gradient(#312038f5, #170f23f5);
+  padding: 7px 12px;
+  pointer-events: none;
+  font-size: clamp(11px, 1.1vw, 14px);
+}
+#boss.encounter div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  line-height: 1.2;
+}
+#boss.encounter b {
+  color: #f6cdba;
+  font-size: 0.88em;
+  white-space: nowrap;
+}
+#boss.encounter i {
+  display: block;
+  height: 6px;
+  margin-top: 4px;
+  border-radius: 2px;
+  background:
+    linear-gradient(
+      to right,
+      transparent 29.6%,
+      #200e21 29.6% 30.4%,
+      transparent 30.4% 67.6%,
+      #200e21 67.6% 68.4%,
+      transparent 68.4%
+    ),
+    linear-gradient(to right, #c32c53, #ff8664) left/ calc(100% * var(--health))
+      100% no-repeat,
+    #100d1b;
+}
+#boss.encounter small:not(:empty) {
+  display: block;
+  margin-top: 4px;
+  color: var(--cue);
+  line-height: 1.15;
+  font-weight: 800;
+  text-align: center;
+  font-size: 0.96em;
+}
+#boss.encounter.opening small:not(:empty) {
+  color: #82ffdf;
+}
+@media (max-height: 550px), (max-width: 600px) {
+  #hud #boss.encounter {
+    top: calc(2.8vh + 65px);
+    padding: 4px 7px;
+    width: min(254px, 68vw);
+  }
+  #boss.encounter i {
+    height: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  #hud #boss.encounter {
+    top: calc(3vh + 119px);
+    width: min(306px, 94vw);
+  }
+  #hud:has(#boss.encounter) #heroHud {
+    top: calc(3vh + 175px);
+  }
+  #hud:has(#boss.encounter) #team {
+    top: calc(3vh + 175px);
+  }
 }

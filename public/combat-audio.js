@@ -53,6 +53,7 @@ const voices = {
   arrival: ["roar", 1.04, 1.25],
   phase: ["rage", 0.94, 1.06],
   warning: ["warn", 0.63, 1.25],
+  boon: ["bell", 0.52, 1.25, 1.36],
   wave: ["horn", 0.55, 1],
   click: ["hit", 0.25, 0.07, 1.83],
 };
@@ -61,6 +62,7 @@ const featured = new Set([
   "arrival",
   "phase",
   "warning",
+  "boon",
   "reward",
   "wave",
   "ultimate",
@@ -162,7 +164,11 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
       return;
     if (!buffer) {
       fallback?.(
-        kind === "warning" ? "phase" : kind === "reward" ? "gold" : kind,
+        kind === "warning"
+          ? "phase"
+          : kind === "reward" || kind === "boon"
+            ? "gold"
+            : kind,
       );
       return;
     }

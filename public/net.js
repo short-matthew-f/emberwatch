@@ -75,7 +75,7 @@ export function pack(s) {
         +!!(e.stun > 0),
       ];
       // Dual objectives need to distinguish their two bosses.
-      if (maps[s.map].ward && e.type === 3) {
+      if (e.type === 3 && (maps[s.map].ward || e.exposed > 0)) {
         row.push(e.lane, +(e.exposed > 0));
         if (s.map === 7) row.push(+!!e.shielded);
       }
@@ -95,7 +95,7 @@ export function pack(s) {
       q(m.x),
       q(m.z),
       q(m.r),
-      cd(m.warning),
+      q(m.warning),
       m.kind,
       m.slot,
       ...(m.call ? [m.call] : []),

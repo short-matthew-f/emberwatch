@@ -1,3 +1,18 @@
+import {
+  encounters,
+  CHALLENGE,
+  CAVE_IN,
+  FROST,
+  SIPHON,
+  STORM,
+  BLOOM,
+  SAFE_EYE,
+  FROST_RADIUS,
+  HERALD,
+  BANNER_RANGE,
+  isBoon,
+  castDuration,
+} from "./encounters.js";
 import { validCall } from "./signals.js";
 import {
   campaignRecord,
@@ -629,21 +644,23 @@ function scheduled(s, n) {
   const type =
     w % 6 === 0 && (n === 7 || leftBoss)
       ? 3
-      : (w >= 4 || s.map === 4) && n % 7 === 0
-        ? 7
-        : (w >= 3 || s.map === 1) && n % 11 === 0
-          ? 4
-          : w >= 4 && n % 9 === 0
-            ? 5
-            : w >= 5 && n % 8 === 0
-              ? 6
-              : w >= 5 && n % 13 === 0
-                ? 8
-                : w >= 3 && n % 6 === 0
-                  ? 2
-                  : w >= 2 && n % 3 === 0
-                    ? 1
-                    : 0;
+      : w >= 5 && (n === 17 || n === 34)
+        ? HERALD
+        : (w >= 4 || s.map === 4) && n % 7 === 0
+          ? 7
+          : (w >= 3 || s.map === 1) && n % 11 === 0
+            ? 4
+            : w >= 4 && n % 9 === 0
+              ? 5
+              : w >= 5 && n % 8 === 0
+                ? 6
+                : w >= 5 && n % 13 === 0
+                  ? 8
+                  : w >= 3 && n % 6 === 0
+                    ? 2
+                    : w >= 2 && n % 3 === 0
+                      ? 1
+                      : 0;
   return { lane, type, route };
 }
 // The client derives the same planned spawns as the server without sending a schedule.
@@ -653,7 +670,7 @@ export function forecast(s) {
   const routes = maps[s.map].paths.map(() => 0);
   const gates = Array.from({ length: 3 }, () => ({
     count: 0,
-    types: Array(9).fill(0),
+    types: Array(HERALD + 1).fill(0),
   }));
   for (let n = total; n > 0; n--) {
     const { lane, type, route } = scheduled(s, n);
@@ -671,7 +688,7 @@ function spawn(s, add) {
   const [x, z] = maps[s.map].paths[lane][0];
   const max = Math.round(
     (42 + w * 17 + w * w * 2) *
-      [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7][type] *
+      [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05][type] *
       (maps[s.map].ward && type === 3 ? 0.84 : 1) *
       (1 + 0.31 * (s.players.length - 1)) *
       [1, 1.4, 1.95, 1][s.mode],
@@ -695,7 +712,7 @@ function spawn(s, add) {
     pulse: 2,
     stage: 1,
     speed:
-      [1.65, 3, 1.22, 0.94, 2.45, 1.46, 2, 2, 1.16][type] +
+      [1.65, 3, 1.22, 0.94, 2.45, 1.46, 2, 2, 1.16, 1.58][type] +
       0.075 * Math.min(18, w),
     offset: (Math.random() - 0.5) * 1.15,
   });
@@ -1279,13 +1296,71 @@ function fire(s, b, dt) {
   }
 }
 function warn(s, t, r, kind = 0, source) {
-  s.marks.push({ x: t.x, z: t.z, r, warning: 1.7, kind, source });
+  s.marks.push({
+    x: t.x,
+    z: t.z,
+    r,
+    warning: castDuration(kind),
+    kind,
+    source,
+  });
+}
+function signature(s, e, players) {
+  const target = nearest(players, e, Infinity);
+  if (!target) return;
+  const kind = encounters[s.map].kind;
+  e.casts = (e.casts || 0) + 1;
+  switch (kind) {
+    case CHALLENGE:
+      warn(s, target, 2.6, kind, e.id);
+      break;
+    case CAVE_IN:
+      warn(s, target, 3.1, kind, e.id);
+      break;
+    case FROST:
+      warn(s, target, FROST_RADIUS, kind, e.id);
+      break;
+    case SIPHON: {
+      // Place the pool a short walk toward the boss, even on the first cast.
+      const d = Math.max(1, distance(e, target)),
+        step = Math.min(1, 5 / d);
+      warn(
+        s,
+        {
+          x: target.x + (e.x - target.x) * step,
+          z: target.z + (e.z - target.z) * step,
+        },
+        2.15,
+        kind,
+        e.id,
+      );
+      break;
+    }
+    case STORM: {
+      const horizontal = e.casts % 2;
+      for (const shift of [-4, 0, 4]) {
+        const x = target.x + (horizontal ? shift : 0),
+          z = target.z + (horizontal ? 0 : shift);
+        if (
+          Math.abs(x) <= maps[s.map].halfX &&
+          Math.abs(z) <= maps[s.map].halfZ
+        )
+          warn(s, { x, z }, 2.2, kind, e.id);
+      }
+      break;
+    }
+    case BLOOM:
+      warn(s, maps[s.map].jumps[(e.casts - 1) % 2], 2.65, kind, e.id);
+      break;
+  }
 }
 function bossVolley(s, e) {
   const twins = !!maps[s.map].ward;
-  for (const p of s.players)
-    if (!p.dead && (s.map !== 7 || distance(e, p) < 17))
-      warn(s, p, 2.5, twins ? 3 : 0, e.id);
+  const players = s.players.filter((p) => !p.dead && !p.offline);
+  if (twins) {
+    for (const p of players)
+      if (s.map !== 7 || distance(e, p) < 17) warn(s, p, 2.5, 3, e.id);
+  } else signature(s, e, players);
   if (e.stage < 2) return;
   if (twins) {
     // Each sovereign pressures its own approach, regardless of build order.
@@ -1319,7 +1394,7 @@ function indexDefenses(builds) {
     return regions.get(key);
   };
 }
-function march(s, e, dt, near) {
+function march(s, e, dt, near, banners) {
   const k = e.type;
   e.slow -= dt;
   if (e.root > 0) e.root -= dt;
@@ -1343,10 +1418,6 @@ function march(s, e, dt, near) {
       bossVolley(s, e);
       if (e.stage === 3) effect(s, e, 0xfa4040, 4);
       if (s.map === 1 || s.map === 4) spawn(s, s.map === 1 ? 4 : 7);
-      if (s.map === 2)
-        for (const p of s.players) if (distance(p, e) < 6) p.chilled = 2;
-      if (s.map === 3)
-        for (const v of s.enemies) if (v !== e && v.hp > 0) heal(v, 20);
     }
   }
   if (k === 5 && e.pulse <= 0) {
@@ -1403,7 +1474,7 @@ function march(s, e, dt, near) {
           false,
           target,
         );
-      hurt(s, target, [14, 10, 32, 65, 27, 11, 10, 11, 24][k] + s.wave);
+      hurt(s, target, [14, 10, 32, 65, 27, 11, 10, 11, 24, 11][k] + s.wave);
     }
     return;
   }
@@ -1432,40 +1503,99 @@ function march(s, e, dt, near) {
     e.index++;
     return;
   }
+  const rally =
+    k !== HERALD &&
+    k !== 3 &&
+    banners.some(
+      (b) => b.hp > 0 && !(b.stun > 0) && distance(b, e) < BANNER_RANGE,
+    );
   const f =
-    (dt * e.speed * (e.slow > 0 ? 0.48 : 1) * (e.stage === 3 ? 1.6 : 1)) / d;
+    (dt *
+      e.speed *
+      (rally ? 1.18 : 1) *
+      (e.slow > 0 ? 0.48 : 1) *
+      (e.stage === 3 ? 1.6 : 1)) /
+    d;
   e.x += dx * f;
   e.z += dz * f;
   e.angle = Math.atan2(dx, dz);
 }
+function expose(s, boss) {
+  boss.exposed = 2;
+  boss.cd = Math.max(boss.cd, 2);
+  effect(s, boss, 0x82ffdf, 2.2);
+}
+
+function resolveSignature(s, m) {
+  const boss = s.enemies.find(
+    (e) => e.id === m.source && e.type === 3 && e.hp > 0,
+  );
+  if (!boss) return;
+  const inside = (radius) =>
+    s.players.some((p) => !p.dead && !p.offline && distance(p, m) < radius);
+  switch (m.kind) {
+    case CAVE_IN:
+      for (const e of s.enemies)
+        if (distance(e, m) < m.r) {
+          if (e === boss) expose(s, boss);
+          else if (e.type !== 3) stagger(e, 1.6);
+        }
+      break;
+    case FROST:
+      if (inside(SAFE_EYE)) expose(s, boss);
+      break;
+    case SIPHON:
+      if (inside(m.r)) expose(s, boss);
+      else {
+        for (const e of s.enemies) if (e !== boss && e.hp > 0) heal(e, 20);
+        effect(s, boss, 0x5fff94, 4);
+      }
+      break;
+    case STORM:
+      for (const e of s.enemies)
+        if (e.type === 7 && distance(e, m) < m.r) stagger(e, 2.5);
+      break;
+    case BLOOM:
+      if (inside(m.r)) {
+        expose(s, boss);
+        for (const e of s.enemies)
+          if (e.type !== 3 && distance(boss, e) < 8) stagger(e, 2);
+      }
+      break;
+  }
+}
+
 function resolveWarnings(s, dt) {
-  // Multiple players can draw overlapping warning circles in the same volley.
+  // Resolve the whole tick together so overlapping rings never stack damage.
   let impacts, missed;
   for (const m of s.marks) {
-    if ((m.warning -= dt) <= 0 && m.kind !== 2) {
-      effect(s, m, 0xff562d, m.r);
-      // Judge all violet circles from the same boss as one cast.
-      if (m.kind === 3) {
-        missed ??= new Map();
-        if (!missed.has(m.source)) missed.set(m.source, true);
-      }
-      for (const t of [...s.players, ...s.builds])
-        if (distance(t, m) < m.r) {
-          if (m.kind === 3 && t.slot !== undefined && !t.dead && !dashing(t))
-            missed.set(m.source, false);
-          impacts ??= new Map();
-          impacts.set(t, Math.max(impacts.get(t) || 0, m.kind === 1 ? 45 : 32));
-        }
+    m.warning = m.warning <= dt + 1e-8 ? 0 : m.warning - dt;
+    if (m.warning > 0 || m.kind === 2) continue;
+    if (m.kind >= CHALLENGE) resolveSignature(s, m);
+    if (isBoon(m.kind)) continue;
+    effect(s, m, 0xff562d, m.r);
+    const dodge = m.kind === 3 || m.kind === CHALLENGE;
+    if (dodge) {
+      missed ??= new Map();
+      if (!missed.has(m.source)) missed.set(m.source, true);
+    }
+    for (const t of [...s.players, ...s.builds]) {
+      const d = distance(t, m);
+      if (d >= m.r || (m.kind === FROST && d < SAFE_EYE)) continue;
+      const player = t.slot !== undefined;
+      if (player && (t.dead || t.offline || dashing(t))) continue;
+      if (player && dodge) missed.set(m.source, false);
+      if (player && m.kind === FROST) t.chilled = 2;
+      impacts ??= new Map();
+      impacts.set(t, Math.max(impacts.get(t) || 0, m.kind === 1 ? 45 : 32));
     }
   }
   if (missed)
     for (const [id, dodged] of missed) {
-      if (!dodged) continue;
-      const boss = s.enemies.find((e) => e.id === id);
-      if (!boss) continue;
-      boss.exposed = 2;
-      boss.cd = Math.max(boss.cd, boss.exposed);
-      effect(s, boss, 0x82ffdf, 2.2);
+      const boss = s.enemies.find(
+        (e) => e.id === id && e.type === 3 && e.hp > 0,
+      );
+      if (dodged && boss) expose(s, boss);
     }
   if (impacts) for (const [t, dmg] of impacts) hurt(s, t, dmg);
   s.marks = s.marks.filter((m) => m.warning > 0);
@@ -1494,7 +1624,9 @@ export function tick(s, inputs, dt) {
   if (maps[s.map].beacons) chargeBeacons(s, dt);
   if (s.map === 5 && s.time >= (s.ash || 5)) {
     s.ash = s.time + 5;
-    for (const p of s.players) warn(s, p, 2.1);
+    const clear = s.enemies.some((e) => e.type === 3 && e.exposed > 0);
+    if (!clear)
+      for (const p of s.players) if (!p.offline && !p.dead) warn(s, p, 2.1);
   }
   if (s.left && (s.next -= dt) <= 0) spawn(s);
   // The twins reach different fronts. One hero can visit each in turn.
@@ -1505,13 +1637,16 @@ export function tick(s, inputs, dt) {
         s.players.some((p) => !p.dead && !p.offline && distance(p, boss) <= 10)
       ) {
         boss.shielded = false;
+        for (const e of s.enemies)
+          if (e.type !== 3 && distance(e, boss) < 7) stagger(e, 2);
         effect(s, boss, 0x9df6ff, 3.4);
       }
     }
   for (const b of s.builds) fire(s, b, dt);
   const near = indexDefenses(s.builds);
+  const banners = s.enemies.filter((e) => e.type === HERALD);
   for (const e of s.enemies) {
-    if (e.hp > 0) march(s, e, dt, near);
+    if (e.hp > 0) march(s, e, dt, near, banners);
     if (e.hp <= 0) {
       effect(s, e, 0xcd77ff, 1.1);
       s.kills++;
