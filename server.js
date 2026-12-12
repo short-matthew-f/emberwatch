@@ -5,7 +5,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { campaignRecord, canStart } from "./public/progression.js";
 import { maps } from "./public/campaign.js";
-import { fresh, join, act, tick } from "./public/game.js";
+import { fresh, join, act, tick, startIfReady } from "./public/game.js";
 import { clock, STEP, pack, binaryFrame } from "./public/net.js";
 const files = {
   "three.module.js": "three/build/three.module.js",
@@ -78,6 +78,9 @@ const server = http.createServer(async (req, res) => {
     res.end();
   }
 });
+// The same drop may be resent after a refresh. A replay of the same wave
+// produces a distinct reward object, including when the player retries.
+const claims = new WeakMap();
 const rooms = new Map(),
   ws = new WebSocketServer({ server, maxPayload: 1024 });
 let uid = 0;
@@ -113,6 +116,7 @@ ws.on("connection", (c) => {
     if (room) send(c, { rtt });
   });
   c.on("message", (raw) => {
+    if (room && room.clients.get(id) !== c) return;
     if (++count > 300) return;
     let a;
     try {
@@ -134,7 +138,8 @@ ws.on("connection", (c) => {
         }
         id = entry.id;
         const old = r.clients.get(id);
-        if (old) old.close();
+        if (old) old.close(4001, "Seat resumed");
+        delete r.inputs[id];
         room = r;
         c.token = a.resume;
         clearTimeout(entry.timer);
@@ -211,7 +216,12 @@ ws.on("connection", (c) => {
     }
     if (a.op === "claim") {
       const p = room.state.players.find((v) => v.id === id);
-      if (p?.reward?.wave === a.wave) p.reward = null;
+      if (
+        p?.reward &&
+        p.reward.wave === a.wave &&
+        (a.claim === undefined || claims.get(p.reward) === a.claim)
+      )
+        p.reward = null;
       return;
     }
     if (a.op === "input") {
@@ -247,6 +257,7 @@ ws.on("connection", (c) => {
       room.tokens.delete(c.token);
       room.state.players = room.state.players.filter((p) => p.id !== id);
       if (!room.state.players.length) rooms.delete(room.code);
+      else startIfReady(room.state);
     };
     if (c.token && !c.exit) {
       const p = room.state.players.find((p) => p.id === id);
@@ -299,7 +310,12 @@ function simulate() {
       const player = r.state.players.find((p) => p.id === playerId);
       if (player.reward && c.reward !== player.reward) {
         c.reward = player.reward;
-        send(c, { reward: player.reward, hero: player.hero });
+        if (!claims.has(player.reward)) claims.set(player.reward, randomUUID());
+        send(c, {
+          reward: player.reward,
+          hero: player.hero,
+          claim: claims.get(player.reward),
+        });
       }
     }
   }

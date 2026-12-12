@@ -1,0 +1,178 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { heroes, kit, maps, profile } from "../public/campaign.js";
+import { act, fresh, join, priorities, tick, towers } from "../public/game.js";
+import { firstWaveStep } from "../public/guide.js";
+import {
+  checkpoint,
+  restoreCheckpoint,
+  soloSlot,
+  recallRoom,
+} from "../public/recovery.js";
+
+const cleared = maps.map(() => 7);
+const saves = heroes.map(() => profile());
+function run(hero = 0, map = 0, mode = 0, record = cleared) {
+  const s = fresh(map, mode, record);
+  join(s, 1, "Player", kit(hero, saves[hero]));
+  return s;
+}
+test("each specialist's entire kit round-trips on every map", () => {
+  for (const hero of heroes.keys())
+    for (const map of maps.keys()) {
+      const s = run(hero, map, 2);
+      const p = s.players[0];
+      s.gold = 20000;
+      for (const [i, type] of heroes[hero].kit.entries()) {
+        p.mana = 100;
+        assert.equal(
+          act(s, p, { op: "place", type, x: (i - 2.5) * 3, z: 1 }),
+          undefined,
+        );
+        const b = s.builds.at(-1);
+        while (b.level < 5)
+          assert.equal(
+            act(s, p, { op: "upgrade", id: b.id, branch: (i % 2) + 1 }),
+            undefined,
+          );
+        if (priorities(type).length)
+          act(s, p, {
+            op: "priority",
+            id: b.id,
+            mode: priorities(type).at(-1),
+          });
+        if (type === 4) act(s, p, { op: "rotate", id: b.id });
+        b.hp -= 20;
+        b.kills = 1;
+        b.damage = 211;
+        b.delay = 0.55;
+        b.cd = 1.4;
+      }
+      Object.assign(s, { wave: 5, hp: 320, ward: 20, kills: 6, gold: 14 });
+      Object.assign(p, {
+        kills: 6,
+        damage: 1266,
+        shots: 72,
+        reward: { wave: 4 },
+        mana: 1,
+      });
+      const saved = checkpoint(s);
+      const loaded = restoreCheckpoint(saved, cleared, saves);
+      assert.ok(loaded, heroes[hero].name + " on " + maps[map].name);
+      assert.deepEqual(loaded.builds, s.builds);
+      assert.equal(checkpoint(loaded), saved);
+      assert.equal(loaded.players[0].reward, undefined);
+      assert.equal(loaded.players[0].mana, 100);
+      assert.deepEqual(loaded.fx, []);
+    }
+});
+test("only solo construction saves, including free play after wave six", () => {
+  const s = run(1, 7, 3, null);
+  s.wave = 12;
+  const p = s.players[0];
+  act(s, p, { op: "ready" });
+  assert.equal(checkpoint(s), null);
+  s.left = 0;
+  tick(s, {}, 0.05);
+  const restored = restoreCheckpoint(checkpoint(s), [], saves);
+  assert.equal(restored.wave, 13);
+  assert.equal(restored.campaign, null);
+  assert.equal(restored.players[0].reward, undefined);
+  join(s, 2, "Guest", kit(0, saves[0]));
+  assert.equal(checkpoint(s), null);
+  for (const phase of ["Defeat", "Victory"])
+    assert.equal(checkpoint({ ...restored, phase }), null);
+});
+test("reject corrupt, impossible and locked saves without starting a different map", () => {
+  const s = run(0, 1);
+  act(s, s.players[0], { op: "place", type: 0, x: 1, z: 1 });
+  const raw = checkpoint(s);
+  assert.equal(restoreCheckpoint(raw, [], saves), null);
+  for (const value of [null, "bad", "1".repeat(32769)])
+    assert.equal(restoreCheckpoint(value, cleared, saves), null);
+  const data = JSON.parse(raw);
+  const b = data.builds[0];
+  for (const change of [
+    { version: 2 },
+    { hero: 4 },
+    { gold: -1 },
+    { map: 80 },
+    { map: "0" },
+    { wave: 7 },
+    { ward: 0 },
+    { hp: 0 },
+    { x: null },
+    { builds: [b, b] },
+    ...[
+      { type: 4 },
+      { level: 6 },
+      { x: 300 },
+      { hp: 999999 },
+      { branch: 1 },
+      { priority: 10 },
+    ].map((mod) => ({ builds: [{ ...b, ...mod }] })),
+  ]) {
+    assert.equal(
+      restoreCheckpoint(JSON.stringify({ ...data, ...change }), cleared, saves),
+      null,
+      JSON.stringify(change),
+    );
+  }
+});
+test("older tabs cannot overwrite or erase a more recent checkpoint", () => {
+  const m = new Map();
+  const storage = {
+    getItem: (key) => m.get(key) ?? null,
+    setItem: (k, v) => m.set(k, v),
+    removeItem: (k) => m.delete(k),
+  };
+  const a = soloSlot(storage),
+    b = soloSlot(storage);
+  a.read();
+  b.read();
+  assert.ok(a.write("first"));
+  assert.equal(b.write("wrong"), false);
+  assert.equal(b.write(null), false);
+  assert.equal(b.read(), "first");
+  assert.ok(b.write(null));
+  assert.equal(a.write("stale"), false);
+});
+test("a refresh may recover only the same room with a valid seat", () => {
+  const seat = { code: "AB123", token: randomUUID(), lastClaim: randomUUID() };
+  const raw = JSON.stringify(seat);
+  assert.deepEqual(recallRoom(raw, "reload", ""), seat);
+  assert.deepEqual(recallRoom(raw, "reload", seat.code), seat);
+  assert.equal(recallRoom(raw, "reload", "OTHER"), null);
+  assert.equal(recallRoom(raw, "navigate", seat.code), null);
+  assert.equal(recallRoom(raw, "back_forward", seat.code), null);
+  assert.equal(
+    recallRoom(JSON.stringify({ ...seat, token: "fake" }), "reload", ""),
+    null,
+  );
+  assert.equal(recallRoom("bad", "reload", ""), null);
+});
+test("first watch follows each hero's choices and stays out of replays and other maps", () => {
+  for (const i of heroes.keys()) {
+    const s = run(i),
+      starter = heroes[i].kit[0];
+    assert.equal(firstWaveStep(s, -1), "choose");
+    assert.ok(towers[starter].price <= s.gold);
+    assert.equal(firstWaveStep(s, starter), "place");
+    assert.equal(
+      act(s, s.players[0], { op: "place", type: starter, x: 0, z: 2.4 }),
+      undefined,
+    );
+    assert.equal(firstWaveStep(s, -1), "ready");
+    assert.equal(firstWaveStep(s, starter), null);
+    act(s, s.players[0], { op: "ready" });
+    assert.equal(firstWaveStep(s, -1), "fight");
+    assert.equal(firstWaveStep(s, -1, true), "skill");
+    assert.equal(firstWaveStep(s, -1, true, true), "hold");
+    s.left = 0;
+    tick(s, {}, 0.05);
+    assert.equal(firstWaveStep(s, -1), "loot");
+  }
+  for (const s of [run(0, 0, 0, null), run(0, 0, 1), run(0, 1)])
+    assert.equal(firstWaveStep(s, -1), null);
+});
