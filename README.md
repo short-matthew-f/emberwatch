@@ -2,6 +2,14 @@
 
 A real-time, one-to-four-player tower defense game. Four heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## First game and recovery
+
+Choose **Play Solo → Emberfall Keep** in Campaign. First Watch recommends a starting defense for your hero, marks where the roads converge and walks you through your skill and first loot. Try another strategy at any time. Skip hides the guide and Settings lets you turn it back on.
+
+**Resume solo** returns to the last build phase. Use **Settings → Save & leave** to take a break. Starting a wave saves the defenses, targeting orders, gold and crystal health. A refresh or exit during combat restarts that wave from construction. Combat changes become permanent when you clear the wave. Returning uses your current hero gear, restores mana and resets hero cooldowns.
+
+One solo checkpoint is stored in this browser on this site, separately from your portable hero and campaign export. Victory, defeat or starting another solo run clears or replaces it. Multiplayer leaves it untouched. Keep a single game tab open to avoid competing saves.
+
 ## Run locally
 
 The downloadable ZIP includes runtime dependencies. Install Node.js 22 or newer, then run `node server.js` in the extracted folder. For a source-only checkout or to install development tools, use the following commands instead.
@@ -32,13 +40,22 @@ Check that one Machine is listed. Share `https://your-emberwatch-name.fly.dev` a
 
 For updates, repeat the deploy command between games. Each Machine stores its own rooms, so always use one Machine and keep `--ha=false`. A restart or deployment ends active matches. Fly can stop the Machine when idle to reduce costs. The first visit after an idle period may take a few seconds. Fly usage charges can apply.
 
+### Release from GitHub
+
+The Emberwatch workflow runs the Node tests and compresses the web assets on pull requests and pushes to main. Deployments are manual. Use the Fly CLI commands above for initial setup and check that the app has a single Machine.
+
+1. In GitHub under **Settings → Secrets and variables → Actions**, add the repository variable `FLY_APP_NAME` with your app name.
+2. Run `fly tokens create deploy --app your-emberwatch-name -x 720h` locally and store the result as the repository **secret** `FLY_API_TOKEN`. This token is limited to the app and expires after 30 days. Renew it when needed. Keep it out of source control.
+3. Between sessions, choose **Actions → Emberwatch → Run workflow**, select **main**, and check **Deploy to Fly.io and end active rooms**. The deploy job waits for the checks, runs the remote build and checks the public health endpoint. Unchecked runs only perform the tests and compression.
+4. Confirm the Machine count in the status output. Test creating and joining a room from two devices before game night.
+
 ### Fly.io performance and synchronization
 
 For a group of four, start with **one shared vCPU, 512 MB RAM, one Machine**. This is a starting configuration for a private game. The number of HTTP connections is not a tested limit on simultaneous rooms. Keep the app in one region while room state lives in the Node process. Fly Proxy routes requests based on load and proximity and does not know which process owns a room code.
 
 - Pick a region near the group. The default `iad` is Ashburn, Virginia. In a test room each player can read their region and round-trip time under the room code. Compare the slowest player's normal readings across candidate regions between matches. Choosing a closer region can help more than buying a larger CPU when latency comes from distance.
 - The server runs the simulation at 20 Hz and sends shared binary updates. Full snapshots arrive at least once per second, on join and after backpressure. Between full snapshots, matching byte runs are reused. Unchanged rooms drop to one update per second. Missed ticks trigger at most four simulation steps per callback. A slow connection skips stale updates and receives current state when writable.
-- The local hero predicts movement only. The server decides damage, purchases and outcomes. Remote motion uses an 80 ms interpolation buffer. The displayed ping measures WebSocket round-trip time, excluding that buffer. The same tab automatically attempts to reconnect for up to 20 seconds. Reloading or closing the tab ends that recovery path.
+- The local hero predicts movement only. The server decides damage, purchases and outcomes. Remote motion uses an 80 ms interpolation buffer. The displayed ping measures WebSocket round-trip time, excluding that buffer. A dropped connection or a refresh in the same tab triggers automatic reconnection. The server holds a disconnected hero for 20 seconds. A refresh reuses the seat key stored in that tab. Leaving the room releases the seat. A server restart loses the room.
 - The container precompresses JavaScript, HTML and CSS at build time. Fly checks `/healthz`. Idle shutdown is enabled. Leave it on for occasional games. If first-load latency matters, setting `min_machines_running = 1` keeps a Machine running at additional cost.
 
 **Measure after deploying.** Check `fly status --app YOUR_NAME` for one Machine and `fly checks list --app YOUR_NAME` for passing checks. In Fly's Grafana, watch CPU Quota Balance and Throttling, memory, and restarts while testing later waves. A shared vCPU gets 5 ms per 80 ms at baseline plus accumulated burst time. If throttling repeatedly coincides with hitching, try a second shared vCPU on the same Machine or a performance CPU. Restart between matches. Adding replicas requires room-aware routing first.
@@ -208,8 +225,9 @@ Open Settings to change graphics, adjust volume or play a local audio file in pl
 
 ## Development
 
-Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. With the server running, use `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
+Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. Use `npm run test:claims` for a live wave with interrupted reward delivery. With the server running, use `npm run test:recovery` for guided placement, touch layouts, solo saves, same-tab refresh and room recovery, `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
 
+- public/guide.js drives First Watch. public/recovery.js validates checkpoints and room recovery data.
 - public/progression.js defines chapter prerequisites and clear records. public/chapters.js renders progression and replay choices.
 - public/campaign.js defines classes, maps, item rolls and portable saves.
 - public/score.js sequences music with Web Audio.

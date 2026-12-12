@@ -331,7 +331,14 @@ function collect(s, d) {
 }
 const waveSize = (s) =>
   7 + s.wave * 5 + Math.floor((s.players.length - 1) * s.wave * 1.5);
-function start(s) {
+// A party can also become ready when the last unready player leaves.
+export function startIfReady(s) {
+  if (
+    s.phase !== "Build" ||
+    !s.players.length ||
+    !s.players.every((p) => p.ready && !p.offline)
+  )
+    return;
   s.phase = "Battle";
   s.next = 0.25;
   s.left = waveSize(s);
@@ -380,7 +387,7 @@ export function act(s, p, a) {
   }
   if (a.op === "ready" && s.phase === "Build") {
     p.ready = !p.ready;
-    if (s.players.every((q) => q.ready)) start(s);
+    startIfReady(s);
     return;
   }
   if (p.dead) return;

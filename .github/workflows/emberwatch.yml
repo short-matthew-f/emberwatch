@@ -1,0 +1,64 @@
+name: Emberwatch
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy to Fly.io and end active rooms
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run test:claims
+      - run: node scripts/precompress.js
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.deploy
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: fly-production
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: superfly/flyctl-actions/setup-flyctl@bbcd1a56a152a17ba6a0f72011ea586b7364cbaa
+      - name: Deploy game server
+        env:
+          FLY_APP_NAME: ${{ vars.FLY_APP_NAME }}
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        shell: bash
+        run: |
+          set -eu
+          : "${FLY_API_TOKEN:?Add the app deploy token to repository secrets}"
+          if [[ ! "$FLY_APP_NAME" =~ ^[a-z0-9][a-z0-9-]*$ ]]; then
+            echo "Set the FLY_APP_NAME repository variable."
+            exit 1
+          fi
+          flyctl deploy --remote-only --ha=false --app "$FLY_APP_NAME"
+          flyctl status --app "$FLY_APP_NAME"
+      - name: Check the public health endpoint
+        env:
+          FLY_APP_NAME: ${{ vars.FLY_APP_NAME }}
+        run: |
+          curl --fail --silent --show-error --max-time 20 --retry 4 --retry-all-errors \
+            "https://${FLY_APP_NAME}.fly.dev/healthz" | grep -Fx ok

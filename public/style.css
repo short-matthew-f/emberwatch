@@ -2298,3 +2298,224 @@ meter::-webkit-meter-optimum-value {
     width: 38px;
   }
 }
+
+/* Return to an expedition */
+#resumeSolo {
+  height: 3.6em;
+  gap: 0.65em;
+}
+#resumeSolo .portrait {
+  width: 2.35em;
+  border: 1px solid #7f4c1b;
+  border-radius: 6px;
+}
+#resumeSolo small {
+  display: block;
+  font: 0.75em Body;
+  color: #552d17;
+  letter-spacing: 0;
+}
+nav:has(#resumeSolo:not([hidden])) {
+  gap: 0.82em;
+}
+#reconnectBar {
+  width: 100%;
+  accent-color: var(--gold);
+}
+.saveNote {
+  text-align: center;
+  font-size: 14px;
+  color: #c0d4e9;
+}
+.saveNote strong {
+  color: var(--gold);
+}
+
+/* The first watch */
+#hud #actions:not(:empty) ~ #firstWave,
+#hud.coaching #hint {
+  display: none;
+}
+#hud #firstWave {
+  bottom: calc(4vh + 7.5em);
+  left: 2vw;
+  width: min(25vw, 22em);
+  padding: 0.7em 1em 0.9em;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid #d7b778;
+  background: linear-gradient(115deg, #192e43f7, #0b192af5);
+  box-shadow:
+    0 7px 20px #07162150,
+    inset 0 0 0 3px #142030;
+}
+#firstWave header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #93eddb;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-size: 0.85em;
+}
+#firstWave strong {
+  display: block;
+  margin: 0.14em 0 0.28em;
+  font: 1.18em Cap;
+  color: var(--gold);
+}
+#firstWave p {
+  font-size: 1em;
+  color: #e3ebf5;
+  line-height: 1.38;
+}
+#firstWave kbd,
+#firstWave b {
+  color: var(--gold);
+  font: inherit;
+}
+#firstWave kbd {
+  padding: 0 0.25em;
+  border-radius: 4px;
+  border: 1px solid #ac8958a6;
+  background: #0b1623;
+}
+#hud #skipGuide {
+  box-shadow: none;
+  color: #fff1cf;
+  padding: 0.25em 0.6em;
+  background: #223449;
+  border-color: #60778e;
+}
+#firstWave > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 0.8em;
+}
+#firstWave i {
+  height: 3px;
+  background: #42546b;
+  border-radius: 3px;
+  flex: 1;
+}
+#firstWave .on {
+  background: #79e4cc;
+}
+#hud .guided {
+  outline: 2px solid #8bffed;
+  outline-offset: 3px;
+  box-shadow: 0 0 22px #4bffe4bb;
+  border-radius: 7px;
+}
+#hud #buildHere {
+  transform: translate(-50%, -50%) scaleY(0.8);
+  border-radius: 50%;
+  aspect-ratio: 1;
+  border: 3px solid #fff7ab;
+  background: #ffdb5e40;
+  box-shadow:
+    0 0 0 2px #704214ad,
+    0 0 15px 4px #ffe070cc,
+    inset 0 0 14px #ffeea8;
+}
+#buildHere i {
+  position: absolute;
+  left: calc(50% - 4px);
+  top: calc(50% - 4px);
+  width: 8px;
+  height: 8px;
+  background: #fffbd0;
+  box-shadow: 0 0 0 1px #805431;
+  transform: rotate(var(--turn, 0deg)) translateY(-2.1em) rotate(45deg);
+}
+#buildHere i:nth-child(2) {
+  --turn: 90deg;
+}
+#buildHere i:nth-child(3) {
+  --turn: 180deg;
+}
+#buildHere i:nth-child(4) {
+  --turn: 270deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #buildHere:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3px solid #fffac4;
+    animation: markSite 1.6s ease-out infinite;
+  }
+  @keyframes markSite {
+    from {
+      transform: scale(0.35);
+    }
+    to {
+      transform: scale(1.5);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 850px), (max-height: 550px) {
+  #hud #firstWave {
+    bottom: calc(3.3vh + 7em);
+    width: min(28vw, 235px);
+    font-size: 11px;
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) {
+  #hud #firstWave {
+    top: calc(3vh + 7.1em);
+    bottom: auto;
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) and (max-height: 415px) {
+  #hud #firstWave {
+    width: min(33vw, 260px);
+    padding: 0.45em 0.8em;
+  }
+  #firstWave > div {
+    margin-top: 0.45em;
+  }
+}
+@media (max-width: 560px) {
+  #hud #firstWave {
+    left: 2vw;
+    top: calc(3vh + 6em);
+    bottom: auto;
+    width: 48vw;
+    font-size: 11px;
+  }
+  #firstWave strong {
+    font-size: 1.04em;
+  }
+  #hud.keep .wave {
+    left: auto;
+    right: 2vw;
+    transform: none;
+    top: calc(3vh + 5em);
+  }
+  #hud.keep #heroHud {
+    top: calc(3vh + 12.3em);
+  }
+  #hud.keep #camp {
+    top: calc(3vh + 18em);
+  }
+  #hud.keep #team {
+    top: calc(3vh + 5em);
+    max-width: 56vw;
+  }
+  #firstWave header {
+    font-size: 0.78em;
+  }
+}
+.coachOption {
+  justify-content: flex-start;
+  color: #d1deec;
+  font-size: 14px;
+  cursor: pointer;
+}
+.coachOption input {
+  width: 18px;
+  height: 18px;
+}

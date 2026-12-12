@@ -98,7 +98,29 @@ test(
     assert.equal(match.players[0].hero, 2);
     assert.equal(match.players.length, 1);
     assert.equal(match.builds[0].owner, id);
-    resumed.write({ op: "leave" });
+    // A page reload can establish the replacement socket before the old TCP connection closes.
+    resumed.write({ op: "input", x: 1, z: 0 });
+    const closed = once(resumed, "close");
+    const replacement = await connect(roomCode, { resume });
+    assert.equal((await closed)[0], 4001);
+    assert.equal(replacement.hello.id, id);
+    const next = await until(replacement, (s) => s.players.length === 1);
+    assert.equal(next.builds[0].owner, id);
+    replacement.write({ op: "ready" });
+    const started = await until(
+      replacement,
+      (s) => s.phase === "Battle" && s.enemies.length,
+    );
+    assert.equal(started.players[0].x, next.players[0].x);
+    replacement.write({ op: "leave" });
+    const captain = await connect();
+    const departing = await connect(captain.hello.code, { reconnect: true });
+    captain.write({ op: "ready" });
+    await until(departing, (s) => s.players[0].ready);
+    departing.write({ op: "leave" });
+    const solo = await until(captain, (s) => s.players.length === 1);
+    assert.equal(solo.phase, "Battle");
+    captain.write({ op: "leave" });
     const host = await connect(),
       code = host.hello.code;
     const peers = await Promise.all([

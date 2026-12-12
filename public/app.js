@@ -1,3 +1,10 @@
+import { firstWaveGuide } from "./guide.js";
+import {
+  checkpoint,
+  restoreCheckpoint,
+  soloSlot,
+  recallRoom,
+} from "./recovery.js";
 import {
   chapters,
   campaignRecord,
@@ -256,7 +263,11 @@ function settings() {
       '<button id="guide">How to Play</button><button class="primary" id="return">' +
       (s ? "Resume" : "Done") +
       "</button>" +
-      (s ? '<button id="exit">Leave Match</button>' : ""),
+      (s
+        ? ws
+          ? '<button id="exit">Leave Match</button>'
+          : '<p class="saveNote">Solo checkpoints keep your latest build phase. Leaving during combat restarts this wave.</p><button id="exit">Save &amp; leave</button>'
+        : ""),
   );
   $("#volume").parentElement.insertAdjacentHTML(
     "afterend",
@@ -377,12 +388,23 @@ function settings() {
           persist(i);
         });
         if (history !== undefined) saveRecord(campaignRecord(history));
+        showResume();
         toast("Save restored");
       } catch {
         toast("Could not read this hero save");
       }
     };
   }
+  $("#guide").insertAdjacentHTML(
+    "beforebegin",
+    '<label class="coachOption"><input type="checkbox" id="coachEnabled">Guide the first solo wave at Emberfall Keep</label>',
+  );
+  $("#coachEnabled").checked = guideEnabled();
+  $("#coachEnabled").onchange = (e) => {
+    if (coach) coach.stop();
+    localStorage.emberGuide = e.target.checked ? "on" : "off";
+    if (s && !ws) mountCoach();
+  };
   $("#return").onclick = close;
   $("#guide").onclick = help;
   if (s) {
@@ -440,10 +462,11 @@ function persist(h) {
   localStorage.setItem("emberHero" + h, JSON.stringify(saves[h]));
   localStorage.champion = selected;
 }
-function reward(item, h) {
+function reward(item, h, claimId) {
   const { clear, ...drop } = item;
-  const claim = clear ? `clear-${clear.map}-${clear.mode}` : item.wave;
-  if (claim === lastClaim) return;
+  const claim =
+    claimId ?? (clear ? `clear-${clear.map}-${clear.mode}` : item.wave);
+  if (ws && claim === lastClaim) return;
   lastClaim = claim;
   if (clear) {
     const record = readRecord();
@@ -451,6 +474,7 @@ function reward(item, h) {
   }
   grant(saves[h], drop, item.wave);
   persist(h);
+  if (ws) saveSeat();
   tone(1130, 0.5);
   toast(
     "+" + item.xp + " XP · " + qualities[item.rarity] + " " + itemName(item, h),
@@ -481,6 +505,57 @@ function selectBox(q, choices, current) {
     "</select>"
   );
 }
+const slot = soloSlot(localStorage);
+let saving = true;
+function saveRun() {
+  if (!s || ws || !saving || s.phase === "Battle") return;
+  try {
+    saving = slot.write(checkpoint(s));
+  } catch {
+    saving = false;
+  }
+  if (!saving) toast("Solo autosave paused. Check storage or other game tabs.");
+}
+function readRun() {
+  return restoreCheckpoint(slot.read(), readRecord(), saves);
+}
+function showResume() {
+  const run = readRun(),
+    resume = $("#resumeSolo");
+  resume.hidden = !run;
+  $("#solo").classList.toggle("primary", !run);
+  if (run) {
+    const p = run.players[0];
+    resume.innerHTML =
+      portrait(p.hero) +
+      `<span>Resume solo<small>${maps[run.map].name} · Wave ${run.wave}</small></span>`;
+    resume.title =
+      heroes[p.hero].name +
+      " · " +
+      (run.campaign ? "Campaign" : "Free Play") +
+      " · " +
+      modes[run.mode];
+  }
+}
+$("#resumeSolo").onclick = () => {
+  const run = readRun();
+  if (!run) {
+    showResume();
+    return toast("This checkpoint is no longer available.");
+  }
+  s = run;
+  id = 1;
+  selected = me().hero;
+  progress = readRecord();
+  saving = true;
+  lastClaim = 0;
+  begin();
+};
+window.addEventListener("storage", (e) => {
+  if (!s && !ws && (e.key === "emberSoloRun" || e.key === "emberCampaign"))
+    showResume();
+});
+window.addEventListener("pagehide", saveRun);
 function openCamp(multi = false, invite = "") {
   progress = readRecord();
   freePlay = false;
@@ -548,11 +623,20 @@ function camp(multi = false, invite = "") {
   $("#campaignPlay").onclick = () => switchPlay(false);
   $("#freePlay").onclick = () => switchPlay(true);
   if (!multi) {
+    if (!$("#resumeSolo").hidden) {
+      $("#enter").textContent = "Start new run";
+      panel.insertAdjacentHTML(
+        "beforeend",
+        '<p class="saveNote">Starting a new solo run replaces your checkpoint. Your heroes and campaign clears are safe.</p>',
+      );
+    }
     $("#enter").onclick = () => {
+      saving = true;
       s = fresh(mapId, mode, record);
       id = 1;
       lastClaim = 0;
       join(s, id, heroes[selected].name, kit(selected, save));
+      saveRun();
       begin();
     };
     return;
@@ -738,8 +822,39 @@ function armory(h, back = close) {
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
 const invite = new URL(location.href).searchParams.get("room");
-if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
-let net, nextInput, lastInput, latency, region;
+let net, nextInput, lastInput, latency, region, reconnectTimer;
+const seatKey = "emberRoomSeat";
+function saveSeat() {
+  try {
+    if (resumeToken)
+      sessionStorage.setItem(
+        seatKey,
+        JSON.stringify({ code, token: resumeToken, lastClaim }),
+      );
+    else sessionStorage.removeItem(seatKey);
+  } catch {
+    /* A live socket still works with tab storage disabled. */
+  }
+}
+function reconnecting() {
+  if (disconnected) return;
+  disconnected = Date.now();
+  clear();
+  modal(
+    "Rejoining your party",
+    `<p class="saveNote">Room <strong>${code}</strong> · Your seat is held for up to 20 seconds.</p><progress id="reconnectBar" max="20" value="20"></progress><button id="cancelRetry">Leave room</button>`,
+    true,
+  );
+  $("#cancelRetry").onclick = leave;
+  reconnectTimer = setInterval(() => {
+    const remaining = 20 - (Date.now() - disconnected) / 1000;
+    if ($("#reconnectBar")) $("#reconnectBar").value = Math.max(0, remaining);
+    if (remaining <= 0) {
+      leave();
+      toast("Room connection timed out. Join again with the room code.");
+    }
+  }, 250);
+}
 function connect(room, resuming = false) {
   net = timeline();
   nextInput = controls();
@@ -760,7 +875,8 @@ function connect(room, resuming = false) {
     (location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/",
   ));
   c.binaryType = "arraybuffer";
-  c.onopen = () =>
+  c.onopen = () => {
+    if (c !== ws) return;
     c.send(
       JSON.stringify({
         op: "join",
@@ -777,6 +893,7 @@ function connect(room, resuming = false) {
         resume: resumeToken,
       }),
     );
+  };
   c.onmessage = (e) => {
     if (c !== ws) return;
     const msg =
@@ -799,11 +916,17 @@ function connect(room, resuming = false) {
       id = msg.id;
       code = msg.code;
       region = msg.region;
+      if (invite && invite !== code) {
+        const url = new URL(location.href);
+        url.searchParams.delete("room");
+        history.replaceState(null, "", url);
+      }
       resumeToken = msg.resume;
+      saveSeat();
     }
     if (msg.reward) {
-      reward(msg.reward, msg.hero);
-      send({ op: "claim", wave: msg.reward.wave });
+      reward(msg.reward, msg.hero, msg.claim);
+      send({ op: "claim", wave: msg.reward.wave, claim: msg.claim });
     }
     if (msg.rtt != null)
       latency = latency === null ? msg.rtt : latency * 0.65 + msg.rtt * 0.35;
@@ -812,7 +935,10 @@ function connect(room, resuming = false) {
       if (!net.receive(state, msg.tick, performance.now())) return;
       if (disconnected) {
         disconnected = 0;
-        toast("Reconnected");
+        clearInterval(reconnectTimer);
+        close();
+        previous = "";
+        toast("Back in room " + code);
       }
       const first = !s;
       const arrived =
@@ -821,6 +947,7 @@ function connect(room, resuming = false) {
         state.wave === 1 &&
         state.players.some((p) => !s.players.some((prev) => prev.id === p.id));
       s = state;
+      if (first && me()) selected = me().hero;
       if (s.phase === "Build" && me()) {
         if ($("#partyBoard")) refreshBoard();
         else if (
@@ -838,25 +965,29 @@ function connect(room, resuming = false) {
       else if (!document.hidden) effects(s.fx);
     }
   };
-  c.onclose = () => {
+  c.onclose = (event) => {
     if (c !== ws) return;
-    if (s && resumeToken) {
-      if (!disconnected) disconnected = Date.now();
-      if (Date.now() - disconnected < 18500) {
-        clear();
-        toast("Reconnecting to " + code + "…");
-        retry = setTimeout(() => connect(code, true), 1000);
-        return;
-      }
+    if (event.code === 4001) {
+      leave();
+      toast("Your hero rejoined in another tab.");
+      return;
+    }
+    if (resumeToken) {
+      reconnecting();
+      retry = setTimeout(() => connect(code, true), 1000);
+      return;
     }
     leave();
     toast("Connection lost. Join the room again.");
   };
 }
 function leave() {
+  saveRun();
+  clearInterval(reconnectTimer);
   previous = "";
   clearTimeout(retry);
   resumeToken = null;
+  saveSeat();
   disconnected = 0;
   if (ws?.readyState === 1) ws.send(JSON.stringify({ op: "leave" }));
   ws?.close();
@@ -868,8 +999,35 @@ function leave() {
   $("#camera").hidden = true;
   drawScout = null;
   main.hidden = false;
+  showResume();
+  hud.classList.remove("coaching");
+  coach = null;
   hud.innerHTML = "";
   clear();
+}
+let coach;
+function guideEnabled() {
+  return (
+    localStorage.emberGuide === "on" ||
+    (localStorage.emberGuide !== "off" && !progress[0])
+  );
+}
+function mountCoach() {
+  $("#firstWave")?.remove();
+  $("#buildHere")?.remove();
+  coach = null;
+  if (
+    !ws &&
+    s.campaign &&
+    s.map === 0 &&
+    s.mode === 0 &&
+    s.wave <= 2 &&
+    guideEnabled()
+  ) {
+    coach = firstWaveGuide(hud, view, true, () => {
+      localStorage.emberGuide = "off";
+    });
+  }
 }
 let updateCrown,
   autoFollow = false;
@@ -909,6 +1067,7 @@ async function begin() {
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
 <div id="tray"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
+  hud.classList.remove("coaching");
   hud.classList.toggle("keep", s.map === 0);
   hud.classList.remove("crown");
   const map = maps[s.map];
@@ -927,6 +1086,7 @@ async function begin() {
   drawScout = mountScout(hud, view);
   $("#camera").hidden = false;
   renderTray();
+  mountCoach();
   $("#tray").onclick = (e) => {
     let b = e.target.closest("button");
     if (b) choose(+b.dataset.type);
@@ -936,6 +1096,7 @@ async function begin() {
   $("#heroHud").onclick = () => {
     if (s.phase !== "Build" || me().ready)
       return toast("Manage equipment before readying up");
+    coach?.gear();
     armory(me().hero);
   };
   $("#ready").onclick = () => send({ op: "ready" });
@@ -1012,7 +1173,28 @@ function send(a) {
     if (ws.readyState === 1) ws.send(JSON.stringify(a));
     return;
   }
+  if (a.op === "ready") saveRun();
   const reason = act(s, me(), a);
+  if (!reason && a.op === "reset" && s.wave === 1) mountCoach();
+  if (
+    !reason &&
+    [
+      "place",
+      "move",
+      "sell",
+      "upgrade",
+      "repair",
+      "priority",
+      "rotate",
+      "loadout",
+      "travel",
+      "warp",
+      "continue",
+      "harder",
+      "reset",
+    ].includes(a.op)
+  )
+    saveRun();
   if (reason) toast(reason);
   effects(s.fx);
   s.fx = [];
@@ -1345,6 +1527,7 @@ function loop(time) {
   while (acc >= 0.05) {
     acc -= 0.05;
     if (!paused) {
+      const phase = s.phase;
       tick(s, { [id]: i }, 0.05);
       effects(s.fx);
       s.fx = [];
@@ -1352,6 +1535,7 @@ function loop(time) {
         reward(me().reward, me().hero);
         me().reward = null;
       }
+      if (phase !== s.phase) saveRun();
     }
   }
   let b = s.builds.find((b) => b.id === chosen);
@@ -1367,6 +1551,7 @@ function loop(time) {
     relocating,
   );
   drawScout(s, id, zoom, time);
+  coach?.update(s, choice, i);
 }
 requestAnimationFrame(loop);
 function setZoom(value) {
@@ -1540,4 +1725,24 @@ function renderTray() {
         "</b></button>",
     )
     .join("");
+}
+
+showResume();
+let seat;
+try {
+  seat = recallRoom(
+    sessionStorage.getItem(seatKey),
+    performance.getEntriesByType("navigation")[0]?.type,
+    invite,
+  );
+} catch {}
+if (seat) {
+  code = seat.code;
+  resumeToken = seat.token;
+  lastClaim = seat.lastClaim;
+  reconnecting();
+  connect(code, true);
+} else {
+  saveSeat();
+  if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
 }
