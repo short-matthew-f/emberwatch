@@ -1,0 +1,54 @@
+Emberwatch · Audio credits
+
+Original sound design, score and soundscapes for Emberwatch.
+Source recordings used under CC0 1.0 (public domain dedication).
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Edited, retimed and layered with synthesized audio.
+
+rubberduck
+https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+metal_hit_02.ogg
+metal_hit_03.ogg
+metal_hit_04.ogg
+metal_sheet_03.ogg
+wood_breaking_01.ogg
+wood_breaking_02.ogg
+wood_cracking_01.ogg
+wood_cracking_02.ogg
+wood_cracking_03.ogg
+wood_hit_04.ogg
+wood_hit_05.ogg
+wood_hit_09.ogg
+
+artisticdude
+https://opengameart.org/content/rpg-sound-pack
+RPG Sound Pack/NPC/gutteral beast/mnstr14.wav
+RPG Sound Pack/NPC/gutteral beast/mnstr5.wav
+RPG Sound Pack/NPC/shade/shade12.wav
+RPG Sound Pack/NPC/shade/shade8.wav
+RPG Sound Pack/battle/swing.wav
+RPG Sound Pack/battle/swing2.wav
+RPG Sound Pack/battle/swing3.wav
+RPG Sound Pack/battle/sword-unsheathe4.wav
+RPG Sound Pack/inventory/bubble2.wav
+RPG Sound Pack/inventory/chainmail1.wav
+RPG Sound Pack/inventory/chainmail2.wav
+RPG Sound Pack/inventory/coin.wav
+
+rubberduck
+https://opengameart.org/content/100-cc0-sfx
+bell_01.ogg
+glass_01.ogg
+glass_02.ogg
+glass_03.ogg
+glass_04.ogg
+gong_01.ogg
+splash_01.ogg
+splash_02.ogg
+
+Kenney (www.kenney.nl)
+https://opengameart.org/content/50-rpg-sound-effects
+OGG/cloth1.ogg
+OGG/cloth4.ogg
+OGG/handleCoins2.ogg

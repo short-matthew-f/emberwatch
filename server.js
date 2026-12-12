@@ -68,6 +68,7 @@ const server = http.createServer(async (req, res) => {
           css: "text/css",
           html: "text/html",
           png: "image/png",
+          mp3: "audio/mpeg",
           woff2: "font/woff2",
           svg: "image/svg+xml",
         }[file.split(".").pop()] || "application/octet-stream",

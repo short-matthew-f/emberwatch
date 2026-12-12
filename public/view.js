@@ -1181,7 +1181,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (kind === "ultimate") m.cast = time;
       else m.fired = time;
     }
-    sound(kind);
+    if (kind !== "damage") sound(kind, { ...cue, x: f.x, z: f.z });
     if (f.num) {
       if (kind === "critical") particles.emit(kind, f, time);
       if (labels.childElementCount >= (settings.reduced ? 10 : 28)) return;
@@ -1211,7 +1211,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
         : (s.players.find((p) => "p" + p.id === source)?.angle ?? 0);
     particles.emit(kind, f, time, angle, cue.tower >= 0);
   }
+  let warned = false;
   function clearCombat() {
+    warned = false;
     particles.clear();
     for (const m of models.values()) scene.remove(m.g);
     models.clear();
@@ -1362,6 +1364,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
     motes.position.x = Math.sin(time * 0.001) * 0.22;
     targetDummy.visible = s.phase === "Build";
     tide.visible = mapId === 3 && s.time % 14 > 7;
+    // A boss volley sets several markers at once. Announce the closest one once.
+    const hazards = s.marks.filter((a) => a.kind !== 2 && a.warning > 0);
+    if (hazards.length && !warned && me) {
+      const distance = (m) => Math.hypot(m.x - me.x, m.z - me.z);
+      const near = hazards.reduce((a, b) =>
+        distance(a) < distance(b) ? a : b,
+      );
+      sound("warning", { x: near.x, z: near.z });
+    }
+    warned = hazards.length > 0;
     for (const m of marks) m.visible = false;
     s.marks.forEach((a, i) => {
       if (!marks[i]) {

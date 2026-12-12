@@ -1,117 +1,278 @@
-// Short synthesized voices. Each family has its own retrigger limit so a
-// crowded lane cannot drown out a boss or a hero casting a skill.
-export function combatAudio(ctx, volume) {
-  const last = new Map();
-  const noise = ctx.createBuffer(
-    1,
-    Math.ceil(ctx.sampleRate * 0.46),
-    ctx.sampleRate,
-  );
-  const data = noise.getChannelData(0);
-  let seed = 819;
-  for (let i = 0; i < data.length; i++) {
+import { clips } from "./sound-bank.js";
+import { synthFallback } from "./synth-fallback.js";
+
+// One MP3 per bank. Decode once on the client after the first user gesture.
+async function bank(ctx, file) {
+  const response = await fetch(new URL(file, import.meta.url));
+  if (!response.ok) throw Error(file);
+  return ctx.decodeAudioData(await response.arrayBuffer());
+}
+
+export function spatialMix(event, listener) {
+  if (!listener || event.x == null || event.z == null)
+    return { pan: 0, gain: 1 };
+  const dx = event.x - listener.x,
+    dz = event.z - listener.z;
+  const distance = Math.hypot(dx, dz);
+  return {
+    pan: 0.86 * Math.tanh(dx / 10),
+    gain: 0.24 + 0.76 / (1 + (distance / 12) ** 2),
+  };
+}
+
+// Clip, relative gain, minimum seconds between triggers, base playback rate.
+const voices = {
+  arrow: ["bow", 0.45, 0.11, 0.95],
+  pierce: ["bow", 0.46, 0.13, 1.16],
+  bolt: ["bow", 0.43, 0.15, 0.81],
+  sweep: ["blade", 0.67, 0.16],
+  spirit: ["soul", 0.51, 0.22],
+  lightning: ["arc", 0.57, 0.18],
+  beam: ["arc", 0.43, 0.22, 1.26],
+  rift: ["soul", 0.42, 0.27, 0.72],
+  fire: ["flame", 0.54, 0.22],
+  ice: ["frost", 0.47, 0.26],
+  heal: ["soul", 0.46, 0.35, 1.21],
+  lob: ["blade", 0.42, 0.32, 0.68],
+  blast: ["burst", 0.56, 0.28],
+  impact: ["burst", 0.83, 0.29, 0.83],
+  meteor: ["burst", 0.62, 0.28, 1.18],
+  volley: ["bow", 0.65, 0.18, 1.21],
+  spikes: ["blade", 0.38, 0.22, 1.27],
+  rotor: ["blade", 0.34, 0.25, 1.18],
+  hostile: ["dash", 0.35, 0.25, 0.77],
+  roots: ["hit", 0.49, 0.25, 0.73],
+  decoy: ["hit", 0.35, 0.24],
+  hurt: ["hit", 0.59, 0.18],
+  vanish: ["hit", 0.34, 0.22, 0.75],
+  critical: ["crit", 0.54, 0.22],
+  dash: ["dash", 0.58, 0.25],
+  gold: ["coin", 0.36, 0.29],
+  pulse: ["dash", 0.32, 0.42, 0.73],
+  exposed: ["bell", 0.47, 0.55, 0.77],
+  arrival: ["roar", 1.04, 1.25],
+  phase: ["rage", 0.94, 1.06],
+  warning: ["warn", 0.63, 1.25],
+  wave: ["horn", 0.55, 1],
+  click: ["hit", 0.25, 0.07, 1.83],
+};
+const varied = new Set(["bow", "blade", "arc", "soul", "hit", "burst"]);
+const featured = new Set([
+  "arrival",
+  "phase",
+  "warning",
+  "reward",
+  "wave",
+  "ultimate",
+  "exposed",
+]);
+
+export function combatAudio(ctx, volume, ambience = () => 0.48) {
+  const master = ctx.createGain(),
+    background = ctx.createGain(),
+    effects = ctx.createGain();
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -10;
+  compressor.ratio.value = 5;
+  compressor.knee.value = 8;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.18;
+  master.gain.value = 1;
+  background.gain.value = 0.27 * ambience();
+  effects.gain.value = volume();
+  background.connect(compressor);
+  effects.connect(compressor);
+  compressor.connect(master).connect(ctx.destination);
+
+  let buffer,
+    beds,
+    loop,
+    mapId = null,
+    hidden = false,
+    quietUntil = 0;
+  let fallback;
+  const active = new Map(),
+    last = new Map(),
+    variants = new Map();
+  // Audio variation must never consume the solo simulation's random stream.
+  let seed = 6721;
+  function random() {
     seed = (seed * 16807) % 2147483647;
-    data[i] = seed / 1073741824 - 1;
+    return seed / 2147483647;
   }
-  function voice(start, from, to, length, level, type = "sine") {
-    const amp = ctx.createGain(),
-      t = ctx.currentTime + start;
-    const noisy = type === "noise";
-    const v = noisy ? ctx.createBufferSource() : ctx.createOscillator();
-    let tone = v;
-    if (noisy) {
-      v.buffer = noise;
-      tone = ctx.createBiquadFilter();
-      tone.type = "bandpass";
-      tone.Q.value = 1.3;
-      v.connect(tone);
-    } else v.type = type;
-    tone.frequency.setValueAtTime(from, t);
-    tone.frequency.exponentialRampToValueAtTime(to, t + length);
-    amp.gain.setValueAtTime(0.0001, t);
-    amp.gain.exponentialRampToValueAtTime(
-      Math.max(0.0001, level * volume()),
-      t + 0.006,
-    );
-    amp.gain.exponentialRampToValueAtTime(0.0001, t + length);
-    tone.connect(amp).connect(ctx.destination);
-    v.start(t);
-    v.stop(t + length + 0.005);
+  function refresh() {
+    master.gain.setTargetAtTime(hidden ? 0 : 1, ctx.currentTime, 0.009);
+    effects.gain.setTargetAtTime(volume(), ctx.currentTime, 0.009);
+    background.gain.setTargetAtTime(0.27 * ambience(), ctx.currentTime, 0.08);
   }
-  return function play(kind) {
-    if (!volume() || ctx.state === "suspended") return;
-    function ready(group, gap) {
-      if (ctx.currentTime - (last.get(group) ?? -Infinity) < gap) return false;
-      last.set(group, ctx.currentTime);
-      return true;
+  function soundscape(map) {
+    if (map === mapId && (loop || map == null || !beds)) return;
+    mapId = map;
+    if (loop) {
+      loop.stop();
+      loop = null;
     }
-    switch (kind) {
-      case "arrival":
-      case "phase":
-        if (!ready("boss", 0.65)) break;
-        voice(0, 160, 35, 0.82, 0.32);
-        for (const hz of [73.42, 110, 146.83])
-          voice(0.05, hz * 0.92, hz, 1.35, 0.09, "triangle");
-        voice(0, 1100, 85, 0.45, 0.26, "noise");
-        break;
-      case "ultimate":
-        if (!ready("cast", 0.2)) break;
-        voice(0, 260, 42, 0.57, 0.24);
-        [440, 659, 880].forEach((n, i) =>
-          voice(i * 0.055, n / 2, n, 0.37, 0.08),
+    if (map == null || !beds) return;
+    const [start, duration] = clips["map" + map];
+    loop = ctx.createBufferSource();
+    loop.buffer = beds;
+    loop.loop = true;
+    loop.loopStart = start;
+    loop.loopEnd = start + duration;
+    loop.connect(background);
+    loop.start(ctx.currentTime, start);
+  }
+  refresh();
+  const ready = Promise.all([
+    bank(ctx, "sounds.mp3")
+      .then((b) => {
+        buffer = b;
+      })
+      .catch(() => {
+        fallback = synthFallback(ctx, effects);
+      }),
+    bank(ctx, "landscapes.mp3")
+      .then((b) => {
+        beds = b;
+        soundscape(mapId);
+      })
+      .catch(() => {}),
+  ]).then(() => ({ sounds: !!buffer, landscapes: !!beds }));
+
+  function clear() {
+    soundscape(null);
+    for (const source of active.keys()) source.stop();
+    active.clear();
+    last.clear();
+    quietUntil = 0;
+  }
+  function visibility(value) {
+    hidden = value;
+    refresh();
+  }
+  function take(name) {
+    if (!varied.has(name)) return name;
+    const index =
+      ((variants.get(name) ?? -1) + 1 + Math.floor(random() * 2)) % 3;
+    variants.set(name, index);
+    return name + index;
+  }
+  function play(kind, event = {}, listener, now = ctx.currentTime) {
+    if (!volume() || hidden || ctx.state === "closed" || kind === "damage")
+      return;
+    if (!buffer) {
+      fallback?.(
+        kind === "warning" ? "phase" : kind === "reward" ? "gold" : kind,
+      );
+      return;
+    }
+    const local = listener != null && event.source === "p" + listener.id;
+    const special = featured.has(kind);
+    const { pan, gain } = spatialMix(event, listener);
+    const own = local || kind === "click";
+    const level = own
+      ? 1
+      : special
+        ? 0.74 + 0.26 * gain
+        : (event.hero != null ? 0.63 : 0.49) * gain;
+    const stereo = own ? 0 : pan;
+    // Reserve eight voices for the local player, warnings and loot.
+    for (const [src, end] of active) if (end <= now) active.delete(src);
+    const cap = special ? 24 : own ? 20 : 16;
+    function layer(name, gain, rate = 1, delay = 0, position = stereo) {
+      if (active.size >= cap) return;
+      const [start, duration] = clips[take(name)];
+      const at = now + delay,
+        end = at + duration / rate;
+      const src = ctx.createBufferSource(),
+        amp = ctx.createGain(),
+        panner = ctx.createStereoPanner();
+      src.buffer = buffer;
+      src.playbackRate.value = rate;
+      panner.pan.value = position;
+      const attenuation =
+        !special && now < quietUntil ? (own ? 0.65 : 0.34) : 1;
+      amp.gain.value = gain * level * attenuation;
+      if (name === "bow") {
+        // Soften the rapid high-frequency transients over a long wave.
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 3600 + random() * 2900;
+        src.connect(filter).connect(amp);
+      } else src.connect(amp);
+      amp.connect(panner).connect(effects);
+      active.set(src, end);
+      src.onended = () => active.delete(src);
+      src.start(at, start);
+      src.stop(end);
+    }
+    const preset = voices[kind];
+    if (!preset && kind !== "reward" && kind !== "ultimate") return;
+    const group =
+      (own ? "self" : special ? "alert" : "world") +
+      (special ? kind : preset[0]);
+    const gap = preset?.[2] ?? 0.28;
+    if (now - (last.get(group) ?? -Infinity) < gap || active.size >= cap)
+      return;
+    last.set(group, now);
+    if (special)
+      quietUntil = Math.max(
+        quietUntil,
+        now +
+          (kind === "ultimate"
+            ? 0.46
+            : kind === "arrival" || kind === "phase"
+              ? 1.28
+              : 0.8),
+      );
+    if (kind === "reward") {
+      const tier = Math.max(0, Math.min(4, event.rarity ?? 0));
+      layer("coin", 0.62, 1);
+      for (let i = 0; i < tier; i++)
+        layer(
+          "bell",
+          0.29,
+          [0.5, 0.75, 1, 1.5][i],
+          0.08 + i * 0.107,
+          i % 2 ? 0.23 : -0.23,
         );
-        break;
-      case "critical":
-      case "gold":
-        if (!ready(kind, 0.11)) break;
-        voice(0, 1318, 1260, 0.11, 0.086);
-        voice(0.04, kind === "gold" ? 1760 : 1976, 1650, 0.18, 0.052);
-        break;
-      case "lightning":
-      case "beam":
-      case "rift":
-        if (!ready("arc", 0.105)) break;
-        voice(0, 5700, 550, 0.13, 0.2, "noise");
-        voice(0.012, 980, 112, 0.17, 0.063, "triangle");
-        break;
-      case "spirit":
-      case "heal":
-      case "ice":
-        if (!ready("chime", 0.155)) break;
-        voice(0, 523, 659, 0.27, 0.083);
-        voice(0.035, 988, 1175, 0.24, 0.049);
-        break;
-      case "impact":
-      case "blast":
-      case "meteor":
-      case "sweep":
-      case "lob":
-        if (!ready("impact", 0.13)) break;
-        voice(0, kind === "sweep" ? 225 : 132, 45, 0.29, 0.2);
-        voice(0, 1850, 170, 0.25, 0.21, "noise");
-        break;
-      case "arrow":
-      case "pierce":
-      case "volley":
-      case "bolt":
-      case "hostile":
-        if (!ready("shot", 0.086)) break;
-        voice(0, 3450, 730, 0.105, 0.12, "noise");
-        voice(0, kind === "arrow" ? 540 : 370, 115, 0.089, 0.09, "triangle");
-        break;
-      case "vanish":
-      case "hurt":
-      case "spikes":
-      case "rotor":
-        if (!ready("hit", 0.12)) break;
-        voice(0, 165, 79, 0.12, 0.1, "triangle");
-        break;
-      case "fire":
-      case "dash":
-      case "pulse":
-      case "roots":
-      case "decoy":
-        if (ready("whoosh", 0.14)) voice(0, 480, 1600, 0.16, 0.13, "noise");
+      if (tier === 4) layer("shimmer", 0.55, 1, 0.19);
+    } else if (kind === "ultimate") {
+      switch (event.hero) {
+        case 0:
+          for (let i = 0; i < 3; i++)
+            layer(
+              "bow",
+              0.56,
+              0.9 + i * 0.19,
+              0.074 * i,
+              stereo * 0.55 + (i - 1) * 0.42,
+            );
+          break;
+        case 1:
+          layer("blade", 0.68, 0.72);
+          layer("burst", 0.83, 0.76, 0.11);
+          break;
+        case 2:
+          layer("arc", 0.74, 0.73);
+          layer("burst", 0.8, 0.98, 0.17);
+          break;
+        default:
+          layer("frost", 0.68, 0.81);
+          layer("shimmer", 0.49, 1.14, 0.045);
+      }
+    } else {
+      const [name, strength, , rate = 1] = preset;
+      layer(name, strength, rate * (special ? 1 : 0.92 + random() * 0.16));
     }
+  }
+  return {
+    play,
+    ready,
+    soundscape,
+    refresh,
+    visibility,
+    clear,
+    stats: () => ({ voices: active.size, map: mapId, loop: !!loop }),
   };
 }

@@ -113,7 +113,14 @@ for (let i = 0; i < 56; i++) {
 }
 let voices,
   audio,
-  volume = Number(localStorage.volume ?? 0.4),
+  muted =
+    localStorage.emberMuted == null
+      ? localStorage.volume === "0"
+      : localStorage.emberMuted === "yes",
+  volume =
+    muted && localStorage.volume === "0" && localStorage.emberMuted == null
+      ? 0.4
+      : Number(localStorage.volume ?? 0.4),
   view,
   s,
   id,
@@ -135,42 +142,38 @@ let voices,
   previous = "",
   touchX = 0,
   touchZ = 0;
-function tone(hz, duration = 0.085, force = 1) {
-  if (!volume || !audio) return;
-  let osc = audio.createOscillator(),
-    g = audio.createGain(),
-    t = audio.currentTime;
-  osc.type = "triangle";
-  osc.frequency.setValueAtTime(hz, t);
-  osc.frequency.exponentialRampToValueAtTime(hz * 0.56, t + duration);
-  g.gain.setValueAtTime(0.095 * volume * force, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
-  osc.connect(g).connect(audio.destination);
-  osc.start();
-  osc.stop(t + duration);
+let atmosphere = Number(localStorage.emberAmbience ?? 0.48);
+function unlockAudio(e) {
+  if (!audio && window.AudioContext) {
+    audio = new AudioContext();
+    voices = combatAudio(
+      audio,
+      () => volume,
+      () => atmosphere,
+    );
+    voices.visibility(document.hidden || muted);
+    if (s && !game.hidden) voices.soundscape(s.map);
+    soundtrack(
+      audio,
+      () =>
+        s?.enemies.some((e) => e.type === 3)
+          ? 2
+          : s?.phase === "Battle"
+            ? 1
+            : 0,
+      () => (s && (!paused || ws) && !trackName && !muted ? music.volume : 0),
+    );
+  }
+  audio?.resume();
+  if (e.type === "pointerdown" && e.target.closest("button:not(#previewSound)"))
+    voices?.play("click");
 }
-document.addEventListener(
-  "pointerdown",
-  (e) => {
-    if (!audio && window.AudioContext) {
-      audio = new AudioContext();
-      voices = combatAudio(audio, () => volume);
-      soundtrack(
-        audio,
-        () =>
-          s?.enemies.some((e) => e.type === 3)
-            ? 2
-            : s?.phase === "Battle"
-              ? 1
-              : 0,
-        () => (s && (!paused || ws) && !trackName && volume ? music.volume : 0),
-      );
-    }
-    audio?.resume();
-    if (e.target.closest("button")) tone(610);
-  },
-  true,
-);
+document.addEventListener("pointerdown", unlockAudio, true);
+document.addEventListener("keydown", unlockAudio, {
+  capture: true,
+  once: true,
+});
+document.addEventListener("visibilitychange", syncAudio);
 function toast(t) {
   let el = $("#toast");
   el.innerText = t;
@@ -221,20 +224,23 @@ function modal(title, body, noClose = false) {
   panel.focus({ preventScroll: true });
 }
 const music = new Audio();
-function musicMute(muted) {
-  music.muted = muted;
+function syncAudio() {
+  music.muted = muted || document.hidden;
+  voices?.visibility(music.muted);
+  $("#sound").innerHTML = icon(muted ? "mute" : "sound");
+  $("#sound").setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+  $("#sound").title = muted ? "Unmute sound" : "Mute sound";
 }
-function sound(v) {
-  volume = v;
-  musicMute(!v);
-  localStorage.volume = v;
-  $("#sound").innerHTML = icon(volume ? "sound" : "mute");
-  if ($("#volume")) $("#volume").value = v;
+function setMuted(value) {
+  muted = value;
+  localStorage.emberMuted = muted ? "yes" : "no";
+  localStorage.volume = volume;
+  syncAudio();
 }
-sound(volume);
+syncAudio();
 $("#sound").onclick = () => {
-  sound(volume ? 0 : 0.4);
-  tone(740);
+  setMuted(!muted);
+  if (!muted) voices?.play("coin");
 };
 $("#full").onclick = async () => {
   try {
@@ -303,6 +309,7 @@ function settings() {
   trackStatus();
   $("#gain").oninput = (e) => {
     music.volume = +e.target.value;
+    if (music.volume && muted) setMuted(false);
     localStorage.musicGain = music.volume;
   };
   if (trackName) {
@@ -338,11 +345,16 @@ function settings() {
     if (music.src) URL.revokeObjectURL(music.src);
     music.src = URL.createObjectURL(file);
     trackName = file.name;
-    if (!volume) sound(0.4);
+    if (muted) setMuted(false);
     play();
   };
-  $("#volume").oninput = (e) => sound(+e.target.value);
-  $("#volume").onchange = () => tone(620);
+  $("#volume").oninput = (e) => {
+    volume = +e.target.value;
+    localStorage.volume = volume;
+    voices?.refresh();
+    if (volume && muted) setMuted(false);
+  };
+  $("#volume").onchange = () => voices?.play("coin");
   if (!s) {
     $("#return").insertAdjacentHTML(
       "beforebegin",
@@ -426,7 +438,47 @@ function settings() {
     $("#track").parentElement,
     $("#trackName"),
   );
+  $("#trackVolume").insertAdjacentHTML(
+    "afterend",
+    '<label>Map ambience<input id="ambience" type="range" min="0" max="1" step=".01"></label>',
+  );
+  $("#ambience").value = atmosphere;
+  $("#ambience").oninput = (e) => {
+    atmosphere = +e.target.value;
+    if (atmosphere && muted) setMuted(false);
+    localStorage.emberAmbience = atmosphere;
+    voices?.refresh();
+  };
   if ($("#original")) mix.append($("#original"));
+  const clips = [
+    ["Ranger", "arrow"],
+    ["Warden", "sweep"],
+    ["Arcanist", "lightning"],
+    ["Mystic", "spirit"],
+    ["Boss", "arrival"],
+    ["Legendary loot", "reward"],
+  ];
+  const preview = document.createElement("button");
+  let sample = 0;
+  preview.id = "previewSound";
+  preview.textContent = "Hear " + clips[0][0];
+  preview.onclick = async () => {
+    if (!voices) return;
+    if (muted) setMuted(false);
+    if (!volume) {
+      $("#volume").focus();
+      toast("Turn up Sound effects to hear a sample.");
+      return;
+    }
+    preview.disabled = true;
+    await voices.ready;
+    if (!preview.isConnected) return;
+    voices.play(clips[sample][1], { source: "p1", rarity: 4 }, { id: 1 });
+    sample = (sample + 1) % clips.length;
+    preview.textContent = "Hear " + clips[sample][0];
+    preview.disabled = false;
+  };
+  mix.append(preview);
   const playOptions = group("Game options", "gameOptions");
   playOptions.append($("#graphics").parentElement);
   if (s) playOptions.append($("#zoom").parentElement);
@@ -539,7 +591,7 @@ function reward(item, h, claimId) {
   }
   persist(h);
   if (ws) saveSeat();
-  tone(1130, 0.5);
+  voices?.play("reward", { rarity: item.rarity });
   toast(
     "+" +
       item.xp +
@@ -879,6 +931,7 @@ function saveSeat() {
 function reconnecting() {
   if (disconnected) return;
   disconnected = Date.now();
+  voices?.clear();
   clear();
   modal(
     "Rejoining your party",
@@ -975,6 +1028,7 @@ function connect(room, resuming = false) {
       if (!net.receive(state, msg.tick, performance.now())) return;
       if (disconnected) {
         disconnected = 0;
+        voices?.soundscape(state.map);
         clearInterval(reconnectTimer);
         close();
         previous = "";
@@ -1038,6 +1092,7 @@ function leave() {
   close();
   game.hidden = true;
   view?.clearCombat();
+  voices?.clear();
   $("#camera").hidden = true;
   drawScout = null;
   main.hidden = false;
@@ -1089,8 +1144,8 @@ async function begin() {
     if (!view || view.mapId !== s.map) {
       view?.dispose();
       let module = await import("./view.js");
-      view = module.createView(game, s.map, (kind) => {
-        if (!document.hidden) voices?.(kind);
+      view = module.createView(game, s.map, (kind, event) => {
+        if (!document.hidden) voices?.play(kind, event, me());
       });
     }
   } catch (e) {
@@ -1101,6 +1156,8 @@ async function begin() {
   }
   if (!s) return;
   view.clearCombat();
+  voices?.clear();
+  voices?.soundscape(s.map);
   view.preferences();
   setZoom(1);
   autoFollow = !!maps[s.map].jumps;
@@ -1364,7 +1421,7 @@ function updateUI(b) {
       setZoom(2);
     }
     if (battle) close();
-    if (battle) tone(790, 0.42);
+    if (battle) voices?.play("wave");
     if (!battle && s.phase !== "Build") {
       modal(
         s.phase,

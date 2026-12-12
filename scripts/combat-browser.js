@@ -35,8 +35,8 @@ try {
     performance.now = () => now;
     localStorage.graphics = "2";
     const audio = (window.cues = []);
-    const view = createView(document.querySelector("#game"), 0, (k) =>
-      audio.push([now - 1000, k]),
+    const view = createView(document.querySelector("#game"), 0, (k, event) =>
+      audio.push([now - 1000, k, event]),
     );
     view.zoom(1.94);
     view.pan(0, 2.45);
@@ -195,6 +195,8 @@ try {
   console.log([...new Set(cues.map((c) => c[1]))], check);
   assert.equal(cues.filter((c) => c[1] === "arrival").length, 1);
   assert.ok(cues.some((c) => c[1] === "phase"));
+  assert.ok(cues.some((c) => c[1] === "warning"));
+  assert.ok(cues.some((c) => c[1] === "arrow" && c[2]?.source === "p1"));
   for (const kind of [
     "arrow",
     "sweep",

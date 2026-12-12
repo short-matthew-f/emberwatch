@@ -38,6 +38,31 @@ try {
   await shot("title");
   await click("#settings");
   await shot("settings");
+  await p.fill("#ambience", "0.17");
+  await p.fill("#volume", "0.25");
+  for (const next of [
+    "Warden",
+    "Arcanist",
+    "Mystic",
+    "Boss",
+    "Legendary loot",
+    "Ranger",
+  ]) {
+    await click("#previewSound");
+    await p.waitForFunction(
+      (name) =>
+        document.querySelector("#previewSound")?.textContent === "Hear " + name,
+      next,
+    );
+  }
+  await click("#return");
+  await click("#sound");
+  assert.equal(await p.getAttribute("#sound", "aria-label"), "Unmute sound");
+  await click("#sound");
+  await click("#settings");
+  assert.equal(await p.inputValue("#volume"), "0.25");
+  assert.equal(await p.inputValue("#ambience"), "0.17");
+  assert.equal(await p.inputValue("#gain"), "0.23");
   await p.selectOption("#motionMode", "reduced");
   assert.ok(await p.isDisabled("#shake"));
   assert.ok(!(await p.isChecked("#shake")));
