@@ -19,6 +19,11 @@ const pages = [
         "Start the wave. Hold Space to attack the nearest enemy, or aim with the mouse. On touchscreens, move with the left stick and hold Fire.",
       ],
       [
+        "3+",
+        "Armored Brutes",
+        "From wave three, blue armor lets Brutes push past heroes and shrug off most hero damage. One tower hit or a clash with a wall breaks it. Cover every approach.",
+      ],
+      [
         "4",
         "Recover",
         "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. Defeat the boss on wave six.",

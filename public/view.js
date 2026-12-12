@@ -1072,7 +1072,38 @@ export function createView(root, mapId = 0, sound = () => {}) {
     if (e.type === 4) ball(g, 0xf97435, 0, 1.13, -0.44, 0.79);
     if (e.type === 8)
       cyl(g, dark, 0, 1.39, 0.4, 0.55, 1.55, 0.72).rotation.x = 1.12;
-    if ([2, 8].includes(e.type)) {
+    if (e.type === 2) {
+      // The two bright shoulder plates and shield disappear on the first
+      // tower hit or wall strike. The bare Brute keeps its normal horns.
+      const shell = (g.userData.shell = group(g));
+      for (const side of [-1, 1]) {
+        box(
+          shell,
+          0x2753ac,
+          side * 0.64,
+          0.8,
+          0.04,
+          0.54,
+          0.72,
+          0.82,
+        ).rotation.z = -side * 0.26;
+        box(
+          shell,
+          "#96efff",
+          side * 0.7,
+          1.14,
+          0.05,
+          0.44,
+          0.095,
+          0.76,
+        ).rotation.z = -side * 0.26;
+      }
+      cyl(shell, 0x204585, 0, 1.31, 0, 1.24, 0.48, 0.82, 6);
+      cyl(shell, "#9bebff", 0, 1.58, 0, 1.08, 0.12, 1, 6);
+      cyl(shell, 0x2866bf, 0, 1.66, 0, 0.85, 0.12, 1, 6);
+      mesh(shell, gem, "#f1ffff", 0, 1.74, 0, 0.42, 0.26, 0.61);
+    }
+    if (e.type === 8) {
       box(g, iron, 0, 1.21, 0, 1.08, 0.28, 0.97);
       cyl(g, gold, 0, 1.5, 0, 0.44, 0.66, 0);
     }
@@ -1741,6 +1772,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         const action = settings.reduced
           ? 0
           : Math.max(0, 1 - (time - m.fired) / (player ? 275 : 230));
+        if (body.userData.shell) body.userData.shell.visible = !!o.plated;
         if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
           if (m.guard) {

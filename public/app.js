@@ -1524,7 +1524,11 @@ function updateUI(b) {
   }
   label(
     "#remaining",
-    battle ? s.left + s.enemies.length + " enemies" : maps[s.map].name,
+    battle
+      ? s.left + s.enemies.length + " enemies"
+      : s.wave === 3
+        ? "Towers break armor"
+        : maps[s.map].name,
   );
   if (code) {
     let team =
@@ -1639,32 +1643,34 @@ function updateUI(b) {
               : " · Click to place")
         : b
           ? ""
-          : s.map === 7 && s.enemies.some((e) => e.shielded)
-            ? "Get within 10 units to break each boss shield"
-            : sovereigns
-              ? s.enemies.some((e) => e.exposed > 0)
-                ? "Attack the exposed boss · +25% damage"
-                : "Dodge all violet rings to expose the boss"
-              : maps[s.map].jumps && !battle
-                ? s.map === 6
-                  ? "Hold each beacon for 1.5s in battle · +20 gold"
-                  : s.wave % 6 === 0
-                    ? "Approach each boss to break its shield · Ward first"
-                    : "Guard both crystals · Jump with Z and E"
-                : s.map === 5 && !battle && s.wave % 6 === 0
-                  ? "Two bosses · Dodge violet rings together"
-                  : s.map === 5 && !battle && s.wave === 1
-                    ? "Guard both crystals · Tap a health bar to ping"
-                    : battle
-                      ? touch
-                        ? "Hold Fire to shoot"
-                        : s.wave === 1
-                          ? "Space to attack · Q for " +
-                            (ultimate?.[0] ?? hero.skill)
-                          : ""
-                      : touch
-                        ? "Pick a defense, then tap the ground"
-                        : "Choose a defense below   ·   WASD to move",
+          : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
+            ? "Break blue armor with a tower hit or a wall"
+            : s.map === 7 && s.enemies.some((e) => e.shielded)
+              ? "Get within 10 units to break each boss shield"
+              : sovereigns
+                ? s.enemies.some((e) => e.exposed > 0)
+                  ? "Attack the exposed boss · +25% damage"
+                  : "Dodge all violet rings to expose the boss"
+                : maps[s.map].jumps && !battle
+                  ? s.map === 6
+                    ? "Hold each beacon for 1.5s in battle · +20 gold"
+                    : s.wave % 6 === 0
+                      ? "Approach each boss to break its shield · Ward first"
+                      : "Guard both crystals · Jump with Z and E"
+                  : s.map === 5 && !battle && s.wave % 6 === 0
+                    ? "Two bosses · Dodge violet rings together"
+                    : s.map === 5 && !battle && s.wave === 1
+                      ? "Guard both crystals · Tap a health bar to ping"
+                      : battle
+                        ? touch
+                          ? "Hold Fire to shoot"
+                          : s.wave === 1
+                            ? "Space to attack · Q for " +
+                              (ultimate?.[0] ?? hero.skill)
+                            : ""
+                        : touch
+                          ? "Pick a defense, then tap the ground"
+                          : "Choose a defense below   ·   WASD to move",
   );
 }
 function loop(time) {

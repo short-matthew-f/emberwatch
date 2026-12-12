@@ -1,0 +1,92 @@
+// Compare play styles with matched parties, gear rolls and build sites.
+// Roll the rewards of earlier chapters independently so a loss on the Keep
+// doesn't remove that party from our sample on the next map.
+import { profile, grant, kit, level, loot, maps } from "../public/campaign.js";
+import { equip } from "../public/forge.js";
+import { chapters } from "../public/progression.js";
+import { act } from "../public/game.js";
+import { parties, simulate } from "./party.js";
+import { pathToFileURL } from "node:url";
+const opening = chapters.slice(0, 4);
+const styles = {
+  "Heroes only": { sites: 0 },
+  "One tower each": { sites: 4, upgrades: false },
+  "Four, intermittent fire": { sites: 4, intermittent: true, upgrades: false },
+  "Six, intermittent fire": { sites: 6, intermittent: true },
+  "Six with upgrades": { sites: 6 },
+  "Defenses only": { fight: false },
+};
+function reward(save, drop) {
+  grant(save, drop, drop.wave);
+  // Keep auto-equipped gear and equip the latest boss reward. Spend the
+  // available points on hero damage and take the first offensive path.
+  const weapon = save.bag.find(
+    (item) => item.boss && item.origin === drop.origin,
+  );
+  if (drop.boss && weapon) equip(save, weapon);
+  const lv = level(save.xp);
+  save.tree[0] = Math.min(10, lv - 1);
+  save.spec = lv >= 3 ? 3 : 1;
+}
+export function night(team, map, seed, style) {
+  if (!opening.includes(map) || !Object.hasOwn(styles, style))
+    throw Error("Unknown opening map or play style");
+  const saves = team.map(() => profile()),
+    health = [];
+  const options = {
+    ...styles[style],
+    onBuild(s) {
+      if (s.wave === 1) {
+        for (const id of opening.slice(0, opening.indexOf(map)))
+          for (let w = 1; w <= 6; w++)
+            for (const save of saves)
+              reward(save, { ...loot(w, 0, id), wave: w });
+      }
+      for (const p of s.players) {
+        const save = saves[p.slot];
+        if (p.reward) reward(save, p.reward);
+        act(s, p, { op: "loadout", load: kit(p.hero, save) });
+      }
+    },
+    waveStats(s) {
+      health.push(s.hp);
+    },
+  };
+  const result = simulate(team, map, 0, seed, options);
+  return { ...result, health, style };
+}
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
+  const seeds = Number(process.argv[2] ?? 1);
+  if (!Number.isSafeInteger(seeds) || seeds < 1)
+    throw Error("Supply a positive seed count");
+  const teams = [...parties(4)];
+  for (const map of opening) {
+    console.log(maps[map].name);
+    const rows = {};
+    for (const style of process.argv.length > 3
+      ? process.argv.slice(3)
+      : Object.keys(styles)) {
+      const games = [];
+      for (let seed = 1; seed <= seeds; seed++)
+        for (const team of teams)
+          games.push(night(team, map, seed * 1867, style));
+      const mean = (f) => games.reduce((n, g) => n + f(g), 0) / games.length;
+      const wins = games.filter((g) => g.win);
+      const losses = games.filter((g) => !g.win);
+      rows[style] = {
+        clears: wins.length + "/" + games.length,
+        "average crystal %": (mean((g) => g.core) / 10).toFixed(1),
+        "avg lost towers": mean((g) => g.lost).toFixed(1),
+        "avg downs": mean((g) => g.downs).toFixed(1),
+        "defeats per wave (1–6)": Array.from(
+          { length: 6 },
+          (_, i) => losses.filter((g) => g.wave === i + 1).length,
+        ).join(" "),
+      };
+    }
+    console.table(rows);
+  }
+}

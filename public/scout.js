@@ -85,7 +85,7 @@ export function mountScout(hud, view) {
       dot(
         e,
         e.type === 3 ? 1.42 : biome.jumps ? 0.84 : 0.53,
-        e.type === HERALD ? "#ffcf50" : "#ff614c",
+        e.plated ? "#94e4ff" : e.type === HERALD ? "#ffcf50" : "#ff614c",
       );
 
     for (const p of ward ? [biome.core, ward] : [biome.core]) {

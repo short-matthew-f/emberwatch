@@ -628,11 +628,28 @@ export function act(s, p, a) {
   }
 }
 
+// Keep a gentle opening, then send enemies in short groups. The extra
+// pressure ramps with party size. Short approaches and split objectives
+// need less additional pressure than the long, converging roads.
+// Added to the mode multiplier at wave four for a full room, indexed by
+// stable map ID. In particular the flooded Citadel slows friendly towers.
+const pressure = [0.2, 0.78, 0.94, 0.76, 0.78, 0, 0.8, 0];
 function scheduled(s, n) {
   const w = s.wave,
     list = lanes(w),
     leftBoss = maps[s.map].ward && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
-    lane = leftBoss ? 0 : list[n % list.length];
+    // Rotate the starting gate every three spawns, or every Brute and
+    // Runner would take one road. Summons can arrive after n reaches zero.
+    rotate =
+      list.length === 3 &&
+      n > 0 &&
+      !(w % 6 === 0 && n === 7) &&
+      !maps[s.map].ward,
+    lane = leftBoss
+      ? 0
+      : rotate
+        ? (n + Math.floor((n - 1) / 3)) % 3
+        : list[n % list.length];
   // Alternate the fork independently of party size and enemy kind.
   const route =
     maps[s.map].jumps &&
@@ -686,12 +703,14 @@ function spawn(s, add) {
     lane = plan.lane,
     type = add || plan.type;
   const [x, z] = maps[s.map].paths[lane][0];
+  const party = (s.players.length - 1) / 3;
+  const ramp = Math.min(1, w / 4);
   const max = Math.round(
     (42 + w * 17 + w * w * 2) *
       [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05][type] *
       (maps[s.map].ward && type === 3 ? 0.84 : 1) *
       (1 + 0.31 * (s.players.length - 1)) *
-      [1, 1.4, 1.95, 1][s.mode],
+      ([1, 1.4, 1.95, 1][s.mode] + pressure[s.map] * party * ramp),
   );
   s.enemies.push({
     id: s.uid++,
@@ -703,6 +722,7 @@ function spawn(s, add) {
     index: 1,
     angle: 0,
     type,
+    plated: type === 2,
     hp: max,
     max,
     slow: 0,
@@ -718,7 +738,17 @@ function spawn(s, add) {
   });
   if (add) return;
   s.left--;
-  s.next = Math.max(0.39, 1.03 - w * 0.085);
+  const interval = Math.max(0.39, 1.03 - w * 0.085);
+  // A short volley followed by a gap, keeping the wave's total enemy count.
+  // Split objectives already require simultaneous coverage.
+  if (maps[s.map].ward || s.players.length < 2) {
+    s.next = interval;
+    return;
+  }
+  const pack = s.players.length;
+  const pace = interval * (1 - 0.16 * party * ramp);
+  const gap = pace * 0.44;
+  s.next = s.left % pack === 0 ? pace * pack - gap * (pack - 1) : gap;
 }
 function nearest(arr, p, range) {
   let best;
@@ -760,11 +790,21 @@ function stagger(e, seconds) {
 function heal(p, dmg) {
   if (!p.dead) p.hp = Math.min(p.max, p.hp + dmg);
 }
+function breakPlate(s, e) {
+  if (!e.plated) return;
+  e.plated = false;
+  effect(s, e, 0x9df6ff, 1.45);
+}
 function hit(s, p, e, amount, crit = false, source) {
   if (e.hp <= 0) return;
   if (source && p?.path === 2) {
     if (p.hero === 0 && e.slow > 0) amount *= 1.18;
     if (p.hero === 2 && e.burn > 0) amount *= 1.2;
+  }
+  if (e.plated) {
+    if (source) breakPlate(s, e);
+    // Wave three introduces the counter with lighter armor.
+    else amount *= s.wave === 3 ? 0.2 : 0.08;
   }
   const multiplier =
     e.exposed > 0 ? 1.25 : e.type === 3 && e.stage === 2 ? 0.82 : 1;
@@ -1445,11 +1485,12 @@ function march(s, e, dt, near, banners) {
         1.72,
       ) ||
       nearest(nearby, e, k === 8 ? 5 : 1.21) ||
-      nearest(
-        s.players.filter((p) => !dashing(p)),
-        e,
-        1.32,
-      );
+      (!e.plated &&
+        nearest(
+          s.players.filter((p) => !dashing(p)),
+          e,
+          1.32,
+        ));
   }
   const objective = objectiveFor(s, e);
   if (!target && !decoy && distance(objective, e) < (k === 8 ? 4.8 : 1.65))
@@ -1461,6 +1502,7 @@ function march(s, e, dt, near, banners) {
       if (k === 8 || k === 4) effect(s, e, 0xff4555, 0, target);
       effect(s, target, 0xff4834, 0.8);
       if (target.type === 3 || target.type === 6) {
+        breakPlate(s, e);
         const owner = s.players.find((v) => v.id === target.owner);
         if (owner?.hero === 1 && owner.spec === 5)
           hit(s, owner, e, 18 * target.level, false, target);

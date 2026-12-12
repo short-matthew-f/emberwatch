@@ -74,6 +74,8 @@ export function pack(s) {
         e.stage,
         +!!(e.stun > 0),
       ];
+      // Optional type-specific tail. Brutes only need a single armor bit.
+      if (e.type === 2 && e.plated) row.push(1);
       // Dual objectives need to distinguish their two bosses.
       if (e.type === 3 && (maps[s.map].ward || e.exposed > 0)) {
         row.push(e.lane, +(e.exposed > 0));
@@ -207,11 +209,25 @@ export function unpack([
       }),
     ),
     enemies: enemies.map(
-      ([id, type, x, z, a, hp, max, stage, stun, lane, exposed, shielded]) => ({
+      ([
+        id,
+        type,
+        x,
+        z,
+        a,
+        hp,
+        max,
+        stage,
+        stun,
+        laneOrPlate,
+        exposed,
+        shielded,
+      ]) => ({
         shielded,
         stage,
         stun,
-        lane,
+        lane: type === 3 ? laneOrPlate : undefined,
+        plated: type === 2 && laneOrPlate === 1,
         exposed,
         id,
         type,

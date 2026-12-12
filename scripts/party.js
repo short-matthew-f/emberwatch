@@ -145,12 +145,42 @@ export function run(
   map,
   mode,
   seed,
-  active = true,
-  stats = Array(5).fill(mode === 2 ? 16 : 0),
-  newOpening = false,
-  targetMode = 0,
-  origin = 0,
-  specs = [],
+  active,
+  stats,
+  newOpening,
+  targetMode,
+  origin,
+  specs,
+) {
+  return simulate(party, map, mode, seed, {
+    active,
+    stats,
+    newOpening,
+    targetMode,
+    origin,
+    specs,
+  });
+}
+
+export function simulate(
+  party,
+  map,
+  mode,
+  seed,
+  {
+    active = true,
+    stats = Array(5).fill(mode === 2 ? 16 : 0),
+    newOpening = false,
+    targetMode = 0,
+    origin = 0,
+    specs = [],
+    sites = Infinity,
+    upgrades = true,
+    fight = true,
+    intermittent = false,
+    onBuild,
+    waveStats,
+  } = {},
 ) {
   const original = Math.random;
   let rng = 1 + ((Math.imul(seed, 2654435761) >>> 0) % 2147483646);
@@ -190,7 +220,7 @@ export function run(
               [2, 3, 5],
               [0, 0, 4],
             ];
-    const plan = newOpening ? [...opening, ...usual] : usual;
+    const plan = (newOpening ? [...opening, ...usual] : usual).slice(0, sites);
     team.forEach((hero, i) =>
       join(s, i + 1, heroes[hero].name, {
         hero,
@@ -202,12 +232,13 @@ export function run(
       }),
     );
     const inputs = Object.fromEntries(
-      s.players.map((p) => [p.id, { fire: true, auto: true }]),
+      s.players.map((p) => [p.id, { fire: fight, auto: true }]),
     );
     let downs = 0,
       time = 0,
       lost = 0;
     for (let w = 1; w <= 6; w++) {
+      onBuild?.(s);
       for (const [j, [x, z, slot]] of plan.entries()) {
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
         const heading = Math.atan2(
@@ -226,12 +257,13 @@ export function run(
           heading,
         });
       }
-      for (const b of s.builds)
-        act(
-          s,
-          s.players.find((p) => p.id === b.owner),
-          { op: "upgrade", id: b.id },
-        );
+      if (upgrades)
+        for (const b of s.builds)
+          act(
+            s,
+            s.players.find((p) => p.id === b.owner),
+            { op: "upgrade", id: b.id },
+          );
       if (targetMode)
         for (const b of s.builds) {
           if (priorities(b.type).includes(targetMode))
@@ -243,8 +275,17 @@ export function run(
         }
       for (const p of s.players) act(s, p, { op: "ready" });
       for (let i = 0; i < 4000 && s.phase === "Battle"; i++) {
-        if (i % 5 === 0)
+        if (fight && i % 5 === 0)
           for (const p of s.players) {
+            if (intermittent) {
+              // Every three seconds, each player misses one second of input.
+              const firing = (i + p.slot * 15) % 60 < 40;
+              inputs[p.id].fire = firing;
+              if (!firing) {
+                inputs[p.id].x = inputs[p.id].z = 0;
+                continue;
+              }
+            }
             if (active) drive(s, p, inputs[p.id], p.slot);
             if (
               p.skill <= 0 &&
@@ -259,6 +300,7 @@ export function run(
         lost += count - s.builds.length;
         for (const p of s.players) if (p.dead === 6) downs++;
       }
+      waveStats?.(s, w);
       if (s.phase === "Battle") throw Error("Stalled wave");
       if (s.phase !== "Build") break;
     }

@@ -39,8 +39,8 @@ const enemies = [
   ],
   [
     "Brute",
-    "High health and damage",
-    "#ffa672",
+    "Towers break armor",
+    "#94e4ff",
     "M4 20V9h4V4h4v4h4V5h4v13l-5 3H9zM8 9v4m4-5v4m4-4v4",
   ],
   [
@@ -135,21 +135,24 @@ export function battlePlan(s) {
       return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${lanes.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
     })
     .join("");
-  const tips = lanes.some((g) => g.types[3])
-    ? encounters[s.map].tip
-    : s.map === 6
-      ? `Hold each gold beacon for 1.5s to stun nearby foes and earn ${beaconReward} gold. Both are optional.`
-      : s.map === 7
-        ? `Ward · ${routes[0] + routes[3]} enemies   ◆   Crystal · ${routes[1] + routes[2]} enemies. Jump with Z and E.`
-        : lanes.some((g) => g.types[HERALD])
-          ? "Stun or defeat the flag bearer to stop its allies speeding up."
-          : lanes.some((g) => g.types[7])
-            ? "Set a ranged tower to Flyers or build a Roost to intercept wyverns."
-            : lanes.some((g) => g.types[4])
-              ? "Keep costly defenses back from the road. Saboteurs favor them."
-              : lanes.some((g) => g.types[1])
-                ? "Use First to catch runners slipping past the front line."
-                : "Place a ranged defense beside the center road. Save space near the crystal.";
+  const tips =
+    s.wave === 3
+      ? "Brutes push past heroes. Break their blue armor with a tower hit or a wall across the road."
+      : lanes.some((g) => g.types[3])
+        ? encounters[s.map].tip
+        : s.map === 6
+          ? `Hold each gold beacon for 1.5s to stun nearby foes and earn ${beaconReward} gold. Both are optional.`
+          : s.map === 7
+            ? `Ward · ${routes[0] + routes[3]} enemies   ◆   Crystal · ${routes[1] + routes[2]} enemies. Jump with Z and E.`
+            : lanes.some((g) => g.types[HERALD])
+              ? "Stun or defeat the flag bearer to stop its allies speeding up."
+              : lanes.some((g) => g.types[7])
+                ? "Set a ranged tower to Flyers or build a Roost to intercept wyverns."
+                : lanes.some((g) => g.types[4])
+                  ? "Keep costly defenses back from the road. Saboteurs favor them."
+                  : lanes.some((g) => g.types[1])
+                    ? "Use First to catch runners slipping past the front line."
+                    : "Place a ranged defense beside the center road. Save space near the crystal.";
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
  <div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>

@@ -139,6 +139,14 @@ Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold
 
 A falcon or spirit shares its home tower's slot and upgrades. Both return home between waves. The server controls their movement and targeting in co-op.
 
+### First night in v2.6
+
+Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend the shared gold on upgrades as well as replacements. The first wave uses one road, the second opens the flanks and the third introduces **armored Brutes**.
+
+Brutes with blue shoulder plates push past heroes. They resist 80% of hero damage on wave three and 92% afterward. A single damaging defense hit or a strike against a wall breaks their armor permanently. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+
+Co-op enemies arrive in groups with short gaps to reposition. Enemy health scales with party size, map and wave. The extra health reaches its full value on wave four. Solo pacing and solo enemy health stay the same. Maps with two objectives retain their previous timing and health scaling.
+
 ### Boss encounters in v2.5
 
 Scout wave six with **N** for a map-specific tip. During battle the shrinking gold ring shows when an attack lands. Mint plus signs mark places to stand. Watch for overlapping red strikes even inside these zones. Every hero can use the counters below.
@@ -346,6 +354,18 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 - public/view.js generates the 3D models, arena, and combat effects with Three.js.
 - public/app.js handles the menus, controls, sound effects, and local and online clients.
 - server.js serves files and simulates rooms at 20 Hz. No external asset requests or accounts are required.
+
+### Comparing first-night strategies
+
+Run `npm run first-night` to compare six strategies across all 35 four-player lineups on the first four Adventure maps. To reproduce the three-seed comparison, use this command.
+
+```sh
+npm run first-night -- 3 "Heroes only" "Four, intermittent fire" "Six, intermittent fire"
+```
+
+Each map starts independently. The simulation rolls rewards for the preceding chapters so a loss on one map cannot remove that party from later samples. Heroes use automatically equipped gear, their newest boss weapon, Valor points and the first offensive path. They collect actual drops between waves. The no-build group attacks continuously. The intermittent groups pause controls one second out of every three per player, staggered across the team. They use up to four unupgraded or six upgraded tower sites, replacing losses between waves as funds allow. The defenses-only preset builds and upgrades the usual nine-site layout while heroes stay at spawn without using attacks or skills.
+
+The results measure these specific strategies with automated movement and aiming. They cannot estimate the chance of a real group winning on its first try. Change the seed count, placements or hero behavior in `scripts/first-night.js` and `scripts/party.js` to explore other groups.
 
 ### Comparing heroes
 

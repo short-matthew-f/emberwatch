@@ -86,8 +86,9 @@ function drawUnits(s, id) {
       (b.hp <= b.max * 0.3 ? "#f67456" : "#ffdf92") +
       '" stroke="#352312" stroke-width="2"/>';
   for (const e of s.enemies) {
-    const glyph =
-      e.type === HERALD
+    const glyph = e.plated
+      ? '<path d="M-9-8H9V1Q8 7 0 12Q-8 7-9 1Z" fill="#225dbd" stroke="#a7f3ff"/>'
+      : e.type === HERALD
         ? '<path d="M-6 11V-12H10L5-5 10 2H-6" fill="#ffcb56" stroke="#45211e" stroke-width="3"/>'
         : e.type === 3
           ? '<path d="M-14 9-17-11-7-3 0-16 7-3 17-11 14 9Z" fill="#ff795f" stroke="#ffedaf"/>'

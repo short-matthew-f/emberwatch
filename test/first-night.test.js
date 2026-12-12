@@ -1,0 +1,129 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { act, fresh, tick, join, forecast, towers } from "../public/game.js";
+import { heroes, maps } from "../public/campaign.js";
+import { pack, unpack, binaryFrame, decoder } from "../public/net.js";
+import { night } from "../scripts/first-night.js";
+import { battlePlan } from "../public/tactics.js";
+
+function room(count = 1, hero = 0, map = 0) {
+  const s = fresh(map);
+  for (let i = 1; i <= count; i++) join(s, i, "Keeper", { hero });
+  s.wave = 3;
+  return s;
+}
+function launch(s) {
+  for (const p of s.players) act(s, p, { op: "ready" });
+  s.next = 0;
+  s.left = 6;
+  tick(s, {}, 0.05);
+  s.next = 99;
+  const e = s.enemies[0];
+  assert.equal(e.type, 2);
+  assert.ok(e.plated);
+  return e;
+}
+test("All three opening roads see Brutes, the forecast teaches their counter, and wave one is clear", () => {
+  for (const map of [0, 1, 2, 3]) {
+    const s = room(4, 0, map);
+    assert.ok(forecast(s).gates.every((g) => g.types[2] > 0));
+    assert.match(battlePlan(s), /blue armor.+tower hit.+wall/);
+    s.wave = 1;
+    assert.equal(forecast(s).total, 16);
+    assert.ok(forecast(s).gates.every((g) => !g.types[2]));
+  }
+});
+test("Packs have a gap in co-op. Solo and split objectives retain their spacing", () => {
+  for (const [players, map] of [
+    [1, 0],
+    [4, 0],
+    [4, 5],
+    [4, 7],
+  ]) {
+    const s = room(players, 0, map);
+    launch(s);
+    s.next = 0;
+    tick(s, {}, 0.05);
+    const pause = s.next;
+    s.next = 0;
+    tick(s, {}, 0.05);
+    if (players === 4 && map === 0) assert.ok(pause > s.next * 2);
+    else assert.equal(s.next, pause);
+  }
+});
+test("Blue armor reduces hero hits and lets the Brute pass heroes until it strikes a wall", (t) => {
+  t.mock.method(Math, "random", () => 0.9);
+  const s = room(),
+    p = s.players[0];
+  act(s, p, { op: "place", type: 3, x: 0, z: 1 });
+  const e = launch(s);
+  Object.assign(e, { x: 0, z: -3, offset: 0, index: 2 });
+  Object.assign(p, { x: 0, z: -2 });
+  const input = { 1: { fire: true, auto: true } };
+  tick(s, input, 0.05);
+  const attack = heroes[0].power + 2 * s.wave;
+  assert.equal(e.max - e.hp, Math.round(attack * 0.2));
+  assert.ok(e.z > -3);
+  assert.equal(p.hp, p.max);
+  assert.ok(e.plated);
+  e.z = 0;
+  tick(s, {}, 0.05);
+  assert.equal(e.plated, false);
+  assert.ok(s.builds[0].hp < towers[3].life);
+  const hp = e.hp;
+  p.cd = 0;
+  tick(s, input, 0.05);
+  assert.equal(hp - e.hp, attack);
+  assert.equal(e.plated, false);
+});
+test("Every hero's basic tower can strip armor. Multiplayer deltas remove it too", () => {
+  for (const [h, hero] of heroes.entries()) {
+    const s = room(1, h);
+    const type = hero.kit[0];
+    act(s, s.players[0], { op: "place", x: 0, z: 2, type, heading: Math.PI });
+    const e = launch(s);
+    const decode = decoder();
+    const first = Buffer.from(pack(s));
+    const packet = binaryFrame(1, first, 0, null);
+    const before = unpack(decode(packet.slice().buffer).frame);
+    assert.equal(before.enemies[0].plated, true);
+    Object.assign(e, { x: 0, z: -1 });
+    tick(s, {}, 0.05);
+    const second = binaryFrame(2, Buffer.from(pack(s)), 1, first);
+    const after = unpack(decode(second.slice().buffer).frame);
+    assert.equal(after.enemies[0].plated, false, hero.name);
+    assert.ok(e.max - e.hp >= towers[type].damage);
+    assert.equal(s.fx.filter((f) => f.color === 0x9df6ff).length, 1);
+  }
+});
+test("Mines boss summons still have a valid road after the last scheduled spawn", () => {
+  const s = room(4, 0, 1);
+  s.wave = 6;
+  for (const p of s.players) act(s, p, { op: "ready" });
+  s.left = 7;
+  s.next = 0;
+  tick(s, {}, 0.05);
+  s.left = 0;
+  s.enemies[0].pulse = 0;
+  tick(s, {}, 0.05);
+  assert.equal(s.enemies[1].type, 4);
+  assert.ok(maps[1].paths[s.enemies[1].lane]);
+});
+test("Four active heroes need defenses but have room to miss attacks on the first four maps", () => {
+  const party = [0, 1, 2, 3];
+  for (const map of [0, 1, 2, 3]) {
+    const empty = night(party, map, 1867, "Heroes only");
+    assert.ok(empty.health[1] > 0, "two warm-up waves");
+    assert.equal(empty.win, 0, maps[map].name);
+    assert.equal(
+      night(party, map, 1867, "Six, intermittent fire").win,
+      1,
+      maps[map].name,
+    );
+    assert.equal(
+      night(party, map, 1867, "Defenses only").win,
+      0,
+      maps[map].name,
+    );
+  }
+});

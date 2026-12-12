@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { fresh, join, act } from "../public/game.js";
+import { fresh, join, act, tick } from "../public/game.js";
 import { pack, binaryFrame } from "../public/net.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -124,7 +124,42 @@ try {
   await page.click("[data-gate='0']");
   await page.waitForSelector("#plan", { state: "detached" });
   assert.ok(s.marks.some((m) => m.x === -19 && m.z === -6));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  Object.assign(s, fresh(0));
+  for (let i = 0; i < 4; i++)
+    join(s, i + 1, ["Nova", "Bran", "Lux", "Mist"][i], { hero: i });
+  s.wave = 3;
+  frame();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#remaining")?.textContent ===
+      "Towers break armor",
+  );
+  await page.click("#forecast");
+  await page.waitForSelector("[data-kind='2']");
+  assert.match(await page.locator(".planTip").textContent(), /blue armor/);
+  await shot("brutes");
+  await press("Escape");
+  await page.waitForSelector("#plan", { state: "detached" });
+  for (const p of s.players) act(s, p, { op: "ready" });
+  s.left = 6;
+  s.next = 0;
+  tick(s, {}, 0.05);
+  Object.assign(s.enemies[0], { x: 0, z: -1 });
+  frame();
+  await page.waitForFunction(
+    () =>
+      document.querySelector("#hint")?.textContent.includes("blue armor") &&
+      document.querySelector("#remaining")?.textContent.includes("enemies"),
+  );
+  await shot("armor");
+  s.enemies[0].plated = false;
+  frame();
+  await page.waitForFunction(
+    () => !document.querySelector("#hint")?.textContent.includes("blue armor"),
+  );
   assert.deepEqual(errors, []);
+  console.log("Wave three forecast and multiplayer armor cues passed");
   console.log("Two-boss lane forecast, compact layouts and lane ping passed");
 } finally {
   await browser.close();
