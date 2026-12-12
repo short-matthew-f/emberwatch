@@ -1,10 +1,7 @@
-import {
-  specialty,
-  pathLabel,
-  mastered,
-  forkLevel,
-  masteryLevel,
-} from "./paths.js";
+import { fieldGuide } from "./field-guide.js";
+import { mountMeters } from "./meters.js";
+import { emblem, crystal } from "./insignia.js";
+import { specialty, mastered, forkLevel, masteryLevel } from "./paths.js";
 import { openArmory, prizeCard } from "./armory.js";
 import { firstWaveGuide } from "./guide.js";
 import {
@@ -46,7 +43,7 @@ import {
   qualities,
   itemName,
 } from "./campaign.js";
-import { capacity, priorities, beaconTime, beaconReward } from "./game.js";
+import { priorities, beaconTime, beaconReward } from "./game.js";
 import { targeting, battlePlan } from "./tactics.js";
 import { controls, timeline, decoder, unpack } from "./net.js";
 import {
@@ -60,6 +57,7 @@ import {
   distance,
   lanes,
 } from "./game.js";
+const touchInput = matchMedia("(pointer:coarse)");
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   game = $("#game"),
@@ -67,16 +65,8 @@ const $ = (s) => document.querySelector(s),
   shade = $("#shade"),
   hud = $("#hud");
 const icons = {
-  spikes: "M2 19L6 6l3 10 3-13 3 13 3-10 4 13zM2 22h20",
-  roost: "M12 11l-5-6-6-2 3 8 5 3 3 7 3-7 5-3 3-8-6 2zM10 15h4",
-  decoy: "M8 3h8l2 6-6 3-6-3zM5 14h14M12 12v10M2 12l3 2-2 4M22 12l-3 2 2 4",
-  catapult:
-    "M4 16l5-9 8 9M3 16h18M7 16l11-12M15 2l5 4 2-3M8 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 19a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
-  well: "M3 8q9-11 17 0t-8 13C2 21 0 9 10 7s10 10 3 10-6-7-1-6l1 2",
-  prism: "M12 2l7 12-7 8-7-8zM5 14h14M12 2v20M2 6l3 3m14 0 3-3",
-  bramble:
-    "M12 22V10M12 16C4 16 3 10 2 6c8 0 10 5 10 10zM12 11c0-5 5-9 10-9-1 6-3 9-10 9zM12 20l7-5 3 1M5 19l-3 2",
   guardian: "M12 2L3 6v6q1 6 9 10 8-4 9-10V6zM12 7l3 5-3 5-3-5z",
+  paths: "M12 22V12L5 5M12 12L19 5M5 11V5H11M13 5H19V11",
   magnify:
     "M20 20l-5.5-5.5 M16 9A7 7 0 1 1 2 9a7 7 0 1 1 14 0 M5.5 9h7M9 5.5v7",
   overview: "M3 4l6-2 6 2 6-2v17l-6 2-6-2-6 2zM9 2v17M15 4v17",
@@ -89,11 +79,6 @@ const icons = {
   full: "M4 9V4h5 M15 4h5v5 M4 15v5h5 M15 20h5v-5",
   settings:
     "M10 2h4l.6 2.6 2 .9 2.3-1.2 2.5 3.5-1.9 2 .2 2.7 2 1.8-1.8 3.8-2.7-.6-2.3 1.7-.4 2.8h-5l-.4-2.8-2.3-1.7-2.7.6-1.8-3.8 2-1.8 .2-2.7-1.9-2 2.5-3.5 2.3 1.2 2-.9z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
-  bolt: "M14 2L4 14h7l-1 8 10-13h-7z",
-  blaze: "M12 22C2 21 3 11 7 8l1 5q5-6 3-11 7 3 6 10l2-3q5 11-7 13z",
-  frost:
-    "M12 2v20 M3 7l18 10 M3 17L21 7 M9 4l3 3 3-3 M9 20l3-3 3 3 M4 11l4-1-1-4 M20 13l-4 1 1 4 M4 13l4 1-1 4 M20 11l-4-1 1-4",
-  wall: "M3 5h18v14H3z M3 10h18M3 15h18 M12 5v5M7 10v5M17 10v5M12 15v4",
 };
 function icon(name) {
   return (
@@ -143,6 +128,7 @@ let audio,
   lastZoom = closeZoom,
   panDrag,
   drawScout,
+  updateMeters,
   previous = "",
   touchX = 0,
   touchZ = 0;
@@ -202,17 +188,25 @@ function clear() {
   fire = false;
   touchX = touchZ = 0;
 }
+let trigger;
+const surfaces = [main, game, $(".tools")];
 function close() {
   shade.hidden = true;
   paused = false;
   panel.innerHTML = "";
+  for (const surface of surfaces) surface.inert = false;
+  if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+  trigger = null;
 }
 function modal(title, body, noClose = false) {
   panel.scrollTop = 0;
   panel.className = "";
   clear();
   paused = true;
+  if (shade.hidden) trigger = document.activeElement;
+  for (const surface of surfaces) surface.inert = true;
   shade.hidden = false;
+  panel.setAttribute("aria-label", title);
   panel.innerHTML =
     (noClose ? "" : '<button class="close" aria-label="Close">×</button>') +
     "<h2>" +
@@ -220,6 +214,7 @@ function modal(title, body, noClose = false) {
     "</h2>" +
     body;
   if (!noClose) $(".close").onclick = close;
+  panel.focus({ preventScroll: true });
 }
 const music = new Audio();
 function musicMute(muted) {
@@ -410,28 +405,45 @@ function settings() {
     if (s && !ws) mountCoach();
   };
   $("#return").onclick = close;
-  $("#guide").onclick = help;
+  $("#guide").onclick = () => help(true);
+  panel.classList.add("preferences");
+  const group = (name, key) => {
+    const group = document.createElement("section");
+    group.className = key;
+    group.innerHTML = "<h3>" + name + "</h3>";
+    panel.insertBefore(group, $("#return"));
+    return group;
+  };
+  const mix = group("Sound & music", "mix");
+  mix.append(
+    $("#volume").parentElement,
+    $("#trackVolume"),
+    $("#track").parentElement,
+    $("#trackName"),
+  );
+  if ($("#original")) mix.append($("#original"));
+  const playOptions = group("Game options", "gameOptions");
+  playOptions.append($("#graphics").parentElement);
+  if (s) playOptions.append($("#zoom").parentElement);
+  playOptions.append($(".coachOption"), $("#guide"));
+  if (!s) playOptions.append($("#backup").parentElement);
+  if (s) panel.insertBefore(panel.querySelector(":scope > p"), $("#return"));
   if (s) {
     $("#exit").onclick = leave;
     $("#zoom").oninput = (e) => setZoom(+e.target.value);
   }
 }
 $("#settings").onclick = settings;
-function help() {
+function help(fromSettings = false) {
   modal(
     "How to Play",
-    `<p>Protect the crystal through six waves. Glowing arrows mark the next attack routes. Keep the final boss away from the crystal!</p>
-<p><strong>Campaign</strong> · Clear each chapter on Adventure to open the next and unlock Veteran, Nightmare and Endless on that map. All heroes share your chapter progress. Use the Journal to pick a replay or open Party camp to find a chapter everyone can play. Free Play awards XP and gear only.</p>
-<p><strong>Build</strong> · Choose a defense with 1–6, then click open ground. Wall is 4. Your low-cost and high-cost specialties are 5 and 6. Press N for a wave preview and lane pings. On large maps, jump west with Z and east with E. Select a defense to upgrade, repair or sell. Press T to cycle its target priority when available. Right-click cancels. Press G when ready.</p>
-<p><strong>Fight</strong> · Move with WASD or arrows. Hold Space to shoot the nearest foe, or hold the mouse button to aim. Shift dashes. Q uses your hero skill. Try attacks on the training dummy during build phases.</p>
-<p><strong>Camera</strong> · Scroll to zoom or press V to switch views. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.</p>
-<p><strong>Recover</strong> · Stand near the crystal to heal. Collect gold for the team or wait for automatic pickup at wave end. Stand near a fallen hero to revive them faster.</p>
-<p><strong>Co-op</strong> · Click the room code to copy an invitation. Press F to signal your team. Gold and 18 defense slots are shared. Building costs 10 personal mana. Upgrades use 5. Press I between waves for gear, forging, talents and Paths. Pick a path at level 1 and a perk at level 3. At level 6 your perk upgrades your skill. Salvage spare gear for shards. Each map awards a different relic on wave six. C opens party camp. R turns a Ballista before placement.</p>
-<button class="primary" id="ok">Got it</button>`,
+    '<div id="fieldGuide"></div><button class="primary" id="ok">Got it</button>',
   );
-  $("#ok").onclick = close;
+  panel.classList.add("manual");
+  fieldGuide($("#fieldGuide"));
+  $("#ok").onclick = $(".close").onclick = fromSettings ? settings : close;
 }
-$("#help").onclick = help;
+$("#help").onclick = () => help();
 function readRecord() {
   try {
     return campaignRecord(JSON.parse(localStorage.getItem("emberCampaign")));
@@ -600,12 +612,28 @@ function camp(multi = false, invite = "") {
   modal(
     multi ? "Gather your party" : "Choose your hero",
     `
- <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<b>${v.name}</b><small>${specialty(i, saves[i].spec)?.name ?? v.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>
- <div class="biography"><div><p>${h.style} <strong>${h.skill}</strong> · ${h.ability}.</p><small>${h.kit.map((i) => `<span class="kitItem" title="${towers[i].desc}">${towers[i].name} <b>${towers[i].price}</b></span>`).join(" · ")}</small></div><div class="heroActions"><button id="loadout">Armory</button><button id="choosePath">Paths</button></div></div>
+ <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<span class="rank">Lv ${level(saves[i].xp)}</span><b>${v.name}</b><small>${specialty(i, saves[i].spec)?.name ?? v.role}</small></button>`).join("")}</div>
+ <section class="biography"><div class="heroFocus"><p>${h.style}</p><p><strong>${h.skill}</strong> · ${h.ability}</p></div>
+ <div class="heroActions"><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button></div>
+ <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].name}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
+ <div id="kitTip" role="status" hidden></div></section>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
  ${journey(record, mapId, mode, multi ? "create" : "enter", joining)}`,
   );
   panel.classList.add("wide", "routePanel");
+  panel.querySelectorAll(".kitItem").forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        const show = btn.getAttribute("aria-pressed") !== "true";
+        panel
+          .querySelectorAll(".kitItem")
+          .forEach((el) => el.setAttribute("aria-pressed", show && el === btn));
+        const t = towers[btn.dataset.defense],
+          tip = $("#kitTip");
+        tip.hidden = !show;
+        tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + t.damage + " damage · " + t.range + " range" : ""}</span>`;
+      }),
+  );
   const currentCode = () =>
     multi ? $("#code").value.trim().toUpperCase() : "";
   panel.querySelectorAll("[data-h]").forEach(
@@ -979,6 +1007,7 @@ function leave() {
   main.hidden = false;
   showResume();
   hud.classList.remove("coaching");
+  updateMeters = null;
   coach = null;
   hud.innerHTML = "";
   clear();
@@ -1040,12 +1069,17 @@ async function begin() {
   acc = 0;
   main.hidden = true;
   game.hidden = false;
-  hud.innerHTML = `<div class="stats plate"><span class="gem">♦</span><div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health"></meter></div><span class="money" id="gold"></span></div>
-<div class="wave plate"><b id="phase"></b><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
+  hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
+<div class="wave plate"><b id="phase"></b><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
-<div id="tray"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
+<div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
   hud.classList.remove("coaching");
+  if (touchInput.matches) {
+    $("#camp").textContent = "Party camp";
+    $("#forecast").textContent = "Scout wave";
+  }
+  updateMeters = mountMeters(hud, touchInput.matches);
   hud.classList.toggle("keep", s.map === 0);
   hud.classList.remove("crown");
   const map = maps[s.map];
@@ -1112,6 +1146,9 @@ async function begin() {
     const r = stick.getBoundingClientRect();
     touchX = ((e.clientX - r.left) / r.width) * 2 - 1;
     touchZ = ((e.clientY - r.top) / r.height) * 2 - 1;
+    const radius = 24 / Math.max(1, Math.hypot(touchX, touchZ));
+    stick.style.setProperty("--stickX", touchX * radius + "px");
+    stick.style.setProperty("--stickY", touchZ * radius + "px");
   }
   stick.onpointerdown = (e) => {
     stick.setPointerCapture(e.pointerId);
@@ -1120,7 +1157,11 @@ async function begin() {
   stick.onpointermove = (e) => {
     if (stick.hasPointerCapture(e.pointerId)) move(e);
   };
-  stick.onlostpointercapture = () => (touchX = touchZ = 0);
+  stick.onlostpointercapture = () => {
+    touchX = touchZ = 0;
+    stick.style.removeProperty("--stickX");
+    stick.style.removeProperty("--stickY");
+  };
   $("#attack").onpointerdown = (e) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     keys[" "] = true;
@@ -1299,7 +1340,7 @@ function updateUI(b) {
       modal(
         s.phase,
         `<p style="text-align:center">${maps[s.map].name} · ${modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
-        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${heroes[p.hero].name}</b><p>${p.damage} damage · ${p.kills} kills · ${p.revives} revives</p></div></div>`).join("")}</div>
+        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p>${p.damage.toLocaleString()} damage · ${p.kills} kills · ${p.revives} revives</p><div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
         <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · Hero progress saved</p>` +
           (s.phase === "Victory"
             ? `<div id="prize">${victoryPrize}</div>`
@@ -1308,7 +1349,7 @@ function updateUI(b) {
           '<button id="exit">Main Menu</button>',
         true,
       );
-      panel.classList.add("outcome");
+      panel.classList.add("outcome", s.phase === "Victory" ? "won" : "lost");
       if (s.players.length > 2) panel.classList.add("fullTeam");
       panel.dataset.roster = resultStamp;
       if ($("#together"))
@@ -1328,17 +1369,16 @@ function updateUI(b) {
   const sovereigns = updateCrown?.(s);
   if (!updateCrown) {
     label("#hp", s.hp + " / 1000");
-    $("#health").value = s.hp;
+    if ($("#health").value !== s.hp) $("#health").value = s.hp;
+    $("#health")
+      .closest(".stats")
+      .classList.toggle("critical", s.hp <= 300);
   }
   label("#gold", "● " + s.gold);
   label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
   const hero = heroes[p.hero],
-    branch = specialty(p.hero, p.spec),
-    heroText = `<button title="Armory · I${branch ? " · " + pathLabel(p.hero, p.spec) : ""}">${portrait(p.hero)}<div><b>${branch?.name ?? hero.name} · Lv ${level(saves[p.hero].xp)}</b><small>${Math.ceil(p.hp)}/${p.max} HP · ${Math.floor(p.mana)} mana</small><small>${s.builds.length}/${capacity} defenses · Gear [I]</small></div></button>`;
-  if ($("#heroHud").dataset.info !== heroText) {
-    $("#heroHud").innerHTML = heroText;
-    $("#heroHud").dataset.info = heroText;
-  }
+    branch = specialty(p.hero, p.spec);
+  updateMeters(s, p, level(saves[p.hero].xp));
   if (!updateCrown) {
     const boss = s.enemies.find((e) => e.type === 3);
     label(
@@ -1371,7 +1411,7 @@ function updateUI(b) {
       s.players
         .map(
           (u) =>
-            "<span class=member>" +
+            `<span class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
             (u.offline ? "Offline · " : u.ready ? "✓ " : "") +
             u.name +
             " · " +
@@ -1389,6 +1429,7 @@ function updateUI(b) {
       $("#team").dataset.info = team;
     }
   }
+  const touch = touchInput.matches;
   $("#ready").hidden = battle;
   label(
     "#ready",
@@ -1398,7 +1439,9 @@ function updateUI(b) {
           s.players.filter((u) => u.ready).length +
           "/" +
           s.players.length
-      : "Start Wave  [G]",
+      : touch
+        ? "Start Wave"
+        : "Start Wave  [G]",
   );
   const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
   const help = ultimate ? ultimate[0] + " · " + ultimate[1] : hero.ability;
@@ -1406,13 +1449,24 @@ function updateUI(b) {
   label(
     "#burst",
     p.skill > 0
-      ? "Q · " + Math.ceil(p.skill) + "s"
-      : (ultimate?.[0] ?? hero.skill) + " [Q]",
+      ? (touch ? "Skill · " : "Q · ") + Math.ceil(p.skill) + "s"
+      : (ultimate?.[0] ?? hero.skill) + (touch ? "" : " [Q]"),
   );
-  label("#dash", p.dash > 0 ? "Dash " + Math.ceil(p.dash) + "s" : "Dash [⇧]");
+  label(
+    "#dash",
+    p.dash > 0
+      ? "Dash " + Math.ceil(p.dash) + "s"
+      : touch
+        ? "Dash"
+        : "Dash [⇧]",
+  );
   for (let el of $("#tray").children) {
     const type = hero.kit[+el.dataset.type];
-    el.classList.toggle("active", choice === type);
+    const selected = choice === type;
+    if (el.classList.contains("active") !== selected) {
+      el.classList.toggle("active", selected);
+      el.setAttribute("aria-pressed", selected);
+    }
     el.classList.toggle("short", towers[type].price > s.gold);
   }
   let actions = b
@@ -1445,7 +1499,6 @@ function updateUI(b) {
       (b.damage || 0) + " damage · " + (b.kills || 0) + " kills",
     );
   }
-  let touch = matchMedia("(pointer:coarse)").matches;
   label(
     "#hint",
     p.dead
@@ -1478,7 +1531,10 @@ function updateUI(b) {
                     : battle
                       ? touch
                         ? "Hold Fire to shoot"
-                        : "Space to attack · Q for " + hero.skill
+                        : s.wave === 1
+                          ? "Space to attack · Q for " +
+                            (ultimate?.[0] ?? hero.skill)
+                          : ""
                       : touch
                         ? "Pick a defense, then tap the ground"
                         : "Choose a defense below   ·   WASD to move",
@@ -1683,35 +1739,18 @@ function renderTray() {
   $("#tray").dataset.hero = me().hero;
   cancel();
   $("#tray").innerHTML = heroes[me().hero].kit
-    .map((type) => towers[type])
-    .map(
-      (t, i) =>
-        '<button aria-label="' +
-        (i + 1) +
-        " " +
-        t.name +
-        ", " +
-        t.price +
-        ' gold" ' +
-        (t.tint ? 'style="--accent:#' + t.tint.toString(16) + '" ' : "") +
-        'title="' +
-        t.name +
-        " · " +
-        t.price +
-        " gold · " +
+    .map((type, i) => {
+      const t = towers[type];
+      const summary =
         t.desc +
-        '" data-type="' +
-        i +
-        '"><small>' +
-        (i + 1) +
-        "</small>" +
-        icon(t.icon || t.name.toLowerCase()) +
-        "<span>" +
-        t.name +
-        "</span><b>● " +
-        t.price +
-        "</b></button>",
-    )
+        " · " +
+        t.life +
+        " HP" +
+        (t.damage ? " · " + t.damage + " damage · " + t.range + " range" : "");
+      return `<button data-type="${i}" aria-pressed="false" aria-label="${i + 1} ${t.name}, ${t.price} gold. ${summary}" style="--accent:#${(t.tint ?? 0xe0ba74).toString(16)}">
+       <small>${i + 1}</small>${emblem(type)}<span>${t.name}</span><b>● ${t.price}</b><aside class="towerTip" aria-hidden="true"><strong>${t.name}</strong> · ${summary}</aside>
+       </button>`;
+    })
     .join("");
 }
 

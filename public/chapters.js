@@ -1,3 +1,4 @@
+import { atlas } from "./atlas.js";
 import { pathLabel } from "./paths.js";
 import {
   chapters,
@@ -66,10 +67,11 @@ export function journey(record, map, mode, action, invite = false) {
   return `<section class="expeditionSetup">
  <div class="routeHead">${header}${summary}</div>
  ${record ? `<div class="chapters" role="group" aria-label="Campaign chapters">${route}</div>` : ""}
+ ${choosing ? '<div class="dispatch"><div class="routePreview"></div><div class="routeInfo"><div id="mapTitle"></div><p id="status" aria-live="polite"></p></div></div>' : ""}
  <div class="journey"><label>Map<select id="map">${chapters.map((id, i) => `<option value="${id}" ${id === map ? "selected" : ""} ${canStart(record, id, 0) ? "" : "disabled"}>${record ? i + 1 + ". " : ""}${maps[id].name}${!canStart(record, id, 0) ? " · Locked" : record?.[id] ? " ✓" : ""}</option>`).join("")}</select></label>
  <label>Difficulty<select id="mode">${modes.map((m, i) => `<option value="${i}" ${i === mode ? "selected" : ""}>${m}</option>`).join("")}</select></label>
  <button class="primary" id="${action}">${action === "enter" ? "Start Expedition" : action === "travel" ? "Travel" : "Create Room"}</button></div>
- <p id="status" aria-live="polite"></p>
+ ${choosing ? "" : '<p id="status" aria-live="polite"></p>'}
  ${action === "create" ? `<p class="joinHint">${invite ? "Join the invited room with your chosen hero. " : ""}The host chooses the map. Earn campaign clears in your own chapter order.</p>` : ""}
  </section>`;
 }
@@ -98,7 +100,19 @@ export function bindJourney(record, change) {
             : "<b>" + maps[upcoming].name + "</b> and ") +
           "harder replays."
         : hints[+mode.value];
-    document.querySelector("#status").innerHTML = maps[id].desc + " " + hint;
+    const preview = document.querySelector(".routePreview");
+    if (preview && preview.dataset.id !== map.value) {
+      preview.dataset.id = map.value;
+      preview.style.setProperty(
+        "--terrain",
+        "#" + maps[id].base.toString(16).padStart(6, "0") + "62",
+      );
+      preview.innerHTML = atlas(maps[id]);
+      document.querySelector("#mapTitle").innerHTML =
+        `<small>${record ? chapterName(id) : "Free Play"} · ${maps[id].paths.length} lanes</small><strong>${maps[id].name}</strong>`;
+    }
+    document.querySelector("#status").innerHTML =
+      maps[id].desc + (preview ? "<span>" + hint + "</span>" : " " + hint);
     change?.(id, +mode.value);
   }
   for (const el of tiles)

@@ -134,7 +134,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     ${art(item ?? { slot: i, rarity: 0 }, h)}<span><small>${slots[i]}</small>${item ? `<b class="tier${item.rarity}">${name(item)}</b><em>${display(item)}</em>` : "Empty"}</span></button>`,
       )
       .join("");
-    const totalsHtml = `<div class="bonuses">${totals.map((n, i) => `<span>${affixes[i]}<b>+${n}%${n === statCaps[i] ? " · Max" : ""}</b></span>`).join("")}</div>`;
+    const totalsHtml = `<div class="bonuses">${totals.map((n, i) => `<span title="Cap ${statCaps[i]}%">${affixes[i]}<b>+${n}%${n === statCaps[i] ? " · Max" : ""}</b><i class="statTrack" style="--xp:${(n / statCaps[i]) * 100}%"></i></span>`).join("")}</div>`;
     function details(item, preview = false) {
       if (!item)
         return `<div class="forgeEmpty">${art({ slot: 0, rarity: 4 }, h)}<h3>Your first drop</h3><p>Clear a wave to earn gear. Your first item in each slot equips automatically.</p><p>Salvage spares for shards, then forge the bonus you want.</p></div>`;
@@ -202,10 +202,10 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     }
     function tree() {
       return `<section class="skillTree"><h3>${points} talent point${points === 1 ? "" : "s"} available</h3><p>Gain a point each level. Redistribute your points for free.</p>
-    ${talents.map((t, i) => `<button data-t="${i}" ${disabled(!points || save.tree[i] >= 10)}><strong>${t} · ${save.tree[i]}/10</strong><span>+${i === 2 ? 6 : 4}% ${affixes[i]}</span></button>`).join("")}
+    ${talents.map((t, i) => `<button data-t="${i}" ${disabled(!points || save.tree[i] >= 10)}><strong>${t} · ${save.tree[i]}/10<i class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, n) => `<i class="${n < save.tree[i] ? "filled" : ""}"></i>`).join("")}</i></strong><span>+${i === 2 ? 6 : 4}% ${affixes[i]}</span></button>`).join("")}
     <button id="respec">Reset talents</button></section>`;
     }
-    root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small></div>
+    root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small><div class="xpTrack" aria-hidden="true" style="--xp:${lv === 30 ? 100 : save.xp % 100}%"></div></div>
     <strong class="purse">${gem}${shards} <span>shards</span></strong><button id="done" class="primary">Done</button></header>
     <div class="forgeTabs">${tabs.map((t, i) => `<button data-tab="${i}" ${picked(tab === i)}>${t}</button>`).join("")}</div>
     ${

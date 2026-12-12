@@ -1,0 +1,141 @@
+const pages = [
+  [
+    "First wave",
+    "Protect the crystal",
+    [
+      [
+        "1",
+        "Scout",
+        "Glowing arrows mark the incoming lanes. Open Scout wave to see what’s coming and ping a lane for your party.",
+      ],
+      [
+        "2",
+        "Build",
+        "Choose a defense, then place it on open ground by a road. Cover the junctions first. Team gold and the 18 defense slots are shared.",
+      ],
+      [
+        "3",
+        "Fight",
+        "Start the wave. Hold Space to attack the nearest enemy, or aim with the mouse. On touchscreens, move with the left stick and hold Fire.",
+      ],
+      [
+        "4",
+        "Recover",
+        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. Defeat the boss on wave six.",
+      ],
+    ],
+  ],
+  [
+    "Controls",
+    "Battlefield controls",
+    [
+      [
+        "WASD",
+        "Move",
+        "Arrow keys also work. Hold Space for auto-aim or hold the mouse button to aim.",
+      ],
+      [
+        "Q",
+        "Hero skill",
+        "Use your skill in combat. Practice regular attacks on the training dummy between waves.",
+      ],
+      [
+        "Shift",
+        "Dash",
+        "Dodge an attack or close a gap. Jump west with Z and east with E on large maps.",
+      ],
+      [
+        "1–6",
+        "Build",
+        "Wall is on 4. Your two specialist defenses are on 5 and 6. Rotate a Ballista with R. Right-click to cancel.",
+      ],
+      [
+        "T",
+        "Targeting",
+        "Select a defense to change targeting, repair or upgrade it. Move or sell it between waves.",
+      ],
+      [
+        "V",
+        "Camera",
+        "Scroll to zoom. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.",
+      ],
+      [
+        "G",
+        "Ready up",
+        "Scout the wave with N before starting. Press F to signal your team.",
+      ],
+    ],
+  ],
+  [
+    "Game night",
+    "Campaign and co-op",
+    [
+      [
+        "01",
+        "Multiplayer",
+        "Create a room, then click its code to copy the invitation. Friends can also enter the five-character code in Multiplayer.",
+      ],
+      [
+        "C",
+        "Party camp",
+        "Check your party’s progress and swap heroes before building. Everyone can choose the same hero.",
+      ],
+      [
+        "02",
+        "Campaign",
+        "Clear each chapter on Adventure to open the next. The Journal tracks shared progress across your heroes. Replay cleared maps on Veteran, Nightmare or Endless.",
+      ],
+      [
+        "03",
+        "Free Play",
+        "Try any map or difficulty. You earn gear and XP. Campaign progress stays unchanged.",
+      ],
+    ],
+  ],
+  [
+    "Armory",
+    "Build your hero",
+    [
+      [
+        "I",
+        "Equipment",
+        "Open the Armory between waves before you ready up. Each wave brings gear. Your first item in each slot equips automatically.",
+      ],
+      [
+        "01",
+        "Paths",
+        "Choose a path at level 1, a perk at level 3 and gain a skill upgrade at level 6. Switch for free between waves.",
+      ],
+      [
+        "02",
+        "Talents",
+        "Each level gives a point. Invest in Valor, Craft or Spirit to boost hero damage, defense damage or health.",
+      ],
+      [
+        "03",
+        "Forge",
+        "Salvage spare gear for shards. Forge new equipment or temper a favorite piece. Lock items you want to keep.",
+      ],
+      [
+        "04",
+        "Relics",
+        "Earn a unique legendary weapon from each map at wave six. Its effect triggers every fifth hit.",
+      ],
+    ],
+  ],
+];
+
+export function fieldGuide(root) {
+  root.innerHTML = `<div class="guideTabs" role="group" aria-label="Guide topics">${pages.map(([name], i) => `<button data-page="${i}">${name}</button>`).join("")}</div><section aria-live="polite"></section>`;
+  const buttons = root.querySelectorAll("[data-page]");
+  function select(index) {
+    const [, title, entries] = pages[index];
+    buttons.forEach((button, i) =>
+      button.setAttribute("aria-pressed", i === index),
+    );
+    root.querySelector("section").innerHTML =
+      `<h3>${title}</h3>${entries.map(([key, name, text]) => `<article><kbd>${key}</kbd><div><strong>${name}</strong><p>${text}</p></div></article>`).join("")}`;
+  }
+  buttons.forEach((button, i) => (button.onclick = () => select(i)));
+  select(0);
+}

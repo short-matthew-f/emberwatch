@@ -533,7 +533,7 @@ export function act(s, p, a) {
     }
   }
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
-    p.skill = [8, 8, 12, p.spec === 4 ? 12 : 14][p.hero];
+    p.skill = skillLength(p);
     const assault = p.mastered && p.path === 1;
     const support = p.mastered && p.path === 2;
     const r = [assault ? 14 : 10, assault ? 8 : 6, 16, 40][p.hero];
@@ -700,6 +700,7 @@ function nearest(arr, p, range) {
   }
   return best;
 }
+export const skillLength = (p) => [8, 8, 12, p.spec === 4 ? 12 : 14][p.hero];
 export const dashLength = (p) => (p.hero === 0 && p.spec === 4 ? 2 : 3);
 export const dashing = (p) => p.dash > dashLength(p) - 0.2;
 function aim(a, b) {

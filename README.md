@@ -104,6 +104,12 @@ For a one-off game choose **Free Play** before launching or creating a room. It 
 
 ## Your first expedition
 
+On the hero screen, select a defense to inspect its damage, range and health. The small map beside the launch controls shows the actual roads, red enemy gates and crystal positions. It updates as you select chapters or change the map in Free Play.
+
+In combat, the six marks under the wave number show progress to the next boss. Gold highlights the current wave. The bars below your hero’s health and mana show remaining resources. A thin bar on Dash or your skill fills during cooldown. Point at a defense on the build bar to inspect it, or tap it to see placement instructions. Dim icons with red prices cost more than the available gold.
+
+Open **How to Play** for a first-wave walkthrough, controls, multiplayer rules and the Armory guide. **Settings** also opens this guide during a game. Solo play pauses while you read. Online matches continue.
+
 Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Keep on Adventure. Press C to open Party camp. Before placing defenses the host can switch among unlocked maps and modes. In the opening build phase you can change hero after selling your own structures. Practice attacks on the striped dummy. It disappears when the wave starts.
 
 | Hero     | Combat                                           | Q skill                                             | Class defenses and gold prices                            |
@@ -267,6 +273,8 @@ All four heroes can earn every effect. Only landed primary attacks count toward 
 Open Settings to change graphics, adjust volume or play a local audio file in place of the synthesized score. The file stays in this tab. Restore original score resumes the adaptive soundtrack.
 
 ## Development
+
+Run `npm run test:ui` with the local server running to check the title menu, dialog focus, hero picker, all eight lane previews, compact widths, build bar and combat cooldowns. The script writes screenshots to `/tmp/ember-ui` or a directory passed with `npm run test:ui -- <directory>`.
 
 Run `npm test` for gameplay and server checks. It includes solo Adventure clears for every hero on every map, plus three- and four-player runs omitting each hero on The Ashen Crown. Use `npm run test:claims` for a live wave with interrupted reward delivery. With the server running, use `npm run test:forge` for armory interactions, comparisons and portable saves, `npm run test:recovery` for guided placement, touch layouts, solo saves, same-tab refresh and room recovery, `npm run test:party` for the journal, two-browser travel and a scripted four-player catch-up victory, `npm run test:campaign` for chapter selection, scripted victories, replays and portable saves, `npm run test:frontiers` for large maps and travel, `npm run test:crown -- --moon` for the Moonrift boss display, `node smoke.cjs` for four-browser checks, `npm run test:tactics` for forecasts, pings and target controls, `npm run test:towers` for tower placement, models and compact layouts, `npm run test:keep` for camera and placement checks, `npm run test:crown` for a scripted two-boss display test at three screen sizes, and `node journey.cjs` for solo progression and map travel. It expects Chromium at /usr/bin/chromium or a CHROME environment variable pointing to the executable.
 

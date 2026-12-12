@@ -92,7 +92,22 @@ try {
   assert.match(await page.textContent("#continue"), /Hollow Mines/);
   await page.waitForSelector("#prize strong");
   assert.match(await page.textContent("#prize"), /double damage/);
-  await page.screenshot({ path: "/tmp/victory19.jpg" });
+  for (const [width, height] of [
+    [390, 844],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    assert.ok(
+      await page
+        .locator("#panel")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      "Outcome overflow at " + width,
+    );
+    await page.screenshot({
+      path: "/tmp/victory-" + width + ".jpg",
+      quality: 91,
+    });
+  }
   await page.click("#harder");
   await page.waitForSelector("#camp:visible");
   assert.equal(room.mode, 1);
