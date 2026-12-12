@@ -91,7 +91,15 @@ export function pack(s) {
     s.mode,
     s.ward,
     s.map === 3 ? q(s.time) : 0,
-    s.marks.map((m) => [q(m.x), q(m.z), q(m.r), cd(m.warning), m.kind, m.slot]),
+    s.marks.map((m) => [
+      q(m.x),
+      q(m.z),
+      q(m.r),
+      cd(m.warning),
+      m.kind,
+      m.slot,
+      ...(m.call ? [m.call] : []),
+    ]),
     ...(maps[s.map].beacons || s.campaign ? [s.beacons.map(q)] : []),
     ...(s.campaign ? [s.campaign] : []),
     // Party camp and results only. Combat snapshots stay the same size.
@@ -129,13 +137,14 @@ export function unpack([
     campaign,
     beacons: beacons.map((v) => v / 100),
     time: time / 100,
-    marks: marks.map(([x, z, r, w, kind, slot]) => ({
+    marks: marks.map(([x, z, r, w, kind, slot, call]) => ({
       x: x / 100,
       z: z / 100,
       r: r / 100,
       warning: w / 100,
       kind,
       slot,
+      ...(call ? { call } : {}),
     })),
     wave,
     hp,

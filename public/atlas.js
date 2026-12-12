@@ -1,6 +1,9 @@
 // Draw the actual lanes and objectives on a small relief map.
+export function atlasScale(map) {
+  return Math.min(91 / map.halfX, 60 / map.halfZ);
+}
 export function atlas(map) {
-  const scale = Math.min(91 / map.halfX, 60 / map.halfZ);
+  const scale = atlasScale(map);
   const at = (x, z) => [
     Math.round(112 + x * scale),
     Math.round(77 + z * scale),

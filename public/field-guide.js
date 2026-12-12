@@ -62,7 +62,7 @@ const pages = [
       [
         "G",
         "Ready up",
-        "Scout the wave with N before starting. Press F to signal your team.",
+        "Use N for a wave forecast. Press M or tap the wave number to scout or signal a spot. Press F for a quick ping.",
       ],
     ],
   ],

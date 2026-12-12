@@ -256,6 +256,10 @@ ws.on("connection", (c) => {
     delete room.inputs[id];
     const remove = () => {
       room.tokens.delete(c.token);
+      const slot = room.state.players.find((p) => p.id === id)?.slot;
+      room.state.marks = room.state.marks.filter(
+        (m) => m.kind !== 2 || m.slot !== slot,
+      );
       room.state.players = room.state.players.filter((p) => p.id !== id);
       if (!room.state.players.length) rooms.delete(room.code);
       else startIfReady(room.state);

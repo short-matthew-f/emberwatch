@@ -1,3 +1,4 @@
+import { calls } from "./signals.js";
 import { beaconTime } from "./game.js";
 import { maps } from "./campaign.js";
 
@@ -91,13 +92,21 @@ export function mountScout(hud, view) {
       ctx.restore();
     }
     for (const p of s.players)
-      if (!p.dead) {
+      if (p.offline) continue;
+      else if (p.dead) {
+        const r = biome.jumps ? 1.8 : 1.06;
+        dot(p, r * 1.4, "#811927");
+        ctx.fillStyle = "#fff2d5";
+        ctx.fillRect(p.x - r, p.z - r / 3, 2 * r, (2 * r) / 3);
+        ctx.fillRect(p.x - r / 3, p.z - r, (2 * r) / 3, 2 * r);
+      } else {
         dot(p, biome.jumps ? 1.7 : 1.04, "#101623");
         dot(p, biome.jumps ? 1.24 : 0.77, p.id === id ? "#fff" : "#8bfa9a");
       }
     for (const m of s.marks)
       if (m.kind === 2) {
-        ctx.strokeStyle = "#fff06b";
+        ctx.strokeStyle = calls[m.call || 0].color;
+        ctx.lineWidth = biome.jumps ? 0.86 : 0.5;
         ctx.beginPath();
         ctx.arc(m.x, m.z, 2 + 0.45 * Math.sin(time * 0.01), 0, 2 * Math.PI);
         ctx.stroke();

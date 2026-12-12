@@ -1,3 +1,4 @@
+import { validCall } from "./signals.js";
 import {
   campaignRecord,
   chapters,
@@ -441,16 +442,29 @@ export function act(s, p, a) {
     effect(s, p, 0xffda7c, 2);
     return;
   }
-  if (
-    a.op === "pingMap" &&
-    p.signal <= 0 &&
-    Number.isFinite(a.x) &&
-    Number.isFinite(a.z) &&
-    Math.abs(a.x) < maps[s.map].halfX + 1 &&
-    Math.abs(a.z) < maps[s.map].halfZ + 1
-  ) {
+  if (a.op === "pingMap") {
+    const call = a.call === undefined ? 0 : a.call;
+    if (
+      !validCall(call) ||
+      !Number.isFinite(a.x) ||
+      !Number.isFinite(a.z) ||
+      Math.abs(a.x) >= maps[s.map].halfX + 1 ||
+      Math.abs(a.z) >= maps[s.map].halfZ + 1
+    )
+      return;
+    if (p.signal > 0) return "Signal recharging";
     p.signal = 2;
-    s.marks.push({ x: a.x, z: a.z, r: 1.5, warning: 3, kind: 2, slot: p.slot });
+    // Each player can maintain one marker. Never discard boss warnings.
+    s.marks = s.marks.filter((m) => m.kind !== 2 || m.slot !== p.slot);
+    s.marks.push({
+      x: a.x,
+      z: a.z,
+      r: 1.5,
+      warning: call ? 5 : 3,
+      kind: 2,
+      slot: p.slot,
+      ...(call ? { call } : {}),
+    });
     return;
   }
   if (a.op === "place") {

@@ -1,3 +1,4 @@
+import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
 import { fieldGuide } from "./field-guide.js";
@@ -195,9 +196,10 @@ function clear() {
   fire = false;
   touchX = touchZ = 0;
 }
-let trigger;
+let trigger, updateTactical, updateSignals;
 const surfaces = [main, game, $(".tools")];
 function close() {
+  updateTactical = null;
   shade.hidden = true;
   paused = false;
   panel.innerHTML = "";
@@ -206,6 +208,7 @@ function close() {
   trigger = null;
 }
 function modal(title, body, noClose = false) {
+  updateTactical = null;
   panel.scrollTop = 0;
   panel.className = "";
   clear();
@@ -1094,7 +1097,7 @@ function leave() {
   view?.clearCombat();
   voices?.clear();
   $("#camera").hidden = true;
-  drawScout = null;
+  drawScout = updateSignals = null;
   main.hidden = false;
   showResume();
   hud.classList.remove("coaching");
@@ -1167,7 +1170,7 @@ async function begin() {
   main.hidden = true;
   game.hidden = false;
   hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
-<div class="wave plate"><b id="phase"></b><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
+<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
 <div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
@@ -1193,6 +1196,8 @@ async function begin() {
   }
   updateCrown = map.ward ? crownDisplay(hud, send, s.map) : null;
   drawScout = mountScout(hud, view);
+  updateSignals = mountSignals(hud);
+  $("#tactical").onclick = tactical;
   $("#camera").hidden = false;
   renderTray();
   mountCoach();
@@ -1367,6 +1372,20 @@ function updateJumps(p, battle) {
     button.classList.toggle("danger", !!enemies && !map.beacons);
     button.classList.toggle("lit", !!held);
   }
+}
+function tactical() {
+  if (paused || !s || !["Build", "Battle"].includes(s.phase)) return;
+  updateTactical = openTactical(s, id, !!ws, {
+    panel,
+    modal,
+    close,
+    send,
+    focus(pt) {
+      if (zoom === 1) setZoom(lastZoom);
+      if (pt.id === id) view.follow();
+      else view.pan(pt.x, pt.z);
+    },
+  });
 }
 function scoutWave() {
   if (s.phase !== "Build") return;
@@ -1635,7 +1654,7 @@ function loop(time) {
     if (!p.ready) send({ op: "loadout", load: kit(p.hero, saves[p.hero]) });
   }
   if (view.mapId !== s.map) {
-    if ($("#plan")) close();
+    if ($("#plan") || updateTactical) close();
     game.hidden = true;
     begin();
     return;
@@ -1681,6 +1700,8 @@ function loop(time) {
     relocating,
   );
   drawScout(s, id, zoom, time);
+  updateSignals?.(s, id, view.frame(), time);
+  updateTactical?.(s, time);
   coach?.update(s, choice, i);
 }
 requestAnimationFrame(loop);
@@ -1713,6 +1734,10 @@ game.addEventListener(
 window.addEventListener("blur", clear);
 window.onkeydown = (e) => {
   let k = e.key.toLowerCase();
+  if (k === "m" && updateTactical && !e.repeat) {
+    close();
+    return;
+  }
   if (k === "n" && $("#plan") && !e.repeat) {
     close();
     return;
@@ -1735,6 +1760,7 @@ window.onkeydown = (e) => {
     view.follow();
   }
   if (k === "n") scoutWave();
+  if (k === "m") tactical();
   if (k === "t" && chosen) {
     const b = s.builds.find((t) => t.id === chosen);
     if (b) {

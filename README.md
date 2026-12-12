@@ -139,6 +139,18 @@ Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold
 
 A falcon or spirit shares its home tower's slot and upgrades. Both return home between waves. The server controls their movement and targeting in co-op.
 
+### Tactical map and team calls in v2.4
+
+Press **M** or select the wave number at any time during construction or combat. Solo play pauses while the map is open. In co-op the match continues and the map updates live. Close with **M** or Escape.
+
+- **Focus** a location, objective or teammate to move your camera there. Select your own portrait or press **X** during play to return to your hero. Scouting never moves your hero.
+- Choose **Defend**, **Build**, **Help** or **On my way**, then select a target on the map or in the side panel. Allies see your name and an arrow pointing to the call, even outside their camera. The call lasts five seconds. **F** still sends a three-second quick ping. Each player has one marker and a two-second cooldown shared across all pings.
+- The map lists the number of enemies on the field and still to come, party health and downed allies. Stand within two units of a fallen hero to speed up recovery. A cross also marks the location on the minimap.
+- The wave button turns red when an enemy comes within seven units of an objective. Nearby counts use distance, so they include flying enemies. If two objectives are close, only the nearer one counts that enemy.
+- With the map focused, use the arrow keys to aim, Shift for larger steps, then Enter to confirm. Tab cycles through the map controls.
+
+The team signals use the existing marker rows with an optional numeric call. Unmarked snapshots and ordinary pings keep their original format. The server validates the call, assigns the sender and removes their marker when the player leaves.
+
 ### Scouting and target priorities
 
 Press **N** or click **Scout wave** during a build phase. The forecast shows which gates are active, how many enemies of each kind are coming, and where the team has built defenses. Gold dots mark towers. Roads show ground routes. Wyverns fly directly to their objective. Boss summons depend on time in battle and are extra. Counts adjust to the party size before the wave starts. Select a gate to ping it for everyone.
@@ -182,6 +194,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Party camp            | C during build phases                                                        |
 | Equipment and talents | I before readying up                                                         |
 | Jump west or east     | Z for west or E for east on the two large maps. The HUD buttons also work.   |
+| Tactical map and calls | M or select the wave number |
 | Mark a location       | F at the cursor                                                              |
 | Revive                | Remain within two units of a downed teammate                                 |
 | Cancel                | Right-click or Escape                                                        |
@@ -287,6 +300,8 @@ Heroes have separate attack poses and sounds. Look for the Warden’s blue sweep
 **Settings → Combat motion** follows your device by default. Reduced simplifies impacts and trails, removes hit and defeat animations and disables screen shake. You can also turn off shake alone. **Graphics → Performance** limits the number of active effects and shortens trails. These settings are local to each player. Combat timing, balance and network messages are unchanged.
 
 ## Development
+
+With the local game server running, use `npm run test:map` to exercise the tactical map at five screen sizes, camera controls, solo pause and a two-browser room exchanging calls in construction and battle. Map screenshots go to `/tmp/map24-*.jpg`.
 
 Run `npm run test:audio` in a development checkout with the local server running. It checks audio decoding, stereo levels, loot, map switching, prioritization, cleanup and fallback playback in Chromium. To hear a scripted encounter, capture it with `npm run test:combat -- /tmp/arena` and then run `npm run test:audio -- /tmp/arena` to write `combat.wav` next to the frames. The recording uses the Ranger's listening position and includes the Keep ambience without music.
 

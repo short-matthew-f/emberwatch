@@ -1,0 +1,448 @@
+#hud #tactical {
+  padding: 0.12em 0.32em;
+  gap: 0.42em;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: #ffffff06;
+  box-shadow: none;
+  transform: none;
+}
+#hud #tactical svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: #9fe5e2;
+}
+#hud #tactical:is(:hover, :focus-visible) {
+  border-color: #9bd5d4;
+  background: #275166;
+}
+#hud #tactical.threat {
+  background: #612030;
+  border-color: #d87464;
+}
+#hud #tactical.threat svg {
+  color: #ff907a;
+}
+#panel.tactical {
+  width: min(1000px, 96vw, 148dvh);
+  padding: clamp(18px, 2.8vh, 29px);
+  gap: clamp(8px, 1.55vh, 15px);
+}
+#panel.tactical h2 {
+  font-size: clamp(20px, 3.1vh, 30px);
+}
+.mapStatus,
+.mapLegend,
+.mapTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+}
+.mapStatus {
+  font-size: 15px;
+  color: #d2e4f4;
+  margin-top: -0.3em;
+}
+.mapStatus strong {
+  color: #8ce9cf;
+  border-right: 1px solid #ffffff37;
+  padding-right: 1em;
+}
+.mapBody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(218px, 28%);
+  align-items: center;
+  gap: clamp(12px, 2vw, 22px);
+}
+.mapTerrain {
+  overflow: hidden;
+  border-radius: 9px;
+  border: 1px solid #947954;
+  background: #091726;
+  box-shadow: 0 5px 12px #030b1733;
+}
+#battleMap {
+  display: grid;
+  position: relative;
+  background: radial-gradient(ellipse at 50% 44%, #284c51, #0b1b2c 88%);
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+#battleMap:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+#battleMap svg {
+  display: block;
+  width: 100%;
+  grid-area: 1/1;
+  pointer-events: none;
+  height: auto;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+#battleMap .units {
+  position: absolute;
+  inset: 0;
+}
+.mapCursor {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 3px #031526;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.compass {
+  position: absolute;
+  top: 3%;
+  left: 4%;
+  font: clamp(11px, 1.2vw, 16px) Cap;
+  color: #ffde94;
+  text-align: center;
+  pointer-events: none;
+}
+.compass:after {
+  content: "";
+  display: block;
+  height: 2em;
+  width: 1.45em;
+  clip-path: polygon(50% 0, 100% 100%, 50% 75%, 0% 100%);
+  background: linear-gradient(to right, #fff0c4 50%, #c09248 50%);
+}
+.mapLegend {
+  flex-wrap: wrap;
+  gap: 0.25em 1.3em;
+  font-size: clamp(11px, 1.1vw, 14px);
+  padding: 0.6em 0.25em;
+  color: #ff9080;
+}
+.mapLegend span:nth-child(2) {
+  color: #ffb4eb;
+}
+.mapLegend span:nth-child(3),
+.mapLegend span:nth-child(4) {
+  color: #ffe09e;
+}
+.mapRoster {
+  display: grid;
+  gap: 8px;
+  align-content: center;
+}
+.mapRoster h3 {
+  font: clamp(15px, 1.4vw, 20px) Cap;
+  text-align: left;
+}
+.mapRoster .squad,
+.mapRoster .objectives {
+  display: grid;
+  gap: 6px;
+}
+.mapRoster button {
+  border: 1px solid #405368;
+  background: #0c1b2de6;
+  display: grid;
+  gap: 3px 8px;
+  padding: 8px 11px;
+  text-align: left;
+  align-items: center;
+  justify-content: stretch;
+  font-size: clamp(13px, 1.27vw, 16px);
+  color: #f5efd8;
+  min-width: 0;
+}
+.mapRoster button:hover {
+  border-color: var(--ink);
+  background: #183449;
+}
+.mapRoster button.atRisk {
+  border-color: #d47362;
+  background: #421c2a;
+}
+.mapRoster button.atRisk small {
+  color: #ffb694;
+}
+.mapRoster small {
+  color: #a5c1da;
+}
+.mapRoster .objectives button {
+  grid-template-columns: 1fr auto;
+}
+.mapRoster .objectives strong {
+  font-size: 0.9em;
+  color: var(--ink);
+}
+.mapRoster .objectives i,
+.mapRoster .objectives small {
+  grid-column: span 2;
+}
+.mapRoster .objectives i {
+  height: 5px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) var(--value),
+    #46516a var(--value)
+  );
+}
+.mapRoster .squad button {
+  position: relative;
+  grid-template-columns: 2.3em minmax(0, 1fr);
+}
+.mapRoster .portrait {
+  grid-row: span 2;
+  border-radius: 5px;
+  border: 1px solid var(--ink);
+}
+.mapRoster .squad b {
+  position: absolute;
+  left: 5px;
+  bottom: 4px;
+  background: var(--ink);
+  color: #0a1929;
+  font-size: 12px;
+  width: 1.38em;
+  text-align: center;
+  border-radius: 50%;
+}
+.mapRoster .squad span,
+.mapRoster .squad small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mapTools {
+  gap: 8px;
+}
+.mapTools button {
+  flex: 1;
+  padding: 0.72em 0.2em;
+  gap: 0.5em;
+  font: clamp(13px, 1.35vw, 16px) Body;
+  border-color: #506179;
+  color: #dfebfb;
+  white-space: nowrap;
+}
+.mapTools button svg {
+  color: var(--ink);
+}
+.mapTools button[aria-pressed="true"] {
+  background: #294356;
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px var(--ink);
+  color: var(--ink);
+}
+#mapHelp {
+  font-size: clamp(12px, 1.25vw, 15px);
+  text-align: center;
+  line-height: 1.3;
+  color: #bdd3e6;
+}
+#hud #mapSignals {
+  inset: 0;
+  pointer-events: none;
+  display: block;
+  overflow: hidden;
+}
+#mapSignals div {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.38em;
+  white-space: nowrap;
+  padding: 0.28em 0.56em;
+  border-radius: 6px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--ink);
+  background: #091627ed;
+  color: var(--ink);
+  font: clamp(11px, 1.1vw, 15px) Body;
+  box-shadow: 0 3px 8px #01081466;
+}
+#mapSignals svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+#mapSignals span {
+  max-width: 38vw;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+#mapSignals i {
+  width: 10px;
+  height: 10px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%);
+  transform: rotate(var(--angle));
+}
+#mapSignals .edge {
+  border-width: 2px;
+}
+@media (max-height: 620px) and (min-width: 601px) {
+  #panel.tactical {
+    width: min(97vw, 148dvh);
+    padding: 14px 20px;
+    gap: 6px;
+  }
+  #panel.tactical .close {
+    top: 9px;
+    right: 10px;
+    width: 27px;
+    height: 27px;
+    font-size: 20px;
+  }
+  .mapStatus {
+    font-size: 12px;
+    margin: 0;
+    line-height: 1;
+  }
+  .mapBody {
+    grid-template-columns: minmax(0, 1fr) minmax(168px, 31%);
+    gap: 12px;
+  }
+  .mapRoster,
+  .mapRoster .squad,
+  .mapRoster .objectives {
+    gap: 4px;
+  }
+  .mapRoster h3 {
+    display: none;
+  }
+  .mapRoster button {
+    font-size: 12px;
+    padding: 3px 6px;
+    gap: 1px 6px;
+  }
+  .mapRoster .squad button {
+    grid-template-columns: 2em minmax(0, 1fr);
+  }
+  .mapRoster .squad b {
+    font-size: 9px;
+    bottom: 0;
+    left: 2px;
+  }
+  .mapTools button {
+    font-size: 12px;
+    padding: 6px 0;
+  }
+  .mapLegend {
+    font-size: 10px;
+    gap: 1em;
+    padding: 4px 0;
+  }
+  #mapHelp {
+    font-size: 11px;
+  }
+}
+@media (max-height: 450px) and (min-width: 601px) {
+  #panel.tactical {
+    width: min(96vw, 151dvh);
+    gap: 4px;
+    padding: 10px 16px;
+  }
+  #panel.tactical h2 {
+    font-size: 16px;
+    justify-content: flex-start;
+    margin: 0;
+  }
+  #panel.tactical h2:before,
+  #panel.tactical h2:after {
+    display: none;
+  }
+  .mapStatus {
+    position: absolute;
+    right: 48px;
+    top: 17px;
+    font-size: 10px;
+  }
+  .mapBody {
+    grid-template-columns: minmax(0, 1fr) minmax(166px, 34%);
+  }
+  .mapTools {
+    gap: 5px;
+  }
+  .mapTools button {
+    gap: 0.35em;
+    font-size: 11px;
+  }
+  .mapRoster button {
+    font-size: 11px;
+  }
+}
+@media (max-width: 600px) {
+  #panel.tactical {
+    padding: 18px 13px;
+    gap: 10px;
+  }
+  #panel.tactical h2 {
+    font-size: 18px;
+  }
+  #panel.tactical .close {
+    top: 10px;
+    right: 10px;
+    width: 29px;
+    height: 29px;
+  }
+  #panel.tactical h2:before,
+  #panel.tactical h2:after {
+    display: none;
+  }
+  .mapBody {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+  .mapStatus {
+    font-size: 12px;
+    gap: 0.6em;
+  }
+  .mapStatus strong {
+    padding-right: 0.6em;
+  }
+  .mapLegend {
+    font-size: 10px;
+    gap: 0.7em;
+  }
+  .mapRoster h3 {
+    display: none;
+  }
+  .mapRoster .squad,
+  .mapRoster .objectives {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .mapRoster button {
+    font-size: 12px;
+    padding: 5px;
+    gap: 2px 4px;
+  }
+  .mapRoster .objectives button:only-child {
+    grid-column: span 2;
+  }
+  .mapTools {
+    gap: 4px;
+  }
+  .mapTools button {
+    flex-direction: column;
+    gap: 4px;
+    font-size: clamp(9px, 2.7vw, 13px);
+  }
+  .mapTools button svg {
+    width: 1.7em;
+    height: 1.7em;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 670px) {
+  #panel.tactical {
+    gap: 6px;
+    padding: 13px 12px;
+  }
+  .mapRoster {
+    gap: 5px;
+  }
+}
