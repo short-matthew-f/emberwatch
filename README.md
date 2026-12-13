@@ -2,6 +2,14 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Route previews · v4.9.0-beta.1
+
+[See all eight battlefields and a split gate in the map gallery](docs/roadbook/README.md).
+
+- During Build, follow the colored arrows for ground troops and lilac diamonds for flyers. Hover over a gate badge or open **N**, choose a gate and select **Trace route** to see its whole approach.
+- **L** cycles through active gates, hides the guides, then restores all routes. **All routes** in the forecast returns to the overview. Guides step aside when you place or inspect a defense and disappear in battle.
+- Roads now follow the same curves as the enemy columns. The ramps and rail trench meet the new surface, and three gold terraces in Sunfall and Moonrift moved clear of nearby landmarks.
+
 ## Expedition playtest · v4.8.0-beta.1
 
 [See the new heroes, bridges, towers and balance results](docs/expedition/README.md).

@@ -1,3 +1,4 @@
+import { routesFor, gateColors, ALL } from "./routes.js";
 import { nightEvent, eventPrize } from "./night.js";
 import { landmarks, works } from "./works.js";
 import { diversionOpen } from "./diversions.js";
@@ -117,16 +118,33 @@ export const enemies = [
     "M12 2 21 7v10l-9 5-9-5V7ZM7 9l10 6M7 15l10-6",
   ],
 ];
-function chart(s, lanes, routes) {
+export function chart(s, lanes, routes, focus = ALL) {
   const map = maps[s.map];
   const scale = Math.min(7, 135 / map.halfX, 90 / map.halfZ);
   const pt = ([x, z]) => [164 + x * scale, (map.jumps ? 112 : 118) + z * scale];
   const gem = ({ x, z }, label, color) =>
     `<g transform="translate(${pt([x, z])})" fill="${color}"><path stroke="#082337" stroke-width="2" d="M0-12L9 0 0 12-9 0Z"/><path fill="#ffffffa0" d="M0-9L0 4-5-1Z"/><text x="${s.map !== 5 ? 0 : label === "Ward" ? -12 : 13}" y="24">${label}</text></g>`;
+  const tracks = routesFor(map, lanes, focus);
   const roads = map.paths.map(
-    (p, i) =>
-      `<g opacity="${routes[i] ? 1 : 0.22}"><polyline points="${p.map(pt).join(" ")}" stroke="#34485c" stroke-width="9"/><polyline class="route" points="${p.map(pt).join(" ")}" stroke="var(--gold)" stroke-width="2" stroke-dasharray="4 6"/></g>`,
+    (p) =>
+      `<polyline points="${p.map(pt).join(" ")}" stroke="#526878" opacity=".68" stroke-width="7"/>`,
   );
+  for (const t of tracks)
+    roads.push(
+      `<polyline points="${t.path.map(pt).join(" ")}" stroke="#112334" stroke-width="5.5"/>`,
+    );
+  for (const t of tracks.sort((a, b) => Number(!!a.air) - Number(!!b.air))) {
+    const pts = t.path.map(pt).join(" ");
+    const dash = t.air ? "1 6" : t.turn ? "3 5" : "6 4";
+    const opacity = t.turn && !diversionOpen(s) ? 0.68 : 1;
+    roads.push(
+      `<g opacity="${opacity}"><polyline class="route" points="${pts}" stroke="${t.color}" stroke-width="${t.air ? 2.4 : 3.8}" stroke-dasharray="${dash}"/></g>`,
+    );
+  }
+  if (focus !== ALL) {
+    const [x, z] = pt(map.paths[focus][0]);
+    return `<svg viewBox="0 0 328 224" role="img" aria-label="${gates[focus]} gate routes" fill="none" stroke-linecap="round" stroke-linejoin="round"><polygon points="${map.outline.map(pt).join(" ")}" fill="#335266" stroke="#76909f" stroke-width="2"/>${roads.join("")}<circle cx="${x}" cy="${z}" r="10" stroke="#0e1929" fill="${gateColors[focus]}" stroke-width="4"/>${map.sites.map((site) => `<path transform="translate(${pt([site.point.x, site.point.z])})" d="M0 -13L10 0L0 13L-10 0Z" fill="${site.color}" stroke="#15213c" stroke-width="3"/>`).join("")}</svg>`;
+  }
   if (s.works)
     for (const a of landmarks(s, map)) {
       for (const point of [a, a.end].filter(Boolean))
@@ -138,10 +156,6 @@ function chart(s, lanes, routes) {
             '" stroke="#142238"/>',
         );
     }
-  if (map.diversion)
-    roads.push(
-      `<polyline points="${map.diversion.spur.map(pt).join(" ")}" stroke="#66ffdf" stroke-width="2.7" stroke-dasharray="4 3" opacity="${diversionOpen(s) ? 1 : 0.65}"/>`,
-    );
   const pads = map.beacons
     ? map.jumps
         .map(
@@ -169,7 +183,7 @@ function chart(s, lanes, routes) {
     : "";
   const portals = lanes.map(
     (g, i) =>
-      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}">${s.lastWave?.breaches[i] ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${s.lastWave.breaches[i]} HP last wave</title></circle>` : ""}<circle r="16" stroke="${target?.lane === i ? "#ffd668" : "#bda0ff"}" stroke-width="${target?.lane === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 ? 44 : 0}" y="${i === 1 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
+      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}">${s.lastWave?.breaches[i] ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${s.lastWave.breaches[i]} HP last wave</title></circle>` : ""}<circle r="16" stroke="${target?.lane === i ? "#ffd668" : gateColors[i]}" stroke-width="${target?.lane === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 ? 44 : 0}" y="${i === 1 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
   );
   const dots = s.builds.map(
     (b) =>
@@ -314,8 +328,8 @@ export function battlePlan(s, id) {
                   : lanes.some((g) => g.types[1])
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
-  return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
+  return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"} <button type="button" class="allRoutes" data-trace="-1">All routes</button></div>
  ${eventBrief(s)}${rushOffer(s, id)}${orders}<div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
- <table><thead><tr><th>Enemy</th>${gates.map((t, i) => `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${t} ›</button>` : t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
+ <table><thead><tr><th>Enemy</th>${gates.map((t, i) => `<th>${lanes[i].count ? `<button class="gateLink" style="color:${gateColors[i]}" data-inspect="${i}" aria-label="Inspect ${t} gate">${t} ›</button>` : t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
  <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeLoss} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
 }

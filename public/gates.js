@@ -1,7 +1,8 @@
+import { routesFor, gateColors } from "./routes.js";
 import { eligible, windowSeconds } from "./diversions.js";
 import { forecast, objectiveFor, siegeLoss, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
-import { gates, enemies, eventBrief } from "./tactics.js";
+import { gates, enemies, eventBrief, chart } from "./tactics.js";
 import { variants, rushAgreed } from "./difficulty.js";
 
 const priority = [3, 11, 10, 9, 7, 5, 6, 4, 8, 2, 1, 0];
@@ -64,6 +65,23 @@ export function gateDetail(s, i) {
     )
     .join("");
   const map = maps[s.map];
+  const tracks = routesFor(map, lanes, i);
+  const routeList = tracks
+    .map((t) => {
+      const site = map.sites.find((item) => item.point === t.goal);
+      return (
+        '<div style="--ink:' +
+        t.color +
+        '">' +
+        (t.turn
+          ? "Optional detour"
+          : t.count + (t.air ? " flying" : " on foot")) +
+        " → " +
+        site.name +
+        "</div>"
+      );
+    })
+    .join("");
   const routes = [
     ...new Set(g.queue.filter((e) => e.type !== 7).map((e) => e.route)),
   ].sort((a, b) => a - b);
@@ -91,6 +109,7 @@ export function gateDetail(s, i) {
       : "") + formationNote(g);
   return `<div class="gateTabs" role="group" aria-label="Choose a gate">${tabs}</div>
    <div class="gateHeading"><span>${maps[s.map].name} &nbsp; ◆ &nbsp; ${gates[i]} gate</span><b>${rushAgreed(s) ? "Rush · " : ""}${g.count} incoming</b></div>
+   <div class="gateTrace">${chart(s, lanes, null, i)}<div><strong>Routes</strong>${routeList}</div><button type="button" data-trace="${i}">Trace route</button></div>
    ${eventBrief(s, i)}${terrain ? `<div class="formationNote">${terrain}</div>` : ""}${travel}${note ? `<div class="formationNote">${note}</div>` : ""}
    <div class="gateColumns">
    <section><h3>Enemy mix</h3><ul class="gateRoster">${roster}</ul>${elites ? `<div class="gateElites">${elites}</div>` : ""}</section>
@@ -112,13 +131,21 @@ function marker(g, i) {
 
 // Only recalculate the schedule when the party or wave changes. Position the
 // markers from the camera's ground-plane bounds, independent of resolution.
-export function mountGates(hud, inspect) {
+export function mountGates(hud, inspect, highlight = () => {}) {
   const group = document.createElement("div");
   group.id = "gateMarkers";
   group.hidden = true;
   const buttons = gates.map((name, i) => {
     const button = document.createElement("button");
-    button.onclick = () => inspect(i);
+    button.style.setProperty("--ink", gateColors[i]);
+    button.onpointerenter = (e) => {
+      if (e.pointerType === "mouse") highlight(i);
+    };
+    button.onpointerleave = () => highlight(null);
+    button.onclick = () => {
+      highlight(null);
+      inspect(i);
+    };
     button.dataset.portal = i;
     group.append(button);
     return button;
@@ -131,7 +158,10 @@ export function mountGates(hud, inspect) {
   const team = hud.querySelector("#team");
   return (s, frame, busy) => {
     if (busy || s.phase !== "Build") {
-      if (!group.hidden) group.hidden = true;
+      if (!group.hidden) {
+        highlight(null);
+        group.hidden = true;
+      }
       return;
     }
     if (group.hidden) group.hidden = false;

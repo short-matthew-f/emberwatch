@@ -271,3 +271,73 @@
     font-size: 19px;
   }
 }
+#hud #gateMarkers [data-portal] strong::before {
+  content: "";
+  width: 0.54em;
+  height: 0.54em;
+  background: var(--ink);
+  transform: rotate(45deg);
+  margin-right: 3px;
+}
+#hud #gateMarkers [data-portal]:hover {
+  border-color: var(--ink);
+}
+#plan .allRoutes {
+  padding: 0 0.4em;
+  font: inherit;
+  background: none;
+  border: none;
+  box-shadow: none;
+  color: #82eddf;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.gateTrace {
+  display: grid;
+  grid-template-columns: minmax(102px, 30%) 1fr auto;
+  gap: 1em;
+  align-items: center;
+  background: linear-gradient(112deg, #091626, #183348);
+  border: 1px solid #48647b;
+  border-radius: 10px;
+  padding: 6px 13px;
+}
+.gateTrace svg {
+  width: 100%;
+  max-height: 108px;
+}
+.gateTrace strong {
+  font: 15px Cap;
+  color: #e9dabb;
+}
+.gateTrace > div > div {
+  color: var(--ink);
+  font: 14px/1.4 Body;
+}
+.gateTrace button {
+  background: #18434e;
+  color: #b7fff0;
+  border-color: #5ca698;
+  padding: 0.62em 0.9em;
+}
+@media (max-width: 610px) {
+  .gateTrace {
+    grid-template-columns: 34% 1fr;
+    gap: 6px;
+  }
+  .gateTrace button {
+    grid-column: 1/-1;
+    padding: 0.35em;
+  }
+  .gateTrace > div > div {
+    font-size: 13px;
+  }
+  #plan .allRoutes {
+    font-size: 11px;
+  }
+}
+@media (max-height: 560px) {
+  .gateTrace svg {
+    max-height: 80px;
+  }
+}

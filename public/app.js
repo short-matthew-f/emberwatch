@@ -64,6 +64,7 @@ import {
 } from "./chapters.js";
 import { closeZoom, dragPosition, battleZoom, maxZoom } from "./camera.js";
 import { directFire } from "./terrain.js";
+import { ALL, OFF, cycleRoute } from "./routes.js";
 import { mountGates, gateDetail } from "./gates.js";
 import { mountScout } from "./scout.js";
 import { crownDisplay } from "./crown.js";
@@ -100,6 +101,7 @@ import {
 } from "./tactics.js";
 import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import {
+  forecast,
   huntTarget,
   priorities,
   beaconTime,
@@ -201,6 +203,7 @@ let voices,
   lastZoom = closeZoom,
   panDrag,
   drawScout,
+  routeMode = ALL,
   drawGates,
   updateMeters,
   previous = "",
@@ -1380,7 +1383,7 @@ async function begin() {
   main.hidden = true;
   game.hidden = false;
   hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
-<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><span id="hunt" role="status"></span><button id="forecast">Scout wave [N]</button></div>
+<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><span id="hunt" role="status"></span><button id="forecast" title="Inspect a gate [N] · Cycle route guides [L]">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
 <div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
@@ -1410,7 +1413,14 @@ async function begin() {
     mountDiversion(hud, map, send) ?? mountWorks(hud, s.map, send);
   updateCrown = map.ward ? crownDisplay(hud, send, s.map) : null;
   drawScout = mountScout(hud, view);
-  drawGates = mountGates(hud, (lane) => scoutWave(lane));
+  routeMode = ALL;
+  drawGates = mountGates(
+    hud,
+    (lane) => scoutWave(lane),
+    (lane) => {
+      if (shade.hidden && s.phase === "Build") view.trace(lane ?? routeMode);
+    },
+  );
   updateSignals = mountSignals(hud);
   $("#tactical").onclick = tactical;
   $("#camera").hidden = false;
@@ -1671,6 +1681,21 @@ function refreshPaths(root, tower) {
       .querySelector(`[data-branch="${focused}"]`)
       ?.focus({ preventScroll: true });
 }
+function traceGate(lane, overview) {
+  routeMode = lane;
+  view.trace(lane);
+  if (overview) {
+    setZoom(1);
+    autoFollow = !!maps[s.map].marchPace;
+  }
+  toast(
+    lane === OFF
+      ? "Route guides hidden"
+      : lane === ALL
+        ? "All active gates"
+        : gates[lane] + " gate · Following the route",
+  );
+}
 function scoutWave(lane = -1) {
   if (s.phase !== "Build") return;
   modal("Wave " + s.wave + " forecast", '<div id="plan"></div>');
@@ -1686,10 +1711,18 @@ function scoutWave(lane = -1) {
       send({ op: "rush", map: s.map, wave: s.wave, yes: !me().rushVote });
       return;
     }
+    const trace = e.target.closest("[data-trace]");
+    if (trace) {
+      close();
+      cancel();
+      traceGate(+trace.dataset.trace, true);
+      return;
+    }
     const scout = e.target.closest("[data-scout]");
     if (scout) {
       const map = maps[s.map];
       close();
+      traceGate(+scout.dataset.scout, false);
       setZoom(battleZoom(map));
       view.pan(...map.paths[+scout.dataset.scout][0]);
       autoFollow = true;
@@ -1754,6 +1787,8 @@ function updateUI(b, point) {
     if (s.night && previous === "Battle" && s.phase === "Victory")
       voices?.play("reward", { rarity: 4, boss: true });
     previous = s.phase;
+    if (routeMode !== OFF) routeMode = ALL;
+    view.trace(routeMode);
     if (s.phase !== "Victory") victoryPrize = null;
     if (s.phase !== "Build" || s.wave === 1) $("#lootBanner")?.remove();
     cancel();
@@ -2097,6 +2132,12 @@ function updateUI(b, point) {
               : " · Click to place")
         : danger ||
           (!b &&
+            !battle &&
+            routeMode >= 0 &&
+            gates[routeMode] +
+              " gate · " +
+              (touch ? "Scout to change" : "L cycles routes")) ||
+          (!b &&
             event &&
             event.name +
               " · " +
@@ -2358,6 +2399,9 @@ window.onkeydown = (e) => {
     $("#divert")?.click();
   if (k === "e" && maps[s.map].diversion && !$("#divert").hidden)
     $("#divert").click();
+  if (k === "l" && s.phase === "Build" && shade.hidden) {
+    traceGate(cycleRoute(forecast(s).gates, routeMode), false);
+  }
   if (k === "v") $("#camera").click();
   if (k === "x" && zoom > 1) {
     endPan();

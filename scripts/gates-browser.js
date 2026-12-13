@@ -118,6 +118,16 @@ try {
   assert.match(await page.textContent(".gateHeading"), /Rush/);
   await page.click('.gateTabs [data-inspect="2"]');
   assert.match(await page.textContent(".gateHeading"), /Right/);
+  await page.click('[data-trace="2"]');
+  await page.waitForFunction(() =>
+    document.querySelector("#hint").textContent.includes("Right gate"),
+  );
+  await page.keyboard.press("l");
+  await page.waitForFunction(
+    () => !document.querySelector("#hint").textContent.includes("Right gate"),
+  );
+  await page.keyboard.press("n");
+  await page.click(".gateLink");
   await page.click(".gateActions [data-inspect]");
   await page.waitForSelector(".agreed");
   await page.keyboard.press("n");

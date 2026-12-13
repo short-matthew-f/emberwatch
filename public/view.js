@@ -1,3 +1,6 @@
+import { routeView } from "./route-view.js";
+import { gateColors, ALL } from "./routes.js";
+import { landscapeSurface, nearRoad } from "./landscape.js";
 import { worksView } from "./works-view.js";
 import { makeDiversion } from "./diversion-view.js";
 import {
@@ -399,6 +402,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
       ),
     );
   }
+  const surface = landscapeSurface(
+    scene,
+    biome,
+    mapId,
+    groundShape,
+    shapes,
+    materials,
+  );
   const slab = new T.ExtrudeGeometry(groundShape, {
     depth: 1,
     bevelEnabled: false,
@@ -420,7 +431,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const gate = paths.some(
         ([[gx, gz]]) => Math.hypot(gx - a, gz - b) < 2.15,
       );
-      const h = gate ? 0 : 0.1 + rand() * 0.45;
+      const h = gate ? -0.18 : 0.1 + rand() * 0.45;
       cyl(
         world,
         palette(rim, choose([0.67, 0.86, 1, 1.24])),
@@ -542,21 +553,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
         continue;
       let x = i + rand() - 0.5,
         z = j + rand() - 0.5;
-      cyl(
-        world,
-        palette(biome.base, choose([0.88, 0.95, 1, 1.09, 1.19])),
-        x,
-        0.002 + rand() * 0.008,
-        z,
-        spacing * (1 + rand() * 1.8),
-        0.005,
-        1,
-        7,
-      );
       if (
-        mapId === 0 &&
-        (Math.hypot(x - core.x, z - core.z) < 3.5 ||
-          (Math.abs(x) < 1.5 && z >= 4))
+        nearRoad(biome, x, z, 1.97) ||
+        onShelf(biome, x, z, 0.25) ||
+        inBasin(biome, x, z, 0.5) ||
+        biome.perches.some(([u, v]) => Math.hypot(x - u, z - v) < 2.6) ||
+        biome.sites.some(
+          ({ point }) => Math.hypot(x - point.x, z - point.z) < 3.45,
+        )
       )
         continue;
       if (rand() < 0.35) {
@@ -723,6 +727,39 @@ export function createView(root, mapId = 0, sound = () => {}) {
         }
     }
   }
+  // Embroidered wall pennants, frost crystals and snow caps on the ramparts.
+  if (mapId === 0 || mapId === 2 || mapId === 4) {
+    for (const [w, n, e, s] of biome.shelves) {
+      const x = (w + e) / 2,
+        z = (n + s) / 2;
+      if (mapId === 2) {
+        box(world, 0xe9f7fc, x, 1.634, z, e - w - 0.28, 0.105, s - n - 0.27);
+        for (let j = -1; j <= 1; j++) {
+          mesh(
+            world,
+            gem,
+            j ? 0x63bedf : 0xb4faff,
+            x + j * 0.32,
+            2.04,
+            z,
+            0.53,
+            j ? 1.17 : 1.95,
+            0.56,
+          ).rotation.z = -j * 0.31;
+        }
+      } else {
+        const colors =
+          mapId === 0 ? [0xa22e33, 0xf3bc57] : [0x236673, 0xfbe293];
+        const crest = group(world, x, 1.7, z);
+        crest.rotation.y = e - w > s - n ? Math.PI / 2 : 0;
+        box(crest, colors[0], 0, 0, 0, 1.05, 0.16, 1.78);
+        for (const side of [-1, 1])
+          box(crest, colors[1], side * 0.51, 0.08, 0, 0.063, 0.08, 1.78);
+        mesh(crest, gem, colors[1], 0, 0.19, 0, 0.74, 0.26, 1.18);
+        mesh(crest, gem, 0xfffbd4, 0, 0.32, 0, 0.29, 0.19, 0.51);
+      }
+    }
+  }
   function turret(x, z) {
     let g = group(world, x, 0, z);
     shadow(g, 3.2, 0.45, 0.38);
@@ -794,11 +831,87 @@ export function createView(root, mapId = 0, sound = () => {}) {
         ).rotation.y = dir * side * 0.71;
     }
   }
+  // Edges dress the playable surface without intruding on bridge mouths.
+  for (const [x, z, a, b] of biome.basins) {
+    const wet = [3, 4, 6].includes(mapId);
+    const count = Math.ceil((a + b) * 1.5);
+    for (let i = 0; i < count; i++) {
+      const phase = ((i + 0.37) * 2 * Math.PI) / count;
+      const u = x + Math.cos(phase) * (a + 0.24),
+        v = z + Math.sin(phase) * (b + 0.24);
+      if (
+        nearRoad(biome, u, v, 2.3) ||
+        onShelf(biome, u, v, 0.63) ||
+        !inland(biome, u, v, 1) ||
+        biome.footbridges.some((deck) => Math.abs(deck.z - v) < 1.93) ||
+        biome.perches.some(([px, pz]) => Math.hypot(u - px, v - pz) < 2.9)
+      )
+        continue;
+      if (wet) {
+        for (let j = -1; j <= 1; j++) {
+          const reed = box(
+            world,
+            j === 0 ? 0xa7b857 : 0x45765a,
+            u + 0.14 * j,
+            0.21,
+            v,
+            0.086,
+            0.58 + 0.15 * Math.cos(i),
+            0.085,
+          );
+          reed.rotation.z = -j * 0.33;
+        }
+        if (i % 3 === 1) {
+          const lily = group(
+            world,
+            x + (u - x) * 0.78,
+            -0.235,
+            z + (v - z) * 0.78,
+          );
+          cyl(lily, 0x4eaf77, 0, 0, 0, 0.79, 0.08, 1, 8);
+          for (let j = 0; j < 3; j++)
+            mesh(
+              lily,
+              gem,
+              j === 1 ? 0xffe2ba : 0xf88499,
+              0.12 * (j - 1),
+              0.13,
+              0,
+              0.24,
+              0.26,
+              0.26,
+            );
+        }
+      } else if (i % 2 === 0) {
+        const lip = group(world, u, 0.07, v);
+        lip.rotation.y = -phase;
+        for (let j = 0; j < 3; j++) {
+          const h = 0.31 + 0.13 * ((i + j) % 3);
+          cyl(lip, rim, 0, h * 0.38, 0.4 * (j - 1), 0.56, h, 0.84, 6);
+          if (j === 1)
+            mesh(
+              lip,
+              gem,
+              mapId === 5 ? "#ffad3e" : mapId === 1 ? "#e59aff" : "#8af4ff",
+              0,
+              h,
+              0,
+              0.22,
+              0.39,
+              0.24,
+            );
+        }
+      }
+    }
+  }
   // Stone steps, the pass below the bridge and castle rooms all use the same
   // placement coordinates as the simulation. No imported meshes or textures.
   for (const [x, z] of biome.perches) {
     const top = group(world, x, 0, z);
-    const base = mapId === 4 ? 0x9e7450 : mapId === 3 ? 0x346564 : 0x514456;
+    const base = [
+      0x514456, 0x584455, 0x527496, 0x346564, 0x9e7450, 0x663646, 0x85633f,
+      0x564889,
+    ][mapId];
     cyl(
       top,
       base,
@@ -944,7 +1057,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
         lo = bridgeHeight(biome, i, b.z),
         hi = bridgeHeight(biome, i + 1, b.z);
       const tile = group(
-        Math.abs(x) < b.pad - 0.5 ? deck : world,
+        // Cache the entire socket tile so the live deck cannot cover its rim.
+        Math.abs(x) < b.pad - 1.05 ? deck : world,
         x,
         (lo + hi) / 2,
         b.z,
@@ -994,20 +1108,6 @@ export function createView(root, mapId = 0, sound = () => {}) {
       for (const i of [-1, 1])
         for (const k of [-1, 1])
           cyl(site, gold, i * 0.662, 0.103, k * 0.662, 0.15, 0.06);
-      for (const i of [0, 1])
-        for (const k of [-1, 1]) {
-          const chevron = box(
-            world,
-            0x19546a,
-            side * (b.span + 0.78 + i * 0.55),
-            0.116,
-            b.z + k * 0.28,
-            0.175,
-            0.047,
-            0.72,
-          );
-          chevron.rotation.y = side * k * 0.65;
-        }
     }
     const pieces = [];
     deck.updateMatrixWorld();
@@ -1099,90 +1199,41 @@ export function createView(root, mapId = 0, sound = () => {}) {
   }
 
   const portals = [];
-  const paved = new Set();
-  for (const [route, path] of paths.entries()) {
-    for (let i = 1; i < path.length; i++) {
-      const edge = path[i - 1].join(",") + ";" + path[i].join(",");
-      if (wide && paved.has(edge)) continue;
-      paved.add(edge);
-      // Emberfall's shared last stretch is paved once, below the dirt junction.
-      if (mapId === 0 && i === path.length - 1) continue;
-      let [x, z] = path[i - 1],
-        [a, b] = path[i],
-        l = Math.hypot(a - x, b - z),
-        g = group(world, x, 0, z);
-      g.rotation.y = Math.atan2(a - x, b - z);
-      for (let j = 0; j < l; j += expansive ? 0.8 : 0.49) {
-        const roadX = x + ((a - x) * j) / l,
-          roadZ = z + ((b - z) * j) / l;
-        if (
-          inCut(biome, roadX, roadZ, 1.4) ||
-          bridgeHeight(biome, roadX, roadZ) > 0
-        )
-          continue;
-        if (
-          mapId === 3 &&
-          roadX > -6 &&
-          roadX < 4 &&
-          roadZ > -6.6 &&
-          roadZ < 4.6
-        )
-          continue;
-        cyl(
-          g,
-          palette(biome.road, 0.63),
-          0,
-          0.016,
-          j,
-          3.5 + rand() * 0.35,
-          0.02,
-          1,
-          10,
-        );
-        cyl(g, biome.road, 0, 0.031, j, 3.13 + rand() * 0.3, 0.02, 1, 10);
-        for (let k of [-1, 1]) {
-          if (rand() < 0.6) {
-            // Keep loose stones off the approach and out of the junction.
-            const vergeX =
-              x +
-              Math.sin(g.rotation.y) * j +
-              Math.cos(g.rotation.y) * k * 1.76;
-            const vergeZ =
-              z +
-              Math.cos(g.rotation.y) * j -
-              Math.sin(g.rotation.y) * k * 1.76;
-            const inJunction =
-              mapId === 0 && Math.abs(vergeX) < 2.1 && vergeZ > 1.6;
-            const diameter = 0.24 + rand() * 0.32;
-            if (!inJunction)
-              ball(
-                g,
-                choose([0xa69679, 0xbba77b, 0x9e886f]),
-                k * 1.76,
-                0.055,
-                j,
-                diameter,
-                0.22,
-                0.33,
-              );
-          }
-          box(
-            g,
-            palette(biome.road, choose([0.85, 1.12, 0.94])),
-            k * rand() * 1.45,
-            0.046,
-            j,
-            rand() * 0.75,
-            0.01,
-            rand() * 0.5,
-          ).rotation.y = rand();
-        }
-      }
-    }
-    if (route >= 3) continue;
+  for (const [lane, path] of paths.slice(0, 3).entries()) {
     let [x, z] = path[0],
       g = group(scene, x, 0.1, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
+    // A stone apron supports even the seaward half of a gate. Match
+    // the enamel to the march markers on the road and the scouting report.
+    const landing = group(world, x, 0, z);
+    landing.rotation.y = g.rotation.y;
+    cyl(landing, iron, 0, -0.41, 0, 4.85, 0.91, 1.02, 12);
+    cyl(landing, stone, 0, 0.038, 0, 4.67, 0.08, 1, 12);
+    ring(landing, gateColors[lane], 0, 0.09, 0, 2.16, 0.05);
+    for (const side of [-1, 1]) {
+      for (const h of [0.52, 2.23, 2.85])
+        box(landing, gold, 1.67 * side, h, 0, 0.86, 0.135, 1.21);
+      for (const face of [-1, 1]) {
+        box(landing, iron, side * 1.67, 1.4, 0.582 * face, 0.48, 1.26, 0.12);
+        mesh(
+          landing,
+          gem,
+          gateColors[lane],
+          side * 1.67,
+          1.52,
+          0.665 * face,
+          0.42,
+          0.85,
+          0.22,
+        );
+      }
+      const tip = group(landing, 1.68 * side, 3.56, 0);
+      mesh(tip, gem, gateColors[lane], 0, 0.26, 0, 0.39, 0.67, 0.39);
+    }
+    box(landing, iron, 0, 2.68, 0, 3.55, 0.31, 0.64);
+    box(landing, gold, 0, 2.9, 0, 3.52, 0.12, 0.77);
+    mesh(landing, gem, gateColors[lane], 0, 2.96, 0, 0.8, 1.11, 0.84);
+
     for (let k of [-1, 1]) {
       box(g, dark, k * 1.67, 1.25, 0, 0.72, 2.5, 1.1);
       for (let h of [0.28, 2.45])
@@ -1201,6 +1252,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         0.47,
         0.2,
       );
+    if (Math.cos(g.rotation.y) < -0.5) portal.rotation.y = Math.PI;
     const iris = group(portal, 0, 1.24, 0.53);
     const edge = ring(iris, "#db88ff", 0, 0, 0, 1.44, 0.066);
     edge.rotation.x = 0;
@@ -1218,7 +1270,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         0.19,
       ).rotation.z = -a;
     }
-    const pool = group(scene, x, 0.08, z);
+    const pool = group(scene, x, 0.108, z);
     ring(pool, "#af5bff", 0, 0, 0, 1.82, 0.065);
     ring(pool, "#f0b8ff", 0, 0.015, 0, 1.42, 0.03);
     const doors = [-1, 1].map((side) => {
@@ -1237,6 +1289,11 @@ export function createView(root, mapId = 0, sound = () => {}) {
     for (const z of [gateZ - 3, gateZ + 3, D - 2]) {
       if (z >= D || z <= -D) continue;
       const x = coast(biome, z)[k < 0 ? 0 : 1] - k * 0.47;
+      if (
+        paths.some(([[u, v]]) => Math.hypot(x - u, z - v) < 3.4) ||
+        nearRoad(biome, x, z, 2.85)
+      )
+        continue;
       if ([0, 3, 5].includes(mapId)) turret(x, z);
       else pine(x, 0, z, 3.7);
     }
@@ -1284,20 +1341,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
           continue;
         if (mapId === 6 && Math.hypot(Math.abs(a) - 24, b - 8) < 3.3) continue;
         if (
-          biome.roads.some((path) =>
-            path.slice(1).some(([x, z], i) => {
-              const [sx, sz] = path[i],
-                vx = x - sx,
-                vz = z - sz,
-                t = Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    ((a - sx) * vx + (b - sz) * vz) / (vx * vx + vz * vz),
-                  ),
-                );
-              return Math.hypot(a - sx - t * vx, b - sz - t * vz) < 2.3;
-            }),
+          biome.sites.some(
+            ({ point }) => Math.hypot(a - point.x, b - point.z) < 4,
+          ) ||
+          biome.jumps?.some((pt) => Math.hypot(a - pt.x, b - pt.z) < 3.6) ||
+          nearRoad(biome, a, b, 2.7) ||
+          biome.footbridges.some(
+            ({ x, z, span }) =>
+              Math.abs(a - x) < span + 1.4 && Math.abs(b - z) < 2.2,
           )
         )
           continue;
@@ -2701,45 +2752,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
     previewType,
     blind = ring(guide, "#ff886a", 0, 0.12, 0, CATAPULT_MIN_RANGE, 0.035),
     range = ring(guide, "#fcf5aa", 0, 0.1, 0, 1, 0.009);
-  let arrows = paths.slice(0, 3).map((path) => {
-    let [x, z] = path[0],
-      g = group(scene, x, 0, z);
-    g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
-    for (let i = 0; i < 3; i++)
-      for (let k of [-1, 1])
-        box(
-          g,
-          "#ffebac",
-          k * 0.27,
-          0.14,
-          2 + i * 0.88,
-          0.73,
-          0.06,
-          0.18,
-        ).rotation.y = k * 0.6;
-    return g;
-  });
-  const forkGuides = wide
-    ? [paths[1], paths[3]].map((path) => {
-        const [x, z] = path[1],
-          [a, b] = path[2],
-          fork = group(scene, x, 0, z);
-        fork.rotation.y = Math.atan2(a - x, b - z);
-        for (let i = 0; i < 3; i++)
-          for (const k of [-1, 1])
-            box(
-              fork,
-              "#ffef93",
-              k * 0.31,
-              0.13,
-              2 + i,
-              0.83,
-              0.06,
-              0.21,
-            ).rotation.y = k * 0.56;
-        return fork;
-      })
-    : [];
+  const trails = routeView(biome, scene, shapes, materials);
+  let routeFocus = ALL;
   // One dynamic batch marks ground coverage. Amber Xs indicate terrain
   // shadow, while a mint strip traces every targetable part of the road.
   const samples = [];
@@ -3070,6 +3084,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       s.players.length,
       s.night?.stage,
       s.night?.seed,
+      s.mode,
+      !!s.campaign,
       s.roll,
     ].join("/");
     if (nextGateKey !== gateKey) {
@@ -3092,8 +3108,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (countdown.visible)
         countdown.scale.setScalar(0.3 + (1.2 * invoker.channel) / siegeTime);
     }
-    for (const arrow of forkGuides)
-      arrow.visible = s.phase === "Build" && gatePlan.gates[1].count > 0;
+    trails(
+      gatePlan,
+      routeFocus,
+      s.phase === "Build" && type < 0 && !selected,
+      time,
+      settings.reduced,
+    );
     if (!settings.reduced) {
       for (let i = 1; i < dust.length; i += 3) {
         const wind = mapId === 2 || mapId === 6 || mapId === 4;
@@ -3206,9 +3227,6 @@ export function createView(root, mapId = 0, sound = () => {}) {
         leaf.position.x = (j ? 1 : -1) * (0.72 + 1.42 * m.open);
         leaf.rotation.y = (j ? 1 : -1) * m.open * 0.66;
       });
-      arrows[i].visible = on && build;
-      arrows[i].position.y =
-        0.16 + (settings.reduced ? 0 : 0.09 * Math.sin(time * 0.005));
     });
     hexCasts.clear();
     for (const e of s.enemies)
@@ -3686,6 +3704,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
   }
   return {
     draw,
+    trace(focus) {
+      routeFocus = focus;
+    },
     canvas,
     frame: () => ({
       ...frame,
@@ -3728,6 +3749,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       weather.dispose();
       motes.material.dispose();
       tide.material.dispose();
+      surface.dispose();
       scenery.dispose();
       sun.shadow.dispose();
       renderer.dispose();
