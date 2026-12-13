@@ -22,7 +22,16 @@ import {
   forkLevel,
   masteryLevel,
 } from "./paths.js";
-import { openArmory, prizeCard } from "./armory.js";
+import { openArmory } from "./armory.js";
+import {
+  receive,
+  swapPrize,
+  waveReward,
+  prizeCard,
+  nightPrize,
+  campFinds,
+  victoryFind,
+} from "./rewards.js";
 import { firstWaveGuide } from "./guide.js";
 import {
   checkpoint,
@@ -57,7 +66,6 @@ import {
   settings as modes,
   profile,
   level,
-  grant,
   kit,
   restore,
   qualities,
@@ -240,6 +248,7 @@ function close() {
   trigger = null;
 }
 function modal(title, body, noClose = false) {
+  $("#lootBanner")?.remove();
   updateTactical = null;
   panel.scrollTop = 0;
   panel.className = "";
@@ -609,7 +618,40 @@ function persist(h) {
   localStorage.setItem("emberHero" + h, JSON.stringify(saves[h]));
   localStorage.champion = selected;
 }
-let victoryPrize = "";
+let victoryPrize;
+function reducedRewards() {
+  return motionOptions(
+    localStorage.emberMotion || "auto",
+    matchMedia("(prefers-reduced-motion: reduce)").matches,
+    false,
+  ).reduced;
+}
+function showPrize() {
+  const prize = $("#prize");
+  if (!prize) return;
+  const p = me(),
+    save = saves[p.hero];
+  prize.innerHTML = s.night ? nightPrize(s) : prizeCard(p, save, victoryPrize);
+  const button = $("#swapPrize");
+  if (button)
+    button.onclick = () => {
+      if (s.phase !== "Victory" || !swapPrize(save, victoryPrize)) return;
+      persist(p.hero);
+      prize.classList.add("settled");
+      showPrize();
+      $("#swapPrize")?.focus({ preventScroll: true });
+    };
+}
+function showDrop(content) {
+  $("#lootBanner")?.remove();
+  const note = document.createElement("div");
+  note.id = "lootBanner";
+  note.setAttribute("role", "status");
+  note.classList.toggle("still", reducedRewards());
+  note.innerHTML = content;
+  game.append(note);
+  setTimeout(() => note.remove(), 5200);
+}
 function reward(item, h, claimId) {
   const { clear, ...drop } = item;
   const claim =
@@ -624,7 +666,8 @@ function reward(item, h, claimId) {
   const discovery = pattern && !knows(saves[h], pattern);
   const beforeRank = renown(saves[h].xp);
   const priorLevel = level(saves[h].xp);
-  const { shards, stored } = grant(saves[h], drop, item.wave);
+  const receipt = receive(saves[h], drop);
+  const { shards, stored } = receipt;
   const lv = level(saves[h].xp);
   const unlocked =
     renown(saves[h].xp) > beforeRank
@@ -639,41 +682,60 @@ function reward(item, h, claimId) {
             : priorLevel < masteryLevel && lv >= masteryLevel
               ? " · Skill upgrade in Armory → Paths"
               : "";
-  if (s.phase === "Victory" && item.boss) {
-    victoryPrize = prizeCard(item, h, stored);
-    if ($("#prize")) $("#prize").innerHTML = victoryPrize;
-  }
   persist(h);
   if (ws) saveSeat();
-  voices?.play("reward", { rarity: item.rarity });
-  toast(
-    "+" +
-      item.xp +
-      " XP · " +
-      qualities[item.rarity] +
-      " " +
-      itemName(item, h) +
-      (pattern
-        ? " · " + sets[pattern].name + (discovery ? " pattern learned" : "")
-        : "") +
-      (lv > priorLevel && lv === pairLevel
-        ? " · Set pairs active"
-        : lv > priorLevel && lv === imprintLevel
-          ? " · Imprint in Armory → Sets"
-          : lv > priorLevel && lv === fullLevel
-            ? " · Full sets active"
+  voices?.play("reward", { rarity: item.rarity, boss: item.boss });
+  const progression =
+    (lv > priorLevel ? " · Level " + lv : "") +
+    (lv > priorLevel && lv === pairLevel
+      ? " · Set pairs active"
+      : lv > priorLevel && lv === imprintLevel
+        ? " · Imprint in Armory → Sets"
+        : lv > priorLevel && lv === fullLevel
+          ? " · Full sets active"
+          : "") +
+    (item.bounty ? ` · Hunt +${huntGold} gold · +${item.bounty} shards` : "") +
+    unlocked;
+  const details =
+    progression +
+    (shards
+      ? (stored ? " · Spare salvaged" : " · Drop salvaged") +
+        " · +" +
+        shards +
+        " shards"
+      : "");
+  if (s.phase === "Victory" && item.boss) {
+    victoryPrize = { ...receipt, details: progression };
+    showPrize();
+  } else {
+    const reveal =
+      s.phase === "Build" &&
+      item.wave === s.wave - 1 &&
+      waveReward(
+        s,
+        me(),
+        receipt,
+        saves[h],
+        (
+          (discovery ? " · " + sets[pattern].name + " pattern learned" : "") +
+          details
+        ).replace(/^ · /, ""),
+      );
+    if (reveal) showDrop(reveal);
+    else
+      toast(
+        "+" +
+          item.xp +
+          " XP · " +
+          qualities[item.rarity] +
+          " " +
+          itemName(item, h) +
+          (pattern
+            ? " · " + sets[pattern].name + (discovery ? " pattern learned" : "")
             : "") +
-      (item.bounty
-        ? ` · Hunt +${huntGold} gold · +${item.bounty} shards`
-        : "") +
-      unlocked +
-      (shards
-        ? (stored ? " · Spare salvaged" : " · Drop salvaged") +
-          " · +" +
-          shards +
-          " shards"
-        : ""),
-  );
+          details,
+      );
+  }
   if (s.phase === "Build" && !me().ready)
     send({ op: "loadout", load: kit(h, saves[h]) });
 }
@@ -939,7 +1001,7 @@ function council() {
     "Party camp",
     `
  <div class="row"><h3 id="destination"></h3>${code ? '<button id="invite">Invite friends</button>' : ""}</div>
- <div id="partyBoard"></div>
+ <div id="partyBoard"></div>${campFinds(s, id)}
  ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.night ? "Game Night · " + (s.night.stage + 1) + "/5" : s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
  ${canSwitch ? `<div class="heroes">${heroes.map((h, i) => `<button data-class="${i}" class="classcard ${i === hero ? "current" : ""}">${portrait(i)}<b>${h.name}</b><small>${h.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>` : ""}
  <p>${s.campaign && !canStart(progress, s.map, s.mode) ? "You can help here and earn gear. Clear " + maps[nextChapter(progress)].name + " on Adventure to advance your campaign." : initial ? "The host can change maps before anyone builds. Practice on the target beside the crystal." : "Practice on the target beside the crystal."}</p>
@@ -1194,7 +1256,8 @@ function connect(room, resuming = false) {
 function leave() {
   saveRun();
   clearInterval(reconnectTimer);
-  victoryPrize = "";
+  victoryPrize = null;
+  $("#lootBanner")?.remove();
   previous = "";
   clearTimeout(retry);
   resumeToken = null;
@@ -1549,8 +1612,11 @@ function updateUI(b) {
     previous !== s.phase ||
     (resultStamp && panel.dataset.roster !== resultStamp)
   ) {
+    if (s.night && previous === "Battle" && s.phase === "Victory")
+      voices?.play("reward", { rarity: 4, boss: true });
     previous = s.phase;
-    if (s.phase !== "Victory") victoryPrize = "";
+    if (s.phase !== "Victory") victoryPrize = null;
+    if (s.phase !== "Build" || s.wave === 1) $("#lootBanner")?.remove();
     cancel();
     if (battle && autoFollow) {
       autoFollow = false;
@@ -1562,18 +1628,21 @@ function updateUI(b) {
       modal(
         s.phase,
         `<p style="text-align:center">${maps[s.map].name} · ${s.night ? "Game Night" : modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
-        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p>${p.damage.toLocaleString()} damage · ${p.kills} kills · ${p.revives} revives</p><div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
+        ${s.phase === "Victory" ? '<div id="prize" aria-live="polite"></div>' : ""}
+        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p>${p.damage.toLocaleString()} damage · ${p.kills} kills · ${p.revives} revives</p>${s.players.length > 1 ? victoryFind(p) : ""}<div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
         <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · ${s.night ? "Campaign unchanged" : "Hero progress saved"}</p>` +
-          (s.phase === "Victory"
-            ? `<div id="prize">${victoryPrize}</div>`
-            : "") +
+          '<div class="resultButtons">' +
           results(s, s.players[0] === p, progress) +
-          '<button id="exit">Main Menu</button>',
+          '<button id="exit">Main Menu</button></div>',
         true,
       );
       panel.classList.add("outcome", s.phase === "Victory" ? "won" : "lost");
       if (s.players.length > 2) panel.classList.add("fullTeam");
       panel.dataset.roster = resultStamp;
+      if (s.phase === "Victory") {
+        panel.classList.toggle("still", reducedRewards());
+        showPrize();
+      }
       if ($("#together"))
         $("#together").onclick = () =>
           send({ op: "together", map: +$("#together").dataset.map });
@@ -1969,6 +2038,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (!s || disconnected || paused || e.repeat || game.hidden) return;
+  $("#lootBanner")?.remove();
   if (k === " ") e.preventDefault();
   keys[k] = true;
   if (/^[1-6]$/.test(k)) choose(+k - 1);
@@ -2021,6 +2091,7 @@ window.onpointermove = (e) => {
   my = e.clientY;
 };
 game.onpointerdown = (e) => {
+  $("#lootBanner")?.remove();
   if (e.button === 2) {
     cancel();
     return;

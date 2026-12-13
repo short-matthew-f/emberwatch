@@ -524,7 +524,10 @@ export function startIfReady(s) {
     s.night.total = s.left;
     s.night.purse = 0;
   }
-  for (const p of s.players) p.ready = false;
+  for (const p of s.players) {
+    p.ready = false;
+    delete p.find;
+  }
 }
 export function act(s, p, a) {
   if (!p) return;
@@ -2699,7 +2702,13 @@ export function tick(s, inputs, dt) {
     const won = s.wave === 6 && s.mode !== 3;
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
-      if (!s.night) p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
+      if (!s.night) {
+        p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
+        // The public showcase survives acknowledgement, but never grants gear.
+        const { rarity, slot, stat, value, pattern, boss, origin } = p.reward;
+        if (rarity >= 2)
+          p.find = { rarity, slot, stat, value, pattern, boss, origin };
+      }
       if (bounty) p.reward.bounty = huntShards(s.mode);
       // Only participants receiving a victory reward can earn personal credit.
       if (cleared) {

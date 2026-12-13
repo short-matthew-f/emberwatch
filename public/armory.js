@@ -81,7 +81,7 @@ const shapes = [
     "M27 29L34 27 24 49 15 48ZM24 7H39V10H24Z",
   ],
 ];
-function art(item, h) {
+export function art(item, h) {
   const [body, shine] = shapes[item.slot || h + 5];
   const stone = item.boss
     ? "#" + relics[relicId(item)].color.toString(16)
@@ -109,11 +109,6 @@ const choices = (labels, current) =>
         `<option value="${i}" ${i === current ? "selected" : ""}>${label}</option>`,
     )
     .join("");
-
-export function prizeCard(item, h, stored) {
-  const effect = relics[relicId(item)];
-  return `${art(item, h)}<div><strong>${itemName(item, h)} · ${stored ? display(item) : "Salvaged"}</strong><p>${stored ? effect.text : "Your pack is full. Unlock a spare to make room for new relics."}</p></div>`;
-}
 
 export function openArmory(root, h, save, commit, done, initialTab = 0) {
   const name = (item) => itemName(item, h);

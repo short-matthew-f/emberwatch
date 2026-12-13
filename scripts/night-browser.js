@@ -124,6 +124,9 @@ try {
       await p.click("#ready");
     }
     if (i === 3) {
+      await p.waitForSelector(".nightPrize");
+      assert.match(await p.textContent(".nightPrize"), /Game Night · 1 of 5/);
+      assert.equal(await p.locator("#swapPrize").count(), 0);
       await p.click("#continue");
       await p.waitForSelector("#camp:visible");
     }

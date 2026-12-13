@@ -2,6 +2,16 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Party loot · v3.4.0-beta.1
+
+- **Between waves** everyone sees the party’s Rare, Epic and Legendary finds. Click the map or press a gameplay key to dismiss the banner. Open **Party camp → Wave finds** to review them until the next battle. Your personal preview shows changes after stat caps, including set bonuses and charm runes you would lose.
+- **After a boss victory** compare the new relic with your weapon. Choose **Equip relic** and **Restore previous** to try the swap before the host continues. Empty weapon slots fill automatically. If the pack is full, the card shows what was salvaged and how many shards you received. After a refresh you can change saved equipment in the Armory.
+- **Game Night** celebrates each victory with a five-map tracker and a preview of the next destination. The run keeps its own draft and never grants permanent gear.
+
+Only a short summary of each notable drop travels with the party between battles. Equipment, XP and campaign credit still use individual reward messages. Drop odds, stats, inventory rules and difficulty are unchanged.
+
+Run `npm run test:rewards` against a running server with Playwright installed for the four-player browser replay. Run `npm run test:claims` for a live disconnect and recovery check.
+
 ## Chargers and Hexers · v3.3.0-beta.1
 
 Scout with **N** before the wave. These enemies replace regular troops, so the total number of enemies and the gold budget stay the same. They appear in Campaign, Game Night, Free Play and Endless.

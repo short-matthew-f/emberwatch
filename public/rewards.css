@@ -1,0 +1,430 @@
+/* Victory rewards */
+#panel.won {
+  width: min(795px, 95vw);
+  padding: clamp(16px, 3.2vh, 32px);
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  background:
+    radial-gradient(ellipse at 50% -22%, #72542f66, transparent 50%),
+    linear-gradient(148deg, #20394d, #091829 68%);
+  border-color: #b78e56;
+}
+#panel.won h2 {
+  color: #ffdc89;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+}
+#panel.won > p:first-of-type {
+  color: #c9dded;
+  font-size: 15px;
+}
+#prize:empty {
+  display: none;
+}
+.treasure {
+  display: grid;
+  grid-template-columns: clamp(100px, 12vw, 138px) minmax(0, 1fr) minmax(
+      108px,
+      22%
+    );
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px 16px 8px;
+  border-radius: 12px;
+  position: relative;
+  border: 1px solid #c89954;
+  background:
+    radial-gradient(
+      circle at 11% 50%,
+      color-mix(in srgb, var(--glow) 29%, transparent),
+      transparent 37%
+    ),
+    linear-gradient(115deg, #171d30, #10182b);
+  box-shadow:
+    inset 0 0 20px #f7b95a0a,
+    0 5px 18px #0003;
+  overflow: hidden;
+}
+.treasure:before,
+.treasure:after {
+  content: "";
+  height: 1px;
+  position: absolute;
+  top: 3px;
+  left: 5%;
+  right: 5%;
+  background: linear-gradient(90deg, transparent, #ffdf92, transparent);
+}
+.treasure:after {
+  top: auto;
+  bottom: 3px;
+}
+.prizeHalo {
+  position: relative;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  color: var(--glow);
+}
+.prizeHalo .rays {
+  position: absolute;
+  width: 100%;
+  opacity: 0.76;
+}
+.prizeHalo .lootArt {
+  width: 51%;
+  position: relative;
+  filter: drop-shadow(0 2px 3px #101221) drop-shadow(0 0 9px var(--glow));
+  color: #ffe1a8;
+}
+.treasureText {
+  display: grid;
+  gap: 4px;
+}
+.treasureText small,
+.waveDrop small,
+.findLine b {
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-weight: 800;
+  font-size: 11px;
+}
+.treasureText small {
+  color: #ffe3a7;
+}
+.treasureText strong,
+.ownDrop strong {
+  font: clamp(22px, 2vw, 30px)/1.13 Cap;
+  color: var(--glow);
+}
+.treasureText b {
+  font-size: 15px;
+  color: #fff4d7;
+}
+.treasureText p,
+.trade,
+.prizeAction span {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #d1dfed;
+}
+.treasureText .trade {
+  font-size: 13px;
+  border-top: 1px solid #c5dcff29;
+  padding-top: 6px;
+  margin-top: 3px;
+}
+.treasure .prizeAction {
+  text-align: center;
+  display: grid;
+  gap: 9px;
+}
+.prizeAction span {
+  color: #ffdf9b;
+}
+#panel #swapPrize {
+  font-size: 14px;
+  padding: 10px 5px;
+  color: #ffe3a2;
+  border-color: #b78e56;
+  background: linear-gradient(#523f30, #322836);
+}
+#panel #swapPrize:hover {
+  border-color: #fff2cb;
+}
+.trade .better,
+.waveDrop .better {
+  color: #86f4c0;
+}
+.trade .worse,
+.waveDrop .worse {
+  color: #ffac92;
+}
+.nightTrail {
+  color: #556686;
+}
+.nightPrize {
+  grid-template-columns: 110px minmax(0, 1fr);
+  border-color: #69c3bf;
+}
+.nightTrail span {
+  margin-right: 7px;
+}
+.nightTrail .cleared {
+  color: #ffd783;
+  text-shadow: 0 0 6px #d18c3a;
+}
+.resultButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+.resultButtons p {
+  width: 100%;
+  text-align: center;
+}
+.resultButtons button {
+  flex: 1 0 auto;
+  padding: 11px 14px;
+}
+.resultButtons #exit {
+  color: #cfe0ed;
+}
+#panel.won .standings {
+  gap: 7px;
+}
+#panel.won .result {
+  padding: 9px;
+  gap: 10px;
+}
+#panel.won .standings .result > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.victoryFind {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 14px;
+  color: #ffde96;
+  margin-top: 2px;
+}
+.victoryFind .lootArt {
+  width: 22px;
+  height: 22px;
+}
+#panel.won .scoreMeter {
+  margin-top: 4px;
+}
+@media (min-width: 720px) {
+  #panel.won .standings:has(.result:nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Between-wave reveal stays outside the HUD hit targets. */
+#lootBanner {
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+  top: clamp(95px, 17vh, 155px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(384px, 75vw);
+}
+.waveDrop {
+  background:
+    radial-gradient(
+      circle at 10% 28%,
+      color-mix(in srgb, var(--hue) 20%, transparent),
+      transparent 35%
+    ),
+    linear-gradient(115deg, #101a2afc, #071423f7);
+  box-shadow:
+    0 6px 24px #05112266,
+    inset 0 0 0 4px #11192890;
+  border: 1px solid var(--hue);
+  border-radius: 12px;
+  padding: 13px 16px;
+  color: white;
+}
+.ownDrop,
+.findLine {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.ownDrop > div,
+.findLine > div {
+  display: grid;
+  gap: 2px;
+}
+.ownDrop .lootArt {
+  width: 54px;
+  flex: none;
+  color: var(--hue);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--hue) 38%, transparent));
+}
+.ownDrop strong {
+  font-size: 19px;
+  color: var(--hue);
+}
+.ownDrop small {
+  color: var(--hue);
+}
+.ownDrop p,
+.dropNotes {
+  font-size: 13px;
+  line-height: 1.25;
+}
+.waveDrop .dropNotes {
+  color: #ffe296;
+  margin: 6px 0 0;
+}
+.partyDrops {
+  border-top: 1px solid #abcdff42;
+  margin-top: 9px;
+  padding-top: 7px;
+  display: grid;
+  gap: 5px;
+}
+.findLine .lootArt {
+  width: 30px;
+  flex: none;
+  color: var(--hue);
+}
+.findLine b {
+  color: var(--hue);
+  font-size: 10px;
+}
+.findLine span {
+  font-size: 13px;
+  color: #e1edf7;
+}
+.campFinds summary {
+  cursor: pointer;
+  color: #ffd793;
+  text-align: center;
+}
+.campFinds > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 12px;
+  background: #091729;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 8px;
+}
+@media (max-width: 670px) {
+  #panel.won {
+    padding: 16px;
+    gap: 9px;
+  }
+  .treasure {
+    grid-template-columns: 72px minmax(0, 1fr);
+    padding: 14px 12px 14px 4px;
+    gap: 9px;
+  }
+  .treasure .prizeAction {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-left: 8px;
+  }
+  .prizeAction span {
+    font-size: 12px;
+  }
+  .treasureText strong {
+    font-size: 20px;
+  }
+  .treasureText p,
+  .treasureText b,
+  .treasureText .trade {
+    font-size: 13px;
+  }
+  #panel #swapPrize {
+    min-width: 110px;
+    padding: 7px;
+  }
+  .resultButtons button {
+    font-size: 13px;
+  }
+  #panel.won .primary {
+    flex-basis: 100%;
+  }
+  #panel.won .standings .result {
+    padding: 6px;
+  }
+  .victoryFind {
+    font-size: 12px;
+  }
+  .victoryFind .lootArt {
+    width: 16px;
+    height: 16px;
+  }
+}
+@media (max-height: 580px) {
+  #lootBanner {
+    width: min(320px, 52vw);
+    top: 17vh;
+  }
+  .waveDrop {
+    padding: 8px 11px;
+  }
+  .ownDrop .lootArt {
+    width: 35px;
+  }
+  .ownDrop strong {
+    font-size: 16px;
+  }
+  .partyDrops {
+    gap: 3px;
+    padding-top: 5px;
+    margin-top: 5px;
+  }
+  .partyDrops .findLine span {
+    display: none;
+  }
+  .partyDrops .findLine .lootArt {
+    width: 16px;
+  }
+  #panel.won {
+    padding: 15px;
+    gap: 7px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #panel.won:not(.still) #prize:not(.settled) .prizeHalo .lootArt {
+    animation: relicRise 0.64s cubic-bezier(0.16, 0.85, 0.33, 1.23) both;
+  }
+  #panel.won:not(.still) #prize:not(.settled) .prizeHalo .rays {
+    animation: relicLight 0.98s ease-out both;
+  }
+  #lootBanner:not(.still) .waveDrop {
+    animation:
+      lootIn 0.28s ease-out both,
+      lootOut 0.45s 4.75s ease-in forwards;
+  }
+}
+@keyframes relicRise {
+  from {
+    transform: translateY(18%) scale(0.35) rotate(-28deg);
+    opacity: 0.3;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes relicLight {
+  from {
+    transform: scale(0.5) rotate(-30deg);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    transform: none;
+    opacity: 0.76;
+  }
+}
+@keyframes lootIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes lootOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}

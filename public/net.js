@@ -9,6 +9,10 @@ const cd = (n) => Math.max(0, Math.ceil(n * 100));
 export function pack(s) {
   // Put the mostly stationary defense rows first. Changing mob counts and HP
   // then leave this prefix aligned for the bytewise delta encoder.
+  // A bounded, display-only summary between waves. The private claim and
+  // reward message remain separate from this snapshot.
+  const showFinds =
+    s.phase !== "Battle" && !s.night && s.players.some((p) => p.find);
   return JSON.stringify([
     s.builds.map((b) => {
       const row = [
@@ -145,19 +149,48 @@ export function pack(s) {
           [],
           [s.night.stage, s.night.seed, s.players.map((p) => p.picks)],
         ]
-      : maps[s.map].beacons || s.campaign
+      : maps[s.map].beacons || s.campaign || showFinds
         ? [s.beacons.map(q)]
         : []),
-    ...(s.campaign
+    ...(s.campaign || showFinds
       ? [
           s.campaign,
-          s.phase === "Battle" ? [] : s.players.map((p) => p.cleared),
+          s.phase === "Battle" || !s.campaign
+            ? []
+            : s.players.map((p) => p.cleared),
           null,
           s.roll,
           s.hunt,
+          ...(showFinds
+            ? [
+                s.players.map(({ find: f }) =>
+                  f
+                    ? [
+                        f.rarity,
+                        f.slot,
+                        f.stat,
+                        f.value,
+                        f.pattern || 0,
+                        f.boss ? f.origin : -1,
+                      ]
+                    : null,
+                ),
+              ]
+            : []),
         ]
       : []),
   ]);
+}
+function unpackFind([rarity, slot, stat, value, pattern, origin]) {
+  return {
+    rarity,
+    slot,
+    stat,
+    value,
+    pattern: pattern || undefined,
+    boss: origin >= 0,
+    origin: origin >= 0 ? origin : undefined,
+  };
 }
 export function unpack([
   builds,
@@ -182,6 +215,7 @@ export function unpack([
   night,
   roll = 0,
   hunt = 0,
+  finds = [],
 ]) {
   return {
     roll,
@@ -249,6 +283,7 @@ export function unpack([
         ],
         index,
       ) => ({
+        ...(finds[index] ? { find: unpackFind(finds[index]) } : {}),
         ...(remaining
           ? {
               field: {

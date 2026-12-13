@@ -546,28 +546,6 @@ button .shard {
     font-size: 12px;
   }
 }
-#prize:empty {
-  display: none;
-}
-#prize {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  padding: 10px 14px;
-  border-radius: 9px;
-  border: 1px solid #d5ac6b;
-  background: linear-gradient(115deg, #4b3725, #1a2030);
-  color: var(--gold);
-}
-#prize .lootArt {
-  width: 50px;
-  flex: none;
-}
-#prize p {
-  font-size: 14px;
-  line-height: 1.4;
-}
-
 /* Hero paths */
 .heroActions {
   display: flex;

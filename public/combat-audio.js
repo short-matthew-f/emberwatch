@@ -243,6 +243,10 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
           i % 2 ? 0.23 : -0.23,
         );
       if (tier === 4) layer("shimmer", 0.55, 1, 0.19);
+      if (event.boss) {
+        layer("bell", 0.24, 1, 0.55, -0.12);
+        layer("bell", 0.28, 2, 0.69, 0.12);
+      }
     } else if (kind === "ultimate") {
       switch (event.hero) {
         case 0:
