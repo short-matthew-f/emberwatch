@@ -1,10 +1,16 @@
 # Emberwatch campaign atlas
 
-All eight battlefields in campaign order, captured from the **v4.3 beta** game renderer with the HUD hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
+All eight battlefields in campaign order, captured from the **v4.4 beta** game renderer with the HUD hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
 
 [Keep](#1-emberfall-keep) · [Mines](#2-hollow-mines) · [Pass](#3-frostspire-pass) · [Citadel](#4-sunken-citadel) · [Temple](#5-skyreach-temple) · [Vale](#6-sunfall-vale) · [Bastion](#7-moonrift-bastion) · [Crown](#8-the-ashen-crown)
 
-### Three new defensive puzzles
+### Fighting on two levels
+
+[See the Skyreach crossing in combat](#5-skyreach-temple) · [Compare the previous maps](https://github.com/short-matthew-f/emberwatch/blob/b2ad0e3a7f4f642c3bbfd6a80ff5d3a14d4d5cb8/docs/maps/README.md)
+
+Look for the **gold double chevrons** in Hollow Mines, Sunken Citadel, Skyreach Temple and The Ashen Crown. Build a ranged tower on the flat top for **+2 range**. You can cover a second bend with a well-placed tower, but walls still block direct fire.
+
+### Defending several bases
 
 [Compare the v4.2 layouts](https://github.com/short-matthew-f/emberwatch/blob/a82bb5a71bdb34f895d494e50499a103d028d86f/docs/maps/README.md) or jump to [Moonrift Bastion](#7-moonrift-bastion). The gold Ward, blue Crystal and pink Spire each have their own health. Losing any one ends the defense.
 
@@ -14,7 +20,7 @@ All eight battlefields in campaign order, captured from the **v4.3 beta** game r
 | [Sunfall Vale](#6-sunfall-vale) | 45 and 80 | 59 and 88 | — |
 | [Moonrift Bastion](#7-moonrift-bastion) | 64 and 106 | 82 | 64 |
 
-Lengths follow the bends in world units. The time estimates below use wave-one Grunt speed on an empty road. Gate reports in the game account for wave speed and Rush. An early tower hit ends the faster march. Pits and pools allow crossfire, while raised terrain blocks direct shots.
+Lengths follow the bends in world units. The time estimates below use wave-one Grunt speed on an empty road. Gate reports in the game account for wave speed and Rush. An early tower hit ends the faster march. Pits and pools allow crossfire, while rock shelves block direct shots.
 
 ## 1. Emberfall Keep
 
@@ -26,7 +32,7 @@ The junction covers all three lanes. Leave room for a second line in the courtya
 
 [![The western road bends around a pit. The eastern road wraps around a deep shaft.](02-hollow-mines.jpg)](02-hollow-mines.jpg)
 
-Try covering both legs of the western bend. The middle road is much shorter, so save some gold for its final turn.
+The right column drops into the rail cutting. Use the ramps at either end to get down there. Try covering both legs of the western bend from the high ground. The middle road is much shorter, so save some gold for its final turn.
 
 ## 3. Frostspire Pass
 
@@ -38,13 +44,17 @@ Ice slows your hero in the north. Which lane can your defenses hold while you cr
 
 [![The gold Ward sits behind the western lagoon. Two roads approach the blue Crystal from opposite directions.](04-sunken-citadel.jpg)](04-sunken-citadel.jpg)
 
-The sluice reaches the Crystal in about **20 seconds**. The eastern canal takes **46 seconds**. Keep a reserve for the second arrival while the west column circles the lagoon toward the Ward. High tide slows defenses in the lower court.
+Follow the red carpet through the open castle hall. The sluice reaches the Crystal in about **20 seconds**. The eastern canal takes **46 seconds**. Keep a reserve for the second arrival while the west column circles the lagoon toward the Ward. High tide slows defenses in the lower court.
 
 ## 5. Skyreach Temple
 
 [![A high central causeway connects two wide loops between the temple gates.](05-skyreach-temple.jpg)](05-skyreach-temple.jpg)
 
-Ground troops cross the causeway. Wyverns fly straight to the crystal. Where can one tower catch both?
+The southeast gate sends troops north around the pool. Its column meets the western column on the bridge. The north road passes underneath and reaches the Crystal much sooner.
+
+[![A wave on both levels. The middle span fades to show the north column beneath it.](05-skyreach-crossing.jpg)](05-skyreach-crossing.jpg)
+
+**Wave five.** A Bolt looks down from the western terrace. The span fades when you need to see the underpass. Heroes can walk the lower road. The upper deck carries enemies only. A trap beneath the arch catches the short route, while ranged towers can hit both levels.
 
 ## 6. Sunfall Vale
 
@@ -62,6 +72,6 @@ The Ward has two approaches of **28 and 43 seconds**. The eastern gate goes stra
 
 [![Two nearby objectives sit between a tight western approach and a winding eastern road.](08-the-ashen-crown.jpg)](08-the-ashen-crown.jpg)
 
-The middle road is about half the length of the eastern loop. Watch for arrivals from different gates landing together. A second line between the objectives can cover both.
+The eastern gate opens inside the keep and sends its column north before it doubles back. The middle road is about half the length of the eastern loop. Watch for arrivals from different gates landing together. A second line between the objectives can cover both.
 
 [Back to the atlas](#emberwatch-campaign-atlas)
