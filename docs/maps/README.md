@@ -1,22 +1,20 @@
 # Emberwatch campaign atlas
 
-All eight battlefields in campaign order, captured from the **v4.2 beta** game renderer with the HUD hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
+All eight battlefields in campaign order, captured from the **v4.3 beta** game renderer with the HUD hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
 
 [Keep](#1-emberfall-keep) · [Mines](#2-hollow-mines) · [Pass](#3-frostspire-pass) · [Citadel](#4-sunken-citadel) · [Temple](#5-skyreach-temple) · [Vale](#6-sunfall-vale) · [Bastion](#7-moonrift-bastion) · [Crown](#8-the-ashen-crown)
 
-### Five longer battlefields
+### Three new defensive puzzles
 
-[Compare the previous layouts](https://github.com/short-matthew-f/emberwatch/blob/0e77ceae7177c216e6c02ef2c3dc47a3e7966a76/docs/maps/README.md) or start with [Moonrift Bastion](#7-moonrift-bastion). Road lengths are measured along the bends, in world units. Times estimate a wave-one Grunt walking each road without interference.
+[Compare the v4.2 layouts](https://github.com/short-matthew-f/emberwatch/blob/a82bb5a71bdb34f895d494e50499a103d028d86f/docs/maps/README.md) or jump to [Moonrift Bastion](#7-moonrift-bastion). The gold Ward, blue Crystal and pink Spire each have their own health. Losing any one ends the defense.
 
-| Battlefield | Old roads | New roads | Travel |
+| Battlefield | Ward roads | Crystal roads | Spire road |
 | --- | ---: | ---: | ---: |
-| [Hollow Mines](#2-hollow-mines) | 25–43 | 42–68 | 21–32 s |
-| [Sunken Citadel](#4-sunken-citadel) | 24–41 | 57–70 | 28–33 s |
-| [Sunfall Vale](#6-sunfall-vale) | 42–50 | 82–92 | 34–38 s |
-| [Moonrift Bastion](#7-moonrift-bastion) | 43–47 | 67–106 | 29–43 s |
-| [The Ashen Crown](#8-the-ashen-crown) | 27–49 | 49–90 | 24–42 s |
+| [Sunken Citadel](#4-sunken-citadel) | 59 | 39 and 99 | — |
+| [Sunfall Vale](#6-sunfall-vale) | 45 and 80 | 59 and 88 | — |
+| [Moonrift Bastion](#7-moonrift-bastion) | 64 and 106 | 82 | 64 |
 
-On these maps, a defense hit ends an enemy’s faster march. A trap near a gate can buy time for every tower downstream. A tower at a junction sees more enemies, but gives you less time to catch a leak. You can shoot across pits and pools. Raised terrain blocks direct fire.
+Lengths follow the bends in world units. The time estimates below use wave-one Grunt speed on an empty road. Gate reports in the game account for wave speed and Rush. An early tower hit ends the faster march. Pits and pools allow crossfire, while raised terrain blocks direct shots.
 
 ## 1. Emberfall Keep
 
@@ -38,9 +36,9 @@ Ice slows your hero in the north. Which lane can your defenses hold while you cr
 
 ## 4. Sunken Citadel
 
-[![The eastern road curls behind the crystal along the southern shore.](04-sunken-citadel.jpg)](04-sunken-citadel.jpg)
+[![The gold Ward sits behind the western lagoon. Two roads approach the blue Crystal from opposite directions.](04-sunken-citadel.jpg)](04-sunken-citadel.jpg)
 
-The eastern road reaches the crystal from behind. High tide slows towers in the lower courtyard. Can you cover the southern approach from dry ground?
+The sluice reaches the Crystal in about **20 seconds**. The eastern canal takes **46 seconds**. Keep a reserve for the second arrival while the west column circles the lagoon toward the Ward. High tide slows defenses in the lower court.
 
 ## 5. Skyreach Temple
 
@@ -50,15 +48,15 @@ Ground troops cross the causeway. Wyverns fly straight to the crystal. Where can
 
 ## 6. Sunfall Vale
 
-[![The center road splits around a lake and joins the orchard and mill roads just south of two sun beacons.](06-sunfall-vale.jpg)](06-sunfall-vale.jpg)
+[![A north fork sends troops around opposite sides of the lake to a western Ward and a southern Crystal.](06-sunfall-vale.jpg)](06-sunfall-vale.jpg)
 
-There are two junctions near the beacons. Control both for a chance at bonus gold, or concentrate fire on the short stretch where all four roads meet.
+The orchard Ward faces a **21-second** shortcut and a **34-second** loop. The Crystal faces **26- and 37-second** approaches. A trap at the north fork can help both, but the outer roads bypass it. The two gold beacons still give optional bonuses.
 
 ## 7. Moonrift Bastion
 
-[![A branching route leads to two distant crystals on opposite sides of a glowing moon seal.](07-moonrift-bastion.jpg)](07-moonrift-bastion.jpg)
+[![A gold Ward stands in the southwest, a pink Spire guards the northeast and the blue Crystal lies southeast of the seal.](07-moonrift-bastion.jpg)](07-moonrift-bastion.jpg)
 
-A trap at the north fork can help both crystals. The outer roads bypass it completely. Use **Z** and **E** to jump between fronts.
+The Ward has two approaches of **28 and 43 seconds**. The eastern gate goes straight to the Spire in **28 seconds**, while the north fork reaches the Crystal in **34 seconds**. Try placing a tower between the Spire and the bend in the Crystal road. Jump with **Z** for Ward, **E** for Crystal or **J** for Spire.
 
 ## 8. The Ashen Crown
 
