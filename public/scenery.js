@@ -1,3 +1,4 @@
+import { uploadInstances } from "./instances.js";
 import * as T from "./three.module.js";
 
 // Bake static transforms once. One draw per geometry and shading mode, even
@@ -24,9 +25,9 @@ export function batchScenery(world, scene, materials) {
     const pos = m.matrixWorld.elements;
     // Ground projection for the fixed orthographic angle (52 high, 39 back).
     const tileKey =
-      Math.floor(pos[12] / 6) +
+      Math.floor(pos[12] / 3) +
       "," +
-      Math.floor((pos[14] - 0.75 * pos[13]) / 6);
+      Math.floor((pos[14] - 0.75 * pos[13]) / 3);
     if (!batch.tiles.has(tileKey))
       batch.tiles.set(tileKey, {
         items: [],
@@ -112,9 +113,91 @@ export function batchScenery(world, scene, materials) {
         );
         count += tile.end - tile.start;
       }
-      mesh.visible = count > 0;
       mesh.count = count;
-      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+      uploadInstances(mesh);
     }
   };
+}
+
+// The camera translates without rotating. Render a small border around the
+// visible ground so following a hero can reuse the same image across frames.
+// Keep the gameplay camera (and therefore picking) at the exact live position.
+export function sceneryCache(renderer, scene, camera) {
+  const sky = scene.background;
+  const padded = camera.clone();
+  const target = new T.WebGLRenderTarget(1, 1, { samples: 2 });
+  const texture = target.texture;
+  texture.colorSpace = T.SRGBColorSpace;
+  let overview, border, scaleX, scaleZ, extent, lastX, lastZ, centerX, centerZ;
+
+  function resize(frame, zoom) {
+    const { width, height } = renderer.domElement;
+    // Limit the extra render target area to about 380k pixels even on 4K.
+    overview = zoom === 1;
+    border = overview
+      ? 0
+      : Math.floor(
+          Math.min(
+            0.07 * Math.min(width, height),
+            180000 / (width + height),
+            (renderer.capabilities.maxTextureSize - Math.max(width, height)) /
+              2,
+          ),
+        );
+    border = Math.max(0, border);
+    target.setSize(width + 2 * border, height + 2 * border);
+    texture.repeat.set(width / target.width, height / target.height);
+    scaleX = width / (2 * frame.halfWidth);
+    scaleZ = height / (2 * frame.halfDepth);
+    extent = {
+      halfWidth: frame.halfWidth + border / scaleX,
+      halfDepth: frame.halfDepth + border / scaleZ,
+    };
+    padded.copy(camera);
+    padded.layers.set(1);
+    padded.right = extent.halfWidth;
+    padded.left = -padded.right;
+    padded.top = frame.halfHeight / texture.repeat.y;
+    padded.bottom = -padded.top;
+    padded.updateProjectionMatrix();
+    centerX = centerZ = NaN;
+  }
+
+  function prepare(cull, frame) {
+    const { x, z } = camera.position;
+    const dx = (x - centerX) * scaleX;
+    const dy = (centerZ - z) * scaleZ;
+    const fast =
+      Math.abs(x - lastX) * scaleX > border ||
+      Math.abs(z - lastZ) * scaleZ > border;
+    lastX = x;
+    lastZ = z;
+    if (Math.abs(dx) <= border && Math.abs(dy) <= border) {
+      texture.offset.set(
+        (border + dx) / target.width,
+        (border + dy) / target.height,
+      );
+    } else {
+      scene.background = sky;
+      // Fast drags and jumps use one pass, without paying for an unused border.
+      if (fast && !overview) {
+        centerX = centerZ = NaN;
+        cull(x, z - 39, frame, renderer.shadowMap.needsUpdate);
+        camera.layers.enableAll();
+        return;
+      }
+      centerX = x;
+      centerZ = z;
+      padded.position.copy(camera.position);
+      cull(x, z - 39, extent, overview || renderer.shadowMap.needsUpdate);
+      renderer.setRenderTarget(target);
+      renderer.render(scene, padded);
+      renderer.setRenderTarget(null);
+      texture.offset.set(border / target.width, border / target.height);
+    }
+    camera.layers.set(0);
+    scene.background = texture;
+  }
+
+  return { resize, prepare, dispose: () => target.dispose() };
 }

@@ -55,7 +55,9 @@ import {
   bossTransition,
 } from "./combat.js";
 import * as T from "./three.module.js";
-import { batchScenery } from "./scenery.js";
+import { graphicsBudget } from "./graphics.js";
+import { batchActors } from "./instances.js";
+import { batchScenery, sceneryCache } from "./scenery.js";
 import { cameraFrame, clampCamera, followTarget } from "./camera.js";
 import { maps, heroes } from "./campaign.js";
 import {
@@ -91,19 +93,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
   const renderer = new T.WebGLRenderer({ antialias: true });
   renderer.info.autoReset = false;
 
-  const scenery = new T.WebGLRenderTarget(1, 1, { samples: 2 });
-  scenery.texture.colorSpace = T.SRGBColorSpace;
-  let cacheValid = false,
-    lastCameraX = NaN,
-    lastCameraZ = NaN,
-    pixelLimit = 3200000,
-    previousFrame = 0,
-    slowFrames = 0;
+  let budget,
+    previousFrame = 0;
   const canvas = renderer.domElement;
   root.prepend(canvas);
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-24, 24, 15, -15, 0.1, 180);
   scene.background = new T.Color(0x5e98ac);
+  const scenery = sceneryCache(renderer, scene, camera);
   scene.fog = new T.FogExp2(0x83b5cd, 0.003);
   let width,
     height,
@@ -119,6 +116,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     camera.updateMatrixWorld();
   }
   function resize() {
+    const resized = width !== innerWidth || height !== innerHeight;
     width = innerWidth;
     height = innerHeight;
     frame = cameraFrame(width, height, zoom, biome);
@@ -131,17 +129,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
     camera.updateProjectionMatrix();
     positionCamera();
     // Cap GPU work and render target memory on high-DPI and 4K displays.
-    renderer.setPixelRatio(
-      Math.min(devicePixelRatio, 1.6, Math.sqrt(pixelLimit / (width * height))),
-    );
-    renderer.setSize(width, height);
-    scenery.setSize(renderer.domElement.width, renderer.domElement.height);
-    cacheValid = false;
+    const ratio = Math.sqrt(budget.pixels / (width * height));
+    if (ratio !== renderer.getPixelRatio()) renderer.setPixelRatio(ratio);
+    if (resized) renderer.setSize(width, height);
+    scenery.resize(frame, zoom);
   }
   function quality() {
-    pixelLimit =
-      [3200000, 720000, 5800000][+localStorage.graphics || 0] || 3200000;
-    slowFrames = 0;
+    budget = graphicsBudget(
+      +localStorage.graphics || 0,
+      innerWidth * innerHeight * Math.min(devicePixelRatio, 1.6) ** 2,
+    );
     resize();
   }
   camera.position.set(0, 52, 39);
@@ -2323,6 +2320,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }),
   );
   scene.add(motes);
+  const actors = batchActors(scene, materials);
   const models = new Map(),
     dying = [],
     particles = battleFX(scene);
@@ -2473,9 +2471,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
     warned = false;
     lastReaction.clear();
     particles.clear();
-    for (const m of models.values()) scene.remove(m.g);
+    actors.root.clear();
     models.clear();
-    for (const m of dying) scene.remove(m.g);
     dying.length = 0;
     clearTimeout(bannerTimer);
     banner.hidden = true;
@@ -2857,27 +2854,11 @@ export function createView(root, mapId = 0, sound = () => {}) {
     seal;
   function draw(s, id, type, point, selected, online, heading, relocating) {
     renderer.info.reset();
-    if (width !== innerWidth || height !== innerHeight) resize();
-    let time = performance.now(),
+    const time = performance.now(),
       active = new Set(),
       me = s.players.find((p) => p.id === id);
-    if (
-      !+localStorage.graphics &&
-      width * height * renderer.getPixelRatio() ** 2 > 850000
-    ) {
-      slowFrames =
-        time - previousFrame > 35
-          ? slowFrames + 1
-          : Math.max(0, slowFrames - 1);
-      if (slowFrames > 60) {
-        pixelLimit = Math.max(
-          720000,
-          Math.floor(width * height * renderer.getPixelRatio() ** 2 * 0.7),
-        );
-        resize();
-        slowFrames = 0;
-      }
-    }
+    if (width !== innerWidth || height !== innerHeight) quality();
+    else if (previousFrame && budget.sample(time - previousFrame)) resize();
     const dt = Math.min(0.12, Math.max(0.001, (time - previousFrame) / 1000));
     previousFrame = time;
     drawFields(s, time);
@@ -3064,11 +3045,11 @@ export function createView(root, mapId = 0, sound = () => {}) {
             m.element !== o.element ||
             m.kind !== listKind(o))
         ) {
-          scene.remove(m.g);
+          m.g.removeFromParent();
           m = null;
         }
         if (!m) {
-          let g = group(scene, o.x, 0, o.z),
+          let g = group(actors.root, o.x, 0, o.z),
             body = group(g);
           shadow(g, coin ? 0.57 : mob ? 1.24 : 1.82);
           if (player) {
@@ -3394,14 +3375,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
           if (m.guard) m.guard.visible = false;
           if (m.opening) m.opening.visible = false;
           dying.push(m);
-        } else scene.remove(m.g);
+        } else m.g.removeFromParent();
         models.delete(key);
       }
     for (let i = dying.length - 1; i >= 0; i--) {
       const m = dying[i],
         t = (time - m.death) / (m.type === 3 ? 720 : m.type === 2 ? 520 : 420);
       if (t >= 1 || settings.reduced) {
-        scene.remove(m.g);
+        m.g.removeFromParent();
         dying.splice(i, 1);
       } else {
         fall(m, t);
@@ -3459,34 +3440,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       }
       if (preview) preview.rotation.y = heading;
     }
-    // Reuse stationary scenery at any zoom. While moving, render in a single pass.
-    const moving =
-      camera.position.x !== lastCameraX || camera.position.z !== lastCameraZ;
-    lastCameraX = camera.position.x;
-    lastCameraZ = camera.position.z;
-    if (moving || !cacheValid)
-      cullScenery(
-        camera.position.x,
-        camera.position.z - 39,
-        frame,
-        zoom === 1 || renderer.shadowMap.needsUpdate,
-      );
-    if (zoom === 1 || !moving) {
-      if (!cacheValid) {
-        camera.layers.set(1);
-        scene.background = new T.Color(0x5e98ac);
-        renderer.setRenderTarget(scenery);
-        renderer.render(scene, camera);
-        renderer.setRenderTarget(null);
-        cacheValid = true;
-      }
-      camera.layers.set(0);
-      scene.background = scenery.texture;
-    } else {
-      cacheValid = false;
-      camera.layers.enableAll();
-      scene.background = new T.Color(0x5e98ac);
-    }
+    actors.sync(camera);
+    scenery.prepare(cullScenery, frame);
     renderer.render(scene, camera);
   }
   function listKind(o) {

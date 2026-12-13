@@ -1,3 +1,4 @@
+import { uploadInstances } from "./instances.js";
 import * as T from "./three.module.js";
 
 // A fixed set of batches replaces the per-shot meshes. All transients share
@@ -454,15 +455,7 @@ export function battleFX(scene) {
       if (age >= e.duration) events.splice(i, 1);
       else if (age >= 0) render(e, age);
     }
-    for (const m of batches) {
-      m.visible = m.count > 0;
-      if (!m.visible) continue;
-      for (const attr of [m.instanceMatrix, m.instanceColor]) {
-        attr.clearUpdateRanges();
-        attr.addUpdateRange(0, m.count * attr.itemSize);
-        attr.needsUpdate = true;
-      }
-    }
+    for (const m of batches) uploadInstances(m);
   }
   function dispose() {
     for (const m of batches) {

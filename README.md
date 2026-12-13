@@ -105,9 +105,21 @@ The server acknowledges the sequence and first simulation tick of the controls i
 
 - `npm run stress` runs four local clients through wave six on Emberfall Keep, Frostspire Pass, Sunken Citadel, Skyreach Temple and Moonrift Bastion. On Frostspire and Citadel each client must see approaching enemies, diverted troops and timer expiry. On Skyreach each client must see both heroes crossing on separate levels and receive enemy traffic on both roads. Each pair uses the same seed, a 60 Hz virtual display, a 20 Hz simulation, either 100 or 150 ms round trips, variable delay and periodic 125 ms stalls in both directions. The harness compares acknowledgement replay with the same build's clock fallback. When acknowledgements are unavailable, replay across recent turns is limited to one round trip, with a floor of one tick and a cap of 300 ms. It uses real control scheduling, binary deltas, decoding and movement prediction. This is an accelerated simulation. It does not render or contact Fly.io.
 - `errorP95` measures the 95th percentile of the distance between local movement and the replay target before smoothing. `correctionMax` is the largest adjustment after smoothing. The two quantities can differ substantially during a stall. The reported server cost includes simulation, packing and binary encoding. Download estimates exclude transport overhead.
-- With the server running and Chromium installed, run `npm run test:performance` for nine camera positions at 2× zoom with four heroes and `npm run test:overlay` to verify F2, settings and a compact screen. The renderer groups static scenery by geometry, shading and shadow behavior, then skips tiles outside the projected camera bounds. The camera test measures submitted work. Frame rate depends on the actual GPU.
+- With the server running and Chromium installed, run `npm run test:performance` for nine camera positions and a 24-frame pan at 2× zoom with four heroes. The test compares a translated terrain image with a fresh render at the same position. Run `npm run test:combat` for a 180-frame four-hero boss fight and `npm run test:overlay` to verify F2, settings and a compact screen.
 
-On the fixed 960 × 540 camera route, average calls and submitted triangles fell from 178 and 127,718 to 126 and 50,094 on the Keep, and from 141 and 114,295 to 120 and 60,102 on Moonrift. In the ten matched network cases, acknowledgements reduced the 95th-percentile prediction mismatch by 37–50% with the previous byte-delta format. The compact format also includes these acknowledgements. Peak mismatch during a stalled turn could be higher with acknowledgements. No hard snaps occurred, and the largest single walking correction was 0.05 units at the simulated 60 Hz.
+The renderer groups visible character and tower parts by geometry and shading. While the camera follows a hero, it reuses a small border of previously drawn terrain. Fast jumps draw the new view directly. Adaptive graphics lowers resolution after two consecutive seconds averaging over 35 ms per frame, then restores it in steps after five consecutive seconds averaging below 20 ms. Performance and High keep fixed resolution limits.
+
+These are per-frame averages compared with `6acb732`. The camera tests use 960 × 540 in Performance mode and combat uses 1152 × 648 in High. The numbers measure work submitted to WebGL. Frame rate depends on the device.
+
+| Scene | Draw calls before → after | Triangles before → after |
+| --- | ---: | ---: |
+| Emberfall Keep, nine positions | 126 → 56 | 50,106 → 44,380 |
+| Moonrift Bastion, nine positions | 120 → 57 | 60,102 → 56,718 |
+| Emberfall Keep, smooth pan | 134 → 24 | 56,971 → 7,654 |
+| Moonrift Bastion, smooth pan | 151 → 33 | 61,889 → 9,095 |
+| Four-hero boss fight | 376 → 36 | 12,287 → 11,972 |
+
+In the ten matched network cases, acknowledgements reduced the 95th-percentile prediction mismatch by 37–50% with the previous byte-delta format. The compact format also includes these acknowledgements. Peak mismatch during a stalled turn could be higher with acknowledgements. No hard snaps occurred, and the largest single walking correction was 0.05 units at the simulated 60 Hz.
 
 ## Living battlefields · v4.0.0-beta.1
 

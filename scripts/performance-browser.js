@@ -22,11 +22,14 @@ try {
     const result = await page.evaluate(async (map) => {
       const { createView } = await import("./view.js");
       const { fresh, join } = await import("./game.js");
+      let now = 1000;
+      performance.now = () => now;
       const s = fresh(map);
       for (let j = 1; j <= 4; j++) join(s, j, "Test" + j, { hero: j - 1 });
       localStorage.graphics = "1";
       const view = createView(document.querySelector("#game"), map);
-      const draw = () => {
+      const draw = (step = 16) => {
+        now += step;
         view.draw(s, 1, -1, { x: 0, z: 0 }, null, false, 0, null);
         return view.renderStats();
       };
@@ -39,14 +42,51 @@ try {
       }
       draw();
       const cached = draw();
+      // Move diagonally by four pixels horizontally and two vertically per frame.
+      view.pan(0, 0);
+      draw();
+      draw();
+      const moving = [];
+      const { halfWidth, halfDepth } = view.frame();
+      for (let i = 1; i <= 24; i++) {
+        view.pan(
+          (8 * i * halfWidth) / innerWidth,
+          (4 * i * halfDepth) / innerHeight,
+        );
+        moving.push(draw());
+      }
+      // Compare a translated cache hit to a fresh render at the same camera
+      // position. A flipped UV axis or stale projection moves the whole map.
+      const gl = view.canvas.getContext("webgl2");
+      function pixels() {
+        const { width, height } = view.canvas;
+        const data = new Uint8Array(width * height * 4);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, data);
+        return data;
+      }
+      const shifted = pixels();
+      view.quality();
+      const refreshed = draw(0);
+      const freshPixels = pixels();
+      let error = 0;
+      for (let i = 0; i < shifted.length; i++)
+        error += Math.abs(shifted[i] - freshPixels[i]);
+      const pixelError = error / shifted.length;
       view.dispose();
-      const mean = (k) =>
-        Math.round(samples.reduce((sum, x) => sum + x[k], 0) / samples.length);
+      const mean = (k, list = samples) =>
+        Math.round(list.reduce((sum, x) => sum + x[k], 0) / list.length);
       return {
         map,
         calls: mean("calls"),
         triangles: mean("triangles"),
         cached,
+        pixelError,
+        refresh: refreshed.triangles,
+        translated: moving.at(-1).triangles,
+        pan: {
+          calls: mean("calls", moving),
+          triangles: mean("triangles", moving),
+        },
       };
     }, map);
     console.log(result);
@@ -55,7 +95,19 @@ try {
       result.triangles < 75000 && result.triangles > 20000,
       "Camera route must draw terrain and cull offscreen tiles",
     );
-    assert.ok(result.calls < (map ? 125 : 155), "Scenery draw budget exceeded");
+    assert.ok(result.calls < 75, "Scenery draw budget exceeded");
+    assert.ok(
+      result.pan.calls < 45 && result.pan.triangles < 15000,
+      "Smooth pans should reuse the terrain",
+    );
+    assert.ok(
+      result.refresh > result.translated + 20000,
+      "Changing quality must refresh the terrain",
+    );
+    assert.ok(
+      result.pixelError < 1,
+      "Translated terrain must align with the live camera",
+    );
   }
   assert.deepEqual(errors, []);
 } finally {

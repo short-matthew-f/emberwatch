@@ -131,7 +131,7 @@ try {
       for (const f of frame.fx) view.fx(f, frame);
       draw(frame);
       return {
-        stats: view.effectStats(),
+        stats: { ...view.effectStats(), ...view.renderStats() },
         image: shot
           ? view.canvas.toDataURL("image/jpeg", 0.94).split(",")[1]
           : null,
@@ -189,6 +189,19 @@ try {
       );
     if (n % 40 === 0) console.log("frame", n, result.stats);
   }
+  const average = (key) =>
+    Math.round(
+      stats.reduce((sum, frame) => sum + frame[key], 0) / stats.length,
+    );
+  console.log("Combat frame averages", {
+    calls: average("calls"),
+    triangles: average("triangles"),
+  });
+  assert.ok(average("calls") < 55, "Combat draw budget exceeded");
+  assert.ok(
+    average("triangles") > 10000,
+    "Expected fully populated combat frames",
+  );
   const cues = await p.evaluate(() => window.cues);
   if (capture) await writeFile(capture + "/audio.json", JSON.stringify(cues));
   const check = await p.evaluate(() => window.check());
