@@ -21,7 +21,19 @@ console.log(
 );
 for (const [hero, h] of heroes.entries()) {
   const rows = [];
-  for (const specs of [[0], [3], [4], [5], [6], [3, 5], [4, 6]]) {
+  for (const specs of [
+    [0],
+    [3],
+    [4],
+    [5],
+    [6],
+    [9],
+    [10],
+    [3, 5],
+    [4, 6],
+    [3, 9],
+    [6, 10],
+  ]) {
     let wins = 0,
       hp = 0,
       losses = [];

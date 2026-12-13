@@ -597,15 +597,15 @@ button .shard {
 }
 .pathTrees {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 .pathTree {
   --branch: #ffc979;
   --tint: #603c23;
   display: grid;
-  grid-template-rows: 1fr 30px 1.16fr 30px 1fr;
-  padding: 16px;
+  grid-template-rows: 1fr 22px 1.14fr 22px 1fr;
+  padding: 10px;
   border-radius: 12px;
   border: 1px solid #52677c;
   background:
@@ -620,6 +620,19 @@ button .shard {
   --branch: #82ead8;
   --tint: #165658;
 }
+.pathTree:nth-child(3) {
+  --branch: #d6b6ff;
+  --tint: #402462;
+}
+#armory .fieldNote {
+  text-align: center;
+  color: #c5d5e4;
+  font-size: 14px;
+  margin: 10px auto;
+}
+.fieldNote b {
+  color: #d6b6ff;
+}
 .pathTree.active {
   border-color: var(--branch);
   box-shadow: inset 0 0 30px #0005;
@@ -629,8 +642,8 @@ button .shard {
   width: 100%;
   background: linear-gradient(110deg, #192b41, #102034);
   text-align: left;
-  padding: 13px 15px;
-  font-size: 14px;
+  padding: 10px;
+  font-size: 13px;
   color: #d9e5f2;
   line-height: 1.37;
   border: 1px solid #526279;
@@ -666,7 +679,8 @@ button .shard {
 }
 .pathTree strong {
   display: block;
-  font: 17px Cap;
+  font: 15px Cap;
+  overflow-wrap: anywhere;
   color: var(--branch);
   margin: 3px 0 5px;
 }
@@ -674,19 +688,19 @@ button .shard {
   font-size: 22px;
 }
 #armory .pathTree .pathRoot {
-  gap: 14px;
+  gap: 8px;
   justify-content: start;
 }
 #armory .pathRoot .seal {
-  height: 62px;
-  width: 62px;
+  height: 46px;
+  width: 46px;
   color: var(--branch);
   filter: drop-shadow(0 0 8px #0008);
 }
 .pathFork {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
 }
 #armory .pathFork button {
   display: block;
@@ -721,9 +735,12 @@ button .shard {
   color: var(--gold);
 }
 @media (max-width: 960px) {
+  .pathTrees {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .pathTree {
     padding: 9px;
-    grid-template-rows: 1fr 23px 1fr 23px 1fr;
+    grid-template-rows: auto 23px auto 23px auto;
   }
   .pathTrees,
   .pathFork {

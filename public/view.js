@@ -1,3 +1,4 @@
+import { fields, fieldRadius } from "./paths.js";
 import {
   CHALLENGE,
   FROST,
@@ -1729,6 +1730,98 @@ export function createView(root, mapId = 0, sound = () => {}) {
     corner.rotation.y = (i * Math.PI) / 2;
     box(corner, "#fff4a2", 0, 0.2, 1, 0.11, 0.06, 0.34);
   }
+  // Keep the outline fixed at the simulation radius. The four jewels count
+  // down even with reduced motion enabled, or when a peer joins mid-cast.
+  const fieldModels = new Map();
+  function fieldModel(p) {
+    const c = fields[p.hero].color,
+      r = fieldRadius(p),
+      dark = 0x29304d;
+    const g = group(scene),
+      icon = group(g, 0, 1.8, 0);
+    ring(g, c, 0, 0.17, 0, r, 0.012);
+    const ticks = Array.from({ length: 4 }, (_, i) =>
+      mesh(
+        g,
+        gem,
+        c,
+        Math.sin((i * Math.PI) / 2) * r,
+        0.32,
+        Math.cos((i * Math.PI) / 2) * r,
+        0.45,
+        0.75,
+        0.45,
+      ),
+    );
+    const wings = [];
+    switch (p.hero) {
+      case 0:
+        mesh(icon, gem, 0xc87831, 0, 0, 0, 0.64, 0.6, 1.55);
+        ball(icon, "#fff3d1", 0, 0.12, 0.46, 0.53);
+        mesh(icon, gem, c, 0, 0, 0.79, 0.25, 0.18, 0.48);
+        for (const sign of [-1, 1]) {
+          const wing = group(icon, sign * 0.11, 0, 0);
+          wings.push(wing);
+          mesh(wing, gem, 0xbd6925, 0.62 * sign, 0, -0.08, 1.56, 0.37, 0.99);
+          mesh(wing, gem, c, 1.1 * sign, 0.1, -0.25, 1.18, 0.22, 0.58);
+        }
+        break;
+      case 1:
+        cyl(icon, 0xb67534, 0, -0.64, 0, 0.13, 2.7);
+        box(icon, 0xeeb657, 0, 0.54, 0, 1.64, 0.12, 0.12);
+        box(icon, 0x24549f, 0, -0.09, 0, 1.31, 1.16, 0.11);
+        mesh(icon, gem, c, 0, -0.1, 0.09, 0.75, 1, 0.25);
+        break;
+      case 2:
+        mesh(icon, gem, 0x673bad, 0, 0, 0, 1.1, 1.6, 1.1);
+        for (const sign of [-1, 1])
+          ring(icon, c, 0, 0, 0, 1, 0.075).rotation.x += sign * 0.72;
+        break;
+      case 3:
+        for (const sign of [-1, 1]) {
+          cyl(icon, c, 0, sign * 0.32, 0, 0.83, 0.65, 0.05).rotation.x =
+            sign > 0 ? Math.PI : 0;
+          cyl(icon, 0xd59948, 0, sign * 0.72, 0, 1.1, 0.15);
+        }
+        break;
+      case 4:
+        cyl(icon, c, 0, 0, 0, 0.8, 1);
+        for (const sign of [-1, 1]) {
+          cyl(icon, dark, 0, 0.59 * sign, 0, 1.18, 0.32, 0.4).rotation.x =
+            sign < 0 ? Math.PI : 0;
+          box(icon, dark, 0.31 * sign, 0, 0.24, 0.08, 1, 0.09);
+        }
+        break;
+      case 5:
+        for (let i = 0; i < 6; i++) {
+          const petal = group(icon);
+          petal.rotation.y = (i * Math.PI) / 3;
+          mesh(petal, gem, c, 0, 0, 0.56, 0.66, 0.4, 1.2).rotation.x = -0.4;
+        }
+        ball(icon, "#ffca4d", 0, 0.22, 0, 0.78);
+        break;
+    }
+    return { g, icon, ticks, wings };
+  }
+  function drawFields(s, time) {
+    for (const model of fieldModels.values()) model.g.visible = false;
+    for (const p of s.players) {
+      if (!p.field) continue;
+      const key = p.slot + ":" + p.hero + ":" + fieldRadius(p);
+      if (!fieldModels.has(key)) fieldModels.set(key, fieldModel(p));
+      const { g, icon, ticks, wings } = fieldModels.get(key);
+      g.visible = true;
+      g.position.set(p.field.x, 0, p.field.z);
+      ticks.forEach((tick, i) => (tick.visible = p.field.remaining > i));
+      const t = settings.reduced ? 0 : time / 1000;
+      if (p.hero !== 1) icon.position.y = 2 + 0.14 * Math.sin(4 * t);
+      if (p.hero === 2) icon.rotation.y = t * 2;
+      wings.forEach(
+        (wing, i) =>
+          (wing.rotation.z = (i ? 1 : -1) * (0.32 + 0.48 * Math.sin(12 * t))),
+      );
+    }
+  }
   function draw(s, id, type, point, selected, online, heading, relocating) {
     if (width !== innerWidth || height !== innerHeight) resize();
     let time = performance.now(),
@@ -1752,6 +1845,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       }
     }
     previousFrame = time;
+    drawFields(s, time);
     for (const update of motion) update(time, s);
     for (const arrow of forkGuides)
       arrow.visible = s.phase === "Build" && lanes(s.wave).includes(1);
@@ -1809,10 +1903,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
       zone.visible = a.kind >= CHALLENGE;
       red.visible = a.kind < 2;
       volley.visible = inner.visible = a.kind === 3;
-      ping.visible = a.kind === 2;
+      ping.visible =
+        a.kind === 2 &&
+        !s.players.some(
+          (p) => p.slot === a.slot && p.field?.x === a.x && p.field.z === a.z,
+        );
       const end = a.kind === FROST ? SAFE_EYE / a.r : 0.09;
       timer.scale.setScalar(
-        ping.visible
+        a.kind === 2
           ? 0.81 + 0.11 * Math.sin(time * 0.01)
           : end + ((0.92 - end) * a.warning) / castDuration(a.kind),
       );
@@ -1941,6 +2039,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
           if (notice) notices.push(notice);
         }
         if (mob) {
+          const marked = o.markedByFalcon || o.markUntil > s.time;
+          if (marked && !m.falcon)
+            m.falcon = mesh(
+              g,
+              gem,
+              fields[0].color,
+              0,
+              2.85,
+              0,
+              0.54,
+              0.92,
+              0.54,
+            );
+          if (m.falcon) m.falcon.visible = marked;
           if (o.acid > 0 && !m.acid)
             m.acid = ring(g, "#a9ff3d", 0, 0.13, 0, 0.83, 0.05);
           if (o.oil > 0 && !m.oil)

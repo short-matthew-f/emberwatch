@@ -4,7 +4,7 @@ import { skillPanel } from "./skill-panel.js";
 import { artLevels, runeLevel, runes, validRune } from "./arts.js";
 import { techniques, rankLabel } from "./watch.js";
 import { pathPanel } from "./path-panel.js";
-import { rootOf, validSpec } from "./paths.js";
+import { rootOf, pathCodes, validSpec } from "./paths.js";
 import {
   heroes,
   maps,
@@ -317,7 +317,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
       const value = +d.spec;
       // Selecting an active root should not discard the chosen perk.
       if (
-        value !== rootOf(save.spec) &&
+        value !== pathCodes[rootOf(save.spec) - 1]?.[0] &&
         value !== save.spec &&
         validSpec(value, lv) === value
       ) {

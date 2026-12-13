@@ -58,7 +58,9 @@ export function mountMeters(hud, touch) {
     value(
       slots,
       s.phase === "Battle" && p.hero === 4
-        ? (p.essence || 0) + "/3 souls" + (p.legion ? " · Ping to direct" : "")
+        ? (p.essence || 0) +
+            "/3 souls" +
+            (p.field ? " · At lantern" : p.legion ? " · Ping to direct" : "")
         : s.phase === "Battle" && p.hero === 5
           ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
           : s.builds.length +

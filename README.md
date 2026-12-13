@@ -2,6 +2,27 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Field specializations · v3.2.0-beta.1
+
+Each hero now has three paths, each with two perks. Choose one of 36 builds in **Armory → Paths** or draft a path and perk after the first two Game Night waves. Existing choices and saves carry over.
+
+**Cover a second lane.** With a field path selected, point at the ground and press **F**, then **Q** while your ping is visible. On a large map, use a signal on the tactical map and activate your skill. Your field stays there for four seconds even if you ping again. Other players’ pings never aim your skill. The four jewels on its rim count down the remaining seconds. Both maps show the area.
+
+**You can also press Q directly.** The Marshal and Oracle center the field on themselves. The other four target the nearest enemy in attack range, falling back to their own position. Your base skill still fires as usual. The Ferryman’s legion starts beside the lantern and takes normal orders again once the field ends.
+
+| Hero | New path | Field | Level 3 perk choices | Level 6 upgrade |
+|---|---|---|---|---|
+| Ranger | Falconer | Strike the foe with the most health each second | Rake hits a second foe or Pinion slows the main target | Hunting Cry marks the main target for 10% more damage from all sources |
+| Warden | Marshal | Heroes and defenses take 20% less damage | Rally heals heroes or Fortify repairs defenses | Last Stand strikes up to three foes each second |
+| Arcanist | Starbinder | Pull ordinary ground foes inward and strike four enemies | Wide Orbit extends reach or Gravity slows pulled enemies | Collapse triples the last pulse and hits up to six foes |
+| Mystic | Oracle | Defenses recharge 20% faster | Clarity restores mana or Rewind heals heroes | Second Dawn takes half a second off both hero skill cooldowns per pulse |
+| Summoner | Ferryman | Summon at the lantern, drain two enemies and recover souls | Tribute heals you or Undertow slows drained foes | Soul Passage drains a third target and scales with spent souls |
+| Alchemist | Botanist | Heal heroes and coat enemies in acid | Briars slows ordinary enemies or Graft repairs defenses | Full Bloom strikes four foes each second |
+
+For example, one Ranger can take Hawkeye and finish wounded enemies at range. Another can take Falconer and ping the far gate before casting Arrow storm. The falcon marks the toughest enemy at the gate while the arrows land around the Ranger. Overlapping banners and time fields each grant their mitigation or recharge bonus only once. The same limit applies to overlapping Second Dawn cooldown refunds.
+
+Run `npm run test:paths` and `npm run test:night` against a running server with Playwright installed. Run `node scripts/field-balance.js 1867` for seeded campaign trials. Add `no-towers` for four-player runs on the opening chapters without defenses. Use `node scripts/night-balance.js 1867 6 4 intermittent forms second fields` for four-player Game Night trials drafting the new paths.
+
 ## Gear sets · v3.1.0-beta.1
 
 Every hero can wear two matching pairs or one complete set. Find patterns on Fine or better helms, armor, boots and charms in Campaign and Free Play. The hero who earned the drop remembers its pattern permanently, even after automatic salvage. Weapons stay separate, so every set works with every boss relic. Game Night still starts fresh with its own draft.
@@ -367,8 +388,8 @@ Bosses gain damage resistance below 68% health and enter a faster final phase be
 
 Choose **Paths** on the hero selection screen, or open **Armory → Paths** with **I** during a build phase before readying up. Each hero saves a separate choice. Switching or clearing a path is free and leaves equipment and Valor, Craft and Spirit points intact. Older saves start with no path selected.
 
-- **Level 1** — Select one of your hero’s two paths to gain its passive ability.
-- **Level 3** — Choose one perk on that path. Selecting a perk on the other path switches you over.
+- **Level 1** — Select one of three paths to gain its passive ability or field. The six new field paths are listed at the top of this guide.
+- **Level 3** — Choose one perk on that path. Selecting a perk on another path switches you over.
 - **Level 6** — With a perk selected, your **Q** skill upgrades automatically. The skill button shows its new name.
 
 | Hero | Path | Perk choices | Skill upgrade |
@@ -507,9 +528,9 @@ The first-night comparison with seed 1867 covered all 126 four-player parties, i
 
 #### Version 2.0.0 · Specialization paths
 
-Run `npm run test:paths` with the server running to check the 16 builds, level locks, resets, export, compact layouts and a live two-Ranger party through a perk change, reconnect and skill use.
+Run `npm run test:paths` with the server running to check all 36 builds, level locks, resets, export, compact layouts and a live two-Ranger party through a perk change, reconnect and skill use.
 
-`npm run paths -- 4 4` runs four seeds per map at +4% in each stat. The bots use level 6 heroes with the Keep relic on Nightmare. Each hero gets an unspecialized baseline, four solo builds and two same-hero duos pairing opposite paths. The last optional argument is a map ID. Losses list those IDs, one per failed run.
+`npm run paths -- 4 4` runs four seeds per map at +4% in each stat. The bots use level 6 heroes with the Keep relic on Nightmare. Each hero gets an unspecialized baseline, six solo builds and four same-hero duos pairing opposite paths. The last optional argument is a map ID. Losses list those IDs, one per failed run.
 
 Across eight maps the specialized solo builds cleared 506/512 runs and the duos cleared 243/256. The toughest matchup was two Arcanists at The Ashen Crown. Each duo cleared 3/12 with low gear (`npm run paths -- 12 4 5`) and 12/12 at the usual Nightmare bonus (`npm run paths -- 12 16 5`). The bots follow fixed building plans. These results help identify difficult matchups and do not predict human win rates.
 

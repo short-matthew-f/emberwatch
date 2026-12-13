@@ -55,17 +55,17 @@ try {
   for (const [id, options] of paths.entries()) {
     await a.click('[data-h="' + id + '"]');
     await a.click("#choosePath");
-    for (const code of [3, 4, 5, 6]) {
+    for (const code of [3, 4, 5, 6, 9, 10]) {
       await pick(a, code);
       assert.equal(await spec(a, id), code);
       assert.equal(
         await a.textContent(".earned strong"),
-        options[code > 4 ? 1 : 0].mastery[0],
+        options[code >= 9 ? 2 : code > 4 ? 1 : 0].mastery[0],
       );
     }
     await pick(a, 0);
     assert.equal(await spec(a, id), 0);
-    await pick(a, 3);
+    await pick(a, 10);
     await a.evaluate(() => document.fonts.ready);
     await shot(a, "paths" + id);
     if (id === 0) {
@@ -86,6 +86,7 @@ try {
         if (width === 390) await shot(a, "pathsPhone");
       }
     }
+    await pick(a, 3);
     await a.click("#done");
   }
   await a.click('[data-h="0"]');
@@ -96,7 +97,7 @@ try {
   const heroes = restore(await readFile(await (await transfer).path(), "utf8"));
   assert.ok(heroes.every((h) => h.spec === 3 && h.tree[0] === 1));
   console.log(
-    "All 24 builds, locks, reset, five viewports, talents and export passed",
+    "All 36 builds, locks, reset, five viewports, talents and export passed",
   );
   await a.reload();
   await a.click("#multi");
@@ -109,30 +110,27 @@ try {
   await b.fill("#name", "Ash");
   await b.click("#loadout");
   await b.click('[data-tab="4"]');
-  await pick(b, 5);
+  await pick(b, 9);
   await b.click("#done");
   await b.click("#join");
   await b.waitForSelector("#team button");
   await a.click("#camp");
   await a.waitForSelector(".partyCard:nth-child(2) .partyPath");
   const roles = async () => a.locator(".partyPath").allTextContents();
-  assert.deepEqual(await roles(), [
-    "Hawkeye · Finisher",
-    "Trapper · Barbed Trail",
-  ]);
+  assert.deepEqual(await roles(), ["Hawkeye · Finisher", "Falconer · Rake"]);
   await shot(a, "pathParty");
   await b.keyboard.press("i");
   await b.click('[data-tab="4"]');
-  await pick(b, 6);
+  await pick(b, 10);
   await b.click("#done");
   await a.waitForFunction(() =>
-    document.querySelector("#partyBoard")?.textContent.includes("Outposts"),
+    document.querySelector("#partyBoard")?.textContent.includes("Pinion"),
   );
-  assert.deepEqual(await roles(), ["Hawkeye · Finisher", "Trapper · Outposts"]);
+  assert.deepEqual(await roles(), ["Hawkeye · Finisher", "Falconer · Pinion"]);
   await a.click("#back");
   await b.reload();
   await b.waitForSelector("#team button");
-  assert.match(await b.textContent("#burst"), /Net Volley/);
+  assert.match(await b.textContent("#burst"), /Hunting Cry/);
   assert.match(await a.textContent("#burst"), /Skyfall/);
   await a.click("#ready");
   await b.click("#ready");
@@ -141,7 +139,28 @@ try {
       document.querySelector("#remaining")?.textContent.includes("enemies"),
     );
   await a.keyboard.press("q");
+  await b.mouse.move(640, 354);
+  await b.keyboard.press("f");
+  const hint = (page, word) =>
+    page.waitForFunction(
+      (word) => document.querySelector("#hint")?.textContent.includes(word),
+      word,
+      { timeout: 8000 },
+    );
+  await hint(b, "at your ping");
   await b.keyboard.press("q");
+  await Promise.all([
+    hint(b, "s remaining"),
+    a.waitForFunction(
+      () => document.body.textContent.includes("Ash · Falconer"),
+      null,
+      { timeout: 6000 },
+    ),
+  ]);
+  await shot(b, "field");
+  await b.waitForFunction(
+    () => !document.querySelector("#hint")?.textContent.includes("s remaining"),
+  );
   for (const page of [a, b])
     await page.waitForFunction(() =>
       document.querySelector("#burst")?.textContent.startsWith("Q ·"),

@@ -68,17 +68,20 @@ export function pack(s) {
         ? [p.essence || 0]
         : p.hero === 5
           ? [p.shots % 3]
-          : p.art || p.setCode
+          : p.field || p.art || p.setCode
             ? [0]
             : []),
       ...(p.legion
         ? [p.legion.map((u) => [q(u.x), q(u.z)])]
-        : p.art || p.setCode
+        : p.field || p.art || p.setCode
           ? [null]
           : []),
-      ...(p.art || p.setCode ? [p.art, cd(p.artTime), p.rune] : []),
+      ...(p.field || p.art || p.setCode ? [p.art, cd(p.artTime), p.rune] : []),
       // Keep inventory and pattern discoveries out of combat snapshots.
-      ...(p.setCode ? [p.setCode, p.cycle, cd(p.volley), cd(p.overdrive)] : []),
+      ...(p.field || p.setCode
+        ? [p.setCode, p.cycle, cd(p.volley), cd(p.overdrive)]
+        : []),
+      ...(p.field ? [q(p.field.x), q(p.field.z), q(p.field.remaining)] : []),
     ]),
     s.enemies.map((e) => {
       const row = [
@@ -96,7 +99,8 @@ export function pack(s) {
           (e.oil > 0 ? 4 : 0) |
           ((e.elite || 0) << 3) |
           (e.marked ? 32 : 0) |
-          (e.broken ? 64 : 0),
+          (e.broken ? 64 : 0) |
+          (e.markUntil > s.time ? 128 : 0),
       ];
       // Optional type-specific tail. Brutes only need a single armor bit.
       if (e.type === 2 && e.plated) row.push(1);
@@ -231,9 +235,21 @@ export function unpack([
           cycle = 0,
           volley = 0,
           overdrive = 0,
+          fieldX,
+          fieldZ,
+          remaining,
         ],
         index,
       ) => ({
+        ...(remaining
+          ? {
+              field: {
+                x: fieldX / 100,
+                z: fieldZ / 100,
+                remaining: remaining / 100,
+              },
+            }
+          : {}),
         ...(setCode
           ? {
               setCode,
@@ -302,6 +318,7 @@ export function unpack([
         elite: (status >> 3) & 3,
         marked: !!(status & 32),
         broken: !!(status & 64),
+        markedByFalcon: !!(status & 128),
         lane: type === 3 ? laneOrPlate : undefined,
         plated: type === 2 && laneOrPlate === 1,
         exposed,

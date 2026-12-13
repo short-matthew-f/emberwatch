@@ -1,5 +1,6 @@
 import {
   paths,
+  pathCodes,
   rootOf,
   mastered,
   validSpec,
@@ -9,6 +10,13 @@ import {
 } from "./paths.js";
 
 const runes = {
+  falcon: "M16 13 3 5l3 9 7 4-4 6 7-3 7 3-4-6 7-4 3-9ZM13 24l3 4 3-4",
+  banner: "M7 29V4m1 2q6-5 11-1t8 0v13q-4 4-9 0t-10 1M3 29h9",
+  orbit:
+    "M16 6a10 10 0 1 0 .1 0M4 24Q-1 21 14 12T28 8Q33 11 18 20T4 24ZM16 14v4m-2-2h4",
+  clock: "M16 3a13 13 0 1 0 .1 0M16 8v8l6 4M6 16h2m16 0h2M16 24v2",
+  lantern: "M5 12h22L16 3ZM8 12l2 14h12l2-14M16 16l3 4-3 3-3-3ZM13 29h6",
+  bud: "M16 29V16M16 25Q3 24 3 14q10 0 13 11Zm0 0q13-1 13-11-10 0-13 11ZM16 17Q6 10 16 3q10 7 0 14Z",
   skull:
     "M8 20Q0 14 7 7Q16 -1 25 7Q32 14 24 20L22 27H10ZM10 12L13 15H10ZM22 12L19 15H22ZM14 23V27M18 23V27",
   tomb: "M4 27H28M7 27V12A9 9 0 0 1 25 12V27M11 13H21M16 8V22",
@@ -39,17 +47,16 @@ function link(fork, selected) {
 }
 export function pathPanel(h, save, lv) {
   const spec = validSpec(save.spec, lv);
-  return `<div class="pathHeading"><div><h3>Specialization</h3><p>One path, one perk. Switch freely between waves.</p></div><button data-spec="0" ${!spec ? "disabled" : ""}>Clear path</button></div>
+  return `<div class="pathHeading"><div><h3>Specialization</h3><p>Pick one path and one perk. Switch freely between waves.</p></div><button data-spec="0" ${!spec ? "disabled" : ""}>Clear path</button></div>
  <div class="pathTrees">${paths[h]
    .map((branch, index) => {
-     const root = index + 1,
-       first = 3 + index * 2,
-       active = rootOf(spec) === root,
-       choice = active ? spec - first : -1;
+     const [root, first] = pathCodes[index],
+       active = rootOf(spec) === index + 1,
+       choice = active && spec !== root ? spec - first : -1;
      const ready = active && mastered(spec, lv);
      return `<section class="pathTree ${active ? "active" : ""}">
  <button class="pathRoot" data-spec="${root}" aria-pressed="${active}">
- ${badge(branch.sigil)}<span><small>${active ? "✓ Active" : "Select path"} · Lv 1</small><strong>${branch.name}</strong>${branch.text}</span></button>
+ ${badge(branch.sigil)}<span><small>${active ? "✓ Active" : index === 2 ? "Field path" : "Select path"} · Lv 1</small><strong>${branch.name}</strong>${branch.text}</span></button>
  ${link(true, choice)}
  <div class="pathFork">${branch.forks.map(([name, text], i) => `<button data-spec="${first + i}" aria-pressed="${choice === i}" ${lv < forkLevel ? "disabled" : ""}><small>${choice === i ? "✓ Active" : lv < forkLevel ? "Locked" : "Perk"} · Lv ${forkLevel}</small><strong>${name}</strong>${text}</button>`).join("")}</div>
  ${link(false, ready ? choice : -1)}
@@ -57,5 +64,6 @@ export function pathPanel(h, save, lv) {
  </section>`;
    })
    .join("")}</div>
- <div class="pathStatus" role="status">${spec ? pathLabel(h, spec) + (mastered(spec, lv) ? " · " + paths[h][rootOf(spec) - 1].mastery[0] : "") : "Choose either path to begin."} ${lv < forkLevel ? " · Perks unlock at level 3" : lv < masteryLevel ? " · Skill upgrades at level 6" : ""}</div>`;
+ <p class="fieldNote"><b>${paths[h][2].name}</b> · Your usual Q also creates a 4s field at your last active ping. Without a ping it centers on ${paths[h][2].home ? "you" : "the nearest foe in range, or you if none is nearby"}.</p>
+ <div class="pathStatus" role="status">${spec ? pathLabel(h, spec) + (mastered(spec, lv) ? " · " + paths[h][rootOf(spec) - 1].mastery[0] : "") : "Choose a path to begin."} ${lv < forkLevel ? " · Perks unlock at level 3" : lv < masteryLevel ? " · Skill upgrades at level 6" : ""}</div>`;
 }

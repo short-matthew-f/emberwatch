@@ -66,7 +66,7 @@ test("legacy saves, unlocked paths and talent points survive import, retries and
   saves[0].spec = 3;
   assert.throws(portable, /specialization/);
   for (const hero of paths.keys()) {
-    for (const spec of [0, 1, 2, 3, 4, 5, 6]) {
+    for (const spec of [0, 1, 2, 3, 4, 5, 6, 8, 9, 10]) {
       Object.assign(saves[hero], { spec, xp: 500, tree: [1, 2, 2] });
       const records = portable();
       assert.deepEqual(records[hero].tree, [1, 2, 2]);
@@ -85,7 +85,21 @@ test("legacy saves, unlocked paths and talent points survive import, retries and
 });
 test("level gates ignore forged flags, malformed IDs and mid-wave changes", () => {
   const p = {};
-  for (const spec of [3, 4, 5, 6, 7, -2, "2", 1.5, null, undefined]) {
+  for (const spec of [
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10,
+    11,
+    -2,
+    "2",
+    1.5,
+    null,
+    undefined,
+  ]) {
     outfit(p, { hero: 1, spec, level: 2, path: 2, mastered: true });
     assert.deepEqual([p.spec, p.path, p.mastered], [0, 0, false]);
   }
@@ -280,4 +294,165 @@ test("Lifekeeper repairs owned defenses, doubles low-health healing and preserve
   ally.guard = 2;
   burst();
   assert.deepEqual([p.guard, ally.guard], [1.5, 2]);
+});
+
+function step(s, n = 1) {
+  for (let i = 0; i < n; i++) tick(s, {}, 0.05);
+}
+test("Falconer keeps Arrow storm local and locks the distant field to its own ping", () => {
+  const { s, p, ally, burst } = fight(0, 9, { friend: true });
+  const close = foe(1),
+    weak = foe(-11),
+    strong = foe(-12, 0, { hp: 1800 });
+  s.enemies = [weak, close, strong];
+  act(s, ally, { op: "pingMap", x: 4, z: 0 });
+  act(s, p, { op: "pingMap", x: -12, z: 0 });
+  burst();
+  assert.ok(close.hp < 1000);
+  assert.equal(strong.hp, 1800);
+  assert.equal(ally.field, undefined);
+  step(s);
+  assert.equal(p.field.x, -12);
+  assert.ok(strong.markUntil > s.time);
+  assert.equal(weak.markUntil, undefined);
+  assert.ok(weak.hp < 1000);
+  const snapshot = unpack(JSON.parse(pack(s)));
+  assert.deepEqual(snapshot.players[0].field, {
+    x: -12,
+    z: 0,
+    remaining: 3.95,
+  });
+  assert.equal(snapshot.enemies[2].markedByFalcon, true);
+  assert.equal(snapshot.players[1].field, undefined);
+  step(s, 41);
+  act(s, p, { op: "pingMap", x: 8, z: 1 });
+  assert.equal(p.field.x, -12);
+  step(s, 37);
+  assert.equal(p.field.pulses, 4);
+  step(s);
+  assert.equal(p.field, undefined);
+  assert.equal(unpack(JSON.parse(pack(s))).players[0].field, undefined);
+});
+test("Pinion aims at the nearest living enemy by default, or the caster on an empty lane", () => {
+  const { s, p, ally, burst } = fight(0, 10, { friend: true });
+  act(s, ally, { op: "pingMap", x: -8, z: 1 });
+  s.enemies = [foe(4), foe(1), foe(0, 0, { hp: 0 })];
+  burst();
+  assert.equal(p.field.x, 1);
+  step(s);
+  assert.ok(s.enemies.some((e) => e.slow > 0));
+  p.offline = true;
+  step(s);
+  assert.equal(p.field, undefined);
+  const solo = fight(0, 8, { level: 1 });
+  solo.burst();
+  assert.equal(solo.p.field.x, solo.p.x);
+  solo.s.left = 0;
+  step(solo.s);
+  assert.equal(solo.p.field, undefined);
+});
+test("Marshal protects another builder's wall and Rally heals living allies", () => {
+  const { s, p, other, burst } = fight(1, 10, { type: 3, friend: true });
+  other.hp = 40;
+  burst();
+  s.enemies = [foe(other.x, other.z, { stun: 0 })];
+  step(s);
+  assert.equal(other.hp, 40 + Math.ceil(other.max * 0.03) - 12);
+  const rally = fight(1, 9, { friend: true });
+  rally.ally.hp = 10;
+  rally.burst();
+  step(rally.s);
+  assert.equal(rally.ally.hp, 10 + Math.ceil(0.04 * rally.ally.max));
+});
+test("Starbinder respects flying and boss immunities and widens only with Wide Orbit", () => {
+  for (const code of [9, 10]) {
+    const { s, p, burst } = fight(2, code);
+    burst();
+    const targets = [0, 7, 3].map((type) => foe(3, 0, { type, stun: 10 })),
+      edge = foe(6, 0, { stun: 10 });
+    s.enemies = [...targets, edge];
+    step(s);
+    assert.ok(targets[0].x < 3);
+    assert.equal(targets[0].slow > 0, code === 10);
+    assert.equal(targets[1].x, 3);
+    assert.equal(targets[2].x, 3);
+    assert.equal(edge.x < 6, code === 9);
+    step(s, 59);
+    const hp = targets[0].hp;
+    step(s);
+    assert.equal(hp - targets[0].hp, Math.round(17 * 1.65));
+  }
+});
+test("Two Oracles grant only one recharge bonus and one cooldown refund per pulse", () => {
+  const { s, p, ally, b, burst } = fight(3, 9, { type: 10, friend: true });
+  outfit(ally, { hero: 3, spec: 10, level: 6 });
+  burst();
+  act(s, ally, { op: "burst" });
+  b.cd = 5;
+  p.artTime = 5;
+  p.mana = 10;
+  ally.hp = 10;
+  step(s);
+  assert.ok(Math.abs(b.cd - 4.94) < 1e-6);
+  assert.ok(Math.abs(p.artTime - 4.45) < 1e-6);
+  assert.ok(Math.abs(p.mana - 14.15) < 1e-6);
+  assert.equal(ally.hp, 10 + Math.ceil(ally.max * 0.04));
+});
+test("Ferryman transports the legion, spends souls and earns only one back per pulse", () => {
+  for (const spec of [9, 10]) {
+    const { s, p, burst } = fight(4, spec);
+    p.essence = 3;
+    p.hp = 20;
+    act(s, p, { op: "pingMap", x: 14, z: 1 });
+    burst();
+    assert.ok(p.legion.every((u) => u.x > 12));
+    assert.equal(p.soulsSpent, 3);
+    s.enemies = [foe(13), foe(14), foe(15)];
+    step(s);
+    assert.equal(p.essence, 1);
+    assert.equal(p.hp, spec === 9 ? 26 : 20);
+    assert.ok(
+      s.enemies.every((e) => e.hp < 1000 && e.slow > 0 === (spec === 10)),
+    );
+    const peer = unpack(JSON.parse(pack(s))).players[0];
+    assert.equal(peer.legion.length, 3);
+    assert.equal(peer.field.x, 14);
+  }
+});
+test("Botanist heals and coats after Catalyst, including Graft repairs or Briars slow", () => {
+  for (const spec of [9, 10]) {
+    const { s, p, b, burst } = fight(5, spec, { type: 3 });
+    b.hp = 30;
+    burst();
+    p.hp = 20;
+    s.enemies = [foe(2)];
+    step(s);
+    assert.equal(p.hp, 26);
+    assert.equal(b.hp, 30 + (spec === 10 ? Math.ceil(b.max * 0.02) : 0));
+    assert.ok(s.enemies[0].acid > 0);
+    assert.equal(s.enemies[0].slow > 0, spec === 9);
+  }
+});
+test("Fields round-trip alongside arts, patterned gear and hero resources", () => {
+  for (const hero of paths.keys()) {
+    const s = fresh();
+    join(s, 1, "A", {
+      hero,
+      level: 14,
+      spec: 10,
+      art: 1,
+      rune: 1,
+      setCode: 170,
+    });
+    const p = s.players[0];
+    act(s, p, { op: "ready" });
+    act(s, p, { op: "burst" });
+    const peer = unpack(JSON.parse(pack(s))).players[0];
+    assert.equal(peer.field.remaining, 4);
+    assert.equal(peer.spec, 10);
+    assert.equal(peer.setCode, 170);
+    assert.equal(peer.overdrive, 4);
+    assert.equal(peer.art, 1);
+    assert.equal(peer.rune, 1);
+  }
 });

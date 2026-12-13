@@ -31,11 +31,15 @@ for (const [stage, { map }] of itinerary.entries()) {
                 op: "draft",
                 step: p.picks.length,
                 pick:
-                  p.picks.length === 2 && process.argv[7] === "second"
-                    ? 1
-                    : p.picks.length === 5
-                      ? p.hero % 3
-                      : 0,
+                  p.picks.length === 0 && process.argv[8] === "fields"
+                    ? 2
+                    : p.picks.length === 1 && process.argv[8] === "fields"
+                      ? p.slot % 2
+                      : p.picks.length === 2 && process.argv[7] === "second"
+                        ? 1
+                        : p.picks.length === 5
+                          ? p.hero % 3
+                          : 0,
               });
               if (reason) throw Error(reason);
             }

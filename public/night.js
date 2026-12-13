@@ -1,5 +1,5 @@
 import { arts, runes } from "./arts.js";
-import { paths } from "./paths.js";
+import { paths, pathCodes } from "./paths.js";
 import { relics } from "./forge.js";
 import { techniques } from "./watch.js";
 // Bounded, per-room choices. Clients submit an index and its milestone,
@@ -39,14 +39,14 @@ export function offers(night, hero, picks) {
   if (step === 0)
     return paths[hero].map(({ name, text }, i) => ({
       name,
-      text,
-      spec: i + 1,
+      text: i === 2 ? text + " Ping to aim the 4s field." : text,
+      spec: pathCodes[i][0],
     }));
   if (step === 1)
     return paths[hero][picks[0]].forks.map(([name, text], i) => ({
       name,
       text,
-      spec: 3 + 2 * picks[0] + i,
+      spec: pathCodes[picks[0]][i + 1],
     }));
   if (step === 2)
     return arts[hero].map((entry, i) => ({ ...entry, art: i + 1 }));

@@ -7,6 +7,7 @@ import {
   huntShards,
   huntSlot,
 } from "./difficulty.js";
+import { fields, fieldPing, fieldRadius, fieldDuration } from "./paths.js";
 import { artCost, artCooldown, forms } from "./arts.js";
 import {
   encounters,
@@ -782,6 +783,7 @@ export function act(s, p, a) {
         effect(s, p, 0xff9874, 2.2);
       }
     }
+    if (p.path === 3) placeField(s, p);
     const assault = p.mastered && p.path === 1;
     const support = p.mastered && p.path === 2;
     if (p.hero === 4) {
@@ -791,7 +793,14 @@ export function act(s, p, a) {
         const angle = (j * 2 * Math.PI) / count;
         const dx = Math.cos(angle),
           dz = Math.sin(angle);
-        return { x: p.x + 1.45 * dx, z: p.z + 1.45 * dz, dx, dz, cd: 0 };
+        const point = p.field || p;
+        return {
+          x: point.x + 1.45 * dx,
+          z: point.z + 1.45 * dz,
+          dx,
+          dz,
+          cd: 0,
+        };
       });
       p.legionTime = p.spec === 5 ? 8 : 6;
       p.soulsSpent = p.essence || 0;
@@ -814,7 +823,7 @@ export function act(s, p, a) {
       return;
     }
     const r = [assault ? 14 : 10, assault ? 8 : 6, 16, 40][p.hero];
-    if (p.mastered) effect(s, p, assault ? 0xffba55 : 0x70fcdc, 4);
+    if (assault || support) effect(s, p, assault ? 0xffba55 : 0x70fcdc, 4);
     if (support && p.hero === 1) {
       for (const b of s.builds)
         if (
@@ -848,7 +857,7 @@ export function act(s, p, a) {
       if (distance(e, p) < r) {
         if (p.hero === 0) {
           effect(s, p, 0xffcb54, 0, e);
-          if (p.mastered) e.slow = Math.max(e.slow, support ? 3 : 1.5);
+          if (assault || support) e.slow = Math.max(e.slow, support ? 3 : 1.5);
           if (support && e.type !== 3) e.root = Math.max(e.root || 0, 1.5);
         }
         if (p.hero === 1 && e.type !== 3) {
@@ -1126,6 +1135,7 @@ function hit(s, p, e, amount, crit = false, source) {
   if (e.elite === 2 && !e.broken) amount *= 0.5;
   if (e.elite === 3) e.regen = 2;
   if (e.acid > 0) amount *= 1.12;
+  if (e.markUntil > s.time) amount *= 1.1;
   if (source && p?.path === 2) {
     if (p.hero === 4 && p.legion) amount *= 1.15;
     if (p.hero === 5 && coated(e)) amount *= 1.18;
@@ -1173,6 +1183,7 @@ function hurt(s, t, dmg) {
     const owner = s.players.find((v) => v.id === t.owner);
     if (owner?.hero === 1 && owner.path === 2) dmg = Math.ceil(dmg * 0.85);
   }
+  if (covers(s, 1, t)) dmg = Math.ceil(dmg * 0.8);
   t.hp = Math.max(0, t.hp - dmg);
   if (!t.hp && t.slot !== undefined) t.dead = 6;
 }
@@ -1249,7 +1260,7 @@ function commandLegion(s, p, dt) {
     delete p.legion;
     return;
   }
-  const ping = s.marks.find((m) => m.kind === 2 && m.slot === p.slot);
+  const ping = p.field || fieldPing(s, p);
   for (const unit of p.legion) {
     unit.cd -= dt;
     const target = nearest(s.enemies, ping || p, ping ? 6 : 11);
@@ -1825,6 +1836,7 @@ function fire(s, b, dt) {
     t = towers[k],
     r = rangeOf(b);
   b.cd -= dt;
+  if (b.cd > 0 && covers(s, 3, b)) b.cd -= dt * 0.2;
   if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
     b.cd -= dt * 0.25;
   b.delay = Math.max(0, b.delay - dt);
@@ -2374,9 +2386,127 @@ function chargeBeacons(s, dt) {
     for (const e of s.enemies) if (distance(e, pt) < 10) stagger(e, 3);
   });
 }
+// Field coordinates are captured once from the caster's own active ping.
+// The normal signature still resolves at the hero, even across split lanes.
+function placeField(s, p) {
+  const point =
+    fieldPing(s, p) ||
+    (!fields[p.hero].home && nearest(s.enemies, p, heroes[p.hero].reach)) ||
+    p;
+  p.field = { x: point.x, z: point.z, remaining: fieldDuration, pulses: 0 };
+}
+function covers(s, hero, target) {
+  return s.players.some(
+    (p) =>
+      p.hero === hero &&
+      p.field &&
+      !p.offline &&
+      distance(p.field, target) <= fieldRadius(p),
+  );
+}
+function pathPulse(s, p) {
+  const f = p.field,
+    radius = fieldRadius(p);
+  const color = parseInt(fields[p.hero].color.slice(1), 16);
+  const inside = (t) => t.hp > 0 && distance(f, t) <= radius;
+  const foes = s.enemies
+    .filter(inside)
+    .sort((a, b) => distance(f, a) - distance(f, b));
+  const power = (14 + 3 * s.wave) * (1 + p.bonus[0] / 100);
+  const strike = (e, factor = 1) => {
+    effect(s, f, color, 0, e);
+    hit(s, p, e, power * factor);
+  };
+  const allies = s.players.filter((a) => !a.dead && !a.offline && inside(a));
+  const mend = (targets, percent) => {
+    for (const t of targets)
+      if (t.hp < t.max) heal(t, Math.ceil(t.max * percent));
+  };
+  const slow = (e, time) => {
+    e.slow = Math.max(e.slow, time);
+  };
+  f.pulses++;
+  switch (p.hero) {
+    case 0: {
+      foes.sort((a, b) => b.hp - a.hp);
+      const [first, second] = foes;
+      if (!first) break;
+      strike(first, 1.5);
+      if (p.mastered) first.markUntil = s.time + 1.25;
+      if (p.spec === 9 && second) strike(second, 0.9);
+      if (p.spec === 10) slow(first, 1.3);
+      break;
+    }
+    case 1:
+      if (p.spec === 9) mend(allies, 0.04);
+      if (p.spec === 10) mend(s.builds.filter(inside), 0.03);
+      if (p.mastered) for (const e of foes.slice(0, 3)) strike(e, 0.7);
+      break;
+    case 2: {
+      const collapse = p.mastered && f.pulses === 4;
+      for (const e of foes) {
+        if (e.type === 3 || e.type === 7 || e.pullLock > 0) continue;
+        const ratio = Math.min(0.45, 1.2 / (distance(f, e) || 1));
+        e.x += (f.x - e.x) * ratio;
+        e.z += (f.z - e.z) * ratio;
+        e.pullLock = 0.85;
+        if (p.spec === 10) slow(e, 1.05);
+      }
+      for (const e of foes.slice(0, collapse ? 6 : 4))
+        strike(e, collapse ? 1.65 : 0.55);
+      break;
+    }
+    case 3:
+      if (p.spec === 10) mend(allies, 0.04);
+      for (const a of allies) {
+        if (p.spec === 9) a.mana = Math.min(100, a.mana + 4);
+        // Four Oracles cannot refund one another's entire cooldown.
+        if (p.mastered && !(a.dawnUntil > s.time)) {
+          a.skill = Math.max(0, a.skill - 0.5);
+          a.artTime = Math.max(0, a.artTime - 0.5);
+          a.dawnUntil = s.time + 0.95;
+        }
+      }
+      break;
+    case 4:
+      if (!foes.length) break;
+      for (const e of foes.slice(0, p.mastered ? 3 : 2)) {
+        strike(e, 0.68 * (p.mastered ? 1 + 0.15 * p.soulsSpent : 1));
+        if (p.spec === 10) slow(e, 1.2);
+      }
+      p.essence = Math.min(3, (p.essence || 0) + 1);
+      if (p.spec === 9 && p.hp > 0) heal(p, 6);
+      break;
+    case 5:
+      for (const a of allies) heal(a, 6);
+      if (p.spec === 10) mend(s.builds.filter(inside), 0.02);
+      for (const e of foes) {
+        e.acid = Math.max(e.acid || 0, 1.1);
+        if (p.spec === 9 && e.type !== 3) slow(e, 1.05);
+      }
+      if (p.mastered) for (const e of foes.slice(0, 4)) strike(e, 0.48);
+      break;
+  }
+}
+function advanceField(s, p, dt) {
+  const f = p.field;
+  if (p.offline) {
+    delete p.field;
+    return;
+  }
+  // Four pulses at 0, 1, 2 and 3s, including the very first simulation tick.
+  if (
+    f.pulses < fieldDuration &&
+    fieldDuration - f.remaining + 1e-8 >= f.pulses
+  )
+    pathPulse(s, p);
+  f.remaining -= dt;
+  if (f.remaining < 1e-8) delete p.field;
+}
 export function tick(s, inputs, dt) {
   s.fx = [];
   if (s.phase !== "Build" && s.phase !== "Battle") return;
+  for (const p of s.players) if (p.field) advanceField(s, p, dt);
   for (const p of s.players) hero(s, p, inputs[p.id], dt);
   if (s.marks.length) resolveWarnings(s, dt);
   if (s.phase === "Build") return;
@@ -2493,6 +2623,8 @@ export function tick(s, inputs, dt) {
       p.dead = 0;
       p.hp = p.max;
       delete p.legion;
+      delete p.field;
+      delete p.dawnUntil;
       delete p.essence;
       p.artTime = 0;
       p.volley = p.overdrive = p.cycle = 0;

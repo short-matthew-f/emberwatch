@@ -1,3 +1,4 @@
+import { fields, fieldRadius } from "./paths.js";
 import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { calls } from "./signals.js";
 import { beaconTime } from "./game.js";
@@ -75,6 +76,13 @@ export function mountScout(hud, view) {
     ctx.lineWidth = 0.36;
     ctx.strokeStyle = "#ffedbb";
     ctx.strokeRect(x - w, z - h, 2 * w, 2 * h);
+    for (const p of s.players)
+      if (p.field) {
+        ctx.strokeStyle = fields[p.hero].color;
+        ctx.beginPath();
+        ctx.arc(p.field.x, p.field.z, fieldRadius(p), 0, Math.PI * 2);
+        ctx.stroke();
+      }
     ctx.fillStyle = "#adccd3";
     for (const b of s.builds) ctx.fillRect(b.x - 0.44, b.z - 0.44, 0.88, 0.88);
     if (biome.beacons)

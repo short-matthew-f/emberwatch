@@ -1,6 +1,3 @@
-// One small selection per hero. 0 is the original kit, 1 and 2 are roots,
-// 3/4 branch from 1 and 5/6 branch from 2. Never accept individual perks from
-// a client. Derive the entire active path from this choice and hero level.
 export const forkLevel = 3,
   masteryLevel = 6;
 export const paths = [
@@ -189,24 +186,133 @@ export const paths = [
     },
   ],
 ];
+// Each third path places one field in addition to the hero's normal Q.
+// Keep the existing root and perk IDs stable in saves and live rooms.
+export const pathCodes = [
+  [1, 3, 4],
+  [2, 5, 6],
+  [8, 9, 10],
+];
+export const fieldDuration = 4;
+export const fields = [
+  {
+    name: "Falconer",
+    sigil: "falcon",
+    color: "#ffe396",
+    radius: 7,
+    text: "Q calls a falcon to strike the enemy with the most HP once a second.",
+    forks: [
+      ["Rake", "Strike a second foe for 60% damage."],
+      ["Pinion", "Slow the main target for 1.3s."],
+    ],
+    mastery: [
+      "Hunting Cry",
+      "Falcon hits mark the main target for 1.25s. Everyone deals 10% more damage to it.",
+    ],
+  },
+  {
+    name: "Marshal",
+    sigil: "banner",
+    color: "#72dbff",
+    radius: 6,
+    home: true,
+    text: "Q plants a banner. Heroes and defenses inside take 20% less damage.",
+    forks: [
+      ["Rally", "Heroes inside recover 4% HP per second."],
+      ["Fortify", "Defenses inside recover 3% HP per second."],
+    ],
+    mastery: [
+      "Last Stand",
+      "The banner strikes the three closest foes every second.",
+    ],
+  },
+  {
+    name: "Starbinder",
+    sigil: "orbit",
+    color: "#c6a1ff",
+    radius: 5,
+    text: "Q opens a rift that pulls ordinary ground foes inward and hits four nearby enemies each second.",
+    forks: [
+      ["Wide Orbit", "Extend the rift radius from 5 to 7."],
+      ["Gravity", "Each pull slows affected foes for 1s."],
+    ],
+    mastery: [
+      "Collapse",
+      "The last pulse hits up to six foes for triple damage.",
+    ],
+  },
+  {
+    name: "Oracle",
+    sigil: "clock",
+    color: "#7bedff",
+    radius: 6,
+    home: true,
+    text: "Q creates a time field. All defenses inside recharge 20% faster.",
+    forks: [
+      ["Clarity", "Give heroes inside 4 mana each second."],
+      ["Rewind", "Restore 4% of nearby heroes’ HP per second."],
+    ],
+    mastery: [
+      "Second Dawn",
+      "Every second, heroes inside recover 0.5s on both skill cooldowns.",
+    ],
+  },
+  {
+    name: "Ferryman",
+    sigil: "lantern",
+    color: "#afbaff",
+    radius: 6,
+    text: "Q sends your legion to a lantern that drains two foes each second. A successful pulse grants one soul.",
+    forks: [
+      ["Tribute", "Heal 6 HP per successful pulse."],
+      ["Undertow", "Slow drained enemies for 1.2s."],
+    ],
+    mastery: [
+      "Soul Passage",
+      "The lantern drains a third target. Each soul spent on this legion adds 15% drain damage.",
+    ],
+  },
+  {
+    name: "Botanist",
+    sigil: "bud",
+    color: "#a2f99b",
+    radius: 6,
+    text: "Q grows a garden that heals heroes for 6 HP each second and coats nearby foes in acid.",
+    forks: [
+      ["Briars", "The garden slows ordinary enemies."],
+      ["Graft", "Restore 2% HP to defenses inside each second."],
+    ],
+    mastery: [
+      "Full Bloom",
+      "Garden pulses also damage up to four nearby enemies.",
+    ],
+  },
+];
+fields.forEach((field, h) => paths[h].push(field));
+export function fieldRadius(p) {
+  return p.hero === 2 && p.spec === 9 ? 7 : fields[p.hero].radius;
+}
+export function fieldPing(s, p) {
+  return s.marks.find(
+    (m) => m.kind === 2 && m.slot === p.slot && m.warning > 0,
+  );
+}
 export function validSpec(value, level) {
-  return Number.isInteger(value) &&
-    value >= 0 &&
-    value <= (level >= forkLevel ? 6 : 2)
-    ? value
-    : 0;
+  const branch = pathCodes.find((ids) => ids.includes(value));
+  return branch && (value === branch[0] || level >= forkLevel) ? value : 0;
 }
 export function rootOf(spec) {
-  return spec >= 5 ? 2 : spec >= 3 ? 1 : spec;
+  return pathCodes.findIndex((ids) => ids.includes(spec)) + 1;
 }
 export function specialty(hero, spec) {
   return paths[hero]?.[rootOf(spec) - 1];
 }
 export function perkOf(spec) {
-  return spec >= 3 ? (spec - 3) % 2 : -1;
+  const codes = pathCodes[rootOf(spec) - 1];
+  return codes ? codes.indexOf(spec) - 1 : -1;
 }
 export function mastered(spec, level) {
-  return spec >= 3 && level >= masteryLevel;
+  return perkOf(spec) >= 0 && level >= masteryLevel;
 }
 export function pathLabel(hero, spec) {
   const branch = specialty(hero, spec);

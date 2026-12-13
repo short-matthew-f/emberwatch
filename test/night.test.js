@@ -158,3 +158,21 @@ test("Techniques unlock at the right levels and each dash executes only the chos
     );
   }
 });
+
+test("All six heroes can draft either field perk with no campaign equipment", () => {
+  for (let hero = 0; hero < 6; hero++)
+    for (const perk of [0, 1]) {
+      const s = nightRun(1867);
+      join(s, 1, "A", { ...veteran, hero });
+      const [p] = s.players;
+      for (const [step, pick] of [2, perk].entries()) {
+        s.wave = step + 2;
+        assert.equal(act(s, p, { op: "draft", step, pick }), undefined);
+        assert.equal(p.spec, step === 0 ? 8 : 9 + perk);
+        assert.equal(p.path, 3);
+        assert.equal(roundtrip(s).players[0].spec, p.spec);
+      }
+      assert.equal(p.setCode, 0);
+      assert.equal(p.mastered, false);
+    }
+});

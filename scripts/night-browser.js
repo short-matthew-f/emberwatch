@@ -111,7 +111,7 @@ try {
     await p.waitForSelector("[data-pick]");
     if (i === 0)
       await p.screenshot({ path: "/tmp/ew-night-choice.jpg", quality: 92 });
-    await p.click('[data-pick="0"]');
+    await p.click(i === 0 ? '[data-pick="2"]' : '[data-pick="0"]');
     await p.waitForFunction(() =>
       document.querySelector("#ready")?.textContent.startsWith("Ready"),
     );
@@ -130,6 +130,7 @@ try {
   }
   assert.equal(room.night.stage, 1);
   assert.ok(room.players[0].relic);
+  assert.equal(room.players[0].spec, 9);
   assert.deepEqual(await getSave(), before);
   assert.deepEqual(errors, []);
   console.log(

@@ -1,3 +1,4 @@
+import { fields, fieldRadius } from "./paths.js";
 import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { atlas, atlasScale } from "./atlas.js";
 import { maps, heroes } from "./campaign.js";
@@ -62,6 +63,11 @@ function drawUnits(s, id) {
     (231 + p.z * scale).toFixed(1) +
     ")";
   let art = "";
+  for (const p of s.players)
+    if (p.field) {
+      const color = fields[p.hero].color;
+      art += `<circle transform="${at(p.field)}" r="${scale * fieldRadius(p)}" stroke="${color}" stroke-width="2" fill="${color}" fill-opacity=".1"/>`;
+    }
   if (map.beacons)
     map.jumps.forEach((p, i) => {
       art +=
@@ -345,9 +351,15 @@ export function mountSignals(hud) {
         : s.marks.find((m) => m.kind === 2 && m.slot === p.slot);
       if (!m) continue;
       const call = down ? 3 : m.call || 0;
-      const label = down ? "Revive" : calls[call].label;
+      const placed = !down && p.field?.x === m.x && p.field.z === m.z;
+      const label = down
+        ? "Revive"
+        : placed && !call
+          ? fields[p.hero].name
+          : calls[call].label;
       entries.push({
         point: m,
+        placed,
         name: p.id === id ? "You" : p.name,
         key: p.id,
         call,
@@ -364,7 +376,7 @@ export function mountSignals(hud) {
           .map((e) => e.getBoundingClientRect())
           .filter((r) => r.width && r.height)
       : [];
-    for (const { point, name, key, call, label } of entries) {
+    for (const { point, name, key, call, label, placed } of entries) {
       let el = markers.get(key);
       if (!el) {
         el = document.createElement("div");
@@ -384,7 +396,11 @@ export function mountSignals(hud) {
       el.classList.toggle("edge", outside);
       const { x, y } = labelPosition(
         dx + width / 2,
-        dy + height / 2,
+        dy +
+          height / 2 -
+          (placed && !outside
+            ? Math.min(92, (width / frame.halfWidth) * 0.86)
+            : 0),
         el.offsetWidth,
         el.offsetHeight,
         width,
