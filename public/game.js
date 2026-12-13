@@ -1,3 +1,12 @@
+import {
+  budgets,
+  eliteAt,
+  encounterScale,
+  huntGold,
+  huntRadius,
+  huntShards,
+  huntSlot,
+} from "./difficulty.js";
 import { artCost, artCooldown, forms } from "./arts.js";
 import {
   encounters,
@@ -117,7 +126,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
     "Arc",
     55,
     6,
-    150,
+    175,
     0.84,
     28,
     "Chains to three foes or surges against one",
@@ -355,7 +364,7 @@ export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const lanes = (w) => (w === 1 ? [1] : w === 2 ? [0, 2] : [0, 1, 2]);
 // Low-level simulations use Free Play. Game clients explicitly start a campaign
 // with a record, and every subsequent map change stays in that room's ruleset.
-export function fresh(map = 0, mode = 0, record = null) {
+export function fresh(map = 0, mode = 0, record = null, roll) {
   const campaign = record === null ? null : campaignRecord(record);
   if (campaign && !canStart(campaign, map, mode)) {
     map = nextChapter(campaign) ?? 0;
@@ -363,6 +372,8 @@ export function fresh(map = 0, mode = 0, record = null) {
   }
   return {
     campaign,
+    roll: roll ?? (campaign ? Math.floor(Math.random() * 9) : 0),
+    hunt: 0,
     map: Number.isInteger(map) && maps[map] ? map : 0,
     mode: Number.isInteger(mode) && mode >= 0 && mode <= 3 ? mode : 0,
     time: 0,
@@ -378,7 +389,7 @@ export function fresh(map = 0, mode = 0, record = null) {
     wave: 1,
     phase: "Build",
     hp: 1000,
-    gold: 170,
+    gold: campaign ? (budgets[map] ?? budgets[0]).gold : 170,
     kills: 0,
     uid: 1,
     left: 0,
@@ -392,7 +403,12 @@ export function nightRun(
   const { map, gold } = itinerary[stage];
   return { ...fresh(map), gold, night: { stage, seed } };
 }
-export const limit = (s) => (s.night ? itinerary[s.night.stage].cap : capacity);
+export const limit = (s) =>
+  s.night
+    ? itinerary[s.night.stage].cap
+    : s.campaign
+      ? budgets[s.map].cap
+      : capacity;
 function applyDraft(s, p) {
   const kit = nightKit(s, p);
   outfit(p, kit);
@@ -600,6 +616,9 @@ export function act(s, p, a) {
     const map = a.map ?? s.map,
       mode = a.mode ?? s.mode;
     if (!canStart(s.campaign, map, mode)) return "Chapter or difficulty locked";
+    if (s.campaign) s.gold = budgets[map].gold;
+    if (s.campaign && (s.map !== map || s.mode !== mode))
+      s.roll = Math.floor(Math.random() * 9);
     s.map = map;
     s.mode = mode;
     for (const ally of s.players)
@@ -924,11 +943,18 @@ function scheduled(s, n) {
 }
 // The client derives the same planned spawns as the server without sending a schedule.
 // Summons made by a living boss are extra, and depend on how long it survives.
+export function huntTarget(s) {
+  const slot = huntSlot(s);
+  if (!slot) return null;
+  const plan = scheduled(s, slot);
+  return { ...plan, goal: objectiveFor(s, plan) };
+}
 export function forecast(s) {
   const total = waveSize(s);
   const routes = maps[s.map].paths.map(() => 0);
   const gates = Array.from({ length: 3 }, () => ({
     count: 0,
+    elites: [0, 0, 0, 0],
     types: Array(HERALD + 1).fill(0),
   }));
   for (let n = total; n > 0; n--) {
@@ -936,6 +962,8 @@ export function forecast(s) {
     routes[route]++;
     gates[lane].count++;
     gates[lane].types[type]++;
+    const kind = eliteAt(s, n);
+    if (kind) gates[lane].elites[kind]++;
   }
   return { total, gates, routes };
 }
@@ -943,12 +971,18 @@ function spawn(s, add) {
   const w = s.wave,
     plan = scheduled(s, s.left),
     lane = plan.lane,
-    type = add || plan.type;
+    type = add || plan.type,
+    elite = add ? 0 : eliteAt(s, s.left);
   const [x, z] = maps[s.map].paths[lane][0];
   const party = (s.players.length - 1) / 3;
   const ramp = Math.min(1, w / 4);
   const max = Math.round(
     (42 + w * 17 + w * w * 2) *
+      (elite ? 2.25 : 1) *
+      (s.campaign
+        ? [1, 1.11 + party * 0.1, 0.93 + party * 0.12, 1][s.mode]
+        : 1) *
+      (type === 3 ? encounterScale(s, party, maps[s.map].ward) : 1) *
       [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05][type] *
       (maps[s.map].ward && type === 3 ? 0.84 : 1) *
       // A solo player must cross between the Crown's two bosses. In a
@@ -967,6 +1001,7 @@ function spawn(s, add) {
     z,
     lane,
     route: plan.route,
+    ...(elite ? { elite, marked: s.left === huntSlot(s) } : {}),
     shielded: s.map === 7 && type === 3,
     index: 1,
     angle: 0,
@@ -1070,6 +1105,8 @@ function hit(s, p, e, amount, crit = false, source) {
     if (p.hero === 0 && e.slow > 0) amount *= 1.18;
     if (p.hero === 2 && e.burn > 0) amount *= 1.2;
   }
+  if (e.elite === 2 && !e.broken) amount *= 0.5;
+  if (e.elite === 3) e.regen = 2;
   if (e.acid > 0) amount *= 1.12;
   if (source && p?.path === 2) {
     if (p.hero === 4 && p.legion) amount *= 1.15;
@@ -1812,7 +1849,8 @@ function fire(s, b, dt) {
         e.burn = 2;
         e.burnSource = b;
       }
-      hit(s, p, e, dmg * 2, false, b);
+      // Concentrated fire gives a solo Arcanist a boss-killing option.
+      hit(s, p, e, dmg * (e.type === 3 ? 2.6 : 2), false, b);
       return;
     } else if (k === 10) {
       const hurt = s.players
@@ -2038,6 +2076,11 @@ function indexDefenses(builds) {
 }
 function march(s, e, dt, near, banners) {
   const k = e.type;
+  if (e.elite === 3 && e.hp < e.max && (e.regen -= dt) <= 0) {
+    heal(e, Math.ceil(e.max * 0.07));
+    e.regen = 0.5;
+    effect(s, e, 0xa8ff78, 1);
+  }
   if (e.oil > 0) e.oil -= dt;
   if (e.acid > 0) e.acid -= dt;
   e.slow -= dt;
@@ -2157,6 +2200,7 @@ function march(s, e, dt, near, banners) {
     dt *
     e.speed *
     marchBonus *
+    (e.elite === 1 && e.hp < e.max / 2 ? 1.65 : 1) *
     (rally ? 1.18 : 1) *
     (e.slow > 0 ? 0.48 : 1) *
     (e.stage === 3 ? 1.6 : 1);
@@ -2293,12 +2337,27 @@ export function tick(s, inputs, dt) {
         effect(s, boss, 0x9df6ff, 3.4);
       }
     }
+  for (const e of s.enemies) {
+    if (
+      e.elite === 2 &&
+      !e.broken &&
+      s.players.some((p) => !p.dead && !p.offline && distance(e, p) <= 5)
+    ) {
+      e.broken = true;
+      effect(s, e, 0xffab6b, 1.8);
+    }
+  }
   for (const b of s.builds) fire(s, b, dt);
   const near = indexDefenses(s.builds);
   const banners = s.enemies.filter((e) => e.type === HERALD);
   for (const e of s.enemies) {
     if (e.hp > 0) march(s, e, dt, near, banners);
+    if (e.marked && !s.hunt) {
+      if (distance(e, objectiveFor(s, e)) <= huntRadius) s.hunt = -1;
+      else if (e.hp <= 0) s.hunt = 1;
+    }
     if (e.hp <= 0) {
+      if (e.elite && s.mode === 2) warn(s, e, 3, 1);
       effect(s, e, 0xcd77ff, 1.1);
       for (const p of s.players)
         if (
@@ -2344,7 +2403,9 @@ export function tick(s, inputs, dt) {
     for (const d of s.drops) collect(s, d);
     s.drops = [];
     s.marks = [];
-    s.gold += 70;
+    const bounty = s.hunt === 1;
+    s.gold += 70 + (bounty ? huntGold : 0);
+    s.hunt = 0;
     for (const b of s.builds) {
       b.target = b.focus = undefined;
       if (b.pet) b.pet = { x: b.x, z: b.z };
@@ -2356,6 +2417,7 @@ export function tick(s, inputs, dt) {
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
       if (!s.night) p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
+      if (bounty) p.reward.bounty = huntShards(s.mode);
       // Only participants receiving a victory reward can earn personal credit.
       if (cleared) {
         p.reward.clear = { map: s.map, mode: s.mode };

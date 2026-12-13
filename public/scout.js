@@ -84,8 +84,20 @@ export function mountScout(hud, view) {
     for (const e of s.enemies)
       dot(
         e,
-        e.type === 3 ? 1.42 : biome.jumps ? 0.84 : 0.53,
-        e.plated ? "#94e4ff" : e.type === HERALD ? "#ffcf50" : "#ff614c",
+        e.marked && !s.hunt
+          ? 1.65
+          : e.type === 3
+            ? 1.42
+            : biome.jumps
+              ? 0.84
+              : 0.53,
+        e.marked && !s.hunt
+          ? "#ffdf59"
+          : e.plated
+            ? "#94e4ff"
+            : e.type === HERALD
+              ? "#ffcf50"
+              : "#ff614c",
       );
 
     for (const p of ward ? [biome.core, ward] : [biome.core]) {

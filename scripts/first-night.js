@@ -4,7 +4,7 @@
 import { profile, grant, kit, level, loot, maps } from "../public/campaign.js";
 import { equip } from "../public/forge.js";
 import { chapters } from "../public/progression.js";
-import { act } from "../public/game.js";
+import { act, fresh } from "../public/game.js";
 import { parties, simulate } from "./party.js";
 import { pathToFileURL } from "node:url";
 const opening = chapters.slice(0, 4);
@@ -13,6 +13,7 @@ const styles = {
   "One tower each": { sites: 4, upgrades: false },
   "Four, intermittent fire": { sites: 4, intermittent: true, upgrades: false },
   "Six, intermittent fire": { sites: 6, intermittent: true },
+  "Nine, intermittent fire": { sites: 9, intermittent: true },
   "Six with upgrades": { sites: 6 },
   "Defenses only": { fight: false },
 };
@@ -28,25 +29,50 @@ function reward(save, drop) {
   save.tree[0] = Math.min(10, lv - 1);
   save.spec = lv >= 3 ? 3 : 1;
 }
-export function night(team, map, seed, style, skills = false) {
+export function night(
+  team,
+  map,
+  seed,
+  style,
+  skills = false,
+  mode = 0,
+  full = false,
+) {
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
   const saves = team.map(() => profile()),
     health = [];
+  let hunts = 0;
   const options = {
     ...styles[style],
+    initial: fresh(
+      map,
+      mode,
+      chapters.map(() => 7),
+      seed % 9,
+    ),
     useArts: skills,
     transform: skills,
     onBuild(s) {
       if (s.wave === 1) {
-        for (const id of chapters.slice(0, chapters.indexOf(map)))
-          for (let w = 1; w <= 6; w++)
-            for (const save of saves)
-              reward(save, { ...loot(w, 0, id), wave: w });
+        for (let tier = 0; tier <= mode; tier++)
+          for (const id of tier === mode
+            ? chapters.slice(0, chapters.indexOf(map))
+            : chapters)
+            for (let w = 1; w <= 6; w++)
+              for (const save of saves)
+                reward(save, { ...loot(w, tier, id), wave: w });
       }
       for (const p of s.players) {
         const save = saves[p.slot];
         if (p.reward) reward(save, p.reward);
+        // The comparison baseline invests only in Valor. For a developed
+        // hero, also spend the rest of the legal points on Craft and Spirit.
+        if (full) {
+          const spare = Math.max(0, level(save.xp) - 11);
+          save.tree[1] = Math.min(10, spare);
+          save.tree[2] = Math.max(0, spare - 10);
+        }
         if (skills) {
           if (level(save.xp) >= 14) save.art = 2;
           if (level(save.xp) >= 12 && save.gear[4])
@@ -57,10 +83,11 @@ export function night(team, map, seed, style, skills = false) {
     },
     waveStats(s) {
       health.push(s.hp);
+      if (s.phase === "Build" && s.players[0].reward?.bounty) hunts++;
     },
   };
-  const result = simulate(team, map, 0, seed, options);
-  return { ...result, health, style };
+  const result = simulate(team, map, mode, seed, options);
+  return { ...result, health, style, hunts };
 }
 if (
   process.argv[1] &&

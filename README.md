@@ -2,6 +2,41 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Campaign hunts · v3.0.0-beta.1
+
+Select **Campaign**, choose a chapter and check its starting gold and shared defense limit. Upgrades use no extra slots. A pre-v3 solo save keeps any existing defenses above the new limit. Sell down below the limit before adding more.
+
+| Chapter | Team gold | Defense slots |
+|---|---:|---:|
+| Emberfall Keep | 170 | 9 |
+| Hollow Mines | 175 | 10 |
+| Frostspire Pass | 180 | 11 |
+| Sunken Citadel | 190 | 11 |
+| Skyreach Temple | 185 | 10 |
+| Sunfall Vale | 200 | 12 |
+| Moonrift Bastion | 230 | 14 |
+| The Ashen Crown | 210 | 12 |
+
+On waves **3 and 5**, press **N** before battle to scout an optional hunt. A gold gate marks the approach. Intercept the enemy carrying a gold diamond before it comes within ten units of its destination. The ring shows which crystal matters even when the road forks. Missing the hunt has no effect on victory or chapter progress. If you complete the hunt and survive the wave, the party earns **40 team gold** and each hero receives forge shards with their normal reward.
+
+| Campaign tier | Shards per hunt | Enemy tactics |
+|---|---:|---|
+| Adventure | 2 | One marked elite on each hunt wave |
+| Veteran | 4 | A rotating elite trait on every wave |
+| Nightmare | 6 | Two traits in each wave. Fallen elites leave a red circle that explodes after 1.7 seconds. Spread out defenses and dodge. |
+
+- **Gale** accelerates below half health. Finish it before switching targets.
+- **Bastion** halves incoming damage until a living hero comes within five units. Get close once to break its guard for the rest of the wave.
+- **Mender** begins healing after two seconds without taking damage. A steady stream of hits or a burn will interrupt recovery.
+
+A new expedition rolls the hunt gates and trait rotation. Everyone in the room shares the same roll. Reloading a solo build restores it. Boss health scales with the party, with a smaller individual health pool on two-boss maps. Free Play keeps the open practice rules. Endless has no hunts. Game Night keeps its own route, economy and draft. The Arc tower now starts at 175 HP and Sun Arc deals 30% extra impact damage to bosses across all modes.
+
+### Reproducing the balance trials
+
+Run `node scripts/difficulty-balance.js 1867 6` and repeat with seed `3734`. This samples all six solo heroes, all 15 distinct four-hero parties and the six identical-hero teams. Each map starts independently with gear from earlier chapters and prior tiers. The six-site strategy upgrades towers, uses skills and skips one second of shooting in every three. It spends up to ten points on Valor. Add `full` after the site count for a Nightmare run that also spends earned Craft and Spirit points. Set sites to `0` for continuous hero attacks on the first four Adventure maps or `9` for a wider Nightmare build. Simulated players defend their crystals without pursuing hunts. These runs compare strategies and cannot predict human win rates.
+
+Use `npm run test:difficulty` against a running local server with Chromium installed. Update both client and server together and reload open tabs after deployment.
+
 ## Second skills and tower forms
 
 The signature skill stays on **Q**. The second combat skill uses **B** or its HUD button. It costs 25 mana and has its own 14-second cooldown. Choose which skill to carry in **Armory → Skills** before readying up. Each hero's first defense also has a special form available at tower level 3. It costs the same as Haste or Reach, and the choice stays with that structure.
@@ -19,7 +54,7 @@ At **level 12**, equip a Charm and choose its rune in Skills. Every successful B
 
 Game Night offers both B choices after three waves and a temporary rune after nine. They replace two generic boon choices. Your permanent equipment stays home.
 
-## Choosing a mode in v2.9.0-beta.2
+## Choosing a mode
 
 - **Campaign** keeps your heroes, equipment and eight ordered chapter clears. In Armory → Talents, equip one combat dash. At levels 10, 15, 20, 25 and 30 you unlock healing, local repairs, slowing enemies, shorter skill cooldowns and mana recovery, respectively. You can change it for free. Your active combat level tops out at 30. Renown keeps counting every 300 XP beyond 2,900. Each new rank pays six forge shards. Older saves show their earned rank, with no retroactive shard payout.
 - **Game Night** is a fresh five-map run for 1–4 heroes. Pick it from Play Solo or Multiplayer before starting or creating a room. Friends can join by code as usual. Guests follow the host's rules. The route goes from Emberfall Keep to Frostspire Pass, Sunfall Vale, Moonrift Bastion and The Ashen Crown. Plan for 70–90 minutes including building and decisions. Actual duration depends on the group.
@@ -170,7 +205,7 @@ All heroes can build Walls and recover health beside either crystal. Duplicate h
 
 ### Opening choices
 
-Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire starting budget for the team. In co-op, consider splitting that budget across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
+Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire starting budget at Emberfall Keep. In co-op, consider splitting that budget across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
 
 | Hero     | Key 5                                                                                  | Key 6                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -277,7 +312,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Ready                 | G. All players must be ready                                                 |
 | Settings              | Escape with nothing selected. Solo pauses. Online play continues             |
 
-Campaign and Free Play teams share gold and 18 defense slots. Game Night has a different budget per map. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
+All modes share team gold. Campaign and Game Night set budgets per map. Free Play allows 18 defenses. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
 
 ### Large expeditions
 

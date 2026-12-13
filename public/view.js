@@ -9,12 +9,14 @@ import {
   isBoon,
   castDuration,
 } from "./encounters.js";
+import { variants, huntRadius } from "./difficulty.js";
 import { battleFX } from "./battle-fx.js";
 import { combatCue, motionOptions, bossTransition } from "./combat.js";
 import * as T from "./three.module.js";
 import { cameraFrame, clampCamera } from "./camera.js";
 import { maps, heroes } from "./campaign.js";
 import {
+  huntTarget,
   CATAPULT_MIN_RANGE,
   dummy,
   dashLength,
@@ -1067,6 +1069,19 @@ export function createView(root, mapId = 0, sound = () => {}) {
         0xc34156, 0x626078, 0xb05e0f,
       ][e.type],
       h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1][e.type];
+    if (e.elite) {
+      const tint = variants[e.elite].color;
+      ring(g, tint, 0, 0.15, 0, 1.04, 0.105);
+      if (e.elite === 2)
+        g.userData.guardRing = ring(g, tint, 0, 0.8, 0, 0.87, 0.08);
+      if (e.marked) {
+        const badge = (g.userData.huntBadge = group(g));
+        mesh(badge, gem, "#522740", 0, 2.64, 0, 1, 1.4, 1);
+        mesh(badge, gem, "#ffdf59", 0, 2.71, 0.16, 0.84, 1.22, 0.89);
+        ring(badge, "#ffdf59", 0, 0.16, 0, 1.26, 0.08);
+      }
+      h *= 1.14;
+    }
     g.scale.setScalar(h);
     if (e.type === 3) return bossModel(g, e.lane);
     if (e.type === HERALD) {
@@ -1705,6 +1720,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     beam.rotation.y = (k * Math.PI) / 3;
     box(beam, "#ffe592", 0, 0.14, 0.5, 0.012, 0.04, 1);
   }
+  const huntLine = ring(scene, "#ffd668", 0, 0.115, 0, huntRadius, 0.016);
   const lockOn = group(scene);
   ring(lockOn, "#191d39", 0, 0.18, 0, 1, 0.16);
   ring(lockOn, "#64fff6", 0, 0.19, 0, 0.96, 0.09);
@@ -1744,6 +1760,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
     weather.attributes.position.needsUpdate = true;
     motes.position.x = Math.sin(time * 0.001) * 0.22;
+    const hunt = huntTarget(s);
+    huntLine.visible = !!hunt && !s.hunt;
+    if (huntLine.visible)
+      huntLine.position.set(hunt.goal.x, 0.115, hunt.goal.z);
     targetDummy.visible = s.phase === "Build";
     tide.visible = mapId === 3 && s.time % 14 > 7;
     // A boss volley sets several markers at once. Announce the closest one once.
@@ -1933,6 +1953,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
         const action = settings.reduced
           ? 0
           : Math.max(0, 1 - (time - m.fired) / (player ? 275 : 230));
+        if (body.userData.huntBadge) body.userData.huntBadge.visible = !s.hunt;
+        if (body.userData.guardRing)
+          body.userData.guardRing.visible = !o.broken;
         if (body.userData.shell) body.userData.shell.visible = !!o.plated;
         if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
@@ -2142,7 +2165,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     return o.slot !== undefined
       ? "hero" + o.slot + "-" + o.hero
       : o.type !== undefined && o.level === undefined
-        ? "foe" + o.type
+        ? "foe" + o.type + (o.elite ? "-" + o.elite + "-" + !!o.marked : "")
         : (o.type ?? "gold");
   }
   return {

@@ -1,3 +1,4 @@
+import { budgets } from "./difficulty.js";
 import { itinerary } from "./night.js";
 import { atlas } from "./atlas.js";
 import { pathLabel } from "./paths.js";
@@ -113,7 +114,11 @@ export function bindJourney(record, change) {
             ? ""
             : "<b>" + maps[upcoming].name + "</b> and ") +
           "harder replays."
-        : hints[+mode.value];
+        : record && +mode.value === 1
+          ? "Elite packs · Better loot"
+          : record && +mode.value === 2
+            ? "Mixed elites explode on death · Better loot"
+            : hints[+mode.value];
     const preview = document.querySelector(".routePreview");
     if (preview && preview.dataset.id !== map.value) {
       preview.dataset.id = map.value;
@@ -123,10 +128,14 @@ export function bindJourney(record, change) {
       );
       preview.innerHTML = atlas(maps[id]);
       document.querySelector("#mapTitle").innerHTML =
-        `<small>${record ? chapterName(id) : "Free Play"} · ${maps[id].paths.length} lanes</small><strong>${maps[id].name}</strong>`;
+        `<small>${record ? chapterName(id) : "Free Play"} · ${record ? budgets[id].gold + " gold · " + budgets[id].cap + " defenses" : maps[id].paths.length + " lanes"}</small><strong>${maps[id].name}</strong>`;
     }
     document.querySelector("#status").innerHTML =
-      maps[id].desc + (preview ? "<span>" + hint + "</span>" : " " + hint);
+      (record && !preview
+        ? budgets[id].gold + " gold · " + budgets[id].cap + " defenses · "
+        : "") +
+      maps[id].desc +
+      (preview ? "<span>" + hint + "</span>" : " " + hint);
     change?.(id, +mode.value);
   }
   for (const el of tiles)

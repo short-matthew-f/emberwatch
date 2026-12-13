@@ -88,7 +88,7 @@ export const forms = {
   },
   7: {
     name: "Sun arc",
-    text: "Arc trades chains for one double hit that burns for 2s.",
+    text: "Arc trades chains for a double hit and a 2s burn. Deals 30% extra impact damage to bosses.",
   },
   10: {
     name: "Bloom",

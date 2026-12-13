@@ -11,7 +11,7 @@ const pages = [
       [
         "2",
         "Build",
-        "Choose a defense, then place it on open ground by a road. Cover the junctions first. Team gold and the 18 defense slots are shared.",
+        "Choose a defense, then place it on open ground by a road. Cover the junctions first. Team gold and defense slots are shared. Check the map budget before starting.",
       ],
       [
         "3",
@@ -110,6 +110,16 @@ const pages = [
         "I",
         "Equipment",
         "Open the Armory between waves before you ready up. Each wave brings gear. Your first item in each slot equips automatically.",
+      ],
+      [
+        "◆",
+        "Campaign hunts",
+        "On waves 3 and 5, defeat the marked elite before it enters the gold circle. Clear the wave to earn 40 team gold and 2, 4 or 6 shards each by difficulty. Missing a hunt costs nothing.",
+      ],
+      [
+        "N",
+        "Elites",
+        "Scout the wave for counters. Veteran sends elites every wave. Nightmare mixes traits and adds an explosion 1.7 seconds after each elite falls.",
       ],
       [
         "01",

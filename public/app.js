@@ -1,3 +1,4 @@
+import { variants, variant, huntGold } from "./difficulty.js";
 import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
@@ -58,10 +59,13 @@ import {
 } from "./arts.js";
 import { pending, offers } from "./night.js";
 import { renown, techniques } from "./watch.js";
-import { priorities, beaconTime, beaconReward } from "./game.js";
 import { targeting, battlePlan } from "./tactics.js";
 import { controls, timeline, decoder, unpack } from "./net.js";
 import {
+  huntTarget,
+  priorities,
+  beaconTime,
+  beaconReward,
   nightRun,
   fresh,
   join,
@@ -632,6 +636,9 @@ function reward(item, h, claimId) {
       qualities[item.rarity] +
       " " +
       itemName(item, h) +
+      (item.bounty
+        ? ` · Hunt +${huntGold} gold · +${item.bounty} shards`
+        : "") +
       unlocked +
       (shards
         ? (stored ? " · Spare salvaged" : " · Drop salvaged") +
@@ -1249,7 +1256,7 @@ async function begin() {
   main.hidden = true;
   game.hidden = false;
   hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
-<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
+<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><span id="hunt" role="status"></span><button id="forecast">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
 <div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
@@ -1486,6 +1493,8 @@ function updatePlan() {
   if (!plan) return;
   const stamp = [
     s.map,
+    s.mode,
+    s.roll,
     s.wave,
     s.players.length,
     ...s.builds.flatMap((b) => [b.id, b.x, b.z]),
@@ -1602,13 +1611,27 @@ function updateUI(b) {
       label("#boss small", cue);
     }
   }
+  const hunt = huntTarget(s);
+  const elite = variants[variant(s)];
+  label(
+    "#hunt",
+    hunt
+      ? s.hunt === 1
+        ? "◆ Hunt secured"
+        : s.hunt === -1
+          ? "Hunt missed"
+          : "◆ Hunt · " + ["Left", "Center", "Right"][hunt.lane]
+      : "",
+  );
   label(
     "#remaining",
     battle
       ? s.left + s.enemies.length + " enemies"
-      : s.wave === 3
-        ? "Towers break armor"
-        : maps[s.map].name,
+      : elite
+        ? elite.name + (s.mode === 2 ? " + Aftershock" : " elite")
+        : s.wave === 3
+          ? "Towers break armor"
+          : maps[s.map].name,
   );
   if (code) {
     let team =
@@ -1748,34 +1771,36 @@ function updateUI(b) {
               : " · Click to place")
         : b
           ? ""
-          : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
-            ? "Break blue armor with a tower hit or a wall"
-            : s.map === 7 && s.enemies.some((e) => e.shielded)
-              ? "Get within 10 units to break each boss shield"
-              : sovereigns
-                ? s.enemies.some((e) => e.exposed > 0)
-                  ? "Attack the exposed boss · +25% damage"
-                  : "Dodge all violet rings to expose the boss"
-                : maps[s.map].jumps && !battle
-                  ? s.map === 6
-                    ? "Hold each beacon for 1.5s in battle · +20 gold"
-                    : s.wave % 6 === 0
-                      ? "Approach each boss to break its shield · Ward first"
-                      : "Guard both crystals · Jump with Z and E"
-                  : s.map === 5 && !battle && s.wave % 6 === 0
-                    ? "Two bosses · Dodge violet rings together"
-                    : s.map === 5 && !battle && s.wave === 1
-                      ? "Guard both crystals · Tap a health bar to ping"
-                      : battle
-                        ? touch
-                          ? "Hold Fire to shoot"
-                          : s.wave === 1
-                            ? "Space to attack · Q for " +
-                              (ultimate?.[0] ?? hero.skill)
-                            : ""
-                        : touch
-                          ? "Pick a defense, then tap the ground"
-                          : "Choose a defense below   ·   WASD to move",
+          : hunt && !s.hunt && (!battle || s.enemies.some((e) => e.marked))
+            ? "Optional · Kill ◆ before it enters the gold circle"
+            : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
+              ? "Break blue armor with a tower hit or a wall"
+              : s.map === 7 && s.enemies.some((e) => e.shielded)
+                ? "Get within 10 units to break each boss shield"
+                : sovereigns
+                  ? s.enemies.some((e) => e.exposed > 0)
+                    ? "Attack the exposed boss · +25% damage"
+                    : "Dodge all violet rings to expose the boss"
+                  : maps[s.map].jumps && !battle
+                    ? s.map === 6
+                      ? "Hold each beacon for 1.5s in battle · +20 gold"
+                      : s.wave % 6 === 0
+                        ? "Approach each boss to break its shield · Ward first"
+                        : "Guard both crystals · Jump with Z and E"
+                    : s.map === 5 && !battle && s.wave % 6 === 0
+                      ? "Two bosses · Dodge violet rings together"
+                      : s.map === 5 && !battle && s.wave === 1
+                        ? "Guard both crystals · Tap a health bar to ping"
+                        : battle
+                          ? touch
+                            ? "Hold Fire to shoot"
+                            : s.wave === 1
+                              ? "Space to attack · Q for " +
+                                (ultimate?.[0] ?? hero.skill)
+                              : ""
+                          : touch
+                            ? "Pick a defense, then tap the ground"
+                            : "Choose a defense below   ·   WASD to move",
   );
 }
 function loop(time) {

@@ -398,9 +398,10 @@ export function loot(wave, mode, map) {
 export function grant(save, reward, wave) {
   const before = renown(save.xp);
   save.xp += reward.xp;
-  save.shards = (save.shards ?? 0) + 6 * (renown(save.xp) - before);
+  save.shards =
+    (save.shards ?? 0) + (reward.bounty ?? 0) + 6 * (renown(save.xp) - before);
   save.best = Math.max(save.best, wave);
-  const { xp, wave: waveNumber, clear, ...item } = reward;
+  const { xp, wave: waveNumber, clear, bounty, ...item } = reward;
   return storeDrop(save, item);
 }
 export const kit = (h, save) => ({

@@ -87,8 +87,13 @@ export function pack(s) {
         e.hp,
         e.max,
         e.stage,
-        // Keep one digit per enemy for temporary status effects.
-        (e.stun > 0 ? 1 : 0) | (e.acid > 0 ? 2 : 0) | (e.oil > 0 ? 4 : 0),
+        // Upper bits identify elite traits without expanding every row.
+        (e.stun > 0 ? 1 : 0) |
+          (e.acid > 0 ? 2 : 0) |
+          (e.oil > 0 ? 4 : 0) |
+          ((e.elite || 0) << 3) |
+          (e.marked ? 32 : 0) |
+          (e.broken ? 64 : 0),
       ];
       // Optional type-specific tail. Brutes only need a single armor bit.
       if (e.type === 2 && e.plated) row.push(1);
@@ -128,10 +133,14 @@ export function pack(s) {
       : maps[s.map].beacons || s.campaign
         ? [s.beacons.map(q)]
         : []),
-    ...(s.campaign ? [s.campaign] : []),
-    // Party camp and results only. Combat snapshots stay the same size.
-    ...(s.campaign && s.phase !== "Battle"
-      ? [s.players.map((p) => p.cleared)]
+    ...(s.campaign
+      ? [
+          s.campaign,
+          s.phase === "Battle" ? [] : s.players.map((p) => p.cleared),
+          null,
+          s.roll,
+          s.hunt,
+        ]
       : []),
   ]);
 }
@@ -156,8 +165,12 @@ export function unpack([
   campaign = null,
   counts = [],
   night,
+  roll = 0,
+  hunt = 0,
 ]) {
   return {
+    roll,
+    hunt,
     ...(night ? { night: { stage: night[0], seed: night[1] } } : {}),
     phase,
     map,
@@ -270,6 +283,9 @@ export function unpack([
         stun: status & 1,
         acid: (status >> 1) & 1,
         oil: (status >> 2) & 1,
+        elite: (status >> 3) & 3,
+        marked: !!(status & 32),
+        broken: !!(status & 64),
         lane: type === 3 ? laneOrPlate : undefined,
         plated: type === 2 && laneOrPlate === 1,
         exposed,

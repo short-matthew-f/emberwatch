@@ -1,6 +1,13 @@
 import { encounters, HERALD } from "./encounters.js";
 import { maps } from "./campaign.js";
-import { forecast, priorities, towers, beaconReward } from "./game.js";
+import { huntRadius, huntGold, huntShards, variants } from "./difficulty.js";
+import {
+  huntTarget,
+  forecast,
+  priorities,
+  towers,
+  beaconReward,
+} from "./game.js";
 
 const names = ["Auto", "First", "Heavy", "Flyers"];
 const advice = [
@@ -108,9 +115,13 @@ function chart(s, lanes, routes) {
           )
           .join("")
       : "";
+  const target = huntTarget(s);
+  const boundary = target
+    ? `<circle cx="${pt([target.goal.x, target.goal.z])[0]}" cy="${pt([target.goal.x, target.goal.z])[1]}" r="${scale * huntRadius}" stroke="#ffd668" stroke-width="1.6" stroke-dasharray="3 5"/>`
+    : "";
   const portals = lanes.map(
     (g, i) =>
-      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}"><circle r="16" stroke="#bda0ff" stroke-width="2" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 ? 44 : 0}" y="${i === 1 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
+      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}"><circle r="16" stroke="${target?.lane === i ? "#ffd668" : "#bda0ff"}" stroke-width="${target?.lane === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 ? 44 : 0}" y="${i === 1 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
   );
   const dots = s.builds.map(
     (b) =>
@@ -124,7 +135,7 @@ function chart(s, lanes, routes) {
     );
   return `<svg class="routeMap" viewBox="0 0 328 218" role="img" aria-label="Gate totals, roads, existing defenses and objectives" text-anchor="middle" fill="none" stroke-linecap="round" stroke-linejoin="round">
  <defs><pattern id="grid" width="21" height="21" patternUnits="userSpaceOnUse"><path d="M0 21V0H21" stroke="#91bbdc1a"/></pattern></defs>
- <rect width="100%" height="100%" fill="url(#grid)"/>${roads.join("")}${dots.join("")}${portals.join("")}${pads}${forks}${map.ward ? gem(map.ward, "Ward", "#ffce72") : ""}${gem(map.core, "Crystal", "#7cedff")}${calls.join("")}</svg>`;
+ <rect width="100%" height="100%" fill="url(#grid)"/>${roads.join("")}${boundary}${dots.join("")}${portals.join("")}${pads}${forks}${map.ward ? gem(map.ward, "Ward", "#ffce72") : ""}${gem(map.core, "Crystal", "#7cedff")}${calls.join("")}</svg>`;
 }
 export function battlePlan(s) {
   const { total, gates: lanes, routes } = forecast(s);
@@ -135,6 +146,17 @@ export function battlePlan(s) {
       return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${lanes.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
     })
     .join("");
+  const hunt = huntTarget(s);
+  const traits = variants
+    .map((v, kind) => {
+      const count = lanes.reduce((n, gate) => n + gate.elites[kind], 0);
+      if (!count) return "";
+      return `<div><b style="color:${v.color}">${count} × ${v.name}</b> ${v.tip}</div>`;
+    })
+    .join("");
+  const orders = traits
+    ? `<div class="eliteBrief">${hunt ? `<div><b>◆ Optional hunt · ${gates[hunt.lane]} gate</b> Defeat the marked ${enemies[hunt.type][0]} before it enters the gold circle. Clear the wave for +${huntGold} team gold and +${huntShards(s.mode)} shards each.</div>` : ""}${traits}${s.mode === 2 ? "<div><b>Aftershock</b> Fallen elites explode after 1.7s. Dodge red circles and spread out defenses.</div>" : ""}</div>`
+    : "";
   const escortTip =
     s.wave === 4 &&
     {
@@ -162,7 +184,7 @@ export function battlePlan(s) {
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
- <div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
+ ${orders}<div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates.map((t) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
  <p class="planTip">${tips}</p>`;
 }

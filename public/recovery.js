@@ -11,6 +11,7 @@ export function checkpoint(s) {
   const { hero, x, z, damage, shots } = s.players[0];
   return JSON.stringify({
     version: 1,
+    roll: s.roll,
     campaign: !!s.campaign,
     map,
     mode,
@@ -81,9 +82,13 @@ export function restoreCheckpoint(text, progress, saves) {
     )
       return null;
     integer(hero, 0, heroes.length - 1);
-    const s = fresh(map, mode, record);
+    const s = fresh(map, mode, record, integer(data.roll ?? 0, 0, 8));
     join(s, 1, heroes[hero].name, kit(hero, saves[hero]));
     const p = s.players[0];
+    // Pre-v3 checkpoints may have up to 18 existing defenses. Rebuild
+    // those under the old cap, then enforce the new cap on future placements.
+    const campaignRecord = s.campaign;
+    s.campaign = null;
     // Replay placement and upgrades using the game's validation and costs.
     // Restore the actual purse afterwards, including sales and repairs.
     for (const b of builds) {
@@ -121,6 +126,7 @@ export function restoreCheckpoint(text, progress, saves) {
       tower.cd = Math.max(0, coordinate(b.cd, 1e7));
       tower.delay = Math.max(0, coordinate(b.delay, 2));
     }
+    s.campaign = campaignRecord;
     s.fx = [];
     s.wave = integer(data.wave, 1, mode === 3 ? Number.MAX_SAFE_INTEGER : 6);
     s.gold = integer(data.gold);
