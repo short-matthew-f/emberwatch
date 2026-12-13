@@ -28,7 +28,7 @@ test("lane forecast equals scheduled spawns across every map, party size and wav
         assert.equal(pack(s), prior);
         for (const p of s.players) act(s, p, { op: "ready" });
         assert.equal(total, s.left);
-        const observed = gates.map(() => Array(10).fill(0));
+        const observed = gates.map(() => Array(12).fill(0));
         for (let i = 0; i < total; i++) {
           s.next = 0;
           s.enemies = [];
@@ -98,7 +98,7 @@ test("only applicable modes are accepted, shared with allies and free to switch 
     const { s, b } = setup(t, 0, []);
     join(s, 22, "Teammate");
     const p = s.players.at(-1);
-    for (const mode of [-1, 99, 1.5, "1", null, {}, 0, 1, 2, 3]) {
+    for (const mode of [-1, 99, 1.5, "1", null, {}, 0, 1, 2, 3, 4]) {
       const old = b.priority;
       const err = act(s, p, { op: "priority", id: b.id, mode });
       if (priorities(t).includes(mode)) {

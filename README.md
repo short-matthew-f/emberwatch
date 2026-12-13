@@ -2,6 +2,16 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Chargers and Hexers · v3.3.0-beta.1
+
+Scout with **N** before the wave. These enemies replace regular troops, so the total number of enemies and the gold budget stay the same. They appear in Campaign, Game Night, Free Play and Endless.
+
+- **Charger · wave 2 onward.** When a Charger reaches the last 14 units around its objective, an orange ring contracts for 1.3 seconds. It then rushes along the road at 2.65 times its normal speed. The first hit deals double damage. A slow, root or stun cancels the rush. A wall absorbs the hit and stuns it for 1.6 seconds. Every hero can build a Wall on **4**. Twin-boss waves keep their usual ground troops in the Charger slots.
+- **Hexer · wave 4 onward.** A pink line points to a defense. Hold the ring until it closes after 2.4 seconds. Mint means someone is guarding it. You can also defeat or stun the Hexer, or pull it more than nine units away from the defense. A missed cast silences the defense for three seconds. Step into the pink ring to restore it immediately. Each Hexer gets one attempt. Basic Walls cannot be hexed. Free Play allows starting directly at the last chapter, so its twin-boss finales get one Hexer instead of two.
+- **Disrupt.** Inspect a targeting tower and choose **Disrupt** or cycle orders with **T**. Try it on one tower with a good view of the approach. Keep another on **First** to catch enemies that get through. Switching orders costs nothing.
+
+Run `npm run test:tactics` against a running server with Playwright installed to check the forecast, orders and counterplay. Compare `node scripts/field-balance.js 1867 disrupt` with the Nightmare rows from `node scripts/field-balance.js 1867`. For four-player Game Night use `node scripts/night-balance.js 1867 6 4 intermittent forms second fields` and repeat with `disrupt` at the end.
+
 ## Field specializations · v3.2.0-beta.1
 
 Each hero now has three paths, each with two perks. Choose one of 36 builds in **Armory → Paths** or draft a path and perk after the first two Game Night waves. Existing choices and saves carry over.
@@ -306,14 +316,15 @@ Press **N** or click **Scout wave** during a build phase. The forecast shows whi
 
 Select a defense to see health, lifetime damage and kills. A cyan ring marks its most recent living target or the enemy its companion is chasing. Damage counts actual HP removed, including splash, chain hits and lingering Comet damage. Blocking, slowing, healing and other support effects can be valuable even when the damage counter is low.
 
-Ten defenses aim at individual targets. Use the buttons or press **T** to change orders for free, even in combat. Any teammate can do this. Orders survive moves and upgrades.
+Sixteen defenses aim at individual targets. Use the buttons or press **T** to change orders for free, even in combat. Any teammate can do this. Orders survive moves and upgrades.
 
 | Order  | Behavior                                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Auto   | Preserves the tower's usual behavior. Most fire at the nearest enemy. Prism holds a lock and Roost favors flyers.                       |
 | First  | Targets the shortest remaining route to the enemy's own objective. Useful against leaks near the Ward or Crystal.                       |
 | Heavy  | Favors the highest maximum HP, even as the enemy takes damage. Useful for sustained attacks on bosses.                                  |
-| Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Bolt, Blaze, Ballista, Arc, Comet, Spirit and Prism. |
+| Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Bolt, Blaze, Ballista, Arc, Comet, Spirit, Prism, Crypt, Flask, Acid and Reactor. |
+| Disrupt | Focuses casting Hexers, then winding up or rushing Chargers, then Healers and Heralds. Falls back to the nearest eligible enemy. |
 
 Orders respect range, directional restrictions and the Catapult's inner ring. Area effects and passive defenses have no target selector. Try a Bolt on First near the crystal, a Prism on Heavy at a junction, and leave nearby splash towers on Auto.
 

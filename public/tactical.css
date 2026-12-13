@@ -122,12 +122,12 @@
   padding: 0.6em 0.25em;
   color: #ff9080;
 }
-.mapLegend span:nth-child(3) {
+.mapLegend span:nth-child(5) {
   color: #ffb4eb;
 }
-.mapLegend span:nth-child(5),
+.mapLegend span:nth-child(7),
 .mapLegend span:nth-child(2),
-.mapLegend span:nth-child(4) {
+.mapLegend span:nth-child(6) {
   color: #ffe09e;
 }
 .mapRoster {
@@ -445,5 +445,15 @@
   }
   .mapRoster {
     gap: 5px;
+  }
+}
+@media (max-height: 620px), (max-width: 600px) {
+  .mapLegend {
+    display: grid;
+    grid-template-columns: repeat(4, max-content);
+    column-gap: 1.25em;
+    row-gap: 0.2em;
+    line-height: 1.1;
+    padding: 2px 0;
   }
 }

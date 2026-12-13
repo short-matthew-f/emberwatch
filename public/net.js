@@ -1,3 +1,4 @@
+import { CHARGER, HEXER } from "./threats.js";
 import { bonuses } from "./sets.js";
 import { maps } from "./campaign.js";
 import { move } from "./game.js";
@@ -30,6 +31,10 @@ export function pack(s) {
       ];
       // Only companion towers need a second position.
       if (b.pet) row.push(q(b.pet.x), q(b.pet.z));
+      if (b.hex > 0) {
+        if (!b.pet) row.push(null, null);
+        row.push(q(b.hex));
+      }
       return row;
     }),
     s.phase,
@@ -104,6 +109,9 @@ export function pack(s) {
       ];
       // Optional type-specific tail. Brutes only need a single armor bit.
       if (e.type === 2 && e.plated) row.push(1);
+      if (e.type === CHARGER && (e.windup || e.rushing))
+        row.push(e.rushing ? -1 : q(e.windup));
+      if (e.type === HEXER && e.hexTarget) row.push(q(e.windup), e.hexTarget);
       // Dual objectives need to distinguish their two bosses.
       if (e.type === 3 && (maps[s.map].ward || e.exposed > 0)) {
         row.push(e.lane, +(e.exposed > 0));
@@ -310,6 +318,14 @@ export function unpack([
         exposed,
         shielded,
       ]) => ({
+        ...(type === CHARGER && laneOrPlate
+          ? laneOrPlate === -1
+            ? { rushing: true }
+            : { windup: laneOrPlate / 100 }
+          : {}),
+        ...(type === HEXER && laneOrPlate
+          ? { windup: laneOrPlate / 100, hexTarget: exposed }
+          : {}),
         shielded,
         stage,
         stun: status & 1,
@@ -321,7 +337,7 @@ export function unpack([
         markedByFalcon: !!(status & 128),
         lane: type === 3 ? laneOrPlate : undefined,
         plated: type === 2 && laneOrPlate === 1,
-        exposed,
+        exposed: type === 3 ? exposed : undefined,
         id,
         type,
         x: x / 100,
@@ -351,7 +367,9 @@ export function unpack([
         target,
         petX,
         petZ,
+        hex,
       ]) => ({
+        ...(hex ? { hex: hex / 100 } : {}),
         priority,
         damage,
         kills,

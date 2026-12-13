@@ -1,5 +1,6 @@
 // Each leg starts with the drafts earned up to that point, including when
 // testing a matchup that would have failed a prior chapter.
+import { DISRUPT } from "../public/threats.js";
 import { simulate, parties } from "./party.js";
 import { nightRun, act } from "../public/game.js";
 import { pending, itinerary } from "../public/night.js";
@@ -21,6 +22,7 @@ for (const [stage, { map }] of itinerary.entries()) {
       const g = simulate(team, map, 0, seed, {
         initial,
         useArts: true,
+        targetMode: process.argv[9] === "disrupt" ? DISRUPT : 0,
         transform: process.argv[6] === "forms",
         sites,
         intermittent: process.argv[5] !== "continuous",

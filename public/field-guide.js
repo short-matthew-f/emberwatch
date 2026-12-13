@@ -24,6 +24,21 @@ const pages = [
         "From wave three, armored Brutes push past heroes, resist most hero damage and ignore new stuns for 3s after one ends. One tower hit or a clash with a wall breaks the armor.",
       ],
       [
+        "»",
+        "Charger",
+        "An orange windup signals a rush for double damage. Slow, root or stun the Charger to cancel it. A wall stops the rush without taking damage and stuns the Charger.",
+      ],
+      [
+        "◇",
+        "Hexer",
+        "Stand in the pink ring when it closes, or stun or defeat the caster. If the defense falls silent, step inside to restore it early.",
+      ],
+      [
+        "T",
+        "Disrupt",
+        "Select a tower and choose Disrupt to focus on casting Hexers and charging enemies, then Healers and Heralds.",
+      ],
+      [
         "4",
         "Recover",
         "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. Defeat the boss on wave six.",

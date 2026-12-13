@@ -1,3 +1,4 @@
+import { RUSH_COLOR, HEX_COLOR, CHARGER, HEXER } from "./threats.js";
 import { encounters, HERALD } from "./encounters.js";
 import { maps } from "./campaign.js";
 import { huntRadius, huntGold, huntShards, variants } from "./difficulty.js";
@@ -9,12 +10,13 @@ import {
   beaconReward,
 } from "./game.js";
 
-const names = ["Auto", "First", "Heavy", "Flyers"];
+const names = ["Auto", "First", "Heavy", "Flyers", "Disrupt"];
 const advice = [
   "Nearest enemy in range",
   "Shortest remaining route to its crystal",
   "Highest maximum HP",
   "Flyers first, then nearest ground foe",
+  "Casting Hexers, rushing Chargers, then Healers and Heralds",
 ];
 export function targeting(b) {
   const choices = priorities(b.type);
@@ -87,6 +89,18 @@ const enemies = [
     "M5 20L17 8M13 6l3-4 6 1-1 6-4 2zM2 13l4-1m4 9 1-4",
   ],
   ["Herald", "Speeds up nearby troops", "#ffd26e", "M5 22V3m0 1h14l-3 5 3 5H5"],
+  [
+    "Charger",
+    "Slow it or block with a wall",
+    RUSH_COLOR,
+    "M3 5l7 7-7 7m9-14 7 7-7 7",
+  ],
+  [
+    "Hexer",
+    "Guard the pink ring",
+    HEX_COLOR,
+    "M12 2 21 7v10l-9 5-9-5V7ZM7 9l10 6M7 15l10-6",
+  ],
 ];
 function chart(s, lanes, routes) {
   const map = maps[s.map];
@@ -139,7 +153,7 @@ function chart(s, lanes, routes) {
 }
 export function battlePlan(s) {
   const { total, gates: lanes, routes } = forecast(s);
-  const rows = [3, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
+  const rows = [3, HEXER, CHARGER, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
     .map((k) => {
       const [name, note, color, path] = enemies[k];
       if (!lanes.some((g) => g.types[k])) return "";
@@ -166,6 +180,11 @@ export function battlePlan(s) {
     }[s.map];
   const tips =
     escortTip ||
+    (s.wave === 2
+      ? "Chargers rush after a short windup. Slow or stun them, or let them crash into a wall."
+      : s.wave === 4
+        ? "A Hexer can silence a defense for 3s. Stand in the pink ring to protect it, or set a tower to Disrupt."
+        : "") ||
     (s.wave === 3
       ? "Brutes resist repeated stuns. Break their blue armor with a tower hit or a wall across the road."
       : lanes.some((g) => g.types[3])

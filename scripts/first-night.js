@@ -41,6 +41,7 @@ export function night(
   full = false,
   patternPlan,
   specPlan,
+  targetMode = 0,
 ) {
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
@@ -49,6 +50,7 @@ export function night(
   let hunts = 0;
   const options = {
     ...styles[style],
+    targetMode,
     initial: fresh(
       map,
       mode,

@@ -1,3 +1,4 @@
+import { CHARGER, HEXER, HEX_COLOR, RUSH_COLOR } from "./threats.js";
 import { fields, fieldRadius } from "./paths.js";
 import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { calls } from "./signals.js";
@@ -105,7 +106,11 @@ export function mountScout(hud, view) {
             ? "#94e4ff"
             : e.type === HERALD
               ? "#ffcf50"
-              : "#ff614c",
+              : e.type === CHARGER
+                ? RUSH_COLOR
+                : e.type === HEXER
+                  ? HEX_COLOR
+                  : "#ff614c",
       );
 
     for (const p of ward ? [biome.core, ward] : [biome.core]) {

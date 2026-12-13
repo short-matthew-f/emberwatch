@@ -1,3 +1,10 @@
+import {
+  CHARGER,
+  HEXER,
+  HEX_RADIUS,
+  HEX_COLOR,
+  RUSH_COLOR,
+} from "./threats.js";
 import { fields, fieldRadius } from "./paths.js";
 import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
 import { atlas, atlasScale } from "./atlas.js";
@@ -85,6 +92,9 @@ function drawUnits(s, id) {
         art += `<circle transform="${at(m)}" r="${scale * SAFE_EYE}" fill="#25775f" stroke="#8fffd9" stroke-width="2"/>`;
     }
   for (const b of s.builds)
+    if (b.hex || s.enemies.some((e) => e.hexTarget === b.id))
+      art += `<circle transform="${at(b)}" r="${HEX_RADIUS * scale}" fill="${HEX_COLOR}" fill-opacity=".14" stroke="${HEX_COLOR}" stroke-width="2"/>`;
+  for (const b of s.builds)
     art +=
       '<rect transform="' +
       at(b) +
@@ -97,13 +107,17 @@ function drawUnits(s, id) {
         ? '<path d="M0-15L12 0 0 15-12 0Z" fill="#ffdf59" stroke="#58234b"/>'
         : e.plated
           ? '<path d="M-9-8H9V1Q8 7 0 12Q-8 7-9 1Z" fill="#225dbd" stroke="#a7f3ff"/>'
-          : e.type === HERALD
-            ? '<path d="M-6 11V-12H10L5-5 10 2H-6" fill="#ffcb56" stroke="#45211e" stroke-width="3"/>'
-            : e.type === 3
-              ? '<path d="M-14 9-17-11-7-3 0-16 7-3 17-11 14 9Z" fill="#ff795f" stroke="#ffedaf"/>'
-              : e.type === 7
-                ? '<path d="M-12-6 0-1 12-6 0 9Z" fill="#ffa8e1"/>'
-                : '<circle r="6" fill="#ff7464"/>';
+          : e.type === CHARGER
+            ? `<path d="M-9-9L0 0-9 9M1-9L10 0 1 9" stroke="${RUSH_COLOR}" stroke-width="5" fill="none"/>`
+            : e.type === HEXER
+              ? `<path d="M0-12L10 0 0 12-10 0Z" fill="${HEX_COLOR}" stroke="#601d46"/><circle r="4" fill="#601d46"/>`
+              : e.type === HERALD
+                ? '<path d="M-6 11V-12H10L5-5 10 2H-6" fill="#ffcb56" stroke="#45211e" stroke-width="3"/>'
+                : e.type === 3
+                  ? '<path d="M-14 9-17-11-7-3 0-16 7-3 17-11 14 9Z" fill="#ff795f" stroke="#ffedaf"/>'
+                  : e.type === 7
+                    ? '<path d="M-12-6 0-1 12-6 0 9Z" fill="#ffa8e1"/>'
+                    : '<circle r="6" fill="#ff7464"/>';
     art +=
       '<g stroke="#461525" stroke-width="2" transform="' +
       at(e) +
@@ -173,7 +187,7 @@ export function openTactical(
     <i class="mapCursor" hidden></i>
     <span class="compass">N</span>
    </div>
-   <div class="mapLegend"><span>● Enemy</span><span>⚑ Herald</span><span>▼ Flyer</span><span>♛ Boss</span><span>■ Defense</span><span>✚ Down</span></div>
+   <div class="mapLegend"><span>● Enemy</span><span>⚑ Herald</span><span style="color:${RUSH_COLOR}">» Charger</span><span style="color:${HEX_COLOR}">◇ Hexer</span><span>▼ Flyer</span><span>♛ Boss</span><span>■ Defense</span><span>✚ Down</span></div>
  </div>
  <aside class="mapRoster"><h3>Objectives</h3><div class="objectives"></div><h3>Party</h3><div class="squad"></div></aside>
  </div>

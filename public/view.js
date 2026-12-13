@@ -1,3 +1,15 @@
+import {
+  CHARGER,
+  HEXER,
+  RUSH_COLOR,
+  HEX_COLOR,
+  CLEANSE_COLOR,
+  WINDUP,
+  HEX_CAST,
+  HEX_DURATION,
+  HEX_RADIUS,
+  guarded,
+} from "./threats.js";
 import { fields, fieldRadius } from "./paths.js";
 import {
   CHALLENGE,
@@ -1067,9 +1079,11 @@ export function createView(root, mapId = 0, sound = () => {}) {
   function enemy(g, e) {
     let c = [
         0x8433b8, 0xe74753, 0x4d3579, 0x752060, 0xe39027, 0x25ac76, 0x7aceeb,
-        0xc34156, 0x626078, 0xb05e0f,
+        0xc34156, 0x626078, 0xb05e0f, 0xc04b19, 0x972669,
       ][e.type],
-      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1][e.type];
+      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1, 1.16, 1.1][
+        e.type
+      ];
     if (e.elite) {
       const tint = variants[e.elite].color;
       ring(g, tint, 0, 0.15, 0, 1.04, 0.105);
@@ -1085,6 +1099,57 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
     g.scale.setScalar(h);
     if (e.type === 3) return bossModel(g, e.lane);
+    if (e.type === CHARGER) {
+      // A low, broad silhouette with two sweeping ivory tusks.
+      ball(g, 0x833127, 0, 0.58, -0.08, 1.58, 1.1, 1.72);
+      ball(g, iron, 0, 0.92, 0.31, 1.32, 0.87, 1.16);
+      box(g, 0x442032, 0, 0.84, 0.83, 1, 0.31, 0.26);
+      box(g, gold, 0, 1.06, 0.59, 0.19, 0.6, 0.85).rotation.x = -0.3;
+      for (const side of [-1, 1]) {
+        box(
+          g,
+          RUSH_COLOR,
+          side * 0.29,
+          0.84,
+          0.98,
+          0.31,
+          0.11,
+          0.06,
+        ).rotation.z = side * 0.21;
+        cyl(g, cream, side * 0.58, 0.79, 0.99, 0.35, 1.13, 0.04, 6).rotation.x =
+          0.98;
+        ball(g, c, side * 0.65, 0.74, -0.15, 0.71, 0.94, 1.06);
+        for (const z of [-0.46, 0.43])
+          ball(g, iron, side * 0.42, 0.22, z, 0.48);
+        box(g, RUSH_COLOR, side * 0.67, 1.15, -0.12, 0.13, 0.14, 0.53);
+      }
+      return;
+    }
+    if (e.type === HEXER) {
+      // Floating hood and a hollow diamond staff.
+      cyl(g, c, 0, 0.66, 0, 1.48, 1.11, 0.52, 7);
+      cyl(g, 0x452356, 0, 0.24, 0, 1.54, 0.26, 0.91, 7);
+      ball(g, c, 0, 1.37, 0, 1.21, 1.21, 1.06);
+      ball(g, 0x251635, 0, 1.32, 0.31, 0.9, 0.85, 0.62);
+      mesh(g, gem, HEX_COLOR, 0, 1.4, 0.64, 0.49, 0.24, 0.19);
+      mesh(g, gem, gold, 0, 0.89, 0.59, 0.33, 0.42, 0.19);
+      cyl(g, gold, -0.8, 0.96, 0, 0.105, 1.47);
+      for (const side of [-1, 1]) {
+        ball(g, 0x50234c, side * 0.69, 0.94, 0.06, 0.42);
+        for (const sign of [-1, 1])
+          box(
+            g,
+            HEX_COLOR,
+            -0.8 + side * 0.18,
+            1.87 + sign * 0.18,
+            0,
+            0.11,
+            0.59,
+            0.12,
+          ).rotation.z = sign * side * 0.78;
+      }
+      return;
+    }
     if (e.type === HERALD) {
       cyl(g, wood, -0.61, 1.27, 0, 0.12, 2.54);
       box(g, 0xb8272b, -1.03, 2.01, 0, 0.86, 0.84, 0.1);
@@ -1822,6 +1887,77 @@ export function createView(root, mapId = 0, sound = () => {}) {
       );
     }
   }
+  function drawThreat(m, o, s) {
+    const { g } = m;
+    if (o.type === CHARGER) {
+      if (!m.rush) {
+        m.rush = group(g);
+        m.clock = ring(m.rush, RUSH_COLOR, 0, 0.19, 0, 1, 0.075);
+        for (const z of [1.8, 2.4])
+          for (const side of [-1, 1])
+            box(
+              m.rush,
+              RUSH_COLOR,
+              side * 0.36,
+              0.17,
+              z,
+              0.99,
+              0.06,
+              0.19,
+            ).rotation.y = side * 0.63;
+      }
+      m.rush.visible = !!(o.rushing || o.windup);
+      m.rush.rotation.y = o.angle;
+      m.clock.scale.setScalar(1.17 + (o.windup || 0) / WINDUP);
+      return;
+    }
+    const target = s.builds.find((b) => b.id === o.hexTarget);
+    if (target) {
+      if (!m.tether) m.tether = box(g, HEX_COLOR, 0, 0.6, 0, 0.095, 0.095, 1);
+      const dx = target.x - o.x,
+        dz = target.z - o.z;
+      m.tether.position.set(dx / 2, 0.6, dz / 2);
+      m.tether.rotation.y = Math.atan2(dx, dz);
+      m.tether.scale.z = Math.hypot(dx, dz);
+    }
+    if (m.tether) m.tether.visible = !!target;
+  }
+
+  // Index casts once per frame. Several Hexers can point at the same
+  // tower, so show the ring timer for the one that will finish first.
+  const hexCasts = new Map();
+  function drawHex(m, b, s) {
+    const cast = hexCasts.get(b.id);
+    if (cast || b.hex) {
+      if (!m.hex) {
+        m.hex = group(m.g);
+        ring(m.hex, HEX_COLOR, 0, 0.17, 0, HEX_RADIUS, 0.044);
+        m.protection = ring(
+          m.hex,
+          CLEANSE_COLOR,
+          0,
+          0.18,
+          0,
+          HEX_RADIUS,
+          0.067,
+        );
+        m.timer = ring(m.hex, "#fff5d9", 0, 0.19, 0, 1, 0.035);
+        m.lock = group(m.hex, 0, 3.48, 0);
+        for (const side of [-1, 1])
+          box(m.lock, HEX_COLOR, 0, 0, 0, 1.24, 0.24, 0.26).rotation.z =
+            (side * Math.PI) / 4;
+        m.lock.rotation.x = -0.93;
+      }
+      m.protection.visible = guarded(s, b);
+      m.lock.visible = !!b.hex;
+      m.timer.scale.setScalar(
+        0.88 +
+          (HEX_RADIUS - 0.88) *
+            (cast ? cast.windup / HEX_CAST : b.hex / HEX_DURATION),
+      );
+    }
+    if (m.hex) m.hex.visible = !!(cast || b.hex);
+  }
   function draw(s, id, type, point, selected, online, heading, relocating) {
     if (width !== innerWidth || height !== innerHeight) resize();
     let time = performance.now(),
@@ -1926,6 +2062,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
       arrows[i].visible = on && s.phase === "Build";
       arrows[i].position.y = 0.13 + 0.1 * Math.sin(time * 0.005);
     });
+    hexCasts.clear();
+    for (const e of s.enemies)
+      if (e.hexTarget) {
+        const other = hexCasts.get(e.hexTarget);
+        if (!other || e.windup < other.windup) hexCasts.set(e.hexTarget, e);
+      }
     const notices = [];
     for (let list of [s.players, s.enemies, s.builds, s.drops])
       for (let o of list) {
@@ -2034,6 +2176,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
           models.set(key, m);
         }
         const { g, body, bar, fill } = m;
+        if (mob && (o.type === HEXER || o.type === CHARGER))
+          drawThreat(m, o, s);
+        if (tower) drawHex(m, o, s);
         if (mob && o.type === 3) {
           const notice = encounter(o, m, time);
           if (notice) notices.push(notice);
@@ -2182,6 +2327,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             bar.position.y = 3.17;
           }
         }
+        if (mob && o.type === HEXER) bar.position.y = 3;
         bar.visible = player || o.hp < o.max;
         let ratio = coin ? 1 : o.hp / o.max;
         fill.scale.x = 1.4 * ratio;
@@ -2192,6 +2338,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (!active.has(key)) {
         if (m.mob && !settings.reduced && dying.length < 14) {
           m.bar.visible = false;
+          if (m.tether) m.tether.visible = false;
+          if (m.rush) m.rush.visible = false;
           m.death = time;
           dying.push(m);
         } else scene.remove(m.g);

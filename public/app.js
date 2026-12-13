@@ -6,6 +6,7 @@ import {
   imprintLevel,
   fullLevel,
 } from "./sets.js";
+import { threatHint } from "./threats.js";
 import { variants, variant, huntGold } from "./difficulty.js";
 import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
@@ -1798,6 +1799,7 @@ function updateUI(b) {
       (b.damage || 0) + " damage · " + (b.kills || 0) + " kills",
     );
   }
+  const danger = battle && !sovereigns && threatHint(s);
   label(
     "#hint",
     p.dead
@@ -1809,50 +1811,56 @@ function updateUI(b) {
             : touch
               ? " · Tap to place"
               : " · Click to place")
-        : b
-          ? ""
-          : p.field
-            ? branch.name + " · " + Math.ceil(p.field.remaining) + "s remaining"
-            : aiming && p.skill <= 0
+        : danger ||
+          (b
+            ? ""
+            : p.field
               ? branch.name +
                 " · " +
-                (touch ? "Use skill" : "Q") +
-                " at your ping"
-              : hunt && !s.hunt && (!battle || s.enemies.some((e) => e.marked))
-                ? "Optional · Kill ◆ before it enters the gold circle"
-                : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
-                  ? "Break blue armor with a tower hit or a wall"
-                  : s.map === 7 && s.enemies.some((e) => e.shielded)
-                    ? "Get within 10 units to break each boss shield"
-                    : sovereigns
-                      ? s.enemies.some((e) => e.exposed > 0)
-                        ? "Attack the exposed boss · +25% damage"
-                        : "Dodge all violet rings to expose the boss"
-                      : maps[s.map].jumps && !battle
-                        ? s.map === 6
-                          ? "Hold each beacon for 1.5s in battle · +20 gold"
-                          : s.wave % 6 === 0
-                            ? "Approach each boss to break its shield · Ward first"
-                            : "Guard both crystals · Jump with Z and E"
-                        : s.map === 5 && !battle && s.wave % 6 === 0
-                          ? "Two bosses · Dodge violet rings together"
-                          : s.map === 5 && !battle && s.wave === 1
-                            ? "Guard both crystals · Tap a health bar to ping"
-                            : fieldTip && p.skill <= 0
-                              ? fieldTip +
-                                " · " +
-                                (touch ? "Skill" : "Q") +
-                                " places a 4s field"
-                              : battle
-                                ? touch
-                                  ? "Hold Fire to shoot"
-                                  : s.wave === 1
-                                    ? "Space to attack · Q for " +
-                                      (ultimate?.[0] ?? hero.skill)
-                                    : ""
-                                : touch
-                                  ? "Pick a defense, then tap the ground"
-                                  : "Choose a defense below   ·   WASD to move",
+                Math.ceil(p.field.remaining) +
+                "s remaining"
+              : aiming && p.skill <= 0
+                ? branch.name +
+                  " · " +
+                  (touch ? "Use skill" : "Q") +
+                  " at your ping"
+                : hunt &&
+                    !s.hunt &&
+                    (!battle || s.enemies.some((e) => e.marked))
+                  ? "Optional · Kill ◆ before it enters the gold circle"
+                  : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
+                    ? "Break blue armor with a tower hit or a wall"
+                    : s.map === 7 && s.enemies.some((e) => e.shielded)
+                      ? "Get within 10 units to break each boss shield"
+                      : sovereigns
+                        ? s.enemies.some((e) => e.exposed > 0)
+                          ? "Attack the exposed boss · +25% damage"
+                          : "Dodge all violet rings to expose the boss"
+                        : maps[s.map].jumps && !battle
+                          ? s.map === 6
+                            ? "Hold each beacon for 1.5s in battle · +20 gold"
+                            : s.wave % 6 === 0
+                              ? "Approach each boss to break its shield · Ward first"
+                              : "Guard both crystals · Jump with Z and E"
+                          : s.map === 5 && !battle && s.wave % 6 === 0
+                            ? "Two bosses · Dodge violet rings together"
+                            : s.map === 5 && !battle && s.wave === 1
+                              ? "Guard both crystals · Tap a health bar to ping"
+                              : fieldTip && p.skill <= 0
+                                ? fieldTip +
+                                  " · " +
+                                  (touch ? "Skill" : "Q") +
+                                  " places a 4s field"
+                                : battle
+                                  ? touch
+                                    ? "Hold Fire to shoot"
+                                    : s.wave === 1
+                                      ? "Space to attack · Q for " +
+                                        (ultimate?.[0] ?? hero.skill)
+                                      : ""
+                                  : touch
+                                    ? "Pick a defense, then tap the ground"
+                                    : "Choose a defense below   ·   WASD to move"),
   );
 }
 function loop(time) {

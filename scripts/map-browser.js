@@ -55,8 +55,8 @@ try {
     [-26, -9, 7],
     [28, -5, 7],
     [32, -6, 4],
-    [-32, -6, 2],
-    [-29, -6, 0],
+    [-32, -6, 10],
+    [-29, -6, 11],
   ])
     s.enemies.push({
       x,
@@ -70,6 +70,7 @@ try {
       lane: x < 0 ? 0 : 1,
       stun: 0,
     });
+  Object.assign(s.enemies.at(-1), { hexTarget: s.builds[4].id, windup: 1.6 });
   act(s, s.players[1], { op: "pingMap", call: 1, x: -16, z: 14 });
   let frame,
     seq = 0;
@@ -99,6 +100,8 @@ try {
   assert.match(await p.textContent("#mapSignals"), /Mist · Revive/);
   await p.keyboard.press("m");
   await p.waitForSelector("#battleMap");
+  assert.match(await p.textContent(".mapLegend"), /Charger.*Hexer/);
+  await p.waitForSelector('#battleMap circle[stroke="#ff86d6"]');
   assert.match(await p.textContent(".objectives"), /2 nearby/);
   assert.match(await p.textContent(".squad"), /Revive/);
   s.ward = 248;

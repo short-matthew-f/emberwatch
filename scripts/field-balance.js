@@ -1,4 +1,5 @@
 // Matched campaign progression. Field heroes play without manual pings.
+import { DISRUPT } from "../public/threats.js";
 import { night } from "./first-night.js";
 import { heroes, maps } from "../public/campaign.js";
 import { pathLabel } from "../public/paths.js";
@@ -7,6 +8,7 @@ import { parties } from "./party.js";
 const seed = Number(process.argv[2] ?? 1867);
 if (!Number.isSafeInteger(seed) || seed < 1)
   throw Error("Supply a positive seed");
+const disrupt = process.argv[3] === "disrupt";
 const controls = process.argv[3] === "no-towers";
 function trial(mode, map, team, specs) {
   const r = night(
@@ -19,6 +21,7 @@ function trial(mode, map, team, specs) {
     true,
     undefined,
     specs,
+    disrupt ? DISRUPT : 0,
   );
   console.log(
     [
@@ -49,7 +52,7 @@ if (controls) {
         ])
           trial(0, map, team, specs);
 } else
-  for (const mode of [0, 2])
+  for (const mode of disrupt ? [2] : [0, 2])
     for (const map of mode ? chapters.slice(-2) : chapters) {
       for (const hero of heroes.keys()) {
         for (const spec of [3, 4, 5, 6, 9, 10])

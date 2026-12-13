@@ -41,13 +41,16 @@ try {
   await page.waitForSelector('[data-mode="2"][aria-pressed=true]');
   await press("t");
   await page.waitForSelector('[data-mode="3"][aria-pressed=true]');
+  await press("t");
+  await page.waitForSelector('[data-mode="4"][aria-pressed=true]');
+  assert.match(await page.textContent(".orders small"), /Hexers/);
   await page.click('[data-op="upgrade"]');
   await page.waitForSelector('[data-branch="1"]');
   await shot("orders");
   await press("g");
   await page.waitForSelector("#ready", { state: "hidden" });
   await page.mouse.click(673, 260);
-  await page.waitForSelector('[data-mode="3"][aria-pressed=true]');
+  await page.waitForSelector('[data-mode="4"][aria-pressed=true]');
   await page.waitForFunction(
     () => parseInt(document.querySelector("#towerRecord")?.textContent) > 0,
   );
@@ -157,6 +160,63 @@ try {
   frame();
   await page.waitForFunction(
     () => !document.querySelector("#hint")?.textContent.includes("blue armor"),
+  );
+  Object.assign(s, fresh());
+  join(s, 1, "Nova", { hero: 0 });
+  s.wave = 5;
+  s.gold = 460;
+  const keeper = s.players[0];
+  for (const [type, x, z] of [
+    [0, -4, 0],
+    [3, 0, 1],
+    [1, 4, 2],
+    [13, 8, 1],
+  ])
+    assert.equal(act(s, keeper, { op: "place", type, x, z }), undefined);
+  frame();
+  await page.waitForSelector("#forecast:visible");
+  await page.click("#forecast");
+  await page.waitForSelector('[data-kind="11"]');
+  assert.match(await page.textContent('[data-kind="10"]'), /Charger/);
+  await shot("threats");
+  await press("Escape");
+  await page.waitForSelector("#plan", { state: "detached" });
+  act(s, keeper, { op: "ready" });
+  for (const [slot, x, z] of [
+    [23, -10, -2],
+    [15, 0, -3],
+    [1, 10, -2],
+    [12, 0, -7],
+  ]) {
+    s.left = slot;
+    s.next = 0;
+    tick(s, {}, 0.05);
+    Object.assign(s.enemies.at(-1), { x, z, index: 2, angle: 0 });
+  }
+  const caster = s.enemies[0];
+  assert.ok(caster.hexTarget);
+  for (let i = 0; i < 10; i++) tick(s, {}, 0.05);
+  frame();
+  await page.waitForFunction(() =>
+    document.querySelector("#hint")?.textContent.includes("pink ring"),
+  );
+  await shot("hex");
+  Object.assign(keeper, { x: -3, z: 1 });
+  frame();
+  await page.waitForFunction(() =>
+    document.querySelector("#hint")?.textContent.includes("Hold the ring"),
+  );
+  await shot("protected");
+  Object.assign(keeper, { x: 2, z: 7 });
+  for (let i = 0; i < 36; i++) tick(s, {}, 0.05);
+  assert.ok(s.builds[0].hex);
+  frame();
+  await page.waitForFunction(() =>
+    document.querySelector("#hint")?.textContent.includes("restore"),
+  );
+  await shot("silence");
+  console.log(
+    "Disrupt targeting, forecast, active Hexer, guarding and silence passed",
   );
   assert.deepEqual(errors, []);
   console.log("Wave three forecast and multiplayer armor cues passed");

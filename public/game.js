@@ -1,4 +1,16 @@
 import {
+  CHARGER,
+  HEXER,
+  DISRUPT,
+  HEX_DURATION,
+  HEX_RADIUS,
+  HEX_CAST,
+  WINDUP,
+  guarded,
+  disruptRank,
+  troop,
+} from "./threats.js";
+import {
   budgets,
   eliteAt,
   encounterScale,
@@ -966,7 +978,9 @@ function scheduled(s, n) {
                     : w >= 2 && n % 3 === 0
                       ? 1
                       : 0;
-  return { lane, type, route };
+  // Two simultaneous bosses already demand coverage at both crystals.
+  const twinBoss = maps[s.map].ward && w % 6 === 0;
+  return { lane, type: troop(s, n, type, twinBoss), route };
 }
 // The client derives the same planned spawns as the server without sending a schedule.
 // Summons made by a living boss are extra, and depend on how long it survives.
@@ -982,7 +996,7 @@ export function forecast(s) {
   const gates = Array.from({ length: 3 }, () => ({
     count: 0,
     elites: [0, 0, 0, 0],
-    types: Array(HERALD + 1).fill(0),
+    types: Array(HEXER + 1).fill(0),
   }));
   for (let n = total; n > 0; n--) {
     const { lane, type, route } = scheduled(s, n);
@@ -1010,7 +1024,7 @@ function spawn(s, add) {
         ? [1, 1.11 + party * 0.1, 0.93 + party * 0.12, 1][s.mode]
         : 1) *
       (type === 3 ? encounterScale(s, party, maps[s.map].ward) : 1) *
-      [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05][type] *
+      [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05, 1.45, 1.38][type] *
       (maps[s.map].ward && type === 3 ? 0.84 : 1) *
       // A solo player must cross between the Crown's two bosses. In a
       // group, distribute the added pressure over the earlier legs instead.
@@ -1043,7 +1057,7 @@ function spawn(s, add) {
     pulse: 2,
     stage: 1,
     speed:
-      [1.65, 3, 1.22, 0.94, 2.45, 1.46, 2, 2, 1.16, 1.58][type] +
+      [1.65, 3, 1.22, 0.94, 2.45, 1.46, 2, 2, 1.16, 1.58, 2.05, 1.64][type] +
       0.075 * Math.min(18, w),
     offset: (Math.random() - 0.5) * 1.15,
   });
@@ -1721,8 +1735,8 @@ export const flooded = (s, b) =>
   s.map === 3 && s.phase === "Battle" && s.time % 14 > 7 && b.z > 3;
 // Mode 0 preserves each tower's natural behavior. Ground-only towers cannot
 // choose flyers, and the Roost already prioritizes flyers automatically.
-const options = [0, 1, 2, 3],
-  basic = [0, 1, 2],
+const options = [0, 1, 2, 3, DISRUPT],
+  basic = [0, 1, 2, DISRUPT],
   none = [];
 export function priorities(k) {
   if ([14, 16, 20, 23, 24].includes(k)) return basic;
@@ -1752,13 +1766,15 @@ function preferred(s, b, candidates, r) {
     const d = distance(b, e);
     if (d >= r) continue;
     const score =
-      b.priority === 1
-        ? remainingRoute(s, e)
-        : b.priority === 2
-          ? -e.max
-          : e.type === 7
-            ? 0
-            : 1;
+      b.priority === DISRUPT
+        ? disruptRank(e)
+        : b.priority === 1
+          ? remainingRoute(s, e)
+          : b.priority === 2
+            ? -e.max
+            : e.type === 7
+              ? 0
+              : 1;
     // Keep a locked beam or pursuing companion on equally ranked enemies.
     const secondary = b.focus === e.id ? -1 : d;
     if (score < rank || (score === rank && secondary < tie)) {
@@ -1835,6 +1851,11 @@ function fire(s, b, dt) {
   const k = b.type,
     t = towers[k],
     r = rangeOf(b);
+  if (b.hex > 0) {
+    b.hex -= dt;
+    if (b.hex > 1e-8 && !guarded(s, b)) return;
+    clearHex(s, b);
+  }
   b.cd -= dt;
   if (b.cd > 0 && covers(s, 3, b)) b.cd -= dt * 0.2;
   if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
@@ -1882,7 +1903,7 @@ function fire(s, b, dt) {
   b.cd = t.rate * (b.branch === 1 ? 0.67 : 1) * (flooded(s, b) ? 1.6 : 1);
   const p = s.players.find((v) => v.id === b.owner);
   const buff = s.builds.some(
-    (v) => v.type === 12 && v !== b && distance(v, b) < rangeOf(v),
+    (v) => v.type === 12 && !v.hex && v !== b && distance(v, b) < rangeOf(v),
   )
     ? 1.12
     : 1;
@@ -2151,6 +2172,61 @@ function indexDefenses(builds) {
     return regions.get(key);
   };
 }
+function clearHex(s, b) {
+  delete b.hex;
+  effect(s, b, 0x6fffd4, HEX_RADIUS);
+}
+// One cast per enemy. A successful interrupt uses up the cast too.
+function counterMove(s, e, dt) {
+  if (e.type === CHARGER) {
+    if (!e.committed && distance(e, objectiveFor(s, e)) <= 14) {
+      e.committed = true;
+      e.windup = WINDUP;
+    }
+    if (!e.windup && !e.rushing) return false;
+    if (e.slow > 0 || e.stun > 0 || e.root > 0) {
+      delete e.windup;
+      delete e.rushing;
+      effect(s, e, 0x6fffd4, 1.5);
+      return false;
+    }
+    if (e.windup) {
+      e.windup -= dt;
+      if (e.windup > 1e-8) return true;
+      delete e.windup;
+      e.rushing = true;
+      effect(s, e, 0xff8148, 1.4);
+    }
+    return false;
+  }
+  if (e.type !== HEXER) return false;
+  if (!e.committed && e.stun <= 0) {
+    const b = nearest(
+      s.builds.filter((b) => b.type !== 3 && !b.delay && !b.hex),
+      e,
+      8,
+    );
+    if (!b) return false;
+    e.committed = true;
+    e.windup = HEX_CAST;
+    e.hexTarget = b.id;
+    e.angle = aim(e, b);
+  }
+  if (!e.hexTarget) return false;
+  const b = s.builds.find((b) => b.id === e.hexTarget && b.hp > 0);
+  if (b && e.stun <= 0 && distance(e, b) <= 9) {
+    e.windup -= dt;
+    if (e.windup > 1e-8) return true;
+    if (!guarded(s, b)) {
+      b.hex = HEX_DURATION;
+      delete b.target;
+      effect(s, e, 0xff86d6, 0, b);
+    } else clearHex(s, b);
+  } else effect(s, e, 0x6fffd4, 1.5);
+  delete e.hexTarget;
+  delete e.windup;
+  return false;
+}
 function march(s, e, dt, near, banners) {
   const k = e.type;
   if (e.elite === 3 && e.hp < e.max && (e.regen -= dt) <= 0) {
@@ -2174,7 +2250,8 @@ function march(s, e, dt, near, banners) {
     e.burn -= dt;
     hit(s, null, e, 1, false, e.burnSource);
   }
-  if (e.stun > 0 || e.hp <= 0) return;
+  if (e.hp <= 0 || (k >= CHARGER && counterMove(s, e, dt)) || e.stun > 0)
+    return;
   if (k === 3) {
     e.stage = e.hp < e.max * 0.3 ? 3 : e.hp < e.max * 0.68 ? 2 : 1;
     if (e.pulse <= 0) {
@@ -2240,7 +2317,16 @@ function march(s, e, dt, near, banners) {
           false,
           target,
         );
-      hurt(s, target, [14, 10, 32, 65, 27, 11, 10, 11, 24, 11][k] + s.wave);
+      let damage = [14, 10, 32, 65, 27, 11, 10, 11, 24, 11, 16, 12][k] + s.wave;
+      if (e.rushing) {
+        delete e.rushing;
+        if (target.type === 3 || target.type === 6 || target.type === 22) {
+          damage = 0;
+          stagger(e, 1.6);
+          effect(s, e, 0x6fffd4, 1.6);
+        } else damage *= 2;
+      }
+      if (damage) hurt(s, target, damage);
     }
     return;
   }
@@ -2277,6 +2363,7 @@ function march(s, e, dt, near, banners) {
     dt *
     e.speed *
     marchBonus *
+    (e.rushing ? 2.65 : 1) *
     (e.elite === 1 && e.hp < e.max / 2 ? 1.65 : 1) *
     (rally ? 1.18 : 1) *
     (e.slow > 0 ? 0.48 : 1) *
@@ -2586,7 +2673,7 @@ export function tick(s, inputs, dt) {
           id: s.uid++,
           x: e.x,
           z: e.z,
-          value: e.type >= 2 ? 8 : 4,
+          value: e.type >= 2 && e.type < CHARGER ? 8 : 4,
         });
     }
   }
@@ -2602,6 +2689,7 @@ export function tick(s, inputs, dt) {
     s.gold += 70 + (bounty ? huntGold : 0);
     s.hunt = 0;
     for (const b of s.builds) {
+      delete b.hex;
       b.target = b.focus = undefined;
       if (b.pet) b.pet = { x: b.x, z: b.z };
     }
