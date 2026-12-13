@@ -457,3 +457,27 @@
     padding: 2px 0;
   }
 }
+/* Fit the third base alongside its neighbors on small displays. */
+.mapRoster .objectives:has(button:nth-child(3)) button {
+  padding-block: 5px;
+}
+@media (max-height: 700px), (max-width: 600px) {
+  .mapRoster .objectives:has(button:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .mapRoster .objectives:has(button:nth-child(3)) button {
+    padding: 4px 1px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: clamp(10px, 1.4vw, 13px);
+  }
+  .mapRoster .objectives:has(button:nth-child(3)) i {
+    width: 90%;
+  }
+  .mapRoster .objectives:has(button:nth-child(3)) strong {
+    white-space: nowrap;
+    font-size: 0.84em;
+  }
+}

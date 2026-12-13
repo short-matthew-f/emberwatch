@@ -1,5 +1,8 @@
+import { armedSwitch } from "./diversions.js";
+import { bridgeHeight, keepOffRamps } from "./elevation.js";
 import { forms } from "./arts.js";
-import { act, capacity, fresh, join } from "./game.js";
+import { constrain } from "./terrain.js";
+import { act, capacity, fresh, join, spot } from "./game.js";
 import { heroes, kit, maps } from "./campaign.js";
 import { canStart } from "./progression.js";
 
@@ -11,6 +14,10 @@ export function checkpoint(s) {
   const { hero, x, z, damage, shots } = s.players[0];
   return JSON.stringify({
     version: 1,
+    landscape: 5,
+    ...(s.works ? { works: s.works } : {}),
+    ...(s.diversion?.auto ? { autoDivert: true } : {}),
+    spire: s.spire,
     roll: s.roll,
     campaign: !!s.campaign,
     map,
@@ -20,7 +27,11 @@ export function checkpoint(s) {
     ward,
     gold,
     kills,
+    defenseDamage: s.defenseDamage,
+    heroDamage: s.heroDamage,
+    lastWave: s.lastWave,
     hero,
+    ...(s.players[0].deck ? { deck: true } : {}),
     x,
     z,
     damage,
@@ -33,6 +44,7 @@ export function checkpoint(s) {
         heading,
         level,
         branch,
+        element,
         priority,
         hp,
         kills,
@@ -46,6 +58,7 @@ export function checkpoint(s) {
         heading,
         level,
         branch,
+        ...(element ? { element } : {}),
         priority,
         hp,
         kills,
@@ -67,6 +80,35 @@ function coordinate(value, limit) {
     throw Error("Invalid position");
   return value;
 }
+// Reserve still-valid sites before moving any stranded legacy structures.
+// Replaying the normal build actions below still validates type, costs and HP.
+function migrateSites(s, builds, legacy) {
+  const map = maps[s.map];
+  const reserved = { ...s, builds: [] };
+  for (const b of builds) {
+    coordinate(b.x, legacy ? (map.jumps ? map.halfX - 2 : 17) : map.halfX - 2);
+    coordinate(b.z, legacy ? (map.jumps ? map.halfZ - 3 : 10) : map.halfZ - 3);
+    if (builds.some((c) => c !== b && Math.hypot(c.x - b.x, c.z - b.z) <= 1.75))
+      throw Error("Overlapping towers");
+    if (spot(s, b)) reserved.builds.push(b);
+  }
+  for (const b of builds)
+    if (!reserved.builds.includes(b)) {
+      let best = null,
+        nearest = Infinity;
+      for (let x = 2 - map.halfX; x <= map.halfX - 2; x += 0.5)
+        for (let z = 3 - map.halfZ; z <= map.halfZ - 3; z += 0.5) {
+          const d = (x - b.x) ** 2 + (z - b.z) ** 2;
+          if (d < nearest && spot(reserved, { x, z })) {
+            best = { x, z };
+            nearest = d;
+          }
+        }
+      if (!best) throw Error("No available ground");
+      Object.assign(b, best);
+      reserved.builds.push(b);
+    }
+}
 export function restoreCheckpoint(text, progress, saves) {
   try {
     if (!text || text.length > 32768) return null;
@@ -84,11 +126,21 @@ export function restoreCheckpoint(text, progress, saves) {
     integer(hero, 0, heroes.length - 1);
     const s = fresh(map, mode, record, integer(data.roll ?? 0, 0, 8));
     join(s, 1, heroes[hero].name, kit(hero, saves[hero]));
+    if (data.autoDivert === true && maps[map].diversion)
+      s.diversion = armedSwitch(true);
     const p = s.players[0];
     // Pre-v3 checkpoints may have up to 18 existing defenses. Rebuild
     // those under the old cap, then enforce the new cap on future placements.
     const campaignRecord = s.campaign;
     s.campaign = null;
+    const legacy = data.landscape === undefined;
+    const migrate =
+      legacy ||
+      data.landscape === 1 ||
+      data.landscape === 2 ||
+      data.landscape === 3 ||
+      (data.landscape === 4 && !!maps[map].diversion);
+    if (migrate) migrateSites(s, builds, legacy);
     // Replay placement and upgrades using the game's validation and costs.
     // Restore the actual purse afterwards, including sales and repairs.
     for (const b of builds) {
@@ -120,6 +172,11 @@ export function restoreCheckpoint(text, progress, saves) {
         act(s, p, { op: "priority", id: tower.id, mode: b.priority })
       )
         return null;
+      if (
+        b.element &&
+        act(s, p, { op: "infuse", id: tower.id, element: b.element, from: 0 })
+      )
+        return null;
       tower.hp = integer(b.hp, 1, tower.max);
       tower.damage = integer(b.damage);
       tower.kills = integer(b.kills);
@@ -132,13 +189,43 @@ export function restoreCheckpoint(text, progress, saves) {
     s.gold = integer(data.gold);
     s.hp = integer(data.hp, 1, 1000);
     s.ward = integer(data.ward, 1, 850);
+    s.spire = legacy || data.landscape < 3 ? 850 : integer(data.spire, 1, 850);
     s.kills = integer(data.kills);
+    s.defenseDamage = integer(data.defenseDamage ?? 0);
+    s.heroDamage = integer(data.heroDamage ?? 0);
+    if (data.lastWave) {
+      const { wave, rush, lost, breaches, defense, hero } = data.lastWave;
+      if (
+        wave !== s.wave - 1 ||
+        !Array.isArray(breaches) ||
+        breaches.length !== 3
+      )
+        return null;
+      s.lastWave = {
+        wave,
+        rush: integer(rush, -1, 1),
+        lost: integer(lost),
+        breaches: breaches.map((v) => integer(v, 0, 1850)),
+        defense: integer(defense, 0, s.defenseDamage),
+        hero: integer(hero, 0, s.heroDamage),
+      };
+    }
     p.kills = s.kills;
     p.damage = integer(data.damage);
     p.shots = integer(data.shots);
     p.mana = 100;
     p.x = coordinate(data.x, maps[map].halfX);
     p.z = coordinate(data.z, maps[map].halfZ);
+    if (migrate) constrain(maps[map], p);
+    if (data.deck === true) {
+      if (!bridgeHeight(maps[map], p.x, p.z)) return null;
+      p.deck = true;
+    } else keepOffRamps(maps[map], p);
+    if (
+      data.works &&
+      act(s, p, { op: "works", map, wave: s.wave, choice: data.works, from: 0 })
+    )
+      return null;
     return s;
   } catch {
     return null;

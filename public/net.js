@@ -1,18 +1,64 @@
+import { approachingFork } from "./diversions.js";
+import { onShelf, heroMargin } from "./terrain.js";
+import { upperRoad, bridgeHeight } from "./elevation.js";
 import { CHARGER, HEXER } from "./threats.js";
 import { bonuses } from "./sets.js";
 import { maps } from "./campaign.js";
-import { move } from "./game.js";
+import { move, objectiveFor } from "./game.js";
 // Canonical snapshots are self-contained. Binary streams add delta compression.
 export const STEP = 50;
 const q = (n) => Math.round(n * 100);
 const cd = (n) => Math.max(0, Math.ceil(n * 100));
-export function pack(s) {
+export function pack(s, inputs) {
   // Put the mostly stationary defense rows first. Changing mob counts and HP
   // then leave this prefix aligned for the bytewise delta encoder.
   // A bounded, display-only summary between waves. The private claim and
   // reward message remain separate from this snapshot.
   const showFinds =
     s.phase !== "Battle" && !s.night && s.players.some((p) => p.find);
+  // The first two fields are beacon timers. Only send the report
+  // between waves. In battle the Rush flag locks in for the whole party.
+  const mapStats = s.beacons.map(q);
+  if (s.phase === "Battle") {
+    if (s.rush) mapStats.push(0, 0, s.rush);
+  } else {
+    const votes = s.players.reduce(
+      (mask, p) => (p.rushVote ? mask | (1 << p.slot) : mask),
+      0,
+    );
+    if (s.defenseDamage || s.heroDamage || votes || s.lastWave)
+      mapStats.push(s.defenseDamage, s.heroDamage);
+    if (votes || s.lastWave) mapStats.push(votes);
+    if (s.lastWave) {
+      const { wave, rush, lost, breaches, defense, hero } = s.lastWave;
+      mapStats.push([wave, rush, lost, breaches, defense, hero]);
+    }
+  }
+  // Optional tail in the shared stats row keeps legacy rooms and snapshots
+  // readable. Only acknowledge a command after a simulation step used it.
+  if (
+    inputs &&
+    s.players.some((p) => inputs[p.id]?.seq && inputs[p.id].firstTick)
+  ) {
+    while (mapStats.length < 5) mapStats.push(0);
+    mapStats[6] = s.players.map((p) => {
+      const i = inputs[p.id];
+      return i?.seq && i.firstTick ? [i.seq, i.firstTick] : null;
+    });
+  }
+  if (maps[s.map].spire) {
+    while (mapStats.length < 5) mapStats.push(0);
+    mapStats[7] = s.spire;
+  }
+  if (s.works) {
+    while (mapStats.length < 5) mapStats.push(0);
+    mapStats[9] = [s.works, q(s.engine?.until || 0)];
+  }
+  if (s.diversion) {
+    const { auto, armed, until, count } = s.diversion;
+    while (mapStats.length < 5) mapStats.push(0);
+    mapStats[8] = [+auto, +armed, q(until), count];
+  }
   return JSON.stringify([
     s.builds.map((b) => {
       const row = [
@@ -25,7 +71,7 @@ export function pack(s) {
         b.max,
         b.level,
         b.spent,
-        b.branch,
+        b.branch + (b.element || 0) * 4,
         b.owner,
         cd(b.delay),
         b.priority || 0,
@@ -59,7 +105,7 @@ export function pack(s) {
       cd(p.dead),
       cd(p.dash),
       cd(p.skill),
-      +!!p.moving,
+      +!!p.moving | (p.deck ? 2 : 0),
       p.hero,
       p.max,
       Math.floor(p.mana),
@@ -109,10 +155,23 @@ export function pack(s) {
           ((e.elite || 0) << 3) |
           (e.marked ? 32 : 0) |
           (e.broken ? 64 : 0) |
-          (e.markUntil > s.time ? 128 : 0),
+          (e.markUntil > s.time ? 128 : 0) |
+          (e.engaged ? 256 : 0) |
+          (upperRoad(maps[s.map], e) ? 2048 : 0) |
+          (approachingFork(maps[s.map], e) ? 8192 : 0) |
+          (maps[s.map].diversion && e.route === maps[s.map].diversion.route
+            ? 4096
+            : 0) |
+          (maps[s.map].spire && objectiveFor(s, e) === maps[s.map].spire
+            ? 1024
+            : 0) |
+          (maps[s.map].ward && objectiveFor(s, e) === maps[s.map].ward
+            ? 512
+            : 0),
       ];
       // Optional type-specific tail. Brutes only need a single armor bit.
       if (e.type === 2 && e.plated) row.push(1);
+      if (e.type === 8 && e.rune) row.push(e.channel ? cd(e.channel) : -1);
       if (e.type === CHARGER && (e.windup || e.rushing))
         row.push(e.rushing ? -1 : q(e.windup));
       if (e.type === HEXER && e.hexTarget) row.push(q(e.windup), e.hexTarget);
@@ -123,16 +182,22 @@ export function pack(s) {
       }
       return row;
     }),
-    s.drops.map((d) => [d.id, q(d.x), q(d.z)]),
-    s.fx.map((f) =>
-      f.tx == null
-        ? [q(f.x), q(f.z), f.color, q(f.r), null, null, f.num]
-        : [q(f.x), q(f.z), f.color, 0, q(f.tx), q(f.tz)],
+    s.drops.map((d) =>
+      d.deck ? [d.id, q(d.x), q(d.z), 1] : [d.id, q(d.x), q(d.z)],
     ),
+    s.fx.map((f) => {
+      const row =
+        f.tx == null
+          ? [q(f.x), q(f.z), f.color, q(f.r), null, null, f.num]
+          : [q(f.x), q(f.z), f.color, 0, q(f.tx), q(f.tz)];
+      if (f.upper || f.targetUpper)
+        row[7] = (f.upper ? 1 : 0) | (f.targetUpper ? 2 : 0);
+      return row;
+    }),
     s.map,
     s.mode,
     s.ward,
-    s.map === 3 ? q(s.time) : 0,
+    s.map === 3 || s.diversion || s.works ? q(s.time) : 0,
     s.marks.map((m) => [
       q(m.x),
       q(m.z),
@@ -144,13 +209,13 @@ export function pack(s) {
     ]),
     ...(s.night
       ? [
-          s.beacons.map(q),
+          mapStats,
           null,
           [],
           [s.night.stage, s.night.seed, s.players.map((p) => p.picks)],
         ]
-      : maps[s.map].beacons || s.campaign || showFinds
-        ? [s.beacons.map(q)]
+      : maps[s.map].beacons || s.campaign || showFinds || mapStats.length > 2
+        ? [mapStats]
         : []),
     ...(s.campaign || showFinds
       ? [
@@ -172,6 +237,7 @@ export function pack(s) {
                         f.value,
                         f.pattern || 0,
                         f.boss ? f.origin : -1,
+                        ...(f.awakened ? [1] : []),
                       ]
                     : null,
                 ),
@@ -181,7 +247,7 @@ export function pack(s) {
       : []),
   ]);
 }
-function unpackFind([rarity, slot, stat, value, pattern, origin]) {
+function unpackFind([rarity, slot, stat, value, pattern, origin, awakened]) {
   return {
     rarity,
     slot,
@@ -189,6 +255,7 @@ function unpackFind([rarity, slot, stat, value, pattern, origin]) {
     value,
     pattern: pattern || undefined,
     boss: origin >= 0,
+    ...(awakened ? { awakened: true } : {}),
     origin: origin >= 0 ? origin : undefined,
   };
 }
@@ -209,7 +276,18 @@ export function unpack([
   ward,
   time,
   marks,
-  beacons = [0, 0],
+  [
+    beaconA,
+    beaconB,
+    defenseDamage = 0,
+    heroDamage = 0,
+    flags = 0,
+    report,
+    acknowledgements,
+    spire = 850,
+    diversion,
+    works,
+  ] = [0, 0],
   campaign = null,
   counts = [],
   night,
@@ -225,8 +303,32 @@ export function unpack([
     map,
     mode,
     ward,
+    spire: spire ?? 850,
+    works: works?.[0] || 0,
+    engine: works ? { until: works[1] / 100 } : null,
+    diversion: diversion
+      ? {
+          auto: !!diversion[0],
+          armed: !!diversion[1],
+          until: diversion[2] / 100,
+          count: diversion[3],
+        }
+      : null,
     campaign,
-    beacons: beacons.map((v) => v / 100),
+    beacons: [beaconA / 100, beaconB / 100],
+    rush: phase === "Battle" ? flags : 0,
+    lastWave: report
+      ? {
+          wave: report[0],
+          rush: report[1],
+          lost: report[2],
+          breaches: report[3],
+          defense: report[4],
+          hero: report[5],
+        }
+      : null,
+    defenseDamage,
+    heroDamage,
     time: time / 100,
     marks: marks.map(([x, z, r, w, kind, slot, call]) => ({
       x: x / 100,
@@ -283,6 +385,7 @@ export function unpack([
         ],
         index,
       ) => ({
+        ...(acknowledgements?.[index] ? { ack: acknowledgements[index] } : {}),
         ...(finds[index] ? { find: unpackFind(finds[index]) } : {}),
         ...(remaining
           ? {
@@ -332,10 +435,12 @@ export function unpack([
         angle: a / 100,
         hp: h,
         ready: !!ready,
+        rushVote: phase === "Build" && !!(flags & (1 << slot)),
         dead: dead / 100,
         dash: dash / 100,
         skill: skill / 100,
-        moving: !!moving,
+        moving: !!(moving & 1),
+        ...(moving & 2 ? { deck: true } : {}),
       }),
     ),
     enemies: enemies.map(
@@ -358,6 +463,9 @@ export function unpack([
             ? { rushing: true }
             : { windup: laneOrPlate / 100 }
           : {}),
+        ...(type === 8 && laneOrPlate
+          ? { rune: true, channel: Math.max(0, laneOrPlate / 100) }
+          : {}),
         ...(type === HEXER && laneOrPlate
           ? { windup: laneOrPlate / 100, hexTarget: exposed }
           : {}),
@@ -370,6 +478,12 @@ export function unpack([
         marked: !!(status & 32),
         broken: !!(status & 64),
         markedByFalcon: !!(status & 128),
+        engaged: !!(status & 256),
+        upper: !!(status & 2048),
+        ...(status & 8192 ? { approaching: true } : {}),
+        ...(status & 4096 ? { route: maps[map].diversion.route } : {}),
+        wardTarget: !!(status & 512),
+        spireTarget: !!(status & 1024),
         lane: type === 3 ? laneOrPlate : undefined,
         plated: type === 2 && laneOrPlate === 1,
         exposed: type === 3 ? exposed : undefined,
@@ -410,7 +524,8 @@ export function unpack([
         kills,
         target,
         pet: petX == null ? undefined : { x: petX / 100, z: petZ / 100 },
-        branch,
+        branch: branch % 4,
+        ...(branch >= 4 ? { element: Math.floor(branch / 4) } : {}),
         owner,
         delay: delay / 100,
         id,
@@ -424,8 +539,14 @@ export function unpack([
         spent,
       }),
     ),
-    drops: drops.map(([id, x, z]) => ({ id, x: x / 100, z: z / 100 })),
-    fx: fx.map(([x, z, color, r, tx, tz, num]) => ({
+    drops: drops.map(([id, x, z, deck]) => ({
+      id,
+      x: x / 100,
+      z: z / 100,
+      ...(deck ? { deck: true } : {}),
+    })),
+    fx: fx.map(([x, z, color, r, tx, tz, num, deck]) => ({
+      ...(deck ? { upper: !!(deck & 1), targetUpper: !!(deck & 2) } : {}),
       num,
       x: x / 100,
       z: z / 100,
@@ -450,13 +571,14 @@ export function clock(start) {
 
 export function controls() {
   let last = "",
-    sent = -Infinity;
+    sent = -Infinity,
+    seq = 0;
   return (i, now) => {
     const aim = i.fire && !i.auto;
     const msg = {
       op: "input",
-      x: q(i.x) / 100,
-      z: q(i.z) / 100,
+      x: Math.min(1, Math.max(-1, q(i.x) / 100)),
+      z: Math.min(1, Math.max(-1, q(i.z) / 100)),
       fire: i.fire,
       auto: i.auto,
     };
@@ -468,7 +590,34 @@ export function controls() {
     if (key === last && (!(i.x || i.z || i.fire) || now - sent < 200)) return;
     last = key;
     sent = now;
+    msg.seq = ++seq;
     return msg;
+  };
+}
+
+// Render the solo hero and follow camera at exactly the same sub-tick
+// position. A warp, respawn or map change must never glide across the map.
+export function soloFrame(state, prior, fraction) {
+  const hero = state.players[0];
+  if (
+    !prior ||
+    prior.player !== hero ||
+    hero.dead ||
+    prior.dead ||
+    Math.hypot(hero.x - prior.x, hero.z - prior.z) > 1.25 ||
+    (hero.x === prior.x && hero.z === prior.z)
+  )
+    return state;
+  const mix = Math.max(0, Math.min(1, fraction));
+  return {
+    ...state,
+    players: [
+      {
+        ...hero,
+        x: prior.x + (hero.x - prior.x) * mix,
+        z: prior.z + (hero.z - prior.z) * mix,
+      },
+    ],
   };
 }
 
@@ -480,18 +629,66 @@ export function timeline() {
     playhead = -Infinity,
     history = [],
     lastTime,
-    local;
+    local,
+    jitter = 0,
+    delay = 80,
+    peakCorrection = 0,
+    peakError = 0,
+    snaps = 0,
+    lastAck,
+    anchor;
+  const commands = [];
+  function sent({ seq, x, z }, time) {
+    commands.push({ seq, x, z, time });
+    if (commands.length > 48) commands.shift();
+  }
+  function stats() {
+    const sample = {
+      jitter,
+      delay,
+      correction: peakCorrection,
+      error: peakError,
+      snaps,
+      ack: lastAck?.seq,
+    };
+    peakCorrection = peakError = snaps = 0;
+    return sample;
+  }
   function receive(state, tick, now) {
     const stamp = tick * STEP;
     const last = frames.at(-1);
     if (last && stamp <= last.stamp) return false;
-    if (!last || stamp - last.stamp > 300 || last.state.phase !== state.phase) {
+    if (
+      !last ||
+      stamp - last.stamp > 300 ||
+      last.state.phase !== state.phase ||
+      last.state.map !== state.map
+    ) {
+      jitter = 0;
+      delay = 80;
+      if (last && last.state.map !== state.map) {
+        local = lastAck = anchor = null;
+        history = [];
+        commands.length = 0;
+      }
       frames = [];
       offset = Infinity;
       playhead = -Infinity;
+    } else {
+      // Compare elapsed wall time with elapsed simulation time. A quiet
+      // room can legitimately skip ticks without increasing network jitter.
+      const variation = Math.abs(now - last.now - (stamp - last.stamp));
+      jitter += (Math.min(variation, 200) - jitter) * 0.125;
+      const target = Math.min(175, Math.max(65, 65 + jitter * 2.5));
+      delay += Math.max(-1, Math.min(8, target - delay));
     }
     offset = Math.min(offset + 0.25, now - stamp);
-    frames.push({ state, stamp, now });
+    frames.push({
+      state,
+      stamp,
+      now,
+      enemies: new Map(state.enemies.map((e) => [e.id, e])),
+    });
     if (frames.length > 8) frames.shift();
     return true;
   }
@@ -500,17 +697,31 @@ export function timeline() {
     const { state } = latest;
     const elapsed = Math.min(50, Math.max(0, now - (lastTime ?? now)));
     lastTime = now;
-    playhead = Math.max(playhead, Math.min(latest.stamp, now - offset - 80));
+    playhead = Math.max(playhead, Math.min(latest.stamp, now - offset - delay));
     const hi = frames.findIndex((f) => f.stamp >= playhead);
     const after = frames[hi],
       before = frames[hi - 1];
+    function lookup(frame, key, id) {
+      return key === "enemies"
+        ? frame?.enemies.get(id)
+        : frame?.state.players.find((v) => v.id === id);
+    }
     function interpolate(o, key) {
       if (!before) {
-        const a = after?.state[key].find((v) => v.id === o.id);
-        return a && !a.dead && !o.dead ? { ...o, x: a.x, z: a.z } : o;
+        const a = lookup(after, key, o.id);
+        return a && !a.dead && !o.dead
+          ? {
+              ...o,
+              x: a.x,
+              z: a.z,
+              ...(key === "players" && maps[state.map].bridge
+                ? { deck: !!a.deck }
+                : {}),
+            }
+          : o;
       }
-      const a = before.state[key].find((v) => v.id === o.id),
-        b = after.state[key].find((v) => v.id === o.id);
+      const a = lookup(before, key, o.id),
+        b = lookup(after, key, o.id);
       if (
         !a ||
         !b ||
@@ -521,12 +732,18 @@ export function timeline() {
       )
         return o;
       const w = (playhead - before.stamp) / (after.stamp - before.stamp);
-      return { ...o, x: a.x + (b.x - a.x) * w, z: a.z + (b.z - a.z) * w };
+      const pos = { ...o, x: a.x + (b.x - a.x) * w, z: a.z + (b.z - a.z) * w };
+      if (key === "players" && maps[state.map].bridge)
+        pos.deck = !!(
+          (a.deck || b.deck) &&
+          bridgeHeight(maps[state.map], pos.x, pos.z)
+        );
+      return pos;
     }
     const prev = history.at(-1);
     if (!prev || prev.x !== input.x || prev.z !== input.z)
       history.push({ time: now, x: input.x, z: input.z });
-    while (history.length > 1 && history[1].time < now - 250) history.shift();
+    while (history.length > 1 && history[1].time < now - 320) history.shift();
     function predict(p) {
       if (p.dead || state.phase === "Victory" || state.phase === "Defeat") {
         local = null;
@@ -534,20 +751,79 @@ export function timeline() {
       }
       // Replay only recent input. Positions are never sent back to the server.
       const projected = { ...p };
-      let start = Math.max(now - 220, latest.now - ping - STEP / 2);
-      for (let n = 0; n < history.length; n++) {
-        const h = history[n],
-          end = history[n + 1]?.time ?? now;
-        const dt = end - Math.max(start, h.time);
-        if (dt > 0)
+      // The server holds the last direction until the next command. Subtract
+      // all integrated steps, including the first. Do not rebase on a fire,
+      // aim or heartbeat update that leaves the movement unchanged.
+      if (p.ack && p.ack[0] !== lastAck?.seq) {
+        const [seq, firstTick] = p.ack;
+        const cmd = commands.find((c) => c.seq === seq);
+        if (cmd) {
+          if (!anchor || cmd.x !== anchor.x || cmd.z !== anchor.z)
+            anchor = { ...cmd, firstTick };
+          lastAck = cmd;
+          while (commands.length && commands[0].seq <= seq) commands.shift();
+        }
+      }
+      if (!p.ack) lastAck = anchor = null;
+      // Older hosts and the first pre-ack frame use the tick clock.
+      const confirmed = anchor && lastAck?.seq === p.ack?.[0];
+      let replay = history;
+      if (confirmed) {
+        // A delayed heartbeat or aim update does not start another stretch of
+        // movement. Only actual direction changes may extend the replay window.
+        replay = [anchor];
+        for (const cmd of commands) {
+          const prior = replay.at(-1);
+          if (cmd.x !== prior.x || cmd.z !== prior.z) replay.push(cmd);
+        }
+      }
+      const integrated = confirmed
+        ? anchor.time + latest.stamp - (anchor.firstTick - 1) * STEP
+        : latest.stamp + offset - ping - STEP / 2;
+      // A pending direction switch has not yet been applied, even if a
+      // delayed packet let the previous input run for another step.
+      // A held turn can sit behind an upstream stall. Its send time may
+      // predate the simulated pose by several ticks. Bound that uncertainty
+      // by the observed round trip and one step of input sampling.
+      // With no acknowledgement we cannot tell which direction the server
+      // applied at a corner. Limit replay across turns to one round trip.
+      // Preserve the full window during steady travel and acknowledged play.
+      const replayWindow =
+        confirmed || history.length < 2
+          ? 300
+          : Math.max(STEP, Math.min(300, ping));
+      const start = Math.max(
+        now - replayWindow,
+        confirmed
+          ? Math.max(
+              latest.stamp + offset - ping - STEP,
+              Math.min(integrated, replay[1]?.time ?? now),
+            )
+          : integrated,
+      );
+      let predictedMs = 0;
+      for (let n = 0; n < replay.length; n++) {
+        const h = replay[n],
+          end = replay[n + 1]?.time ?? now;
+        let remaining = end - Math.max(start, h.time);
+        while (remaining > 0) {
+          const step = Math.min(remaining, STEP);
+          projected.dash = Math.max(
+            0,
+            p.dash - ((Math.floor(predictedMs / STEP) + 1) * STEP) / 1000,
+          );
           move(
             projected,
             h,
-            (dt / 1000) *
-              (p.chilled ? 0.5 : state.map === 2 && p.z < 0 ? 0.76 : 1),
+            (step / 1000) *
+              (p.chilled ? 0.5 : state.map === 2 && projected.z < 0 ? 0.76 : 1),
             state.map,
           );
+          remaining -= step;
+          predictedMs += step;
+        }
       }
+      projected.dash = p.dash;
       if (
         local &&
         Math.hypot(local.x - projected.x, local.z - projected.z) < 2
@@ -555,17 +831,52 @@ export function timeline() {
         local.dash = p.dash;
         local.spec = p.spec;
         local.hero = p.hero;
+        // A late turn can leave the rendered pose and replay on different
+        // faces of a corner. Pushing that blended pose out of the wall every
+        // frame can undo the entire correction. Follow the replay's collision
+        // response while the visual offset settles across the corner.
+        const map = maps[state.map];
+        const across =
+          onShelf(map, local.x, local.z, heroMargin - 0.0001) ||
+          onShelf(
+            map,
+            (local.x + projected.x) / 2,
+            (local.z + projected.z) / 2,
+            heroMargin - 0.0001,
+          );
+        const motion = across ? { ...projected } : local;
         move(
-          local,
+          motion,
           input,
           (elapsed / 1000) *
             (p.chilled ? 0.5 : state.map === 2 && p.z < 0 ? 0.76 : 1),
           state.map,
         );
-        const decay = Math.exp(-elapsed / 55);
-        projected.x += (local.x - projected.x) * decay;
-        projected.z += (local.z - projected.z) * decay;
-      }
+        if (across) {
+          local.x += motion.x - projected.x;
+          local.z += motion.z - projected.z;
+          local.moving = motion.moving;
+        }
+        // Blend network corrections more gently during travel and settle
+        // completely at rest so stationary scenery can be cached again.
+        const error = Math.hypot(local.x - projected.x, local.z - projected.z);
+        peakError = Math.max(peakError, error);
+        const decay =
+          error < 0.0005
+            ? 0
+            : Math.exp(-elapsed / (local.moving && error < 0.65 ? 115 : 55));
+        // A late turn can produce a large residual. Applying it in one frame
+        // would push a walking hero backwards. Bound the correction speed
+        // below normal walking speed and settle faster on release.
+        const correction = Math.min(
+          error * (1 - decay),
+          elapsed * (local.moving ? 0.003 : 0.006),
+        );
+        peakCorrection = Math.max(peakCorrection, correction);
+        const blend = error > 0 ? correction / error : 1;
+        projected.x = local.x + (projected.x - local.x) * blend;
+        projected.z = local.z + (projected.z - local.z) * blend;
+      } else if (local) snaps++;
       if (input.fire) projected.angle = p.angle;
       local = { ...projected };
       return projected;
@@ -578,7 +889,7 @@ export function timeline() {
       enemies: state.enemies.map((e) => interpolate(e, "enemies")),
     };
   }
-  return { receive, sample };
+  return { receive, sample, sent, stats };
 }
 
 // A binary packet replaces the changed sections of a previous snapshot.

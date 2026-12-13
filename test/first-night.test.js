@@ -62,7 +62,8 @@ test("Blue armor reduces hero hits and lets the Brute pass heroes until it strik
   const input = { 1: { fire: true, auto: true } };
   tick(s, input, 0.05);
   const attack = heroes[0].power + 2 * s.wave;
-  assert.equal(e.max - e.hp, Math.round(attack * 0.2));
+  // This Brute is still outside the perimeter and has full armor.
+  assert.equal(e.max - e.hp, Math.round(attack * 0.35 * 0.2));
   assert.ok(e.z > -3);
   assert.equal(p.hp, p.max);
   assert.ok(e.plated);
@@ -113,17 +114,32 @@ test("Four active heroes need defenses but have room to miss attacks on the firs
   const party = [0, 1, 2, 3];
   for (const map of [0, 1, 2, 3]) {
     const empty = night(party, map, 1867, "Heroes only");
-    assert.ok(empty.health[1] > 0, "two warm-up waves");
+    assert.equal(empty.defenseDamage, 0);
     assert.equal(empty.win, 0, maps[map].name);
     assert.equal(
       night(party, map, 1867, "Six, intermittent fire").win,
       1,
       maps[map].name,
     );
+    const active = night(party, map, 1867, "Six with upgrades", true, 0, true);
+    assert.equal(active.win, 1, maps[map].name);
+    assert.ok(active.defenseDamage > active.heroDamage, maps[map].name);
+  }
+});
+
+test("A forward patrol can support an upgraded defense but cannot replace it", () => {
+  for (const [team, map] of [
+    [[0], 1],
+    [[4, 5], 7],
+    [[1, 2, 3], 3],
+    [[0, 1, 2, 3], 5],
+  ]) {
+    const guarded = night(team, map, 1867, "Six on patrol", true, 0, true);
+    assert.equal(guarded.win, 1);
+    assert.ok(guarded.defenseDamage > guarded.heroDamage);
     assert.equal(
-      night(party, map, 1867, "Defenses only").win,
+      night(team, map, 1867, "Heroes on patrol", true, 0, true).win,
       0,
-      maps[map].name,
     );
   }
 });

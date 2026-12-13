@@ -882,6 +882,11 @@ meter::-webkit-meter-optimum-value {
   padding: 0.64em 0.88em;
   gap: 0.9em;
 }
+.crown .spire,
+#jumps button:nth-child(3) b {
+  --site: #ff89de;
+  color: var(--site);
+}
 .crown .ward {
   --site: #ffcc69;
 }
@@ -948,7 +953,7 @@ meter::-webkit-meter-optimum-value {
   background: #fff2;
   box-shadow: 0 0 0.8em color-mix(in srgb, var(--site) 60%, transparent);
 }
-#hud.crown #boss {
+#hud.twins #boss {
   background: none;
   border: none;
   box-shadow: none;
@@ -995,7 +1000,7 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 700px) {
-  #hud.crown #boss {
+  #hud.twins #boss {
     flex-direction: row;
     top: calc(2.8vh + 5.3em);
   }
@@ -1004,7 +1009,7 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 560px) {
-  #hud.crown #boss {
+  #hud.twins #boss {
     flex-direction: column;
     top: calc(14vh + 5.3em);
   }

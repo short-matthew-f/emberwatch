@@ -92,9 +92,9 @@ export function synthFallback(ctx, destination) {
       case "volley":
       case "bolt":
       case "hostile":
-        if (!ready("shot", 0.086)) break;
-        voice(0, 3450, 730, 0.105, 0.12, "noise");
-        voice(0, kind === "arrow" ? 540 : 370, 115, 0.089, 0.09, "triangle");
+        if (!ready("shot", 0.14)) break;
+        voice(0, 1650, 570, 0.16, 0.085, "noise");
+        voice(0, kind === "arrow" ? 210 : 160, 133, 0.072, 0.043);
         break;
       case "vanish":
       case "hurt":

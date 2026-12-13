@@ -1,4 +1,3 @@
-import { forms } from "../public/arts.js";
 import { isBoon, FROST, SAFE_EYE } from "../public/encounters.js";
 import {
   fresh,
@@ -48,31 +47,31 @@ const water = [
   [-2, 1, 0],
   [2, 1, 0],
   [0, 3, 2],
-  [-4, 6, 0],
-  [4, 6, 0],
-  [-2, 7, 1],
+  [-13, 5, 0],
+  [-14, 8, 0],
+  [4, 7, 0],
   [2, 7, 1],
   [-5, 8, 2],
   [5, 8, 2],
 ];
 const vale = [
-  [-3, 9, 0],
+  [-10, 5, 0],
   [3, 9, 0],
   [0, 11, 2],
-  [-2, 12, 0],
-  [2, 12, 0],
-  [-6, 8, 1],
+  [-12, 8, 0],
+  [6, 10, 0],
+  [2, 13, 1],
   [6, 8, 1],
   [-1, 9, 2],
   [1, 9, 2],
 ];
 const moon = [
   [-18, 7, 0],
-  [18, 7, 0],
-  [-14, 7, 0],
-  [14, 7, 0],
+  [14, -8, 0],
+  [16, 3, 0],
+  [-14, 1, 0],
   [-16, 8, 2],
-  [16, 8, 2],
+  [20, -7, 0],
   [-18, 11, 1],
   [18, 11, 1],
   [-14, 11, 0],
@@ -82,14 +81,19 @@ const moon = [
 ];
 function defendFront(s, p) {
   const m = maps[s.map];
-  if (s.players.length > 1) return p.slot % 2 ? m.ward : m.core;
+  if (s.players.length >= 3) return [m.core, m.ward, m.spire, m.ward][p.slot];
+  if (s.players.length === 2 && p.slot === 1) return m.ward;
   // Solo uses only local threats and the public jump action. Stay on the
   // current front until the other crystal is under more immediate pressure.
-  const current = p.x < 0 ? m.ward : m.core;
+  const fronts = [m.ward, m.core, m.spire];
+  const current = fronts.reduce((a, b) =>
+    distance(p, a) < distance(p, b) ? a : b,
+  );
   let best = current,
     score = 13;
   for (const e of s.enemies) {
     const target = objectiveFor(s, e);
+    if (s.players.length === 2 && target === m.ward) continue;
     const d = distance(e, target) + (target === current ? 0 : 2);
     if (d < score) {
       best = target;
@@ -97,20 +101,28 @@ function defendFront(s, p) {
     }
   }
   if (current !== best && !p.warp)
-    act(s, p, { op: "warp", side: best === m.ward ? 0 : 1 });
+    act(s, p, { op: "warp", side: fronts.indexOf(best) });
   return best;
 }
-function drive(s, p, input, slot) {
+function drive(s, p, input, slot, radius) {
   // Guard the approaches. Close the gap for melee, retreat from telegraphs.
   const anchor =
     s.map === 7
       ? defendFront(s, p)
-      : s.map === 5 &&
-          slot % 2 === 0 &&
-          (s.players.length > 1 ||
-            s.enemies.some((e) => e.lane === 0 && distance(e, ward) < 8))
-        ? ward
-        : maps[s.map].core;
+      : s.map === 3 || s.map === 6
+        ? (
+            s.players.length > 1
+              ? slot % 2
+              : s.enemies.some((e) => distance(e, maps[s.map].ward) < 7)
+          )
+          ? maps[s.map].ward
+          : maps[s.map].core
+        : s.map === 5 &&
+            slot % 2 === 0 &&
+            (s.players.length > 1 ||
+              s.enemies.some((e) => e.lane === 0 && distance(e, ward) < 8))
+          ? ward
+          : maps[s.map].core;
   let x = anchor.x + (slot % 2 === 0 ? -1 : 1) * 1.3,
     z = anchor.z - 2.2;
   const threat = s.marks.find((m) => {
@@ -122,7 +134,7 @@ function drive(s, p, input, slot) {
     x = p.x + (p.x > threat.x ? 1 : -1) * 3;
     z = p.z - 1;
   } else {
-    let closest = 11;
+    let closest = radius;
     for (const e of s.enemies) {
       const d = distance(e, anchor);
       if (d < closest) {
@@ -131,7 +143,10 @@ function drive(s, p, input, slot) {
         z = e.z;
       }
     }
-    if (closest < 11 && distance({ x, z }, p) < heroes[p.hero].reach * 0.76) {
+    if (
+      closest < radius &&
+      distance({ x, z }, p) < heroes[p.hero].reach * 0.76
+    ) {
       x = p.x;
       z = p.z;
     }
@@ -176,10 +191,14 @@ export function simulate(
     origin = 0,
     specs = [],
     sites = Infinity,
+    layout,
     upgrades = true,
     fight = true,
+    guardRadius = 11,
+    rush = false,
     intermittent = false,
     transform = false,
+    branchPlan = 0,
     useArts = false,
     useDash = false,
     initial,
@@ -225,7 +244,9 @@ export function simulate(
               [2, 3, 5],
               [0, 0, 4],
             ];
-    const plan = (newOpening ? [...opening, ...usual] : usual).slice(0, sites);
+    const plan = (
+      layout ?? (newOpening ? [...opening, ...usual] : usual)
+    ).slice(0, sites);
     team.forEach((hero, i) =>
       join(s, i + 1, heroes[hero].name, {
         hero,
@@ -246,14 +267,20 @@ export function simulate(
       onBuild?.(s);
       for (const [j, [x, z, slot]] of plan.entries()) {
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
-        const heading = Math.atan2(
-          map === 7
-            ? Math.sign(x) * 16 - x
-            : map === 6
-              ? x * 0.65
-              : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
-          -3,
-        );
+        // Aim ballistas into the canal or at the western bend on the Citadel.
+        const heading =
+          map === 3 && (x < -8 || x > 0)
+            ? x < -8
+              ? Math.atan2(-17 - x, 10 - z)
+              : Math.atan2(9 - x, 11 - z)
+            : Math.atan2(
+                map === 7
+                  ? Math.sign(x) * 16 - x
+                  : map === 6
+                    ? x * 0.65
+                    : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
+                -3,
+              );
         act(s, p, {
           op: "place",
           x,
@@ -263,16 +290,16 @@ export function simulate(
         });
       }
       if (upgrades)
-        for (const b of s.builds)
-          act(
-            s,
-            s.players.find((p) => p.id === b.owner),
-            {
-              op: "upgrade",
-              id: b.id,
-              branch: transform && forms[b.type] ? 3 : 1,
-            },
-          );
+        for (const b of s.builds) {
+          const owner = s.players.find((p) => p.id === b.owner);
+          // Keep the original six signature choices as a comparison group.
+          const original = transform && heroes[owner.hero].kit[0] === b.type;
+          act(s, owner, {
+            op: "upgrade",
+            id: b.id,
+            branch: branchPlan || (original ? 3 : 1),
+          });
+        }
       if (targetMode)
         for (const b of s.builds) {
           if (priorities(b.type).includes(targetMode))
@@ -282,6 +309,9 @@ export function simulate(
               { op: "priority", id: b.id, mode: targetMode },
             );
         }
+      if (rush && (s.wave === 2 || s.wave === 4))
+        for (const p of s.players)
+          act(s, p, { op: "rush", wave: s.wave, map: s.map, yes: true });
       for (const p of s.players) act(s, p, { op: "ready" });
       for (let i = 0; i < 4000 && s.phase === "Battle"; i++) {
         if (fight && i % 5 === 0)
@@ -295,7 +325,7 @@ export function simulate(
                 continue;
               }
             }
-            if (active) drive(s, p, inputs[p.id], p.slot);
+            if (active) drive(s, p, inputs[p.id], p.slot, guardRadius);
             if (
               useDash &&
               !p.dash &&
@@ -330,8 +360,11 @@ export function simulate(
       if (s.phase !== "Build") break;
     }
     return {
+      defenseDamage: s.defenseDamage,
+      heroDamage: s.heroDamage,
       core: s.hp,
       ward: s.ward,
+      spire: s.spire,
       team: party.join(""),
       map,
       mode,

@@ -221,12 +221,51 @@ export function battleFX(scene) {
     const t = age / e.duration,
       u = 1 - t;
     const { x, z, tx, tz } = f;
-    const y = e.tower ? 2 : 1.3;
+    const y = (e.tower ? 2 : 1.3) + (f.y || 0),
+      ty = 1 + (f.ty || 0);
     if (reduced) {
       if (t > 0.67) return;
-      if (e.shot) segment(c, x, y, z, tx, 1, tz, 0.052);
+      if (e.shot) segment(c, x, y, z, tx, ty, tz, 0.052);
       else ring(c, x, z, Math.min(f.r || 0.5, 3), 0);
       glow(c, tx ?? x, 1, tz ?? z, 1.4, 0.48);
+      return;
+    }
+    if (k === "scatter") {
+      sparks(x, (f.y || 0) + 0.5, z, t, c, low ? 3 : 8, f.r * 1.8, 1.1);
+      if (!low) glow(c, x, 1, z, 1.65 * u, 0.68);
+      return;
+    }
+    if (k === "arrival") {
+      const h = 6 * u * u;
+      for (let i = 0; i < (low ? 3 : 7); i++) {
+        const angle = i * 2.4 + t * 2;
+        const X = x + Math.cos(angle) * 2.2,
+          Z = z + Math.sin(angle) * 2.2;
+        segment(c, X, 0.16, Z, X, h + 0.2, Z, 0.13 * u);
+        glow(c, X, h + 0.2, Z, u * 1.7, 0.9);
+      }
+    }
+    if (k === "reaction" || k === "upgrade") {
+      const rise = k === "upgrade";
+      const radius = rise ? 1.22 : 0.6 + 1.45 * t;
+      ring(c, x, z, radius, t * 2, rise ? 0.1 + 2.6 * t : 0.25);
+      glow(c, x, 0.7 + t, z, 3.4 * u, 1.5);
+      for (let i = 0; i < (low ? 4 : 9); i++) {
+        const a = (i * tau) / (low ? 4 : 9) + t * (rise ? 2 : 0.48);
+        piece(
+          shard,
+          i % 3 ? c : 0xfff1be,
+          x + Math.cos(a) * radius,
+          0.26 + (rise ? 2.74 * t : 4 * t * u),
+          z + Math.sin(a) * radius,
+          0.17 * u,
+          0.79 * u,
+          0.17 * u,
+          rise ? 0 : Math.sin(a) * 0.8,
+          a,
+          0.21,
+        );
+      }
       return;
     }
     if (e.beam) {
@@ -239,7 +278,7 @@ export function battleFX(scene) {
           bend =
             j === n ? 0 : 0.31 * Math.sin(j * 15.1 + Math.floor(age / 45) * 4);
         const X = x + (tx - x) * a + bend,
-          Y = y + (1 - y) * a + bend * 0.5,
+          Y = y + (ty - y) * a + bend * 0.5,
           Z = z + (tz - z) * a - bend;
         segment(c, px, py, pz, X, Y, Z, (n === 1 ? 0.21 : 0.13) * u);
         segment(0xfff8ff, px, py + 0.052, pz, X, Y + 0.052, Z, 0.055 * u);
@@ -248,7 +287,7 @@ export function battleFX(scene) {
         py = Y;
         pz = Z;
       }
-      glow(c, tx, 1, tz, 2.6, u);
+      glow(c, tx, ty, tz, 2.6, u);
       return;
     }
     if (e.shot) {
@@ -258,11 +297,11 @@ export function battleFX(scene) {
         rain = k === "volley";
       const sx = rain ? tx - 0.8 : x,
         sz = rain ? tz - 0.6 : z,
-        sy = rain ? 5 : y;
+        sy = rain ? ty + 4 : y;
       const height = lob ? 3.5 : fire ? 1.5 : k === "spirit" ? 0.68 : 0.24;
       const X = sx + (tx - sx) * q,
         Z = sz + (tz - sz) * q,
-        Y = sy + (0.83 - sy) * q + 4 * height * q * (1 - q);
+        Y = sy + (ty - 0.17 - sy) * q + 4 * height * q * (1 - q);
       if (q < 1) {
         const w = lob ? 0.65 : fire ? 0.46 : k === "spirit" ? 0.33 : 0.19;
         piece(
@@ -287,7 +326,7 @@ export function battleFX(scene) {
             a = 1 - i / (steps + 1);
           const tailX = sx + (tx - sx) * b,
             tailZ = sz + (tz - sz) * b,
-            tailY = sy + (0.83 - sy) * b + 4 * height * b * (1 - b);
+            tailY = sy + (ty - 0.17 - sy) * b + 4 * height * b * (1 - b);
           segment(
             i === 1 && !lob ? 0xfff8d2 : c,
             px,
@@ -307,6 +346,8 @@ export function battleFX(scene) {
         const v = (age - flight) / 148;
         glow(c, X, Y, Z, (fire || lob ? 3 : 1.9) * (1 - v), 1.8);
         sparks(X, Y, Z, v, c, low ? 2 : 5, 0.8, 0.48);
+        if (e.tower && !low && v < 0.8)
+          ring(c, X, Z, (0.2 + v) * (lob ? 2.2 : 1), 0, ty - 0.72);
       }
       return;
     }

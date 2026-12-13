@@ -6,22 +6,37 @@ const pages = [
       [
         "1",
         "Scout",
-        "Glowing arrows mark the incoming lanes. Open Scout wave to see what’s coming and ping a lane for your party.",
+        "Select a gate marker to see the spawn order and destinations. Press N to compare gates. Choose View gate to inspect the terrain, then X to return. On waves 2 and 4, vote for Rush before readying up. Everyone must opt in. Keep all bases safe for bonus team gold.",
       ],
       [
         "2",
         "Build",
-        "Choose a defense, then place it on open ground by a road. Cover the junctions first. Team gold and defense slots are shared. Check the map budget before starting.",
+        "Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
       ],
       [
         "3",
         "Fight",
-        "Start the wave. Hold Space to attack the nearest enemy, or aim with the mouse. On touchscreens, move with the left stick and hold Fire.",
+        "Catch leaks. Heroes deal 75% extra damage to enemies within 4.5 units of their target base. Hold Space for auto-aim, aim with the mouse or hold Fire on touch.",
       ],
       [
-        "3+",
+        "E",
+        "Divert the center gate",
+        "On Frostspire and Citadel, press E or tap the switch while building to toggle automatic use every wave. In combat, arm it once from anywhere. The first eligible troop at the fork starts a 10s detour. Bosses, flyers and siege Invokers keep their normal routes.",
+      ],
+      [
+        "Y",
+        "Battlefield controls",
+        "During building, cycle the minecart track, Sun shrine, return rift or lava vent. Each runs automatically until you switch it off. Check N for details.",
+      ],
+      [
+        "!",
+        "Siege rune",
+        "From wave 3 in the Mines, Pass, Citadel and Temple, watch for an orange rune. The siege Invoker can deal 110 damage to its target base from there. Land a defense hit on the approach or during its 3s cast. Disrupt gives it priority.",
+      ],
+      [
+        "◆",
         "Armored Brutes",
-        "From wave three, armored Brutes push past heroes, resist most hero damage and ignore new stuns for 3s after one ends. One tower hit or a clash with a wall breaks the armor.",
+        "Expect blue armor from the first wave in the opening Adventure chapters. A tower hit or a clash with a wall breaks it. Until then, Brutes push past heroes and resist most hero damage.",
       ],
       [
         "»",
@@ -72,7 +87,12 @@ const pages = [
       [
         "T",
         "Targeting",
-        "Select a defense to change targeting, repair or upgrade it. Move or sell it between waves.",
+        "Select a defense to repair or upgrade it. Spikes, Bramble and Oil are safe from attacks and spend 8 HP each time they trigger.",
+      ],
+      [
+        "3",
+        "Tower paths",
+        "At level 2, select Choose path to compare three level 3 upgrades. Change paths between waves for half the original build price. Switching preserves your health percentage. From level 4, select Infuse for free. Pair Cinder and Rime defenses to trigger steam damage.",
       ],
       [
         "V",
@@ -82,7 +102,7 @@ const pages = [
       [
         "G",
         "Ready up",
-        "Use N for a wave forecast. Press M or tap the wave number to scout or signal a spot. Press F for a quick ping.",
+        "Every player must press G or tap Ready. Press G again to withdraw before everyone is ready. Use N for a wave forecast.",
       ],
     ],
   ],
@@ -124,7 +144,7 @@ const pages = [
       [
         "I",
         "Equipment",
-        "Open the Armory between waves before you ready up. Each wave brings gear. Your first item in each slot equips automatically.",
+        "Tap your glowing portrait to spend points or choose abilities. I opens equipment. Compare weapons side by side before you equip or temper them.",
       ],
       [
         "◆",

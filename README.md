@@ -2,6 +2,229 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Elements, battlefields and awakened relics · v4.7.0-beta.1
+
+### Tower combinations
+
+Choose an existing path at level 3. From level 4, select a defense and choose **Infuse** between waves. Changing or clearing the infusion is free. It stays with the tower through path changes and solo checkpoint recovery. Every three seconds an infused defense can mark up to three enemies within 4 units, increasing to 5 units at level 5. Walls, traps and support towers also project this effect.
+
+- **Cinder** increases defense damage against marked enemies by 8% for 2.5 seconds.
+- **Rime** slows targets for 0.8 seconds and leaves a cold mark for 2.5 seconds.
+- **Steam** consumes opposite marks for 24 base damage, or 36 if the triggering defense is level 5. A target needs 2.5 seconds to take another mark. Two players can set this up together. A solo player can do it with any two upgraded defenses.
+
+### Battlefield controls
+
+Press **Y** or tap the named button while building to cycle the team setting. Press **N** for the forecast. All four mechanisms start off, cost no gold and work automatically each wave until changed. Your solo save remembers the setting. **E** remains the bridge, floodgate or jump shortcut where available.
+
+| Map | What to try |
+| --- | --- |
+| Hollow Mines | Set a minecart on the longest approach. Every 16 seconds it travels outward along the chosen road and hits each eligible ground enemy once per pass. |
+| Sunfall Vale | Restore the Sun shrine on the side you intend to leave. It strikes up to three targets within 7 units every four seconds. |
+| Moonrift Bastion | Pick a base. The first eligible arrival opens a 10-second window for all roads to that base. Affected enemies return to an earlier point on the same road once. Bosses, flyers and siege Invokers pass through. |
+| The Ashen Crown | Pick a vent lane. The crater moves each wave. Its first eruption at 6 seconds hits ground enemies and pauses defenses inside for three seconds. It erupts again every 12 seconds. You cannot build inside the active site. Move existing towers for free during building. |
+
+### Boss hunts and music
+
+Veteran and Nightmare boss clears grant an **awakened** variant of the local legendary weapon in Campaign and Free Play. Each keeps its normal fifth-hit ability and adds a second effect. For example, Rimeheart strengthens defenses against slowed foes and Tidecaller repairs your weakest defense from anywhere. Browse all eight effects under **Armory → Relics**. Compare gear and filter the pack by Awakened, Locked or Unlocked. The first awakened copy of each weapon is automatically locked if there is room. A completely locked full pack still converts new spares into shards. Game Night keeps its own draft.
+
+Use **Settings → Sound & music → Soundtrack** to assign local audio for All phases, Build, Battle, Boss or Victory. Phase tracks take priority and crossfade during play. Missing tracks fall back to All phases or the original score. Tracks stay in the current tab. The sound pass also adds spatial ambience, boss and victory cues, and softer rapid bow fire. Combat sparks use the existing batched particle renderer and respect reduced motion.
+
+### Checks for this version
+
+- Run `npm run balance:works` for paired Adventure runs on all four maps with six solo heroes and three seeds. The scripted tower strategies won 72/72 with mechanisms off and 72/72 with them enabled. Run `npm run balance:works -- --no-towers` for the one-seed control with mechanisms enabled. Those heroes won 0/24. These figures check specific strategies and cannot predict human difficulty.
+- Run `npm run stress:works` for four simulated clients with active mechanisms and mixed level-four infusions at 100 and 150 ms round trips, including intermittent stalls. The 16 local runs recorded zero hard snaps. They do not measure production latency or GPU frame rate.
+- With Chromium installed and a local server running, use `npm run test:works` for the map controls, tower menu, local music switching and equipment comparison.
+
+## Drawbridge and floodgate · v4.6.0-beta.1
+
+- [Frostspire Pass](https://github.com/short-matthew-f/emberwatch/blob/campaign-atlas/docs/maps/README.md#3-frostspire-pass) has a drawbridge. Send the center column west to share a kill zone with the left road. A wave-one Grunt takes about 10 extra seconds to reach the Crystal.
+- [Sunken Citadel](https://github.com/short-matthew-f/emberwatch/blob/campaign-atlas/docs/maps/README.md#4-sunken-citadel) has a floodgate. Send the center column around the eastern wall to buy about 11 seconds at wave-one Grunt speed. The road returns to the throne hall. Keep an eye on the separate Ward.
+
+Both are optional. Press **E** or tap the named control during building to switch **Auto** on for the map. This choice survives solo checkpoint recovery. For manual control, leave Auto off and press **E** once during combat from anywhere. The whole team shares one free use each wave.
+
+The first eligible center enemy to reach the fork after arming starts the 10-second window. Follow the teal arrows on the field or the tactical map. Troops already on a detour finish it even after the countdown ends. Enemies past the fork and all bosses, flyers and siege Invokers keep their original routes.
+
+Run `npm run balance:diversions` for 96 simulated solo Adventure runs with six heroes, two maps, four seeds and two settings. The same scripted builds and controls cleared 46 of 48 trials without activation and 47 of 48 with Auto. Each hero cleared both maps in both settings. These are repeatable strategy checks, not player win-rate estimates. Use `npm run test:diversions` with the server running and Chromium installed for browser checks.
+
+## Skyreach crossing · v4.5.0-beta.1
+
+[See the crossing in the atlas](https://github.com/short-matthew-f/emberwatch/blob/campaign-atlas/docs/maps/README.md#5-skyreach-temple). Follow the teal arrows up the east or west ramp. Walk north or south through the trench for the lower route. The rails guide dashes along the bridge.
+
+Any player can place or move a defense onto a teal **+**. Each post takes one defense at its usual cost and range. Click in the center to build on the lower road. Traps, barriers, basic melee attacks, collecting gold and helping a downed teammate respect the two levels. Ranged fire can cover both. Build-phase saves remember which road you were on.
+
+## High ground · v4.4.0-beta.1
+
+Look for gold double chevrons in Hollow Mines, Sunken Citadel, Skyreach Temple and The Ashen Crown. Each has three terraces. Place a ranged tower on the flat top to add **2 units of range** after upgrades. Moving off the top removes the bonus. Check the range and road markings before building. Rock shelves still block direct shots.
+
+- In **Hollow Mines**, follow the rails down the eastern cutting. Use either ramp to enter or leave.
+- In **Sunken Citadel**, the cutaway castle hall frames the fast route. The pillars along the walls leave the red carpet in view.
+- In **Skyreach Temple**, the southeast gate sends troops around a pool to the bridge. Both side columns pass above the short north road. The bridge fades when the underpass needs to be visible. Save traps and barriers there for the north column. Ranged fire can cover both levels.
+- In **The Ashen Crown**, the eastern gate opens inside the keep. Watch for troops marching north before they turn back toward the objectives.
+
+## Split fronts · v4.3.0-beta.1
+
+[Browse all eight maps](https://github.com/short-matthew-f/emberwatch/blob/campaign-atlas/docs/maps/README.md). Each base has its own health. Losing any one ends the run. Open **N** to inspect the spawn order and destinations. Tap a health bar to ping the party or press **M** to check threats at every base.
+
+| Map | Ward roads | Crystal roads | Spire road |
+| --- | ---: | ---: | ---: |
+| Sunken Citadel | 59 | 39 and 99 | — |
+| Sunfall Vale | 45 and 80 | 59 and 88 | — |
+| Moonrift Bastion | 64 and 106 | 82 | 64 |
+
+Distances follow the bends in world units. Sunken Citadel and Sunfall Vale each retain one boss. Moonrift has three bases and two bosses. The east column can threaten the Spire while you fight the twins elsewhere. Old solo checkpoints keep their previous health and start newly added bases at full health.
+
+## Long roads · v4.2.0-beta.1
+
+Select a gate, then **View gate** to plan an opening defense. **X** returns to your hero and **V** shows the island. The gate report estimates travel from spawn for an unopposed Grunt, including Rush. Its queue lists spawn times.
+
+- **Hollow Mines** and **Sunken Citadel** have long switchbacks around deep pits and flooded courtyards. You can shoot across the openings. Foot traffic and foundations need solid ground. Tall ridges still block direct fire.
+- **Sunfall Vale** has an orchard Ward and a lakeside Crystal. **Moonrift Bastion** splits the northern wave around a central rift. Guard the fork early or build a separate fallback at each objective.
+- **The Ashen Crown** sends its western column around a spiral, with a shorter central approach and a long eastern arc. Each boss can target heroes within 17 units.
+- On these five maps, the first defense hit against a ground enemy ends its faster march. That hit also deals 50% extra damage against non-boss ground troops. An early trap buys time for the entire downstream defense. Towers at a late junction can cover more routes.
+- Old solo saves retain legal building positions. A displaced defense moves to the nearest available half-unit grid point.
+
+Run `node scripts/moonrift-layouts.js` to compare four six-site plans over eight matching Adventure seeds. The simulated heroes guard the objectives even when some towers cover the north gate. A human team patrolling the fork may get different results.
+
+## Smoother co-op · v4.1.0-beta.1
+
+Press **F2** during play or open **Settings → Game options → Performance overlay**. Your choice stays on this device. The panel updates twice a second and accepts no clicks.
+
+- **FPS, ms/frame and Peak** show how often frames arrive, their average interval and the longest interval in the sample. At 60 FPS each frame has about 16.7 ms. Draw calls and triangles describe the last rendered frame. If turning or moving at high zoom spikes frame time in solo play too, try Graphics → Performance.
+- **Ping** measures a WebSocket round trip. **Jitter** measures variation in incoming update timing and includes browser stalls. **Buffer** is the target delay for other heroes and enemies. It rises during uneven delivery and gradually falls on stable connections. Your hero responds locally.
+- **Server peak** is the most expensive simulation step for this room since the previous ping probe, normally about three seconds. It excludes network transit, serialization and waiting for CPU time. The simulation runs every 50 ms.
+- **Correction** is the largest positional adjustment applied to the local hero in a single render frame during the sample, in map units. Large discontinuities such as warps show up separately as **Hard snaps**.
+
+The server acknowledges the sequence and first simulation tick of the controls it applies. The browser subtracts movement already simulated, ignores redundant held-direction updates and replays recent changes. A camera filter dampens small corrections while following online. Panning, fast travel and reduced motion bypass the filter. The server still decides movement, combat and spending. Deploy server and client together for acknowledgements. Older rooms fall back to clock-based prediction.
+
+### Reproducing the performance checks
+
+- `npm run stress` runs four local clients through wave six on Emberfall Keep, Frostspire Pass, Sunken Citadel, Skyreach Temple and Moonrift Bastion. On Frostspire and Citadel each client must see approaching enemies, diverted troops and timer expiry. On Skyreach each client must see both heroes crossing on separate levels and receive enemy traffic on both roads. Each pair uses the same seed, a 60 Hz virtual display, a 20 Hz simulation, either 100 or 150 ms round trips, variable delay and periodic 125 ms stalls in both directions. The harness compares acknowledgement replay with the same build's clock fallback. When acknowledgements are unavailable, replay across recent turns is limited to one round trip, with a floor of one tick and a cap of 300 ms. It uses real control scheduling, binary deltas, decoding and movement prediction. This is an accelerated simulation. It does not render or contact Fly.io.
+- `errorP95` measures the 95th percentile of the distance between local movement and the replay target before smoothing. `correctionMax` is the largest adjustment after smoothing. The two quantities can differ substantially during a stall. The reported server cost includes simulation, packing and binary encoding. Download estimates exclude transport overhead.
+- With the server running and Chromium installed, run `npm run test:performance` for nine camera positions at 2× zoom with four heroes and `npm run test:overlay` to verify F2, settings and a compact screen. The renderer groups static scenery by geometry, shading and shadow behavior, then skips tiles outside the projected camera bounds. The camera test measures submitted work. Frame rate depends on the actual GPU.
+
+On the fixed 960 × 540 camera route, average calls and submitted triangles fell from 178 and 127,718 to 126 and 50,094 on the Keep, and from 141 and 114,295 to 120 and 60,102 on Moonrift. In the ten matched network cases, acknowledgements reduced the 95th-percentile prediction mismatch by 37–50% at a cost of roughly 1 KB/s per player. Peak mismatch during a stalled turn could be higher with acknowledgements. No hard snaps occurred, and the largest single walking correction was 0.05 units at the simulated 60 Hz.
+
+## Living battlefields · v4.0.0-beta.1
+
+Try a Bolt tower on the inside of the western bend in Hollow Mines. Slide it along the bend before building. **Mint dashes** mark the road it can hit. **Red crosses** mark ground targets inside its reach that a raised shelf hides. A single step can open a second firing lane. Shelves also block movement and construction. Lobbed shots can clear them, and flyers can be targeted above them.
+
+Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops at the orange rune to cast for three seconds. One damaging defense hit anywhere on its approach or during the cast cancels the spell for good. An early trap, a tower set to Disrupt or a shot across the bend can save 110 HP at the targeted base. Killing the Invoker also works. Check the gate again next wave because the rune moves.
+
+Gates open for incoming groups. Enemies round corners in staggered files, and their strides follow the distance they travel. Watch for colored reaction names when attacks combine and for changes to a tower's silhouette as it ranks up.
+
+**Returning solo players** can resume older checkpoints. If terrain covers a former tower site, the game moves that tower to the nearest valid half-unit grid position and keeps its upgrades. Check firing angles before readying up.
+
+### Layout and testing notes
+
+We studied the overhead plans for [The Deeper Well](https://dundefplanner.com/images/map/The_Deeper_Well.png), [The Ramparts](https://dundefplanner.com/images/map/The_Ramparts.png), [Glitterhelm Caverns](https://dundefplanner.com/images/map/Glitterhelm_Caverns.png) and [The Summit](https://dundefplanner.com/images/map/The_Summit.png) on DunDefPlanner. The useful measure of scale was how many approaches a single firing position could cover. Emberwatch uses original terrain and routes, from the Keep's compact 38 × 26 bounds to Moonrift's 72 × 46 split front.
+
+Run `node scripts/placement.js 3` for 324 solo Adventure simulations. The script compares courtyard, road and split positions across three maps, all six heroes, two site limits and three seeds. Each comparison holds the starting budget, kit order and upgrade policy fixed. The `hp` column gives remaining crystal health as a percentage. Run `npm run test:battlefields` with the local server running and Chromium installed to render all eight maps and the Mines placement preview.
+
+## Gate previews and formations · v3.9.0-beta.1
+
+Select an active gate during the build phase for a list of incoming enemies, spawn times and destinations. The number beside the gate name counts enemies. Icons show priority threats and **+** counts additional enemy types. The markers step aside while you place or manage a defense. You can always press **N** during the build phase and select an active gate name in the Scout table.
+
+Times start when combat begins. The preview updates when the party changes or everyone agrees to Rush. It covers scheduled spawns, including elite traits, optional hunts and both branches of the Moonrift center gate. The bosses in Hollow Mines and Skyreach Temple can summon extra enemies during combat.
+
+- **Armored convoy** appears from wave four. A Healer keeps behind a Brute on the same road and holds its pulse until a nearby enemy is injured. The pulse restores 10% health in solo and 14% in co-op. Use Disrupt to target the Healer or catch both enemies in an area attack.
+- **Ghost vanguard** joins from wave five. A Herald speeds up a Wraith that can cross barricades. Stop the Herald early or slow the pair and cover the road behind the wall.
+
+These formations use existing troops. They take different gates and stay on opposite fronts on maps with two objectives. No additional enemies, rewards or network messages are required.
+
+## Tower paths · v3.8.0-beta.1
+
+Every defense now has three level 3 paths. **Armory → Skills** lets you browse all six defenses for the selected hero. Select a placed defense during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
+
+- Take **Haste** for sustained damage or **Reach** to cover a second road. Wall and Bulwark offer **Thorns** for retaliation and **Fortify** for extra health.
+- The third path is unique to each defense. Try Comet upstream of a Rift with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Reactor with Meltdown.
+- At levels 3–5 use **Change path** between waves for half the original build price, rounded up. Any teammate can spend the shared gold. The defense keeps its level, health percentage rounded down to whole HP (minimum 1), owner, targeting, damage and kills. Changing paths adds nothing to resale value.
+
+<details>
+<summary>All 31 signature forms</summary>
+
+| Hero | Defense | Form | Effect |
+| --- | --- | --- | --- |
+| Ranger | Bolt | Splitshot | Bolt hits a second target in range for 75% damage. |
+| Ranger | Blaze | Wildfire | Blaze reaches 3.3 units from impact instead of 2.4. Catches groups on adjacent roads. |
+| Ranger | Frost | Deep freeze | Stun already slowed enemies for 0.55s before refreshing the slow. |
+| Ranger | Spikes | Giant slayer | Spikes deal double damage to Brutes and bosses. Wear stays at 8 HP per trigger. |
+| Ranger | Roost | Talon | The falcon marks its prey for 2s. Marked targets take 10% more damage from all sources. |
+| Warden | Ballista | Harpoon | Ballista pins the lead target for 0.8s. Bosses slow instead. |
+| Warden | Rotor | Whirlwind | Deal 75% extra sweep damage when at least three ground enemies are in reach. |
+| Warden | Bulwark | Shield bash | Every sweep stuns ground enemies for 0.55s. Stops charging foes. |
+| Warden | Decoy | Siren | Slow ground enemies for 1.6s with every lure. Bosses slow even though they resist the lure. |
+| Warden | Catapult | Quake | Stun every ground enemy caught in the blast for 0.7s. Bosses recover sooner. |
+| Arcanist | Arc | Sun arc | Arc trades chains for a double hit and a 2s burn. Deals 30% extra impact damage to bosses. |
+| Arcanist | Comet | Meteor | Direct hits deal double damage. Nearby enemies still take normal splash and burn. |
+| Arcanist | Rift | Rupture | Deal double pulse damage to burning enemies. Pair with Comet or Sun arc. |
+| Arcanist | Well | Vortex | Pull twice as far toward the center. Deal double damage to bosses instead of moving them. |
+| Arcanist | Prism | Refraction | At three or more charges, split a second beam to a nearby foe for 60% of the charged hit. |
+| Mystic | Spirit | Bloom | Spirit heals the most wounded nearby hero by 6 HP per shot, or hits 40% harder if nobody needs healing. |
+| Mystic | Grove | Orchard | Each healing pulse also repairs the most damaged defense in range for 18 HP. |
+| Mystic | Chill | Winter veil | Nearby defenses take 20% less damage from attacks. Multiple veils do not stack. |
+| Mystic | Bramble | Thicket | Root ordinary enemies for 1.4s and bosses for 0.45s. Wear stays at 8 HP per trigger. |
+| Mystic | Guardian | Sanctuary | Every sweep repairs up to three damaged defenses in reach for 14 HP each. |
+| Summoner | Crypt | Reaper | Crypt hits 38% harder above half health, then splashes 75% damage below half. |
+| Summoner | Golem | Granite | Regenerate 36 HP per second during battle instead of 12. Holds long engagements. |
+| Summoner | Wisp | Frost nova | Chill foes within 2.8 units of impact and splash 80% damage instead of 40%. |
+| Summoner | Bones | Gravedigger | The skeleton deals double damage to targets below half health. |
+| Summoner | Lich | Soul link | Each enemy drained also restores 5 HP to the most wounded hero in range, up to 25 HP per pulse. |
+| Alchemist | Flask | Vitriol | Flask coats its whole splash in acid for 2s, amplifying follow-up hits. |
+| Alchemist | Acid | Solvent | Acid slows targets for 1.25s and lasts 4s instead of 2s. |
+| Alchemist | Still | Backdraft | Coat unoiled targets for 3s after each hit. The next fire hit can ignite them for double damage. |
+| Alchemist | Oil | Caustic tar | Also coat enemies in acid for 2s. They take 12% more damage while coated. |
+| Alchemist | Reactor | Meltdown | Igniting oil deals triple damage instead of double. Place Oil before the blast zone. |
+| All heroes | Wall | Living stone | Recover 2% of maximum HP per second during battle. Best against steady chip damage. |
+
+</details>
+
+For a repeatable balance check, run the following from the project root. The first command compares four upgrade plans on the same eight maps and 14 solo or co-op parties. The last plan uses the original six signature choices and defaults to Haste or Thorns elsewhere. The second command tests every solo hero on each Game Night stage independently.
+
+```sh
+node scripts/tower-share.js 1867 0 "Six signatures" "Six reach" "Six haste" "Six with upgrades"
+node scripts/night-balance.js 1867 6 1 continuous signatures
+```
+
+## Rush waves and gate reports · v3.7.0-beta.1
+
+On waves **2 and 4** open **Scout** with **N** during the build phase. Select Rush for a harder, shorter wave. Solo players can enable it directly. In co-op everyone must vote for it, then use **G** or Ready as usual. A split vote starts the standard wave when everyone is ready. Unready to change your vote. Disconnecting clears your vote and readiness. Once combat begins the choice is locked for that wave. Each new wave starts with Rush off.
+
+- Spawn gaps shrink by 40% and enemies move 20% faster. Some regular enemies become shielded Bastions. Counts, routes and ordinary kill rewards stay the same.
+- Bastions take half damage until a living hero gets within five units. Move up to break the orange shield and let towers finish the job. Any class can do it.
+- Clear wave 2 for **35 extra team gold** or wave 4 for **55** if the crystal and ward take no damage that wave. Past damage does not count. A breach costs only the bonus. Enemies keep their speed and normal wave rewards still apply.
+- Open Scout or Party camp after combat for the last wave’s defense share, lost defenses and HP lost by gate. Coral rings mark breached gates on the next forecast. The defeat screen shows the same breakdown. Solo saves keep the report, and a resumed game always starts with Rush off.
+
+### Verify Rush
+
+Run `npm test` and `npm run test:rush-online`. The latter starts a local server and checks all four votes, an offline seat, reconnection and the separate ready check. With Playwright, Chromium and a running server, `npm run test:rush` checks the voting interface and payouts at three viewport sizes using simulated multiplayer packets.
+
+Compare strategies with `node scripts/tower-share.js 1867 0 "Six with upgrades" "Six unattended" "Six with Rush" "Six unattended with Rush"`. Repeat with seed 3734. Each Rush column records a successful bonus (1), a breach (−1), a standard wave (0), or an unreached wave (blank). For a solo Game Night sample use `node scripts/night-balance.js 1867 6 1 continuous forms --rush`. Set the party size to 4 for mixed teams and teams of four identical heroes. Game Night simulations test stages independently.
+
+## Defense balance · v3.6.0-beta.1
+
+- **Control the lane.** Ranged towers gain 1.2 units of starting reach and another 0.45 per upgrade. The Ballista has a wider firing arc. Placement and relocation previews show the new coverage. Defense damage and enemy health scale together as players join. Each enemy keeps its original scaling for its lifetime. The flooded Citadel has a gentler party health ramp.
+- **Fight beside defenses.** An enemy more than 11 units from its goal takes 35% hero damage (20% on the five long-road maps) until a defense hits it. A single hit from a forward tower or trap restores full hero damage against that enemy. Marked hunt targets skip this penalty. Other effects, including armor, still apply.
+- **Catch leaks.** Heroes deal 75% extra damage against enemies within 4.5 units of their own objective. On split maps the bonus follows the enemy’s assigned crystal or ward. The hero can attack from any distance within reach.
+- **Check your setup.** Open Party camp between waves, or look at the results after a victory or defeat. The two colors show cumulative damage on this map. The totals exclude overkill and keep credit for lingering effects and lost defenses. Individual player totals combine personal damage and owned defenses. Older solo checkpoints start tracking the split when resumed.
+
+### Reproduce the balance checks
+
+Run `npm run --silent balance:towers -- 1867 0` for CSV results. The first number is the random seed and the second selects Adventure (0), Veteran (1) or Nightmare (2). The default sample covers all eight maps with six solo heroes, two pairs, one trio and five four-player parties. Each run independently simulates earlier map rewards and invests in hero damage first. The team builds at up to six planned sites, upgrades between waves and keeps attacking with basic attacks and available skills.
+
+Use `node scripts/tower-share.js 1867 0 "Heroes only" "Two towers" "One tower each" "Six unattended" "Six with upgrades" "Heroes on patrol" "Six on patrol"` to compare strategies. The two- and four-site controls skip upgrades. The unattended team still builds between waves. Patrols chase enemies within 22 units of the objective instead of the usual 11. The CSV uses stable map and hero IDs, zero-based. Damage is measured at impact. No rule forces the damage split or the outcome. For Game Night, use `node scripts/night-balance.js 1867 6 4 continuous forms` and change the party size from 4 to 1 for solo runs. These runs test specific strategies and do not estimate human win rates.
+
+## Playtest update · v3.5.0-beta.1
+
+- **Ranger audio** uses five quieter releases and separate recordings for tower bolts, Ballista shots and volleys. The music is unchanged. Listen in Settings or hold Space at the practice target.
+- **Hero upgrades** appear in camp and on your portrait between waves. Click the portrait to open the first available choice. Press **I** to go directly to equipment. Gold diamonds mark Armory tabs with outstanding points or choices. New skill and dash alternatives clear when viewed. Unspent points, unpicked paths and perks, unbound runes and missing dash choices stay visible.
+- **Weapons** appear side by side when selecting a replacement, previewing a forged weapon or comparing a boss drop. Select an equipped weapon to preview its next temper rank and the actual change after stat caps before spending shards.
+- **Co-op** requires every player to press **G** or tap Ready each wave. Repeat to withdraw before the last player confirms. An offline seat blocks starting until the player returns or the seat expires.
+- **Camera** follows the same interpolated hero position you see in solo play. Online movement prediction now uses server tick timing to smooth over variations in packet arrival.
+- **Ground traps** include Spikes, Bramble and Oil. They cannot be targeted, hexed or damaged by attacks. Hitting a group costs 8 HP once per trigger. Empty lanes and flying targets cost nothing. Inspect the remaining triggers and repair a trap before the last one fires. Upgrading restores its health. Decoys still draw attacks.
+- **Adventure** in the first four campaign chapters has earlier armored enemies, shorter spawn intervals, tougher troops and stronger bosses. The extra Brutes replace ordinary enemies and pay the same gold as the enemies they replace. Other modes retain their wave schedules.
+
+Run `npm run --silent balance:opening` for per-run CSV results across two seeds, four opening chapters, 16 team compositions and three play styles. Each map starts with independently rolled gear from earlier chapters. The two-tower strategy uses no upgrades. The six-site strategy upgrades defenses and attacks intermittently. The hero IDs follow the order on the selection screen. These simulations compare strategies. Human win rates may differ. Use `npm run test:advancement`, `npm run test:forge` and `npm run test:rewards` with a running server and Playwright to check the menus.
+
 ## Party loot · v3.4.0-beta.1
 
 - **Between waves** everyone sees the party’s Rare, Epic and Legendary finds. Click the map or press a gameplay key to dismiss the banner. Open **Party camp → Wave finds** to review them until the next battle. Your personal preview shows changes after stat caps, including set bonuses and charm runes you would lose.
@@ -98,7 +321,7 @@ Use `npm run test:difficulty` against a running local server with Chromium insta
 
 ## Second skills and tower forms
 
-The signature skill stays on **Q**. The second combat skill uses **B** or its HUD button. It costs 25 mana and has its own 14-second cooldown. Choose which skill to carry in **Armory → Skills** before readying up. Each hero's first defense also has a special form available at tower level 3. It costs the same as Haste or Reach, and the choice stays with that structure.
+The signature skill stays on **Q**. The second combat skill uses **B** or its HUD button. It costs 25 mana and has its own 14-second cooldown. Choose which skill to carry in **Armory → Skills** before readying up. Every defense can choose its signature form at level 3. The table shows each hero’s first defense.
 
 | Hero | Level 8 · B | Level 14 · alternate B | Level 3 tower option |
 |---|---|---|---|
@@ -184,7 +407,7 @@ For a group of four, start with **one shared vCPU, 512 MB RAM, one Machine**. Th
 
 - Pick a region near the group. The default `iad` is Ashburn, Virginia. In a test room each player can read their region and round-trip time under the room code. Compare the slowest player's normal readings across candidate regions between matches. Choosing a closer region can help more than buying a larger CPU when latency comes from distance.
 - The server runs the simulation at 20 Hz and sends shared binary updates. Full snapshots arrive at least once per second, on join and after backpressure. Between full snapshots, matching byte runs are reused. Unchanged rooms drop to one update per second. Missed ticks trigger at most four simulation steps per callback. A slow connection skips stale updates and receives current state when writable.
-- The local hero predicts movement only. The server decides damage, purchases and outcomes. Remote motion uses an 80 ms interpolation buffer. The displayed ping measures WebSocket round-trip time, excluding that buffer. A dropped connection or a refresh in the same tab triggers automatic reconnection. The server holds a disconnected hero for 20 seconds. A refresh reuses the seat key stored in that tab. Leaving the room releases the seat. A server restart loses the room.
+- The local hero predicts movement only. The server decides damage, purchases and outcomes. Remote motion starts with an 80 ms interpolation buffer and adapts between 65 and 175 ms. The displayed ping measures WebSocket round-trip time, excluding that buffer. A dropped connection or a refresh in the same tab triggers automatic reconnection. The server holds a disconnected hero for 20 seconds. A refresh reuses the seat key stored in that tab. Leaving the room releases the seat. A server restart loses the room.
 - The container precompresses JavaScript, HTML and CSS at build time. Fly checks `/healthz`. Idle shutdown is enabled. Leave it on for occasional games. If first-load latency matters, setting `min_machines_running = 1` keeps a Machine running at additional cost.
 
 **Measure after deploying.** Check `fly status --app YOUR_NAME` for one Machine and `fly checks list --app YOUR_NAME` for passing checks. In Fly's Grafana, watch CPU Quota Balance and Throttling, memory, and restarts while testing later waves. A shared vCPU gets 5 ms per 80 ms at baseline plus accumulated burst time. If throttling repeatedly coincides with hitching, try a second shared vCPU on the same Machine or a performance CPU. Restart between matches. Adding replicas requires room-aware routing first.
@@ -279,13 +502,13 @@ Companions share their home tower's slot and upgrades and return home between wa
 
 ### First night in v2.8
 
-Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend the shared gold on upgrades as well as replacements. The first wave uses one road, the second opens the flanks and the third introduces **armored Brutes**.
+Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend the shared gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
 
-Brutes with blue shoulder plates push past heroes. They resist 80% of hero damage on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
-Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. Solo enemy health and spawn cadence stay the same. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
+Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
 
-Ground enemies cross the first three road segments of Sunfall Vale and Moonrift Bastion 45% faster. They return to normal speed on the approach. From wave four, two grunts in each of the final three chapters are replaced by specialists. Expect Wraiths in Sunfall Vale, Saboteurs at Moonrift Bastion and armored Brutes at The Ashen Crown. Scout the wave with **N** to see the updated counts. Free Play and replays use the same map rules.
+Ground enemies march 60% faster in Sunfall Vale and Moonrift Bastion and 35% faster in Hollow Mines, Sunken Citadel and The Ashen Crown. The bonus ends at the first defense hit or the last 22 units of road. From wave four, two grunts in each of the final three chapters are replaced by specialists. Expect Wraiths in Sunfall Vale, Saboteurs at Moonrift Bastion and armored Brutes at The Ashen Crown. Scout the wave with **N** to see the updated counts. Free Play and replays use the same map rules.
 
 ### Boss encounters in v2.5
 
@@ -331,7 +554,7 @@ Sixteen defenses aim at individual targets. Use the buttons or press **T** to ch
 | Order  | Behavior                                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Auto   | Preserves the tower's usual behavior. Most fire at the nearest enemy. Prism holds a lock and Roost favors flyers.                       |
-| First  | Targets the shortest remaining route to the enemy's own objective. Useful against leaks near the Ward or Crystal.                       |
+| First  | Targets the shortest remaining route to the enemy's own objective. Useful against leaks near any base.                       |
 | Heavy  | Favors the highest maximum HP, even as the enemy takes damage. Useful for sustained attacks on bosses.                                  |
 | Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Bolt, Blaze, Ballista, Arc, Comet, Spirit, Prism, Crypt, Flask, Acid and Reactor. |
 | Disrupt | Focuses casting Hexers, then winding up or rushing Chargers, then Healers and Heralds. Falls back to the nearest eligible enemy. |
@@ -340,7 +563,7 @@ Orders respect range, directional restrictions and the Catapult's inner ring. Ar
 
 ### Camera and minimap
 
-All eight maps start in full view for building. Sunfall Vale and Moonrift Bastion switch to a scrolling 2× follow camera when combat first starts unless you have already changed the zoom. Use the magnifier in the top right or press V to follow your hero at a closer zoom. The map icon or V returns to the overview. Use the mouse wheel or the Settings slider to choose a zoom level.
+All eight maps start in full view for building. The five long-road maps switch to a scrolling follow camera scaled to the island when combat first starts unless you have already changed the zoom. Use the magnifier in the top right or press V to follow your hero at a closer zoom. The map icon or V returns to the overview. Use the mouse wheel or the Settings slider to choose a zoom level.
 
 When zoomed in, drag the minimap to scout a lane. Its white outline shows the area in view. White and green dots show your hero and allies, red dots mark enemies, and yellow rings mark pings. Dragging the ground with the middle mouse button or Alt and the left mouse button also pans the view. Select Follow hero or press X to recenter without changing zoom. Camera changes are local, so teammates can monitor different lanes.
 
@@ -378,27 +601,29 @@ All modes share team gold. Campaign and Game Night set budgets per map. Free Pla
 
 Both large maps have three gates and four ground routes. The center road forks after the gate and the two branches carry separate groups. During construction press N for the projected split. Numbers beside the fork show how the center gate's enemies divide. Wyverns still take direct flights. The minimap, camera, build zone and movement limits fit each map.
 
-Use **Z** to jump to the west pad or **E** for the east pad from anywhere. These actions are available to every hero. Jumps are free during construction. In battle they share one cooldown per hero of three seconds solo or six seconds with friends. Choose V for an overview and X to resume following your hero when zoomed in.
+Use **Z** to jump to the west pad or **E** for the east pad from anywhere. Moonrift also has **J** for the Spire. These actions are available to every hero. Jumps are free during construction. In battle they share one cooldown per hero of three seconds solo or six seconds with friends. Choose V for an overview and X to resume following your hero when zoomed in.
 
-#### Sunfall Vale · 62 × 40
+#### Sunfall Vale · 92 × 58
 
-Both roads converge at a single crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 shared gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
+The orchard loop and west fork end at the Ward. The mill road and east fork end at the Crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 shared gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
 
-Solo, start with a defense on either side of the last junction. Aim Ballistas out along the incoming roads. You can ignore the pads while learning the map. In co-op, send a hero to each beacon as enemies arrive and use their combined gold to reinforce the junction.
+Solo, put a defense near each base. Aim Ballistas out along the incoming roads. You can ignore the pads while learning the map. In co-op, send a hero to each beacon as enemies arrive and use their combined gold to reinforce whichever approach needs help.
 
-#### Moonrift Bastion · 72 × 46
+#### Moonrift Bastion · 104 × 66
 
-The Ward in the west and the Crystal in the east are 32 units apart. Losing either ends the expedition. Health bars can be clicked to ping, and the jump buttons highlight nearby enemies. Each front has a long straight approach below its junction. Solo, start with a ranged defense beside each approach. Stand on one side and jump to help the other when a group gets through. In a party, station one hero at each objective.
+Use **Z** for the gold Ward in the southwest, **E** for the blue Crystal in the southeast and **J** for the pink Spire in the northeast. The two center branches attack the Ward and Crystal. The Spire is on a separate road from the east gate. Try a ranged tower west of the Spire where it can hit troops heading south as well. Solo, cover both branches before the outer gates open. Jump to the Spire when the first east column arrives.
 
 A boss approaches the Ward first, followed by another at the Crystal. Each shield reduces incoming damage by 65% until a living hero comes within 10 units of its boss. Each break lasts for the rest of that fight. In solo, break the west shield before jumping east. Violet rings target nearby heroes and a successful dodge creates an opening. Watch the boss meters for shield and exposure status.
 
 ### Expedition guide
 
 - **Emberfall Keep** has three roads that meet at a junction above the crystal courtyard. Build on either side of the junction and keep a wall in reserve for the stone approach. Stand by the crystal itself to heal.
-- **Hollow Mines** has long switchbacks and early saboteurs. Protect expensive towers.
+- **Hollow Mines** has a western switchback and an eastern tunnel behind the crystal. Look for a spot that covers both legs of the switchback, then leave enough gold for the eastern merge.
 - **Frostspire Pass** slows movement in the northern half. Take advantage of the choke point.
-- **Sunken Citadel** floods the lower courtyard for seven seconds at a time, reducing the firing speed of affected towers.
-- **Skyreach Temple** introduces flying attackers early. They bypass walls.
+- **Sunken Citadel** has a western Ward, a quick route down the sluice and a long canal behind the Crystal. Floods slow towers in the lower courtyard for seven seconds at a time. Check how far an uphill tower can reach down that road.
+- **Skyreach Temple** sends the two side columns across a high bridge above the center road. Wyverns take a direct route. Watch where the two routes overlap.
+- **Sunfall Vale** rewards holding two beacons with extra gold. Decide whether to spend it at the fork or keep a reserve at each base.
+- **Moonrift Bastion** splits the center gate between the Ward and Crystal while the east attacks the Spire. Use the jump pads to move between fronts, especially when playing solo.
 - **The Ashen Crown** has two crystals, falling embers and two bosses. Losing either crystal ends the match. Tap the Ward or Crystal health bar to signal for help. Their gold and cyan colors match the rings under the bosses and the two boss health bars. In later phases each boss marks its nearest defense for a blast.
 
 **On The Ashen Crown, dodge violet double rings together.** If a boss misses every living hero in a volley, the mint ring under that boss marks a two-second opening. Its melee strikes pause and it takes 125% of normal damage, even during its armored phase. Dash at impact or step outside the circles. Damage to buildings does not spoil the dodge. Red circles warn of other attacks and give no opening.
@@ -466,7 +691,7 @@ Open **Settings → Sound & music → Hear Ranger**. Each press previews the nex
 
 Your own attacks stay centered. Other attacks pan left and right relative to your hero, including when you pan the camera. Distant sounds fade. During heavy action the mixer leaves space for your hero, boss warnings and rewards. A rising double strike announces incoming hazard circles. A lower roar marks a boss arrival or phase change. As gear rarity rises, more notes join the coin sound.
 
-Each arena has a looping soundscape, from the birds at Emberfall Keep to the water at Sunken Citadel. Two locally served MP3 files total about 722 KiB. The browser decodes them once per session and limits concurrent effects to 24. If the combat bank fails to load, a synthesized fallback plays. The WebSocket format and game simulation are unchanged.
+Each arena has a looping soundscape, from the birds at Emberfall Keep to the water at Sunken Citadel. Two locally served MP3 files total about 785 KiB. The browser decodes them once per session and limits concurrent effects to 24. If the combat bank fails to load, a synthesized fallback plays. The WebSocket format and game simulation are unchanged.
 
 ## Combat feedback in v2.2
 

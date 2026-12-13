@@ -3,6 +3,15 @@ import { towers } from "./game.js";
 
 // Existing combat frames carry positions, colors and radii. Only use the
 // source match for presentation. HP, hit timing and targeting stay on the host.
+// Color doubles as a compact event tag in the existing damage row.
+export const reactions = new Map([
+  [0xaffff7, "Steam"],
+  [0xff973e, "Ignite ×2"],
+  [0xff6942, "Meltdown ×3"],
+  [0xf4a2ff, "Rupture ×2"],
+  [0x7bf6ff, "Deep freeze"],
+  [0x6ffac8, "Spirit ×1.65"],
+]);
 const casts = ["arrow", "sweep", "lightning", "spirit", "beam", "lob"];
 const attacks = [
   "bolt",
@@ -41,6 +50,13 @@ const fieldColors = new Set([
   0x68eaff, 0xffcc55, 0xdf75ff, 0x53ff99, 0xff6633, 0x99ffee,
 ]);
 const direct = new Map([
+  [0xff774b, "fire"],
+  [0x72eaff, "ice"],
+  [0xaffff7, "steam"],
+  [0xffc267, "cart"],
+  [0xff895a, "blast"],
+  [0xfff295, "beam"],
+  [0xccadff, "rift"],
   [0x9cd5ef, "spirit"],
   [0x9afb42, "pulse"],
   [0xa780f0, "ice"],

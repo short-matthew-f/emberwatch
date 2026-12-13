@@ -48,6 +48,40 @@ test(
       origin: 5,
       stats: [75, 75, 95, 40, 35],
     };
+    // Both clients inspect the same level-two trap before either receives
+    // the other's upgrade. Only one purchase can consume the shared purse.
+    {
+      const a = await connect(null, { load: { hero: 0 } });
+      const b = await connect(a.hello.code, { load: { hero: 2 } });
+      a.write({ op: "place", type: 13, x: 0, z: 0 });
+      const { id } = (await until(b, (s) => s.builds.length === 1)).builds[0];
+      a.write({ op: "upgrade", id, fromLevel: 1 });
+      await Promise.all(
+        [a, b].map((c) => until(c, (s) => s.builds[0]?.level === 2)),
+      );
+      for (const client of [a, b])
+        client.write({
+          op: "upgrade",
+          id,
+          fromLevel: 2,
+          fromBranch: 0,
+          branch: 3,
+        });
+      const both = await Promise.all(
+        [a, b].map((c) => until(c, (s) => s.builds[0]?.level >= 3)),
+      );
+      for (const state of both) {
+        assert.equal(state.gold, 85);
+        assert.equal(state.builds[0].branch, 3);
+        assert.equal(state.builds[0].level, 3);
+      }
+      b.write({ op: "retrain", id, fromLevel: 3, fromBranch: 3, branch: 2 });
+      const switched = await until(a, (s) => s.builds[0]?.branch === 2);
+      assert.equal(switched.gold, 72);
+      assert.equal(switched.builds[0].level, 3);
+      a.write({ op: "leave" });
+      b.write({ op: "leave" });
+    }
     const watch = await connect(null, { night: true, map: 7, mode: 2, load });
     const visitors = [watch];
     for (let i = 0; i < 3; i++)
@@ -171,13 +205,23 @@ test(
     assert.equal(match.players.length, 1);
     assert.equal(match.builds[0].owner, id);
     // A page reload can establish the replacement socket before the old TCP connection closes.
-    resumed.write({ op: "input", x: 1, z: 0 });
+    resumed.write({ op: "input", x: 1, z: 0, seq: 7 });
+    resumed.write({ op: "input", x: -1, z: 0, seq: 6 });
+    resumed.write({ op: "input", x: -1, z: 0, seq: 7.5 });
+    const moved = await until(resumed, (s) => s.players[0].ack);
+    assert.equal(moved.players[0].ack[0], 7);
+    assert.ok(moved.players[0].ack[1] > 0);
+    assert.ok(moved.players[0].x > match.players[0].x);
     const closed = once(resumed, "close");
     const replacement = await connect(roomCode, { resume });
     assert.equal((await closed)[0], 4001);
     assert.equal(replacement.hello.id, id);
     const next = await until(replacement, (s) => s.players.length === 1);
     assert.equal(next.builds[0].owner, id);
+    assert.equal(next.players[0].ack, undefined);
+    replacement.write({ op: "input", x: 0, z: 0, seq: 1 });
+    const reset = await until(replacement, (s) => s.players[0].ack);
+    assert.equal(reset.players[0].ack[0], 1);
     replacement.write({ op: "ready" });
     const started = await until(
       replacement,

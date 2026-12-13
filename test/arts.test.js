@@ -240,12 +240,12 @@ test("Night choices override campaign gates and cannot be replaced by external e
   assert.equal(p.art, 2);
   assert.equal(p.rune, 3);
 });
-test("Unsupported tower forms do not consume resources", () => {
+test("Invalid tower path IDs do not consume resources", () => {
   const { p, s, tower } = setup(3);
   const wall = tower(3);
   act(s, p, { op: "upgrade", id: wall.id });
   const gold = s.gold;
-  assert.ok(act(s, p, { op: "upgrade", id: wall.id, branch: 3 }));
+  assert.ok(act(s, p, { op: "upgrade", id: wall.id, branch: 4 }));
   assert.equal(s.gold, gold);
   assert.equal(wall.level, 2);
 });

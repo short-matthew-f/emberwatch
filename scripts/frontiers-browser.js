@@ -75,7 +75,7 @@ try {
     await shot(id + "-forecast");
     await press("Escape");
     const frame = cameraFrame(1280, 800, 1, biome);
-    const x = 640 - (640 * 24) / frame.halfWidth,
+    const x = 640 - (640 * (id === 7 ? 20 : 24)) / frame.halfWidth,
       y = 400 + (400 * 2) / frame.halfDepth;
     await press("1");
     await page.mouse.move(x, y);
@@ -87,6 +87,11 @@ try {
     await page.waitForSelector("#towerHP");
     await press("Escape");
     console.log(biome.name, "wide placement & scouting OK");
+    if (id === 7) {
+      assert.equal(await page.locator(".site").count(), 3);
+      await press("j");
+      await page.waitForSelector(".site.spire");
+    }
     await press("z");
     await press("g");
     await page.waitForSelector("#scout canvas");

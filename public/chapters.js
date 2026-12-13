@@ -33,8 +33,8 @@ const star = glyph("m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z");
 const play = glyph("M8 5v14l11-7Z");
 const hints = [
   "Six waves",
-  "40% more enemy health · Better loot",
-  "95% more enemy health · Better loot",
+  "40% more enemy health · Awakened relic",
+  "95% more enemy health · Awakened relic",
   "Survive as long as possible · Boss every six waves",
 ];
 export const chapterName = (id) => "Chapter " + (chapters.indexOf(id) + 1);

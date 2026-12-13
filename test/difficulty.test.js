@@ -251,3 +251,27 @@ test("Each hero can solo every Nightmare chapter with earned talents and six upg
       assert.equal(trial.win, 1, name + " at " + stage.name);
     }
 });
+
+test("Early Adventure puts a Brute on the center road, then both flanks, without changing the purse", () => {
+  for (const map of [0, 1, 2, 3])
+    for (const count of [1, 2, 3, 4]) {
+      const s = room(map, 0, count);
+      assert.equal(forecast(s).gates[1].types[2], 1);
+      assert.match(battlePlan(s), /blue armor/);
+      s.wave = 2;
+      assert.deepEqual(
+        forecast(s).gates.map((g) => g.types[2]),
+        count > 2 ? [2, 0, 2] : [1, 0, 1],
+      );
+      start(s, 1);
+      const brute = spawn(s, 5);
+      assert.ok(brute.plated);
+      brute.hp = 0;
+      tick(s, {}, 0.05);
+      assert.equal(s.drops[0].value, 4);
+    }
+  for (const s of [room(0, 1), room(4), nightRun(7), fresh(0)]) {
+    if (!s.players.length) join(s, 1, "Solo");
+    assert.equal(forecast(s).gates[1].types[2], 0);
+  }
+});

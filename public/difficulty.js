@@ -27,6 +27,14 @@ export const variants = [
     tip: "Regenerates after 2s without damage. Keep hitting it.",
   },
 ];
+// Optional pressure on the two non-hunt waves between opening and boss.
+export const rushGold = (wave) => (wave === 2 ? 35 : wave === 4 ? 55 : 0);
+export const rushSpeed = 1.2;
+export const rushInterval = 0.6;
+export const rushAgreed = (s) =>
+  !!rushGold(s.wave) &&
+  s.players.length > 0 &&
+  s.players.every((p) => p.rushVote && !p.offline);
 export const huntRadius = 10;
 export const huntGold = 40;
 export const huntShards = (mode) => [2, 4, 6][mode];
@@ -44,12 +52,19 @@ export function variant(s) {
 }
 export function eliteAt(s, n) {
   const kind = variant(s);
-  if (!kind) return 0;
-  if (n === huntSlot(s)) return kind;
-  if (s.mode === 0) return 0;
-  if (n === 5 || n === 8 || (s.wave >= 3 && n === 13)) return kind;
-  if (s.mode === 2 && (n === 2 || n === 10 || (s.wave >= 3 && n === 16)))
-    return (kind % 3) + 1;
+  if (kind) {
+    if (n === huntSlot(s)) return kind;
+    if (s.mode !== 0) {
+      if (n === 5 || n === 8 || (s.wave >= 3 && n === 13)) return kind;
+      if (s.mode === 2 && (n === 2 || n === 10 || (s.wave >= 3 && n === 16)))
+        return (kind % 3) + 1;
+    }
+  }
+  // Promote existing slots, leaving gate counts and income unchanged.
+  if (s.rush || (s.phase === "Build" && rushAgreed(s))) {
+    const slot = n % (s.night ? 18 : 12);
+    if (slot === 6 || slot === 7 || slot === 9) return 2;
+  }
   return 0;
 }
 export function encounterScale(s, party, dual) {

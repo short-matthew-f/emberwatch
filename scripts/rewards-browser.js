@@ -65,6 +65,9 @@ try {
         p.kills = [14, 19, 11, 12][i] * wave;
       }
       s.kills = 56 * wave;
+      const total = s.players.reduce((sum, p) => sum + p.damage, 0);
+      s.defenseDamage = Math.round(total * 0.76);
+      s.heroDamage = total - s.defenseDamage;
       frame();
       const claim = JSON.stringify({
         reward: s.players[0].reward,
@@ -111,10 +114,13 @@ try {
   await page.click(".campFinds summary");
   assert.equal(await page.locator(".campFinds .findLine").count(), 4);
   assert.equal((await save()).xp, 235);
+  assert.match(await page.textContent(".damageReport"), /Defenses 76%/);
   await snap("camp");
   await page.click("#back");
   finish(6);
   await page.waitForSelector("#swapPrize");
+  assert.match(await page.textContent(".damageReport"), /Heroes 24%/);
+  assert.equal(await page.locator("#prize .weaponCard").count(), 2);
   assert.equal(await page.locator(".victoryFind").count(), 4);
   assert.match(
     await page.textContent("#prize"),

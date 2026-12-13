@@ -123,12 +123,12 @@ export function firstWaveGuide(hud, view, enabled, finish) {
         hold: [
           4,
           "Hold the line",
-          "Stay near the crystal to heal. Uncollected gold comes to you at wave end.",
+          "Blue armor resists hero attacks. Let a tower hit the Brute or stop it with a wall.",
         ],
         loot: [
           5,
           "First wave cleared",
-          `Your first drop in each slot equips automatically. ${touch ? "Tap your portrait" : "Press <kbd>I</kbd>"} to check your gear.`,
+          `Your first drop in each slot equips automatically. ${touch ? "Open Party camp → Armory" : "Press <kbd>I</kbd>"} to check your gear.`,
           "#heroHud",
         ],
       };

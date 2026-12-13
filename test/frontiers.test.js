@@ -1,3 +1,4 @@
+import { coast } from "../public/terrain.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { maps } from "../public/campaign.js";
@@ -12,6 +13,7 @@ import {
   objectiveFor,
   beaconTime,
   towers,
+  defensePower,
 } from "../public/game.js";
 import { pack, unpack, timeline } from "../public/net.js";
 import { cameraFrame, clampCamera } from "../public/camera.js";
@@ -48,7 +50,7 @@ test("Distinct road forks share a gate and actually deliver the forecast to thei
     }
     ticks(s, 400);
     assert.ok(s.hp < 1000);
-    assert.equal(s.ward < 850, id === 7);
+    assert.ok(s.ward < 850);
   }
 });
 test("A single hero can jump to both fronts, and cannot choose arbitrary coordinates", () => {
@@ -153,7 +155,7 @@ test("Travel resets positions, protected pads, map limits, distant pings and loc
   for (const id of [6, 7]) {
     act(s, p, { op: "travel", map: id, mode: 0 });
     const m = maps[id];
-    assert.ok(spot(s, { x: 26, z: 0 }));
+    assert.ok(spot(s, { x: 34, z: 0 }));
     for (const pt of [...m.jumps, m.core, ...(m.ward ? [m.ward] : [])])
       assert.ok(!spot(s, pt));
     const [x, z] = m.paths[0][0];
@@ -161,11 +163,11 @@ test("Travel resets positions, protected pads, map limits, distant pings and loc
     act(s, p, { op: "pingMap", x, z });
     assert.equal(s.marks.at(-1).x, x);
     move(p, { x: 1, z: 1 }, 20, id);
-    assert.deepEqual([p.x, p.z], [m.halfX - 1, m.halfZ - 2]);
+    assert.deepEqual([p.x, p.z], [coast(m, m.halfZ - 2)[1] - 1, m.halfZ - 2]);
     const net = timeline();
     net.receive(wire(s), 1, 0);
     const predicted = net.sample(1, { x: 1, z: 0 }, 5, 20).players[0];
-    assert.equal(predicted.x, p.x);
+    assert.equal(predicted.x, Math.round(p.x * 100) / 100);
     const frame = cameraFrame(1280, 800, 2, m);
     assert.ok(clampCamera(frame, 36, 23).x > 16);
   }
@@ -190,7 +192,7 @@ test("Moonrift shields reduce distant damage and break permanently for any livin
   assert.equal(wire(s).enemies[0].shielded, 1);
   Object.assign(boss, { x: -16, z: 4, speed: 0 });
   ticks(s, 1);
-  const base = towers[bolt.type].damage;
+  const base = towers[bolt.type].damage * defensePower(1);
   const shielded = Math.round(base * 0.35);
   assert.equal(bolt.damage, shielded);
   warp(s, 0);

@@ -63,10 +63,17 @@ try {
   await open();
   await p.evaluate(() => document.fonts.ready);
   await shot("armory");
+  assert.equal(await p.locator(".weaponPair .weaponCard").count(), 2);
+  assert.match(await p.innerText(".weaponCard:first-child"), /Sunfang/i);
+  assert.match(await p.innerText(".weaponCard:last-child"), /Rimeheart/i);
   assert.match(await p.textContent(".compare"), /Lose Sunfang/);
   assert.ok(await p.isDisabled("#salvage"));
   await p.click("#wear");
   assert.equal((await saved()).gear[0].origin, 2);
+  assert.match(
+    await p.textContent(".weaponCard:last-child"),
+    /After temper.*22%/s,
+  );
   await p.click("#temper");
   assert.equal((await saved()).gear[0].value, 22);
   await p.click('[data-item="1"]');

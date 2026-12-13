@@ -121,7 +121,10 @@ ws.on("connection", (c) => {
     if (pending === null || String(pending) !== data.toString()) return;
     const rtt = Math.round(performance.now() - pending);
     pending = null;
-    if (room) send(c, { rtt });
+    if (room) {
+      send(c, { rtt, simulationMs: Math.round((c.peakStep || 0) * 100) / 100 });
+      c.peakStep = 0;
+    }
   });
   c.on("message", (raw) => {
     if (room && room.clients.get(id) !== c) return;
@@ -239,7 +242,19 @@ ws.on("connection", (c) => {
       const map = maps[room.state.map];
       const num = (n, limit = 1) =>
         Number.isFinite(n) ? Math.max(-limit, Math.min(n, limit)) : 0;
+      // A sequence identifies a control sample, never a duration or position.
+      // Multiple changes in one tick collapse to the last one as before.
+      if (a.seq !== undefined) {
+        if (
+          !Number.isSafeInteger(a.seq) ||
+          a.seq <= (c.lastSeq || 0) ||
+          a.seq > 0xffffffff
+        )
+          return;
+        c.lastSeq = a.seq;
+      } else if (c.lastSeq) return;
       room.inputs[id] = {
+        seq: a.seq,
         x: num(a.x),
         z: num(a.z),
         fire: !!a.fire,
@@ -278,6 +293,7 @@ ws.on("connection", (c) => {
       const p = room.state.players.find((p) => p.id === id);
       p.offline = true;
       p.ready = false;
+      p.rushVote = false;
       room.tokens.get(c.token).timer = setTimeout(remove, 20000);
     } else remove();
   });
@@ -295,12 +311,20 @@ function simulate() {
     for (const [id, i] of Object.entries(r.inputs))
       if (now - i.time > 500) delete r.inputs[id];
     const fx = r.state.fx;
+    let peakStep = 0;
     for (let n = 0; n < steps; n++) {
+      const start = performance.now();
+      if (r.state.phase === "Build" || r.state.phase === "Battle")
+        for (const input of Object.values(r.inputs))
+          input.firstTick ??= sequence - steps + n + 1;
       tick(r.state, r.inputs, STEP / 1000);
+      peakStep = Math.max(peakStep, performance.now() - start);
       fx.push(...r.state.fx);
     }
     r.state.fx = fx;
-    const data = pack(r.state);
+    for (const c of r.clients.values())
+      c.peakStep = Math.max(c.peakStep || 0, peakStep);
+    const data = pack(r.state, r.inputs);
     r.state.fx = [];
     if (!fx.length && r.last === data && sequence - r.sent < 20) continue;
     const bytes = Buffer.from(data);

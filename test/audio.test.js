@@ -18,8 +18,17 @@ test("Lane sounds pan from the listening hero and fade with distance", () => {
 });
 test("Every map and hero has indexed audio and both banks stay below 800 KiB together", () => {
   for (const index of maps.keys()) assert.ok(clips["map" + index]);
-  for (const family of ["bow", "blade", "soul", "arc"])
-    for (let i = 0; i < 3; i++) assert.ok(clips[family + i]);
+  for (const family of [
+    "bow",
+    "bolt",
+    "volley",
+    "pierce",
+    "blade",
+    "soul",
+    "arc",
+  ])
+    for (let i = 0; i < (family === "bow" ? 5 : 3); i++)
+      assert.ok(clips[family + i]);
   let total = 0;
   for (const [file, ambient] of [
     ["sounds", false],

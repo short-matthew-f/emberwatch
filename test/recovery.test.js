@@ -2,7 +2,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { heroes, kit, maps, profile } from "../public/campaign.js";
-import { act, fresh, join, priorities, tick, towers } from "../public/game.js";
+import {
+  act,
+  fresh,
+  join,
+  priorities,
+  spot,
+  tick,
+  towers,
+} from "../public/game.js";
 import { firstWaveStep } from "../public/guide.js";
 import {
   checkpoint,
@@ -26,10 +34,9 @@ test("each specialist's entire kit round-trips on every map", () => {
       s.gold = 20000;
       for (const [i, type] of heroes[hero].kit.entries()) {
         p.mana = 100;
-        assert.equal(
-          act(s, p, { op: "place", type, x: (i - 2.5) * 3, z: 1 }),
-          undefined,
-        );
+        const x = (i - 2.5) * 3;
+        const z = [1, 5, 8, -5, -9].find((z) => spot(s, { x, z }));
+        assert.equal(act(s, p, { op: "place", type, x, z }), undefined);
         const b = s.builds.at(-1);
         while (b.level < 5)
           assert.equal(
@@ -49,7 +56,15 @@ test("each specialist's entire kit round-trips on every map", () => {
         b.delay = 0.55;
         b.cd = 1.4;
       }
-      Object.assign(s, { wave: 5, hp: 320, ward: 20, kills: 6, gold: 14 });
+      Object.assign(s, {
+        wave: 5,
+        hp: 320,
+        ward: 20,
+        kills: 6,
+        gold: 14,
+        defenseDamage: 1210,
+        heroDamage: 56,
+      });
       Object.assign(p, {
         kills: 6,
         damage: 1266,
@@ -61,6 +76,8 @@ test("each specialist's entire kit round-trips on every map", () => {
       const loaded = restoreCheckpoint(saved, cleared, saves);
       assert.ok(loaded, heroes[hero].name + " on " + maps[map].name);
       assert.deepEqual(loaded.builds, s.builds);
+      assert.equal(loaded.defenseDamage, 1210);
+      assert.equal(loaded.heroDamage, 56);
       assert.equal(checkpoint(loaded), saved);
       assert.equal(loaded.players[0].reward, undefined);
       assert.equal(loaded.players[0].mana, 100);
@@ -175,4 +192,22 @@ test("first watch follows each hero's choices and stays out of replays and other
   }
   for (const s of [run(0, 0, 0, null), run(0, 0, 1), run(0, 1)])
     assert.equal(firstWaveStep(s, -1), null);
+});
+
+test("A v4.1 checkpoint keeps valid sites and rescues structures stranded in Sunfall lake", () => {
+  const s = run(0, 6),
+    p = s.players[0];
+  for (const x of [7, -7]) act(s, p, { op: "place", type: 0, x, z: 0 });
+  const data = JSON.parse(checkpoint(s));
+  assert.equal(data.builds.length, 2);
+  data.landscape = 1;
+  data.x = data.z = data.builds[0].x = 0;
+  const restored = restoreCheckpoint(JSON.stringify(data), cleared, saves);
+  assert.ok(restored);
+  assert.deepEqual(restored.builds[1], s.builds[1]);
+  assert.equal(restored.gold, s.gold);
+  assert.ok(
+    spot({ ...restored, builds: [restored.builds[1]] }, restored.builds[0]),
+  );
+  assert.ok(Math.hypot(restored.players[0].x, restored.players[0].z) > 5);
 });

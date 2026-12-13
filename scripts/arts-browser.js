@@ -41,6 +41,9 @@ try {
   await page.click('[data-h="1"]');
   await page.click("#loadout");
   await page.click('[data-tab="5"]');
+  assert.equal(await page.locator("#previewTower option").count(), 6);
+  await page.selectOption("#previewTower", "16");
+  assert.match(await page.textContent(".formNote strong"), /Catapult → Quake/);
   await page.click('[data-art="2"]');
   await page.click('[data-rune="2"]');
   const state = () => page.evaluate(() => JSON.parse(localStorage.emberHero1));
@@ -54,6 +57,10 @@ try {
     [1280, 800],
   ]) {
     await page.setViewportSize({ width, height });
+    assert.ok(
+      (await page.locator("#previewTower").boundingBox()).width >= 110,
+      "truncated tower selector at " + width,
+    );
     assert.ok(
       await page
         .locator("#panel")
@@ -77,8 +84,26 @@ try {
   );
   await page.mouse.click(700, 406);
   await page.click('[data-op="upgrade"]');
+  await page.click('[data-op="paths"]');
   await page.waitForSelector('[data-branch="3"]');
-  await page.screenshot({ path: "/tmp/form-upgrade.jpg", quality: 93 });
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(220);
+    assert.ok(
+      await page
+        .locator("#panel")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      "Path overflow " + width,
+    );
+    await page.screenshot({
+      path: `/tmp/ew38-paths-${width}.jpg`,
+      quality: 94,
+    });
+  }
   assert.ok(
     await page
       .locator("#actions")
@@ -89,6 +114,21 @@ try {
   await page.waitForFunction(() =>
     document.querySelector(".towerReport")?.textContent.includes("Harpoon"),
   );
+  await page.click('[data-op="paths"]');
+  await page.click('[data-branch="2"]');
+  await page.waitForFunction(() =>
+    document.querySelector(".towerReport")?.textContent.includes("Reach"),
+  );
+  await page.click('[data-op="paths"]');
+  await page.click('[data-branch="3"]');
+  await page.waitForFunction(() =>
+    document.querySelector(".towerReport")?.textContent.includes("Harpoon"),
+  );
+  const after = await page.evaluate(() =>
+    JSON.parse(localStorage.emberSoloRun),
+  );
+  assert.equal(after.builds[0].branch, 3);
+  assert.equal(after.gold, 500 - 55 - 44 - 88 - 28 - 28);
   await page.mouse.click(810, 410);
   await page.click("#ready");
   await page.waitForSelector("#art:visible");

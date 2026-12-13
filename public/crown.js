@@ -2,17 +2,14 @@ import { maps } from "./campaign.js";
 
 // The HUD uses the authoritative snapshot, even during movement prediction.
 export function crownDisplay(hud, send, mapId = 5) {
-  const sites = [
-    { key: "ward", name: "Ward", point: maps[mapId].ward, max: 850, lane: 0 },
-    { key: "hp", name: "Crystal", point: maps[mapId].core, max: 1000, lane: 1 },
-  ];
+  const { sites, twins, goals } = maps[mapId];
 
   const stats = hud.querySelector(".stats");
   const bosses = hud.querySelector("#boss");
   hud.classList.add("crown");
   stats.innerHTML = '<span class="money" id="gold"></span>';
-  bosses.hidden = true;
-  const cards = sites.map(({ key, name, max, point, lane }) => {
+  if (twins) bosses.hidden = true;
+  const cards = sites.map(({ key, name, max, point }) => {
     const meter = document.createElement("button");
     meter.className = "site " + key;
     meter.title = "Ping " + name + " for your party";
@@ -24,7 +21,7 @@ export function crownDisplay(hud, send, mapId = 5) {
     const boss = document.createElement("div");
     boss.className = "sovereign " + key;
     boss.innerHTML = "<span>♦ " + name + " boss <b></b></span><i></i>";
-    bosses.append(boss);
+    if (twins) bosses.append(boss);
     const stage = boss.querySelector("b");
     let hp, info;
     return (s) => {
@@ -42,7 +39,8 @@ export function crownDisplay(hud, send, mapId = 5) {
         (m) => m.kind === 2 && m.x === point.x && m.z === point.z,
       );
       meter.classList.toggle("called", call);
-      const e = s.enemies.find((e) => e.type === 3 && e.lane === lane);
+      if (!twins) return false;
+      const e = s.enemies.find((e) => e.type === 3 && goals[e.lane] === point);
       const current = e
         ? [e.id, e.stage, e.hp, e.exposed > 0, e.shielded].join("-")
         : "";
@@ -69,7 +67,7 @@ export function crownDisplay(hud, send, mapId = 5) {
   return (s) => {
     let active = false;
     for (const update of cards) if (update(s)) active = true;
-    if (bosses.hidden === active) bosses.hidden = !active;
+    if (twins && bosses.hidden === active) bosses.hidden = !active;
     return active;
   };
 }

@@ -11,7 +11,9 @@ const groups = [1, 2, 3, 4].flatMap((n) =>
     (t) => new Set(t).size === n || (n === 4 && new Set(t).size === 1),
   ),
 );
-console.log("Stage,Map,Size,Heroes,Sites,Win,Wave,Seconds,WeakestHP,Downs");
+console.log(
+  "Stage,Map,Size,Heroes,Sites,Win,Wave,Seconds,WeakestHP,Downs,DefensePct",
+);
 for (const [stage, { map }] of itinerary.entries()) {
   for (const team of groups) {
     if (process.argv[4] && team.length !== Number(process.argv[4])) continue;
@@ -22,8 +24,10 @@ for (const [stage, { map }] of itinerary.entries()) {
       const g = simulate(team, map, 0, seed, {
         initial,
         useArts: true,
+        rush: process.argv.includes("--rush"),
         targetMode: process.argv[9] === "disrupt" ? DISRUPT : 0,
         transform: process.argv[6] === "forms",
+        branchPlan: process.argv[6] === "signatures" ? 3 : 0,
         sites,
         intermittent: process.argv[5] !== "continuous",
         onBuild(s) {
@@ -59,6 +63,10 @@ for (const [stage, { map }] of itinerary.entries()) {
           g.time,
           g.hp.toFixed(1),
           g.downs,
+          (
+            (100 * g.defenseDamage) /
+            Math.max(1, g.defenseDamage + g.heroDamage)
+          ).toFixed(1),
         ].join(","),
       );
     }

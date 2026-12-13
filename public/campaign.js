@@ -1,3 +1,5 @@
+import { addDiversion } from "./diversions.js";
+import { landscape, bendRoad } from "./terrain.js";
 import {
   layout,
   validLayout,
@@ -103,10 +105,6 @@ export const slots = ["Weapon", "Helm", "Armor", "Boots", "Charm"],
   ];
 export const talents = ["Valor", "Craft", "Spirit"];
 export const settings = ["Adventure", "Veteran", "Nightmare", "Endless"];
-const lanes = (left, mid, approach = [[0, 6]]) => {
-  const right = left.map(([x, z]) => [-x, z]);
-  return [left, mid, right].map((path) => [...path, ...approach]);
-};
 export const maps = [
   {
     name: "Emberfall Keep",
@@ -115,185 +113,314 @@ export const maps = [
     tint: "#cf7434",
     base: 0x7eab59,
     road: 0xd6af76,
-    paths: lanes(
+    paths: [
       [
         [-19, -6],
-        [-12, -6],
+        [-14, -6],
+        [-10, -3],
         [-9, 1],
         [-5, 3],
+        [0, 3.5],
+        [0, 9.25],
       ],
       [
         [0, -13],
         [0, -6],
         [0, 0],
-      ],
-      [
         [0, 3.5],
         [0, 9.25],
       ],
-    ),
+      [
+        [19, -6],
+        [15, -6],
+        [12, -2],
+        [7, 0],
+        [5, 3],
+        [0, 3.5],
+        [0, 9.25],
+      ],
+    ],
   },
   {
     name: "Hollow Mines",
-    desc: "Defend the switchbacks. Saboteurs hunt your defenses.",
+    marchPace: 1.35,
+    desc: "The east road descends into a rail cutting. Watch the west switchback from a gold firing terrace.",
     boss: "Deepstone Tyrant",
     tint: "#bd85ff",
     base: 0x625770,
     road: 0xae8674,
-    paths: lanes(
+    paths: [
       [
-        [-19, -6],
-        [-11, -6],
+        [-31, -9],
+        [-24, -9],
+        [-22, -3],
+        [-26, 3],
+        [-22, 9],
+        [-15, 10],
         [-11, 5],
-        [-5, 5],
-        [-5, 0],
+        [-11, -5],
+        [-5, -5],
+        [-5, 1],
+        [-3, 4],
+        [0, 6],
       ],
       [
-        [0, -13],
-        [0, -4],
-        [5, -4],
-        [5, 0],
+        [0, -20],
+        [0, -15],
+        [9, -15],
+        [9, -10],
+        [1, -7],
+        [1, -2],
+        [5, 1],
+        [0, 6],
       ],
-    ),
+      [
+        [31, 10],
+        [25, 10],
+        [25, -5],
+        [20, -10],
+        [14, -7],
+        [14, 6],
+        [7, 10],
+        [0, 6],
+      ],
+    ],
   },
   {
     name: "Frostspire Pass",
-    desc: "Icy winds slow movement beyond the river crossing.",
+    desc: "Lower the drawbridge to funnel the center column onto the west road. Ice slows heroes north of the crossing.",
     boss: "The Winter Maw",
     tint: "#7deaff",
     base: 0xb3d2e4,
     road: 0x719ac4,
-    paths: lanes(
+    paths: [
       [
-        [-19, -6],
-        [-15, -6],
-        [-9, -1],
+        [-21, -6],
+        [-16, -6],
+        [-11, -1],
         [0, -1],
+        [0, 6],
       ],
       [
-        [0, -13],
-        [0, -8],
-        [-5, -5],
+        [0, -17],
+        [0, -12],
+        [-5, -6],
         [0, -1],
+        [0, 6],
       ],
-    ),
+      [
+        [21, -6],
+        [17, -6],
+        [12, -9],
+        [8, -4],
+        [5, -1],
+        [0, -1],
+        [0, 6],
+      ],
+    ],
   },
   {
     name: "Sunken Citadel",
-    desc: "At high tide the lower courtyards flood. Towers near water fire more slowly.",
+    marchPace: 1.35,
+    ward: { x: -11, z: 7 },
+    desc: "Open the floodgate to send the center column around the east wall while you guard the western Ward.",
     boss: "The Drowned Crown",
     tint: "#4eead5",
     base: 0x419386,
     road: 0xc9b384,
-    paths: lanes(
+    paths: [
       [
-        [-19, -6],
-        [-14, 2],
-        [-10, 8],
-        [-4, 8],
+        [-36, -10],
+        [-31, -10],
+        [-25, -16],
+        [-18, -16],
+        [-16, -10],
+        [-24, -4],
+        [-24, 5],
+        [-16, 10],
+        [-11, 7],
       ],
       [
-        [0, -13],
-        [0, -6],
-        [-4, -2],
+        [0, -25],
+        [0, -20],
+        [-9, -10],
+        [-3, -10],
+        [-2, -3],
         [0, 2],
+        [0, 6],
       ],
-    ),
+      [
+        [36, -3],
+        [30, -3],
+        [28, -11],
+        [25, -16],
+        [17, -17],
+        [16, -10],
+        [24, -7],
+        [27, 2],
+        [30, 12],
+        [23, 18],
+        [14, 18],
+        [11, 11],
+        [5, 9],
+        [0, 6],
+      ],
+    ],
   },
   {
     name: "Skyreach Temple",
-    desc: "Wyverns fly straight to the crystal. Bring ranged support.",
+    desc: "Walk up either ramp and build on the teal crosses to intercept both side gates. The north column passes underneath.",
     boss: "Stormwing",
     tint: "#ffda92",
     base: 0xa8a884,
     road: 0xe9ce98,
-    paths: lanes(
+    paths: [
       [
-        [-19, -6],
-        [-10, -1],
-        [-7, -7],
-        [0, 0],
+        [-26, -6],
+        [-21, -6],
+        [-15, 0],
+        [-7, -6],
+        [7, -6],
+        [14, 0],
+        [7, 5],
+        [0, 6],
       ],
       [
-        [0, -13],
-        [0, 0],
+        [0, -16],
+        [0, -11],
+        [0, -6],
+        [0, 6],
       ],
-    ),
+      [
+        [21, 16],
+        [21, 12],
+        [24, 6],
+        [23, -4],
+        [18, -5],
+        [15, 0],
+        [7, -6],
+        [-7, -6],
+        [-14, 0],
+        [-7, 5],
+        [0, 6],
+      ],
+    ],
   },
   {
     name: "The Ashen Crown",
-    desc: "Defend both crystals. Dodge falling embers and face two bosses.",
+    marchPace: 1.35,
+    desc: "Defend both crystals. The western spiral feeds the Ward. The eastern gate opens inside the ruined keep. Expect two bosses.",
     boss: "Ashen Sovereign",
     tint: "#ff6947",
     base: 0x70434b,
     road: 0xbc6146,
-    paths: lanes(
+    paths: [
       [
-        [-19, -6],
-        [-11, -6],
+        [-37, 7],
+        [-31, 7],
+        [-28, 15],
+        [-21, 15],
+        [-18, 9],
+        [-23, 1],
+        [-21, -7],
+        [-15, -10],
+        [-10, -6],
         [-6, -2],
         [-8, 5],
         [-5, 5],
       ],
       [
-        [0, -13],
+        [0, -26],
+        [0, -20],
+        [-10, -17],
+        [-10, -12],
+        [1, -8],
+        [5, -3],
         [0, 1],
+        [0, 6],
       ],
-    ),
+      [
+        [28.74, -4.11],
+        [30, -11],
+        [25, -17],
+        [17, -17],
+        [13, -12],
+        [22, -6],
+        [26, 4],
+        [23, 11],
+        [14, 14],
+        [7, 9],
+        [6, 2],
+        [0, 2],
+        [0, 6],
+      ],
+    ],
   },
 ];
-maps[5].paths[0].pop();
+
+maps[5].twins = true;
 maps[5].ward = { x: -5, z: 5 };
 // A route can share an entrance with another route. The fourth road is
 // the western branch of the center gate, used by every other center spawn.
-const mirrored = (road) => road.map(([x, z]) => [x === 0 ? 0 : -x, z]);
-const westVale = [
-  [-31, -6],
-  [-24, -6],
-  [-21, 3],
-  [-13, 5],
-  [-8, 9],
-  [0, 12],
-  [0, 15],
-];
-const valeFork = [
-  [0, -20],
-  [0, -12],
-  [9, -8],
-  [13, -3],
-  [13, 5],
-  [8, 9],
-  [0, 12],
-  [0, 15],
-];
-const westMoon = [
-  [-36, -6],
-  [-29, -6],
-  [-26, -12],
-  [-20, -12],
-  [-21, -3],
-  [-16, 3],
-  [-16, 14],
-];
-const moonFork = [
-  [0, -23],
-  [0, -15],
-  [8, -10],
-  [9, -1],
-  [16, 3],
-  [16, 14],
-];
 maps.push(
   {
     name: "Sunfall Vale",
-    desc: "Large · Branching roads meet at one crystal. Hold the two sun beacons for bonus gold.",
+    marchPace: 1.6,
+    ward: { x: -9, z: 8 },
+    desc: "The orchard Ward and the lakeside Crystal each face a shortcut and a long road. Beacon capture is optional.",
     boss: "The Gilded Hart",
     tint: "#efb950",
     base: 0xb6a652,
     road: 0xe8be83,
-    halfX: 31,
-    halfZ: 20,
-    paths: [westVale, valeFork, mirrored(westVale), mirrored(valeFork)],
+    paths: [
+      [
+        [-46, 13],
+        [-40, 13],
+        [-39, 5],
+        [-43, -4],
+        [-37, -11],
+        [-30, -9],
+        [-29, 3],
+        [-24, 12],
+        [-18, 14],
+        [-13, 7],
+        [-9, 8],
+      ],
+      [
+        [0, -29],
+        [0, -20],
+        [10, -16],
+        [10, -7],
+        [10, 0],
+        [13, 7],
+        [7, 9],
+        [0, 12],
+        [0, 15],
+      ],
+      [
+        [46, -8],
+        [40, -8],
+        [35, -1],
+        [35, 6],
+        [41, 13],
+        [37, 20],
+        [24, 20],
+        [19, 14],
+        [20, 8],
+        [13, 7],
+        [7, 9],
+        [0, 12],
+        [0, 15],
+      ],
+      [
+        [0, -29],
+        [0, -20],
+        [-11, -15],
+        [-11, -5],
+        [-8, 2],
+        [-9, 8],
+      ],
+    ],
     beacons: true,
     jumps: [
       { x: -16, z: 0, name: "West" },
@@ -303,28 +430,128 @@ maps.push(
   },
   {
     name: "Moonrift Bastion",
-    desc: "Large · Guard two distant crystals. Jump between them with Z and E, even solo.",
+    marchPace: 1.6,
+    spire: { x: 18, z: -5 },
+    twins: true,
+    desc: "Defend three sites. North splits toward Ward and Crystal. The east column attacks the Spire. Jump with Z, E and J.",
     boss: "The Starless Twins",
     tint: "#a694ff",
     base: 0x53658a,
     road: 0xa3a1c3,
-    halfX: 36,
-    halfZ: 23,
-    paths: [westMoon, moonFork, mirrored(westMoon), mirrored(moonFork)],
+    paths: [
+      [
+        [-52, -12],
+        [-43, -12],
+        [-40, -22],
+        [-30, -22],
+        [-29, -10],
+        [-39, -2],
+        [-39, 12],
+        [-31, 18],
+        [-24, 16],
+        [-22, 7],
+        [-16, 6],
+        [-16, 14],
+      ],
+      [
+        [0, -33],
+        [0, -24],
+        [12, -20],
+        [21, -24],
+        [25, -18],
+        [21, -10],
+        [13, -6],
+        [13, 1],
+        [16, 6],
+        [21, 9],
+        [21, 17],
+      ],
+      [
+        [52, 14],
+        [45, 14],
+        [40, 7],
+        [43, -4],
+        [39, -13],
+        [32, -12],
+        [30, -4],
+        [25, -8],
+        [18, -5],
+      ],
+      [
+        [0, -33],
+        [0, -24],
+        [-13, -21],
+        [-20, -17],
+        [-19, -10],
+        [-13, -5],
+        [-13, 1],
+        [-16, 6],
+        [-16, 14],
+      ],
+    ],
     ward: { x: -16, z: 14 },
     jumps: [
       { x: -16, z: 11, name: "Ward" },
       { x: 16, z: 11, name: "Crystal" },
+      { x: 18, z: -2, name: "Spire" },
     ],
-    dummy: { x: 20, z: 14 },
+    dummy: { x: 25, z: 17 },
   },
 );
 // The end of the center road is the same objective in the simulation and renderer.
-for (const map of maps) {
-  map.halfX ??= 19;
-  map.halfZ ??= 13;
+for (const [id, map] of maps.entries()) {
+  landscape(map, id);
+  map.paths = map.paths.map((path) =>
+    bendRoad(path, map.jumps ? 3 : 1, path.length - (id === 0 ? 2 : 1)),
+  );
+  addDiversion(map, id);
+  map.roads = map.diversion ? [...map.paths, map.diversion.path] : map.paths;
+  // The same remaining distance drives targeting, outer-road pace and scouting.
+  map.remaining = map.roads.map((path) => {
+    const d = Array(path.length).fill(0);
+    for (let i = path.length - 2; i >= 0; i--) {
+      const [x, z] = path[i],
+        [u, v] = path[i + 1];
+      d[i] = d[i + 1] + Math.hypot(x - u, z - v);
+    }
+    return d;
+  });
+  // Signed offsets fan troops across a road, including east-west roads.
+  map.normals = map.roads.map((path) =>
+    path.map((_, i) => {
+      if (!i || i === path.length - 1) return [0, 0];
+      const dx = path[i + 1][0] - path[i - 1][0],
+        dz = path[i + 1][1] - path[i - 1][1],
+        d = Math.hypot(dx, dz) || 1;
+      return [dz / d, -dx / d];
+    }),
+  );
   const [x, z] = map.paths[1].at(-1);
   map.core = { x, z };
+  // Road endpoints are the source of truth for ground troops and flyers.
+  map.sites = [
+    { key: "ward", name: "Ward", point: map.ward, max: 850, color: "#ffce7e" },
+    {
+      key: "hp",
+      name: "Crystal",
+      point: map.core,
+      max: 1000,
+      color: "#6ce4ff",
+    },
+    {
+      key: "spire",
+      name: "Spire",
+      point: map.spire,
+      max: 850,
+      color: "#ff89de",
+    },
+  ].filter((site) => site.point);
+  map.goals = map.roads.map((path) => {
+    const [x, z] = path.at(-1);
+    const site = map.sites.find(({ point }) => point.x === x && point.z === z);
+    if (!site) throw Error("Missing destination on " + map.name);
+    return site.point;
+  });
 }
 export function profile() {
   return {
@@ -399,6 +626,7 @@ export function loot(wave, mode, map) {
     rarity,
     boss,
     ...(boss ? { origin: map } : {}),
+    ...(boss && (mode === 1 || mode === 2) ? { awakened: true } : {}),
     ...(slot && rarity ? { pattern: dropPattern(map, qualityRoll % 1) } : {}),
     value:
       3 +
@@ -428,6 +656,7 @@ export const kit = (h, save) => ({
   level: level(save.xp),
   spec: validSpec(save.spec, level(save.xp)),
   relic: !!save.gear[0]?.boss,
+  ...(save.gear[0]?.awakened ? { awakened: true } : {}),
   origin: relicId(save.gear[0]) ?? 0,
 });
 export function outfit(p, load = {}) {
@@ -452,6 +681,7 @@ export function outfit(p, load = {}) {
     Math.max(0, Math.min(statCaps[i], load?.stats?.[i] | 0)),
   );
   p.relic = load?.relic === true;
+  p.awakened = p.relic && load.awakened === true;
   p.origin =
     p.relic && Number.isInteger(load.origin) && relics[load.origin]
       ? load.origin
@@ -480,6 +710,12 @@ export function restore(text) {
       value: n(v.value, 25),
       rarity: n(v.rarity, 4),
       boss: v.boss === true,
+      ...(v.boss === true &&
+      v.slot === 0 &&
+      v.rarity === 4 &&
+      v.awakened === true
+        ? { awakened: true }
+        : {}),
       ...(v.boss === true
         ? { origin: n(v.origin ?? 0, relics.length - 1) }
         : {}),
@@ -513,6 +749,12 @@ export function restore(text) {
       ...(h.art && activeArt(h.art, level(xp)) === h.art ? { art: h.art } : {}),
       ...(validTechnique(h.technique, level(xp))
         ? { technique: h.technique }
+        : {}),
+      ...(h.seenSkills
+        ? { seenSkills: Math.min(level(xp), n(h.seenSkills, 30)) }
+        : {}),
+      ...(h.seenDash
+        ? { seenDash: Math.min(level(xp), n(h.seenDash, 30)) }
         : {}),
       ...(h.patterns ? { patterns: n(h.patterns, 7) } : {}),
       best: n(h.best),

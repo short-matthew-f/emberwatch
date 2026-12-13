@@ -7,6 +7,11 @@ import {
   act,
   forecast,
   priorities,
+  nightRun,
+  rangeOf,
+  rescueRadius,
+  heroFactor,
+  defensePower,
   towers,
 } from "../public/game.js";
 import { pack, unpack, binaryFrame, decoder } from "../public/net.js";
@@ -115,13 +120,13 @@ test("only applicable modes are accepted, shared with allies and free to switch 
 });
 test("First follows a switchback, and compares paths to each separate crystal", () => {
   // Two enemies near each other on opposite runs of the left road in Hollow Mines.
-  const back = mob(1, -10, -0.1, { lane: 0, index: 2 }),
-    front = mob(2, -5, 0, { lane: 0, index: 5 });
-  const mines = setup(0, 1, [back, front], 1, -9, 0);
+  const back = mob(1, -10.8, 4, { lane: 0, index: 6 }),
+    front = mob(2, -5, 4, { lane: 0, index: 12 });
+  const mines = setup(0, 1, [back, front], 1, -9, 4);
   mines.step();
   assert.equal(mines.b.target, 2);
-  const ward = mob(3, -7, 5, { lane: 0, index: 4 }),
-    crystal = mob(4, 0, 2, { lane: 1, index: 2 });
+  const ward = mob(3, -7, 5, { lane: 0, index: maps[5].paths[0].length - 1 }),
+    crystal = mob(4, 0, 2, { lane: 1, index: maps[5].paths[1].length - 1 });
   const crown = setup(0, 1, [ward, crystal], 5, -2, 3);
   crown.step();
   assert.equal(crown.b.target, 3);
@@ -173,6 +178,8 @@ test("authority counts only damage dealt, including chain, splash and delayed fi
   arc.step();
   assert.equal(arc.b.kills, 2);
   assert.equal(arc.b.damage, 2);
+  assert.equal(arc.s.defenseDamage, 2);
+  assert.equal(arc.s.heroDamage, 0);
   const burn = setup(8, 0, [
     mob(1, 2, 0, { hp: 51 }),
     mob(2, 3, 0, { hp: 12 }),
@@ -181,6 +188,10 @@ test("authority counts only damage dealt, including chain, splash and delayed fi
   burn.step();
   assert.equal(burn.b.kills, 2);
   assert.equal(burn.b.damage, 63);
+  assert.equal(burn.s.defenseDamage, 63);
+  assert.equal(burn.s.heroDamage, 0);
+  assert.equal(burn.p.damage, 63);
+  assert.equal(burn.p.kills, 2);
 });
 test("priorities, counters, target rings and companion positions survive full and delta frames", () => {
   const { b, s, step } = setup(14, 2, [mob(81, 1, 0, { max: 300 })]);
@@ -195,4 +206,108 @@ test("priorities, counters, target rings and companion positions survive full an
   assert.equal(restored.target, 81);
   assert.equal(restored.damage, 71);
   assert.deepEqual(restored.pet, b.pet);
+});
+
+test("Rescue damage follows the enemy's assigned objective, including the ward", () => {
+  for (const [map, lane, goal] of [
+    [0, 1, maps[0].core],
+    [7, 0, maps[7].ward],
+    [7, 1, maps[7].core],
+    [7, 2, maps[7].spire],
+  ]) {
+    for (const offset of [rescueRadius, rescueRadius + 0.1]) {
+      const s = room(map);
+      const p = s.players[0];
+      act(s, p, { op: "ready" });
+      p.x = goal.x;
+      p.z = goal.z - offset;
+      s.enemies = [mob(1, p.x, p.z, { lane, hp: 500, max: 500 })];
+      act(s, p, { op: "burst" });
+      const damage = Math.round(101 * (offset <= rescueRadius ? 1.75 : 1));
+      assert.equal(s.heroDamage, damage);
+      assert.equal(s.enemies[0].hp, 500 - damage);
+      assert.equal(s.defenseDamage, 0);
+    }
+  }
+});
+
+test("A wave locks in tower power at spawn, and upgrades extend projectiles only", () => {
+  for (let count = 1; count <= 4; count++) {
+    const s = room(0, count);
+    act(s, s.players[0], { op: "place", type: 0, x: 0, z: 0 });
+    for (const p of s.players) act(s, p, { op: "ready" });
+    s.next = 0;
+    tick(s, {}, 0.05);
+    const e = s.enemies[0];
+    Object.assign(e, { x: 2, z: 0, hp: 500, max: 500, speed: 0 });
+    if (count < 4) join(s, 5, "Late");
+    tick(s, {}, 0.05);
+    assert.equal(
+      s.defenseDamage,
+      Math.round(towers[0].damage * defensePower(count)),
+    );
+    assert.equal(s.heroDamage, 0);
+  }
+  for (const type of [0, 4, 7, 10, 21, 26]) {
+    assert.equal(rangeOf({ type }), towers[type].range);
+    assert.equal(rangeOf({ type, level: 5 }), towers[type].range + 1.8);
+  }
+  for (const type of [3, 13, 19, 29])
+    assert.equal(rangeOf({ type, level: 5 }), towers[type].range);
+});
+
+test("Map reports survive selling, are absent from live frames and reset between maps", () => {
+  for (const s of [fresh(), fresh(0, 0, []), nightRun(10)]) {
+    join(s, 1, "Finn", { hero: 0 });
+    const p = s.players[0];
+    act(s, p, { op: "place", type: 0, x: 0, z: 0 });
+    const b = s.builds[0];
+    s.phase = "Battle";
+    s.next = 100;
+    s.left = 1;
+    s.enemies = [mob(1, 1, 0, { hp: 7 })];
+    tick(s, {}, 0.05);
+    assert.equal(s.defenseDamage, 7);
+    s.enemies = [mob(2, p.x, p.z, { hp: 3 })];
+    act(s, p, { op: "burst" });
+    assert.equal(s.heroDamage, 3);
+    assert.equal(pack(s), pack({ ...s, defenseDamage: 0, heroDamage: 0 }));
+    s.phase = "Build";
+    act(s, p, { op: "sell", id: b.id });
+    assert.equal(s.builds.length, 0);
+    s.beacons = [1.23, 0.45];
+    for (const phase of ["Build", "Victory", "Defeat"]) {
+      s.phase = phase;
+      const frame = unpack(JSON.parse(pack(s)));
+      assert.deepEqual(frame.beacons, s.beacons);
+      assert.equal(frame.heroDamage, 3);
+      assert.equal(frame.defenseDamage, 7);
+    }
+    act(s, p, { op: "reset" });
+    assert.equal(s.heroDamage, 0);
+    assert.equal(s.defenseDamage, 0);
+  }
+});
+
+test("A forward tower opens its target for full hero attacks, with hunts exempt", () => {
+  const { s, p, b, step } = setup(0, 0, [mob(1, 0, -4, { hp: 500, max: 500 })]);
+  const e = s.enemies[0];
+  p.x = 0;
+  p.z = -4;
+  act(s, p, { op: "burst" });
+  assert.equal(s.heroDamage, Math.round(101 * 0.35));
+  assert.equal(heroFactor(s, { ...e, marked: true }), 1);
+  assert.equal(heroFactor(s, { ...e, z: maps[0].core.z - 11 }), 1);
+  step();
+  assert.ok(b.damage > 0);
+  assert.equal(heroFactor(s, e), 1);
+  assert.equal(heroFactor(s, unpack(JSON.parse(pack(s))).enemies[0]), 1);
+  p.skill = 0;
+  act(s, p, { op: "burst" });
+  assert.equal(s.heroDamage, Math.round(101 * 0.35) + 101);
+  const split = room(7);
+  const ward = maps[7].ward;
+  split.enemies = [mob(2, ward.x, ward.z, { lane: 0 })];
+  const frame = unpack(JSON.parse(pack(split)));
+  assert.equal(heroFactor(frame, frame.enemies[0]), 1.75);
 });

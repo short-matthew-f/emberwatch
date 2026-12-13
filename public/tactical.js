@@ -22,26 +22,14 @@ export function mapPoint(map, u, v) {
   };
 }
 export function sites(s) {
-  const { ward, core } = maps[s.map];
-  const result = [
-    {
-      name: "Crystal",
-      ...core,
-      hp: s.hp,
-      max: 1000,
-      color: "#6ce4ff",
-      near: 0,
-    },
-  ];
-  if (ward)
-    result.unshift({
-      name: "Ward",
-      ...ward,
-      hp: s.ward,
-      max: 850,
-      color: "#ffce7e",
-      near: 0,
-    });
+  const result = maps[s.map].sites.map(({ point, key, name, max, color }) => ({
+    ...point,
+    name,
+    max,
+    color,
+    hp: s[key],
+    near: 0,
+  }));
   // Count physical proximity, including direct-flight wyverns. The two areas
   // overlap on Ashen Crown, so assign a nearby enemy to the closer objective.
   for (const e of s.enemies) {

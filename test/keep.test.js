@@ -2,7 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { maps } from "../public/campaign.js";
 import { fresh, join, act, spot, tick } from "../public/game.js";
-import { cameraFrame, clampCamera, dragPosition } from "../public/camera.js";
+import {
+  cameraFrame,
+  clampCamera,
+  dragPosition,
+  followTarget,
+} from "../public/camera.js";
 
 test("Emberfall roads share a junction and a separate approach to the crystal", () => {
   const keep = maps[0];
@@ -77,4 +82,22 @@ test("Drags respect orthographic projection, bounds and zoom", () => {
     x: frame.limitX,
     z: -frame.limitZ,
   });
+});
+test("Camera dampens a network nudge, settles for caching and snaps on warps", () => {
+  const hero = { x: 1, z: 1, id: 1 };
+  const prior = { ...hero, x: 0.9 };
+  let pose = followTarget(prior, hero, 1 / 60, true);
+  assert.ok(pose.x > prior.x && pose.x < hero.x);
+  const fine = followTarget(
+    followTarget(prior, hero, 1 / 120, true),
+    hero,
+    1 / 120,
+    true,
+  );
+  assert.ok(Math.abs(fine.x - pose.x) < 1e-8);
+  for (let i = 0; i < 30; i++) pose = followTarget(pose, hero, 1 / 60, true);
+  assert.equal(pose, hero);
+  assert.equal(followTarget(prior, hero, 0.01, false), hero);
+  assert.equal(followTarget({ ...prior, x: -15 }, hero, 0.01, true), hero);
+  assert.equal(followTarget({ ...prior, dead: 1 }, hero, 0.01, true), hero);
 });

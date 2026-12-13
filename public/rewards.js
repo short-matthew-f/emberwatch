@@ -7,11 +7,22 @@ import {
   maps,
   qualities,
 } from "./campaign.js";
-import { equip, relics, relicId } from "./forge.js";
+import { equip, relics, relicText, relicId } from "./forge.js";
 import { runeLevel } from "./arts.js";
-import { art } from "./armory.js";
+import { art, weaponPair } from "./armory.js";
 import { itinerary } from "./night.js";
 import { patternOf, sets, setChanges } from "./sets.js";
+
+export function damageReport({ defenseDamage, heroDamage }) {
+  const total = defenseDamage + heroDamage;
+  if (!total) return "";
+  const share = Math.round((100 * defenseDamage) / total);
+  return `<section class="damageReport" aria-label="Party damage on this map">
+    <span>Defenses <b>${share}%</b> <small>${defenseDamage.toLocaleString()}</small></span>
+    <span>Heroes <b>${100 - share}%</b> <small>${heroDamage.toLocaleString()}</small></span>
+    <div aria-hidden="true" style="--defenses:${(100 * defenseDamage) / total}%"></div>
+  </section>`;
+}
 
 // Never identify a drop by its name or stats. Two identical relics can
 // occupy different bag slots and the incoming one can be auto-salvaged.
@@ -107,14 +118,15 @@ export function prizeCard(p, save, receipt) {
   return `<section class="treasure" style="--glow:#${relic.color.toString(16)}">
  ${halo(art(f, p.hero))}
  <div class="treasureText">
- <small>${receipt?.first && receipt.stored ? "New relic · " : ""}Legendary · ${label}</small>
+ <small>${receipt?.first && receipt.stored ? "New relic · " : ""}${f.awakened ? "✦ Awakened " : ""}Legendary · ${label}</small>
  <strong>${itemName(f, p.hero)}</strong>
  <b>${bonus(f)}</b>
- <p>${relic.text}</p>
- ${swap ? `<div class="trade">${worn ? "Restore" : "Replace"} ${itemName(receipt.prior, p.hero)} · ${delta(save, swap)}${receipt.prior.boss && relicId(receipt.prior) !== relicId(f) ? `<br>${itemName(receipt.prior, p.hero)} · ${relics[relicId(receipt.prior)].text}` : ""}</div>` : ""}
+ ${swap ? "" : `<p>${relicText(f)}</p>`}
+ ${swap ? `<div class="trade">${worn ? "Restore" : "Replace"} ${itemName(receipt.prior, p.hero)} · ${delta(save, swap)}</div>` : ""}
  ${receipt && !receipt.stored ? "<p>Clear space in your pack before the next boss.</p>" : ""}
  </div>
  <div class="prizeAction">${canSwap ? `<button id="swapPrize">${worn ? "Restore previous" : "Equip relic"}</button>` : ""}<span>${(status + (receipt?.details || "")).replace(/^ · /, "")}</span></div>
+ ${swap ? weaponPair(p.hero, save.gear[0], swap, worn ? "Previous" : "New relic") : ""}
  </section>`;
 }
 export function nightPrize(s) {
@@ -147,7 +159,7 @@ export function campFinds(s, id) {
 export function victoryFind(p) {
   const f = p.find;
   if (!f) return "";
-  return `<div class="victoryFind">${art(f, p.hero)} ${itemName(f, p.hero)} · +${f.value}%</div>`;
+  return `<div class="victoryFind">${f.awakened ? "✦ " : ""}${art(f, p.hero)} ${itemName(f, p.hero)} · +${f.value}%</div>`;
 }
 export function waveReward(s, p, receipt, save, detail) {
   const { drop: f, stored, item } = receipt;

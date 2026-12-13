@@ -26,7 +26,15 @@ try {
   await page.click("#enter");
   await page.click("#forecast");
   await page.waitForSelector("#plan");
-  assert.equal(await page.locator("#plan tbody td").nth(1).textContent(), "12");
+  assert.equal(
+    await page.locator('#plan [data-kind="2"] td').nth(1).textContent(),
+    "1",
+  );
+  assert.equal(
+    await page.locator('#plan [data-kind="0"] td').nth(1).textContent(),
+    "11",
+  );
+  assert.match(await page.textContent(".planTip"), /blue armor/);
   assert.equal(await page.locator("[data-gate]:enabled").count(), 1);
   await shot("solo");
   await page.click('[data-gate="1"]');
@@ -45,7 +53,9 @@ try {
   await page.waitForSelector('[data-mode="4"][aria-pressed=true]');
   assert.match(await page.textContent(".orders small"), /Hexers/);
   await page.click('[data-op="upgrade"]');
+  await page.click('[data-op="paths"]');
   await page.waitForSelector('[data-branch="1"]');
+  await page.click(".close");
   await shot("orders");
   await press("g");
   await page.waitForSelector("#ready", { state: "hidden" });
@@ -126,7 +136,7 @@ try {
   await page.waitForSelector(".mapPing");
   await page.click("[data-gate='0']");
   await page.waitForSelector("#plan", { state: "detached" });
-  assert.ok(s.marks.some((m) => m.x === -19 && m.z === -6));
+  assert.ok(s.marks.some((m) => m.x === -37 && m.z === 7));
   await page.setViewportSize({ width: 1280, height: 800 });
   Object.assign(s, fresh(0));
   for (let i = 0; i < 4; i++)

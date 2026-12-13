@@ -10,6 +10,8 @@ function foe(x, z = 0, extra = {}) {
   return {
     x,
     z,
+    // Isolate path bonuses on targets already hit by a defense.
+    engaged: true,
     hp: 1000,
     max: 1000,
     stun: 1,
@@ -230,7 +232,7 @@ test("Rampart and Sanctuary work solo near a defense and wear off at range", () 
 });
 test("Stormcaller jumps farther with Long Arc, stuns with Thunderclap and discharges with Overload", () => {
   const { s, burst } = fight(2, 3);
-  attack(s, foe(0, 1), foe(5, 1), foe(-5, 1), foe(0, 6));
+  attack(s, foe(0, 1), foe(5, 1), foe(-5, 1), foe(0, -4));
   assert.deepEqual(
     s.enemies.map((e) => 1000 - e.hp),
     [36, 23, 23, 23],

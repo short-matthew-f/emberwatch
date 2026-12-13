@@ -66,7 +66,8 @@ test("Mystic can trigger its own damage bonus and heal without another class", (
     p = s.players[0];
   p.z = 1;
   p.hp = 90;
-  s.enemies = [target(-2, -2)];
+  // Test the Mystic passive within the normal defense perimeter.
+  s.enemies = [target(-2, -1)];
   s.enemies[0].stun = 0;
   act(s, p, { op: "burst" });
   const hp = s.enemies[0].hp;

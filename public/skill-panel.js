@@ -46,13 +46,12 @@ const charms = [
 function sigil(path) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><path fill="currentColor" fill-opacity=".09" stroke="currentColor" stroke-opacity=".4" d="M20 1L37 10V30L20 39L3 30V10Z"/><path transform="translate(7.2 7.2)scale(.8)" d="${path}" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.3"/></svg>`;
 }
-export function skillPanel(h, save, level) {
+export function skillPanel(h, save, level, tower = heroes[h].kit[0]) {
   const hero = heroes[h],
     skill = activeArt(save.art, level),
     charm = save.gear[4],
     canBind = charm && level >= runeLevel;
-  const tower = hero.kit[0],
-    form = forms[tower];
+  const form = forms[tower];
   const card = (
     key,
     id,
@@ -67,6 +66,8 @@ export function skillPanel(h, save, level) {
   <div class="skillPair">${arts[h].map((a, i) => card("art", i + 1, a, level >= artLevels[i] ? "Select skill" : "Level " + artLevels[i], level >= artLevels[i], skill === i + 1)).join("")}</div>
   <div class="skillHead"><h3>Charm rune</h3><span>${level < runeLevel ? "Unlocks at level " + runeLevel : !charm ? "Equip or forge a Charm first" : itemName(charm, h) + " · Change freely"}</span></div>
   <div class="runeRow">${runes.map((a, i) => card("rune", i + 1, a, "Bind to charm", canBind, !!canBind && charm.rune === i + 1)).join("")}</div>
-  <div class="formNote"><i>III</i><span><strong>${towers[tower].name} → ${form.name}</strong> · Tower level 3<br>${form.text} Choose this form instead of Haste or Reach when upgrading.</span></div>
+  <div class="formNote">
+    <label>Level 3 forms<select id="previewTower" aria-label="Preview a tower form">${hero.kit.map((type) => `<option value="${type}" ${tower === type ? "selected" : ""}>${towers[type].name}</option>`).join("")}</select></label>
+    <span aria-live="polite"><strong>${towers[tower].name} → ${form.name}</strong><br>${form.text}</span></div>
   </section>`;
 }

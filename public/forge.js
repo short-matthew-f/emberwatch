@@ -108,7 +108,8 @@ export function storeDrop(save, item) {
   if (
     item.boss &&
     ![...save.gear, ...save.bag].some(
-      (other) => relicId(other) === relicId(item),
+      (other) =>
+        relicId(other) === relicId(item) && (!item.awakened || other.awakened),
     )
   )
     item.locked = true;
@@ -133,4 +134,30 @@ export function storeDrop(save, item) {
     shards: salvageValue(weakest ?? item),
     stored: !!weakest && weakest !== item,
   };
+}
+
+// A second effect on the boss weapons from Veteran and Nightmare.
+export const awakenings = [
+  "Your defenses deal 18% more damage to enemies above 80% health.",
+  "Your defense hits restore 2% of the firing tower’s health, once per tower every 3s.",
+  "Your defenses deal 12% more damage to slowed targets.",
+  "Every fifth hero hit also repairs your weakest defense anywhere for 6%.",
+  "Every fifth hero hit also accelerates your defenses for 1.5s.",
+  "Your defenses deal 15% more damage to bosses.",
+  "Every fifth hero hit also restores 6 mana.",
+  "Every fifth hero hit also stuns nearby non-boss enemies for 0.6s.",
+];
+export const relicText = (item) =>
+  relics[relicId(item)].text +
+  (item.awakened ? " ✦ Awakened · " + awakenings[relicId(item)] : "");
+export function awakenedHit(p, b, e, time) {
+  if (!p?.awakened) return 1;
+  if (p.origin === 0 && e.hp > 0.8 * e.max) return 1.18;
+  if (p.origin === 1 && b.hp > 0 && b.hp < b.max && !(b.mendAt > time)) {
+    b.hp = Math.min(b.max, b.hp + Math.ceil(b.max * 0.02));
+    b.mendAt = time + 3;
+  }
+  if (p.origin === 2 && e.slow > 0) return 1.12;
+  if (p.origin === 5 && e.type === 3) return 1.15;
+  return 1;
 }

@@ -1,3 +1,4 @@
+import { advances } from "./advancement.js";
 import { setPanel, comparisonLines, crest } from "./set-panel.js";
 import { sets, patternOf, eligible, knows, imprint } from "./sets.js";
 import { skillPanel } from "./skill-panel.js";
@@ -20,6 +21,8 @@ import {
 import { chapters } from "./progression.js";
 import {
   relics,
+  awakenings,
+  relicText,
   statCaps,
   relicId,
   craftCost,
@@ -110,11 +113,17 @@ const choices = (labels, current) =>
     )
     .join("");
 
+export function weaponPair(h, current, candidate, label = "Selected") {
+  const card = (item, title) =>
+    `<div class="weaponCard tier${item.rarity}"><small>${title}</small>${art(item, h)}<b>${itemName(item, h)}${item.rank ? " +" + item.rank : ""}</b><span>${qualities[item.rarity]} · ${display(item)}</span><p>${item.boss ? relicText(item) : "No relic effect"}</p></div>`;
+  return `<div class="weaponPair">${card(current, "Equipped")}${card(candidate, label)}</div>`;
+}
 export function openArmory(root, h, save, commit, done, initialTab = 0) {
   const name = (item) => itemName(item, h);
   const lv = level(save.xp);
   const held = () => [...save.gear, ...save.bag].filter(Boolean);
   let tab = initialTab,
+    previewTower = heroes[h].kit[0],
     piece = Math.max(1, save.gear.findIndex(eligible)),
     pattern =
       patternOf(save.gear[piece]) || [1, 2, 3].find((i) => knows(save, i)) || 1,
@@ -124,16 +133,35 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     filter = 0,
     confirm = false,
     notice = "";
+  const bestRelic = (id) =>
+    held()
+      .filter((i) => relicId(i) === id)
+      .sort(
+        (a, b) =>
+          Number(!!b.awakened) - Number(!!a.awakened) || b.value - a.value,
+      )[0];
+  const specialFilter = slots.length + sets.length;
   const matches = (item) =>
     !!item &&
-    (!filter ||
-      (filter <= slots.length
-        ? item.slot === filter - 1
-        : patternOf(item) === filter - slots.length));
+    (filter === specialFilter
+      ? item.awakened
+      : filter === specialFilter + 1
+        ? item.locked
+        : filter === specialFilter + 2
+          ? !item.locked
+          : !filter ||
+            (filter <= slots.length
+              ? item.slot === filter - 1
+              : patternOf(item) === filter - slots.length));
   function draw() {
     const scroller = root.querySelector(".packGrid"),
       scroll = scroller?.scrollTop ?? 0;
-    const points = lv - 1 - save.tree.reduce((a, b) => a + b, 0);
+    const reviewed = tab === 5 ? "seenSkills" : tab === 3 ? "seenDash" : null;
+    if (reviewed && lv > (save[reviewed] || 0)) {
+      save[reviewed] = lv;
+      commit();
+    }
+    const { points, choices: pendingChoices } = advances(save);
     const shards = save.shards ?? 0;
     const totals = effectiveStats(save);
     const tabs = [
@@ -161,13 +189,25 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
       const old = save.gear[item.slot],
         worn = item === old,
         price = temperCost(item);
-      const changes = comparison(save, item)
+      const tempered =
+        worn && item.slot === 0 && price
+          ? {
+              ...item,
+              rank: (item.rank || 0) + 1,
+              value: Math.min(item.value + 2, 25),
+            }
+          : null;
+      const changes = comparison(save, tempered || item)
         .map((n, i) =>
           n
             ? `<span class="${n > 0 ? "gain" : "loss"}">${n > 0 ? "+" : ""}${n}% ${affixes[i]}</span>`
             : "",
         )
         .filter(Boolean);
+      if (old?.awakened && !item.awakened)
+        changes.push('<span class="loss">Lose awakened effect</span>');
+      if (item.awakened && !old?.awakened)
+        changes.push('<span class="gain">Gain awakened effect</span>');
       if (old?.boss && relicId(old) !== relicId(item))
         changes.push(`<span class="loss">Lose ${name(old)}’s effect</span>`);
       if (old?.rune && old.rune !== item.rune)
@@ -181,14 +221,20 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
       const capped =
         totals[item.stat] + comparison(save, item)[item.stat] >=
         statCaps[item.stat];
-      return `<div class="focusArt tier${item.rarity}">${art(item, h)}</div>
+      const sideBySide = item.slot === 0 && old && !worn;
+      const header = tempered
+        ? weaponPair(h, item, tempered, "After temper")
+        : sideBySide
+          ? weaponPair(h, old, item, preview ? "Forge preview" : "Selected")
+          : `<div class="focusArt tier${item.rarity}">${art(item, h)}</div>
     <small class="eyebrow tier${item.rarity}">${qualities[item.rarity]} ${slots[item.slot]} ${item.crafted ? "· Forged" : item.boss ? "· Relic" : ""}</small>
     <h3 class="tier${item.rarity}">${name(item)}${item.rank ? " +" + item.rank : ""}</h3>
-    <strong>${display(item)}</strong>
+    <strong>${display(item)}</strong>`;
+      return `${header}
     ${!preview && eligible(item) ? `<button class="inspectSet" data-sets="${item.slot}" style="color:${sets[id]?.color ?? "var(--dim)"}">${id ? crest(id) + sets[id].name + " · " : ""}View sets →</button>` : ""}
-    ${item.boss ? `<p>${relics[relicId(item)].text}</p>` : ""}
+    ${item.boss && !sideBySide && !tempered ? `<p>${relicText(item)}</p>` : ""}
     ${validRune(item.rune) ? `<p><b>${runes[item.rune - 1].name} rune</b> · ${runes[item.rune - 1].text}</p>` : item.slot === 4 && !preview ? "<p>Equip and bind a rune in Skills at level 12.</p>" : ""}
-    <div class="compare">${worn ? "Equipped" : `<small>${old ? "Replaces " + name(old) : "Empty slot"} · After caps</small>${changes.join("") || "No stat change"}`}</div>
+    <div class="compare">${tempered ? `<small>After temper · After caps</small>${changes.join("") || "No stat change"}` : worn ? "Equipped" : `<small>${old ? "Replaces " + name(old) : "Empty slot"} · After caps</small>${changes.join("") || "No stat change"}`}</div>
     ${
       preview
         ? `<button id="craft" class="primary" ${disabled(full || shards < craftCost)}>Forge · ${gem} ${craftCost}</button><small>${full ? "Make space in your pack first." : shards < craftCost ? "Need " + (craftCost - shards) + " more shards." : old ? "Goes into your pack, locked." : "Equips automatically, locked."}</small>`
@@ -206,10 +252,10 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
         .map((item, i) =>
           !matches(item)
             ? ""
-            : `<button data-item="${i}" ${picked(item === selected)} class="tier${item.rarity}" title="${name(item)} · ${display(item)}" aria-label="${name(item)} · ${display(item)}${patternOf(item) ? " · " + sets[item.pattern].name : ""}${item.locked ? " · locked" : ""}">${art(item, h)}${patternOf(item) ? `<i class="setBadge">${crest(item.pattern)}</i>` : ""}${item.locked ? lock : ""}<span>+${item.value}%</span></button>`,
+            : `<button data-item="${i}" ${picked(item === selected)} class="tier${item.rarity}" title="${name(item)} · ${display(item)}" aria-label="${name(item)} · ${display(item)}${patternOf(item) ? " · " + sets[item.pattern].name : ""}${item.locked ? " · locked" : ""}">${art(item, h)}${patternOf(item) ? `<i class="setBadge">${crest(item.pattern)}</i>` : ""}${item.locked ? lock : ""}<span>${item.awakened ? "✦ " : ""}+${item.value}%</span></button>`,
         )
         .join("");
-      return `<div class="forgeRow"><h3>Pack · ${save.bag.length}/${packSize}</h3><select id="filter" aria-label="Filter pack">${choices(["All slots", ...slots, ...sets.slice(1).map((s) => s.name)], filter)}</select></div>
+      return `<div class="forgeRow"><h3>Pack · ${save.bag.length}/${packSize}</h3><select id="filter" aria-label="Filter pack">${choices(["All slots", ...slots, ...sets.slice(1).map((s) => s.name), "Awakened", "Locked", "Unlocked"], filter)}</select></div>
     <div class="packGrid">${tiles || `<p>${filter ? "No matching spares." : "Spare gear appears here. Select a piece to compare or salvage it."}</p>`}</div>
     <small>${save.bag.length === packSize && save.bag.every((i) => i.locked) ? "All 40 spares are locked. New spares will turn into shards, including relics." : "When full, the weakest unlocked spare turns into shards. Lock items you want to keep."}</small>`;
     }
@@ -223,9 +269,9 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     function collection() {
       return `<div class="relicShelf">${chapters
         .map((id) => {
-          const item = held().find((v) => relicId(v) === id),
+          const item = bestRelic(id),
             sample = { boss: true, slot: 0, origin: id, rarity: 4 };
-          return `<button data-origin="${id}" ${disabled(!item)}><span style="color:#${relics[id].color.toString(16)}">◆ ${name(sample)}</span><small>${maps[id].name} · ${item ? (item === save.gear[0] ? "Equipped" : "In pack") : "Wave 6"}</small><p>${relics[id].text}</p></button>`;
+          return `<button data-origin="${id}" ${disabled(!item)}><span style="color:#${relics[id].color.toString(16)}">◆ ${name(sample)}</span><small>${maps[id].name} · ${item ? (item === save.gear[0] ? "Equipped" : "In pack") : "Wave 6"}</small><p>${relics[id].text}</p><small>✦ ${item?.awakened ? "Awakened" : "Veteran / Nightmare"} · ${awakenings[id]}</small></button>`;
         })
         .join("")}</div>`;
     }
@@ -238,12 +284,24 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     }
     root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? rankLabel(save.xp) : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small><div class="xpTrack" aria-hidden="true" style="--xp:${lv === 30 ? ((save.xp - 2900) % 300) / 3 : save.xp % 100}%"></div></div>
     <strong class="purse">${gem}${shards} <span>shards</span></strong><button id="done" class="primary">Done</button></header>
-    <div class="forgeTabs">${tabs.map((t, i) => `<button data-tab="${i}" ${picked(tab === i)}>${t}</button>`).join("")}</div>
+    <div class="forgeTabs">${tabs
+      .map(
+        (t, i) =>
+          `<button data-tab="${i}" ${
+            pendingChoices.some((c) => c.tab === i)
+              ? `class="hasChoices" title="${pendingChoices
+                  .filter((c) => c.tab === i)
+                  .map((c) => c.label)
+                  .join(" · ")}"`
+              : ""
+          } ${picked(tab === i)}>${t}</button>`,
+      )
+      .join("")}</div>
     ${
       tab === 6
         ? setPanel(h, save, lv, piece, pattern, art, notice)
         : tab === 5
-          ? skillPanel(h, save, lv)
+          ? skillPanel(h, save, lv, previewTower)
           : tab === 4
             ? pathPanel(h, save, lv)
             : `<div class="forgeBody"><section class="gear">${equipped}</section>
@@ -260,7 +318,12 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
       if (!matches(selected))
         selected =
           save.bag.find(matches) ?? save.gear.find(matches) ?? held()[0];
-    } else if (e.target.id === "affix") stat = Number(e.target.value);
+    } else if (
+      e.target.id === "previewTower" &&
+      heroes[h].kit.includes(Number(e.target.value))
+    )
+      previewTower = Number(e.target.value);
+    else if (e.target.id === "affix") stat = Number(e.target.value);
     else return;
     confirm = false;
     notice = "";
@@ -326,7 +389,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     }
     if ("item" in d) selected = save.bag[+d.item];
     if ("origin" in d) {
-      selected = held().find((item) => relicId(item) === +d.origin);
+      selected = bestRelic(+d.origin);
       tab = 0;
       filter = 0;
     }

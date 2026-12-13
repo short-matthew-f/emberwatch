@@ -1,3 +1,7 @@
+import { musicDeck, mood, moods } from "./music.js";
+import { mountWorks, infusionMenu, elementButton } from "./works-ui.js";
+import { mountDiversion } from "./diversion-ui.js";
+import { bridgeHeight, bridgePad, inCut } from "./elevation.js";
 import {
   sets,
   knows,
@@ -7,7 +11,7 @@ import {
   fullLevel,
 } from "./sets.js";
 import { threatHint } from "./threats.js";
-import { variants, variant, huntGold } from "./difficulty.js";
+import { variants, variant, huntGold, rushGold } from "./difficulty.js";
 import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
@@ -22,6 +26,7 @@ import {
   forkLevel,
   masteryLevel,
 } from "./paths.js";
+import { advances } from "./advancement.js";
 import { openArmory } from "./armory.js";
 import {
   receive,
@@ -29,6 +34,7 @@ import {
   waveReward,
   prizeCard,
   nightPrize,
+  damageReport,
   campFinds,
   victoryFind,
 } from "./rewards.js";
@@ -56,7 +62,9 @@ import {
   journal,
   partyBoard,
 } from "./chapters.js";
-import { closeZoom, dragPosition } from "./camera.js";
+import { closeZoom, dragPosition, battleZoom, maxZoom } from "./camera.js";
+import { directFire } from "./terrain.js";
+import { mountGates, gateDetail } from "./gates.js";
 import { mountScout } from "./scout.js";
 import { crownDisplay } from "./crown.js";
 import { soundtrack } from "./score.js";
@@ -82,8 +90,9 @@ import {
 } from "./arts.js";
 import { pending, offers } from "./night.js";
 import { renown, techniques } from "./watch.js";
-import { targeting, battlePlan } from "./tactics.js";
-import { controls, timeline, decoder, unpack } from "./net.js";
+import { towerPaths, pathPanel, upgradeButtons } from "./defense-paths.js";
+import { targeting, battlePlan, waveRecap } from "./tactics.js";
+import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import {
   huntTarget,
   priorities,
@@ -95,8 +104,15 @@ import {
   tick,
   act,
   towers,
-  upgrade,
+  defensePower,
+  heightBonus,
+  rangeOf,
+  heroFactor,
+  siegeRune,
   repair,
+  isTrap,
+  trapWear,
+  opening,
   distance,
   lanes,
 } from "./game.js";
@@ -179,6 +195,7 @@ let voices,
   lastZoom = closeZoom,
   panDrag,
   drawScout,
+  drawGates,
   updateMeters,
   previous = "",
   touchX = 0,
@@ -202,7 +219,8 @@ function unlockAudio(e) {
           : s?.phase === "Battle"
             ? 1
             : 0,
-      () => (s && (!paused || ws) && !trackName && !muted ? music.volume : 0),
+      () =>
+        s && (!paused || ws) && !music.custom && !muted ? music.volume : 0,
     );
   }
   audio?.resume();
@@ -267,7 +285,7 @@ function modal(title, body, noClose = false) {
   if (!noClose) $(".close").onclick = close;
   panel.focus({ preventScroll: true });
 }
-const music = new Audio();
+const music = musicDeck(toast);
 function syncAudio() {
   music.muted = muted || document.hidden;
   voices?.visibility(music.muted);
@@ -295,9 +313,8 @@ $("#full").onclick = async () => {
   }
 };
 
-music.loop = true;
 music.volume = Number(localStorage.musicGain ?? 0.23);
-let trackName = "";
+
 function settings() {
   modal(
     "Settings",
@@ -305,7 +322,9 @@ function settings() {
       volume +
       '"></label>' +
       (s
-        ? '<label>Camera zoom<input id="zoom" type="range" min="1" max="2.1" step=".1" value="' +
+        ? '<label>Camera zoom<input id="zoom" type="range" min="1" max="' +
+          maxZoom(maps[s.map]) +
+          '" step=".1" value="' +
           zoom +
           '"></label><p>' +
           (ws
@@ -341,14 +360,23 @@ function settings() {
   };
   $("#volume").parentElement.insertAdjacentHTML(
     "afterend",
-    '<div class="row"><button id="track">Choose music</button><input id="song" type="file" accept="audio/*" hidden><button id="toggleTrack" hidden>Pause</button></div><p id="trackName"></p><label id="trackVolume">Music volume<input id="gain" type="range" min="0" max="1" step=".01"></label>',
+    '<label id="musicSlot">Soundtrack<select id="trackMood"></select></label><div class="row"><button id="track">Choose music</button><input id="song" type="file" accept="audio/*" hidden><button id="toggleTrack" hidden>Pause</button><button id="original" hidden>Clear slot</button></div><p id="trackName"></p><label id="trackVolume">Music volume<input id="gain" type="range" min="0" max="1" step=".01"></label>',
   );
   function trackStatus() {
     if (!$("#trackName")) return;
+    const select = $("#trackMood"),
+      id = +select.value;
+    select.replaceChildren(
+      ...moods.map(
+        (name, i) =>
+          new Option(name + (music.name(i) ? " ✓" : ""), i, false, i === id),
+      ),
+    );
     $("#trackName").textContent =
-      trackName ||
-      "The original score follows the battle. Choose a local track to replace it in this tab.";
-    $("#toggleTrack").hidden = !trackName;
+      music.name(id) ||
+      "Local files last for this tab. Empty phases use All phases or the original score.";
+    $("#toggleTrack").hidden = !music.size;
+    $("#original").hidden = !music.name(id);
     $("#toggleTrack").textContent = music.paused ? "Play" : "Pause";
     $("#gain").value = music.volume;
   }
@@ -358,41 +386,23 @@ function settings() {
     if (music.volume && muted) setMuted(false);
     localStorage.musicGain = music.volume;
   };
-  if (trackName) {
-    $("#trackName").insertAdjacentHTML(
-      "afterend",
-      '<button id="original">Restore original score</button>',
-    );
-    $("#original").onclick = () => {
-      music.pause();
-      URL.revokeObjectURL(music.src);
-      music.removeAttribute("src");
-      trackName = "";
-      settings();
-    };
-  }
   $("#track").onclick = () => $("#song").click();
-  async function play() {
-    try {
-      await music.play();
-    } catch {
-      toast("Could not play that audio file");
-    }
-    trackStatus();
-  }
   $("#toggleTrack").onclick = () => {
-    if (music.paused) play();
-    else music.pause();
+    music.toggle();
+    trackStatus();
+  };
+  $("#trackMood").onchange = trackStatus;
+  $("#original").onclick = () => {
+    music.remove(+$("#trackMood").value);
     trackStatus();
   };
   $("#song").onchange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (music.src) URL.revokeObjectURL(music.src);
-    music.src = URL.createObjectURL(file);
-    trackName = file.name;
     if (muted) setMuted(false);
-    play();
+    music.add(+$("#trackMood").value, file);
+    e.target.value = "";
+    trackStatus();
   };
   $("#volume").oninput = (e) => {
     volume = +e.target.value;
@@ -481,6 +491,7 @@ function settings() {
   mix.append(
     $("#volume").parentElement,
     $("#trackVolume"),
+    $("#musicSlot"),
     $("#track").parentElement,
     $("#trackName"),
   );
@@ -533,8 +544,11 @@ function settings() {
   playOptions.insertAdjacentHTML(
     "beforeend",
     `<label>Combat motion<select id="motionMode"><option value="auto">System</option><option value="reduced">Reduced</option><option value="full">Full</option></select></label>
-    <label class="coachOption"><input type="checkbox" id="shake">Screen shake</label>`,
+    <label class="coachOption"><input type="checkbox" id="shake">Screen shake</label>
+    <label class="coachOption"><input type="checkbox" id="showPerf">Performance overlay (F2)</label>`,
   );
+  $("#showPerf").checked = showPerf;
+  $("#showPerf").onchange = (e) => togglePerf(e.target.checked);
   const motion = $("#motionMode"),
     shake = $("#shake");
   motion.value = localStorage.emberMotion || "auto";
@@ -825,13 +839,15 @@ function camp(multi = false, invite = "") {
   const record = freePlay ? null : progress;
   const joining = multi && !!invite;
   const h = heroes[selected],
-    save = saves[selected];
+    save = saves[selected],
+    updates = nightChoice ? [] : advances(save).choices;
   modal(
     multi ? "Gather your party" : "Choose your hero",
     `
  <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<span class="rank">Lv ${nightChoice ? 1 : level(saves[i].xp)}</span><b>${v.name}</b><small>${nightChoice ? v.role : (specialty(i, saves[i].spec)?.name ?? v.role)}</small></button>`).join("")}</div>
  <section class="biography"><div class="heroFocus"><p>${h.style}</p><p><strong>${h.skill}</strong> · ${h.ability}</p></div>
  <div class="heroActions" ${nightChoice ? 'style="display:none"' : ""}><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button></div>
+ ${updates.length ? `<div class="campUpgrades">${updates.map((c) => `<button data-advance="${c.tab}">✦ ${c.label}</button>`).join("")}</div>` : ""}
  <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].name}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
  <div id="kitTip" role="status" hidden></div></section>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
@@ -848,7 +864,7 @@ function camp(multi = false, invite = "") {
         const t = towers[btn.dataset.defense],
           tip = $("#kitTip");
         tip.hidden = !show;
-        tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + t.damage + " damage · " + t.range + " range" : ""}</span>${forms[btn.dataset.defense] ? `<br><b>Lv 3 · ${forms[btn.dataset.defense].name}</b> · ${forms[btn.dataset.defense].text}` : ""}`;
+        tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + Math.round(t.damage * defensePower(1)) + " solo damage · " + t.range + " range" : ""}</span>${forms[btn.dataset.defense] ? `<br><b>Lv 3 · ${forms[btn.dataset.defense].name}</b> · ${forms[btn.dataset.defense].text}` : ""}`;
       }),
   );
   const currentCode = () =>
@@ -865,6 +881,11 @@ function camp(multi = false, invite = "") {
     const c = currentCode();
     armory(selected, () => camp(multi, c), 4);
   };
+  for (const btn of panel.querySelectorAll("[data-advance]"))
+    btn.onclick = () => {
+      const c = currentCode();
+      armory(selected, () => camp(multi, c), +btn.dataset.advance);
+    };
   $("#loadout").onclick = () => {
     let c = currentCode();
     armory(selected, () => camp(multi, c));
@@ -1001,7 +1022,7 @@ function council() {
     "Party camp",
     `
  <div class="row"><h3 id="destination"></h3>${code ? '<button id="invite">Invite friends</button>' : ""}</div>
- <div id="partyBoard"></div>${campFinds(s, id)}
+ <div id="partyBoard"></div>${damageReport(s)}${waveRecap(s)}${campFinds(s, id)}
  ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.night ? "Game Night · " + (s.night.stage + 1) + "/5" : s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
  ${canSwitch ? `<div class="heroes">${heroes.map((h, i) => `<button data-class="${i}" class="classcard ${i === hero ? "current" : ""}">${portrait(i)}<b>${h.name}</b><small>${h.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>` : ""}
  <p>${s.campaign && !canStart(progress, s.map, s.mode) ? "You can help here and earn gear. Clear " + maps[nextChapter(progress)].name + " on Adventure to advance your campaign." : initial ? "The host can change maps before anyone builds. Practice on the target beside the crystal." : "Practice on the target beside the crystal."}</p>
@@ -1088,7 +1109,7 @@ function armory(h, back = close, initialTab = 0) {
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
 const invite = new URL(location.href).searchParams.get("room");
-let net, nextInput, lastInput, latency, region, reconnectTimer;
+let net, nextInput, lastInput, latency, region, reconnectTimer, simulationMs;
 const seatKey = "emberRoomSeat";
 function saveSeat() {
   try {
@@ -1127,6 +1148,7 @@ function connect(room, resuming = false) {
   nextInput = controls();
   lastInput = 0;
   latency = null;
+  simulationMs = null;
   region = "";
   decode = decoder();
   if (!resuming) {
@@ -1199,6 +1221,7 @@ function connect(room, resuming = false) {
       reward(msg.reward, msg.hero, msg.claim);
       send({ op: "claim", wave: msg.reward.wave, claim: msg.claim });
     }
+    if (msg.simulationMs != null) simulationMs = msg.simulationMs;
     if (msg.rtt != null)
       latency = latency === null ? msg.rtt : latency * 0.65 + msg.rtt * 0.35;
     if (msg.frame) {
@@ -1269,11 +1292,12 @@ function leave() {
   s = null;
   code = "";
   close();
+  music.switchTo(1);
   game.hidden = true;
   view?.clearCombat();
   voices?.clear();
   $("#camera").hidden = true;
-  drawScout = updateSignals = null;
+  drawGates = drawScout = updateSignals = null;
   main.hidden = false;
   showResume();
   hud.classList.remove("coaching");
@@ -1308,9 +1332,11 @@ function mountCoach() {
 }
 let updateCrown,
   autoFollow = false;
+let priorSolo;
 let last = 0,
   acc = 0;
 async function begin() {
+  priorSolo = null;
   close();
   clear();
   choice = -1;
@@ -1339,9 +1365,10 @@ async function begin() {
   voices?.soundscape(s.map);
   view.preferences();
   setZoom(1);
-  autoFollow = !!maps[s.map].jumps;
-  if (autoFollow) lastZoom = 2;
+  autoFollow = !!maps[s.map].marchPace;
+  lastZoom = battleZoom(maps[s.map]);
   last = performance.now();
+  statsStart = undefined;
   acc = 0;
   main.hidden = true;
   game.hidden = false;
@@ -1360,18 +1387,23 @@ async function begin() {
   hud.classList.remove("crown");
   const map = maps[s.map];
   hud.classList.toggle("frontier", !!map.jumps);
+  hud.classList.toggle("triple", !!map.spire);
+  hud.classList.toggle("twins", !!map.twins);
   if (map.jumps) {
     hud.insertAdjacentHTML(
       "beforeend",
-      `<div id="jumps" class="plate">${map.jumps.map((pt, i) => `<button data-jump="${i}" title="Jump to ${pt.name} [${i ? "E" : "Z"}]"><b>${i ? "E" : "Z"}</b><span>${pt.name}</span><small></small></button>`).join("")}</div>`,
+      `<div id="jumps" class="plate">${map.jumps.map((pt, i) => `<button data-jump="${i}" title="Jump to ${pt.name} [${jumpKeys[i]}]"><b>${jumpKeys[i]}</b><span>${pt.name}</span><small></small></button>`).join("")}</div>`,
     );
     $("#jumps").onclick = (e) => {
       const el = e.target.closest("[data-jump]");
       if (el) jump(+el.dataset.jump);
     };
   }
+  updateDiversion =
+    mountDiversion(hud, map, send) ?? mountWorks(hud, s.map, send);
   updateCrown = map.ward ? crownDisplay(hud, send, s.map) : null;
   drawScout = mountScout(hud, view);
+  drawGates = mountGates(hud, (lane) => scoutWave(lane));
   updateSignals = mountSignals(hud);
   $("#tactical").onclick = tactical;
   $("#camera").hidden = false;
@@ -1382,12 +1414,12 @@ async function begin() {
     if (b) choose(+b.dataset.type);
   };
   $("#camp").onclick = council;
-  $("#forecast").onclick = scoutWave;
+  $("#forecast").onclick = () => scoutWave();
   $("#heroHud").onclick = () => {
     if (s.phase !== "Build" || me().ready)
       return toast("Manage equipment before readying up");
     coach?.gear();
-    armory(me().hero);
+    armory(me().hero, close, s.night ? 0 : advances(saves[me().hero]).tab);
   };
   $("#ready").onclick = () => send({ op: "ready" });
   $("#art").onclick = () => send({ op: "art" });
@@ -1406,7 +1438,22 @@ async function begin() {
         chosen = null;
         return;
       }
-      send({ op: b.dataset.op, id: chosen, branch: Number(b.dataset.branch) });
+      const tower = s.builds.find((t) => t.id === chosen);
+      if (!tower) return;
+      if (b.dataset.op === "infuse")
+        return infusionMenu(tower, modal, close, send);
+      if (b.dataset.op === "paths") return openTowerPaths(tower);
+      if (b.dataset.op === "upgrade") {
+        send({
+          op: "upgrade",
+          id: chosen,
+          fromLevel: tower.level,
+          fromBranch: tower.branch,
+          ...(b.dataset.branch ? { branch: +b.dataset.branch } : {}),
+        });
+        return;
+      }
+      send({ op: b.dataset.op, id: chosen });
       if (b.dataset.op === "sell") chosen = null;
     }
   };
@@ -1471,8 +1518,12 @@ function send(a) {
       "move",
       "sell",
       "upgrade",
+      "retrain",
       "repair",
       "priority",
+      "divert",
+      "works",
+      "infuse",
       "rotate",
       "loadout",
       "travel",
@@ -1517,6 +1568,7 @@ function input(point) {
     az: point.z,
   };
 }
+const jumpKeys = ["Z", "E", "J"];
 function jump(side) {
   if (!maps[s.map].jumps || paused || me()?.dead || me()?.warp > 0) return;
   if (zoom > 1) view.follow();
@@ -1565,11 +1617,77 @@ function tactical() {
     },
   });
 }
-function scoutWave() {
+function openTowerPaths(tower) {
+  if (s.phase !== "Build") return;
+  modal("Tower paths", '<div id="towerPaths"></div>');
+  panel.classList.add("pathPanel");
+  const root = $("#towerPaths");
+  root.dataset.tower = tower.id;
+  root.dataset.level = tower.level;
+  root.dataset.branch = tower.branch;
+  root.onclick = (event) => {
+    const button = event.target.closest("button[data-branch]");
+    if (!button || button.disabled) return;
+    const operation = {
+      op: +root.dataset.level === 2 ? "upgrade" : "retrain",
+      id: +root.dataset.tower,
+      branch: +button.dataset.branch,
+      fromLevel: +root.dataset.level,
+      fromBranch: +root.dataset.branch,
+    };
+    close();
+    send(operation);
+  };
+  refreshPaths(root, tower);
+}
+function refreshPaths(root, tower) {
+  // Keep an open co-op comparison synchronized with party spending.
+  if (
+    !tower ||
+    s.phase !== "Build" ||
+    tower.id !== +root.dataset.tower ||
+    tower.level !== +root.dataset.level ||
+    tower.branch !== +root.dataset.branch
+  ) {
+    close();
+    if (s.phase === "Build") toast("A teammate changed this defense");
+    return;
+  }
+  const p = me();
+  const stamp = [s.players.length, s.gold, p.mana < 5, !!p.dead].join("/");
+  if (root.dataset.stamp === stamp) return;
+  root.dataset.stamp = stamp;
+  const focused = document.activeElement?.dataset.branch;
+  root.innerHTML = pathPanel(s, tower, p);
+  if (focused)
+    root
+      .querySelector(`[data-branch="${focused}"]`)
+      ?.focus({ preventScroll: true });
+}
+function scoutWave(lane = -1) {
   if (s.phase !== "Build") return;
   modal("Wave " + s.wave + " forecast", '<div id="plan"></div>');
-  panel.className = "forecastPanel";
+  panel.className = lane < 0 ? "forecastPanel" : "gatePanel";
+  $("#plan").dataset.lane = lane;
   $("#plan").onclick = (e) => {
+    const inspect = e.target.closest("[data-inspect]");
+    if (inspect) {
+      scoutWave(+inspect.dataset.inspect);
+      return;
+    }
+    if (e.target.closest("#voteRush")) {
+      send({ op: "rush", map: s.map, wave: s.wave, yes: !me().rushVote });
+      return;
+    }
+    const scout = e.target.closest("[data-scout]");
+    if (scout) {
+      const map = maps[s.map];
+      close();
+      setZoom(battleZoom(map));
+      view.pan(...map.paths[+scout.dataset.scout][0]);
+      autoFollow = true;
+      return;
+    }
     const gate = e.target.closest("[data-gate]");
     if (!gate) return;
     const [x, z] = maps[s.map].paths[+gate.dataset.gate][0];
@@ -1587,24 +1705,37 @@ function updatePlan() {
     s.roll,
     s.wave,
     s.players.length,
+    +!!s.diversion?.auto,
+    s.works,
+    ...s.players.map((u) =>
+      [u.slot, +u.rushVote, +u.ready, +!!u.offline].join(":"),
+    ),
     ...s.builds.flatMap((b) => [b.id, b.x, b.z]),
     "calls",
     ...s.marks.filter((m) => m.kind === 2).flatMap((m) => [m.x, m.z]),
   ].join(",");
   if (plan.dataset.stamp === stamp) return;
   plan.dataset.stamp = stamp;
-  plan.innerHTML = battlePlan(s);
+  const focused = document.activeElement?.id === "voteRush";
+  const lane = +plan.dataset.lane;
+  plan.innerHTML = lane < 0 ? battlePlan(s, id) : gateDetail(s, lane);
+  if (focused) $("#voteRush")?.focus({ preventScroll: true });
 }
-function updateUI(b) {
+let updateDiversion;
+function updateUI(b, point) {
+  music.switchTo(mood(s));
+  voices?.landscape();
   const p = me(),
     battle = s.phase === "Battle";
   if (+$("#tray").dataset.hero !== p.hero) {
     renderTray();
     toast(heroes[p.hero].name + " equipped");
-  }
+  } else if (+$("#tray").dataset.party !== s.players.length) renderTray(true);
   updateJumps(p, battle);
+  updateDiversion?.(s, p);
   $("#camp").hidden = $("#forecast").hidden = s.phase !== "Build";
   if (!shade.hidden && !battle) updatePlan();
+  if (!shade.hidden && $("#towerPaths")) refreshPaths($("#towerPaths"), b);
   const resultStamp = ["Victory", "Defeat"].includes(s.phase)
     ? s.players.map((u) => u.id).join("/")
     : "";
@@ -1612,6 +1743,7 @@ function updateUI(b) {
     previous !== s.phase ||
     (resultStamp && panel.dataset.roster !== resultStamp)
   ) {
+    if (previous === "Battle" && s.phase === "Victory") voices?.play("victory");
     if (s.night && previous === "Battle" && s.phase === "Victory")
       voices?.play("reward", { rarity: 4, boss: true });
     previous = s.phase;
@@ -1620,7 +1752,8 @@ function updateUI(b) {
     cancel();
     if (battle && autoFollow) {
       autoFollow = false;
-      setZoom(2);
+      setZoom(lastZoom);
+      view.follow();
     }
     if (battle) close();
     if (battle) voices?.play("wave");
@@ -1629,8 +1762,9 @@ function updateUI(b) {
         s.phase,
         `<p style="text-align:center">${maps[s.map].name} · ${s.night ? "Game Night" : modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
         ${s.phase === "Victory" ? '<div id="prize" aria-live="polite"></div>' : ""}
-        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p>${p.damage.toLocaleString()} damage · ${p.kills} kills · ${p.revives} revives</p>${s.players.length > 1 ? victoryFind(p) : ""}<div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
-        <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · ${s.night ? "Campaign unchanged" : "Hero progress saved"}</p>` +
+        ${damageReport(s)}${s.phase === "Defeat" ? waveRecap(s) : ""}
+        <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p><span title="Hero and defenses">${p.damage.toLocaleString()} total dmg</span> · ${p.kills} kills · ${p.revives} revives</p>${s.players.length > 1 ? victoryFind(p) : ""}<div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
+        <p>${maps[s.map].sites.map((site) => site.name + " " + s[site.key] + " / " + site.max).join(" · ")} · ${s.night ? "Campaign unchanged" : "Hero progress saved"}</p>` +
           '<div class="resultButtons">' +
           results(s, s.players[0] === p, progress) +
           '<button id="exit">Main Menu</button></div>',
@@ -1669,8 +1803,15 @@ function updateUI(b) {
   label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
   const hero = heroes[p.hero],
     branch = specialty(p.hero, p.spec);
-  updateMeters(s, p, s.night ? p.level : level(saves[p.hero].xp));
-  if (!updateCrown) {
+  updateMeters(
+    s,
+    p,
+    s.night ? p.level : level(saves[p.hero].xp),
+    !s.night && s.phase === "Build" && !p.ready
+      ? advances(saves[p.hero])
+      : null,
+  );
+  if (!maps[s.map].twins) {
     const boss = s.enemies.find((e) => e.type === 3);
     const panel = $("#boss");
     if (!boss) {
@@ -1711,13 +1852,17 @@ function updateUI(b) {
   const elite = variants[variant(s)];
   label(
     "#hunt",
-    hunt
-      ? s.hunt === 1
-        ? "◆ Hunt secured"
-        : s.hunt === -1
-          ? "Hunt missed"
-          : "◆ Hunt · " + ["Left", "Center", "Right"][hunt.lane]
-      : "",
+    s.rush
+      ? s.rush === 1
+        ? `Rush · +${rushGold(s.wave)} at stake`
+        : "Rush · Bonus lost"
+      : hunt
+        ? s.hunt === 1
+          ? "◆ Hunt secured"
+          : s.hunt === -1
+            ? "Hunt missed"
+            : "◆ Hunt · " + ["Left", "Center", "Right"][hunt.lane]
+        : "",
   );
   label(
     "#remaining",
@@ -1725,7 +1870,7 @@ function updateUI(b) {
       ? s.left + s.enemies.length + " enemies"
       : elite
         ? elite.name + (s.mode === 2 ? " + Aftershock" : " elite")
-        : s.wave === 3
+        : s.wave === 3 || (opening(s) && s.wave < 3)
           ? "Towers break armor"
           : maps[s.map].name,
   );
@@ -1742,7 +1887,7 @@ function updateUI(b) {
         .map(
           (u) =>
             `<span class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
-            (u.offline ? "Offline · " : u.ready ? "✓ " : "") +
+            (u.offline ? "Offline · " : u.ready ? "✓ " : !battle ? "○ " : "") +
             u.name +
             " · " +
             heroes[u.hero].name +
@@ -1760,6 +1905,24 @@ function updateUI(b) {
     }
   }
   const touch = touchInput.matches;
+  if (s.phase === "Build") {
+    const votes = s.players.filter((u) => u.rushVote).length;
+    const offer = rushGold(s.wave);
+    const status = offer
+      ? votes
+        ? `Rush ${votes}/${s.players.length}`
+        : "Rush"
+      : s.lastWave?.rush === 1
+        ? `+${rushGold(s.lastWave.wave)} gold`
+        : s.lastWave?.rush === -1
+          ? "Rush missed"
+          : "";
+    label(
+      "#forecast",
+      (status ? "Scout · " + status : "Scout wave") + (touch ? "" : " [N]"),
+    );
+    $("#forecast").classList.toggle("rushAvailable", !!offer);
+  }
   $("#ready").hidden = battle;
   label(
     "#ready",
@@ -1770,7 +1933,8 @@ function updateUI(b) {
           "  " +
           s.players.filter((u) => u.ready).length +
           "/" +
-          s.players.length
+          s.players.length +
+          (touch ? "" : " [G]")
         : touch
           ? "Start Wave"
           : "Start Wave  [G]",
@@ -1839,12 +2003,9 @@ function updateUI(b) {
     el.classList.toggle("short", towers[type].price > s.gold);
   }
   let actions = b
-    ? `<div class="towerReport"><strong>${b.branch === 3 ? forms[b.type].name : towers[b.type].name} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}${b.level === 2 && forms[b.type] ? `<button class="formPick" data-op="upgrade" data-branch="3"><b>${forms[b.type].name} ● ${upgrade(b)}</b><span>${forms[b.type].text}</span></button>` : ""}<div class="maintain">` +
-      (b.level < 5
-        ? b.level === 2
-          ? `<button data-op="upgrade" data-branch="1">${[3, 6].includes(b.type) ? "Thorns" : "Haste"} ● ${upgrade(b)}</button><button data-op="upgrade" data-branch="2">${[3, 6].includes(b.type) ? "Fortify" : "Reach"} ● ${upgrade(b)}</button>`
-          : `<button data-op="upgrade">Upgrade ● ${upgrade(b)}</button>`
-        : "") +
+    ? `<div class="towerReport"><strong>${towers[b.type].name}${b.branch ? " · " + towerPaths(b.type)[b.branch - 1].name : ""} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}<div class="maintain">` +
+      upgradeButtons(b, battle) +
+      elementButton(b, battle) +
       (b.type === 4 ? '<button data-op="rotate">Rotate</button>' : "") +
       (!battle ? '<button data-op="move">Move</button>' : "") +
       (b.hp < b.max
@@ -1862,25 +2023,85 @@ function updateUI(b) {
     $("#actions").dataset.info = actions;
   }
   if (b) {
-    label("#towerHP", Math.ceil(b.hp) + " / " + b.max + " HP");
+    label(
+      "#towerHP",
+      Math.ceil(b.hp) +
+        " / " +
+        b.max +
+        " HP" +
+        (heightBonus(maps[s.map], b)
+          ? " · " + +rangeOf(b, maps[s.map]).toFixed(2) + " range (+2)"
+          : "") +
+        (isTrap(b.type)
+          ? " · " + Math.ceil(b.hp / trapWear) + " triggers"
+          : ""),
+    );
     label(
       "#towerRecord",
       (b.damage || 0) + " damage · " + (b.kills || 0) + " kills",
     );
   }
-  const danger = battle && !sovereigns && threatHint(s);
+  const danger =
+    battle &&
+    ((!sovereigns && threatHint(s)) ||
+      (s.rush &&
+        s.enemies.some((e) => e.elite === 2 && !e.broken) &&
+        "Bastion · Move within 5 units to break the orange shield") ||
+      (s.enemies.some((e) => !e.plated && heroFactor(s, e) > 1) &&
+        "Stop the breach · +75% hero damage near the objective") ||
+      (!sovereigns &&
+        s.enemies.some(
+          (e) =>
+            !e.plated && distance(p, e) < hero.reach && heroFactor(s, e) < 1,
+        ) &&
+        "Far up the lane · Let a defense hit first for full hero damage"));
   label(
     "#hint",
     p.dead
       ? "Respawn in " + Math.ceil(p.dead) + "s"
       : choice >= 0
-        ? (relocating ? "Move defense" : towers[choice].desc) +
+        ? (heightBonus(maps[s.map], { ...point, type: choice })
+            ? "High ground · +2 range · " +
+              +rangeOf(
+                {
+                  ...s.builds.find((t) => t.id === relocating),
+                  ...point,
+                  type: choice,
+                },
+                maps[s.map],
+              ).toFixed(2) +
+              " total"
+            : bridgePad(maps[s.map], point)
+              ? "Bridge post · Both side lanes"
+              : bridgeHeight(maps[s.map], point.x, point.z)
+                ? inCut(maps[s.map], point.x, point.z, -0.6)
+                  ? "Underpass · North road"
+                  : "Bridge · Aim at a teal + to build"
+                : relocating
+                  ? "Move defense"
+                  : !battle && directFire(choice)
+                    ? "Mint dashes · clear shot    Red × · blocked"
+                    : towers[choice].desc) +
           (!relocating && towers[choice].price > s.gold
             ? " · Need " + (towers[choice].price - s.gold) + " more gold"
             : touch
               ? " · Tap to place"
               : " · Click to place")
         : danger ||
+          (!b && p.deck && "High bridge · Leave by either ramp") ||
+          (!b &&
+            inCut(maps[s.map], p.x, p.z) &&
+            maps[s.map].bridge &&
+            "Underpass · North lane") ||
+          (!battle &&
+            !b &&
+            maps[s.map].bridge &&
+            s.wave <= 2 &&
+            "Take the ramps · Build on the teal + marks") ||
+          (!battle &&
+            !b &&
+            siegeRune(s) &&
+            "Siege · Land a tower hit before the orange rune finishes") ||
           (b
             ? ""
             : p.field
@@ -1897,7 +2118,8 @@ function updateUI(b) {
                     !s.hunt &&
                     (!battle || s.enemies.some((e) => e.marked))
                   ? "Optional · Kill ◆ before it enters the gold circle"
-                  : s.wave === 3 && (!battle || s.enemies.some((e) => e.plated))
+                  : (s.wave === 3 || (opening(s) && s.wave < 3)) &&
+                      (!battle || s.enemies.some((e) => e.plated))
                     ? "Break blue armor with a tower hit or a wall"
                     : s.map === 7 && s.enemies.some((e) => e.shielded)
                       ? "Get within 10 units to break each boss shield"
@@ -1907,10 +2129,10 @@ function updateUI(b) {
                           : "Dodge all violet rings to expose the boss"
                         : maps[s.map].jumps && !battle
                           ? s.map === 6
-                            ? "Hold each beacon for 1.5s in battle · +20 gold"
+                            ? "Guard Ward and Crystal · Optional beacons +20 gold"
                             : s.wave % 6 === 0
                               ? "Approach each boss to break its shield · Ward first"
-                              : "Guard both crystals · Jump with Z and E"
+                              : "Ward Z · Crystal E · Spire J"
                           : s.map === 5 && !battle && s.wave % 6 === 0
                             ? "Two bosses · Dodge violet rings together"
                             : s.map === 5 && !battle && s.wave === 1
@@ -1932,6 +2154,57 @@ function updateUI(b) {
                                     : "Choose a defense below   ·   WASD to move"),
   );
 }
+const perf = document.createElement("aside");
+perf.id = "performance";
+perf.hidden = true;
+perf.setAttribute("aria-label", "Performance");
+game.append(perf);
+let showPerf = localStorage.emberStats === "on",
+  statsStart,
+  frames = 0,
+  worstFrame = 0;
+function togglePerf(enabled) {
+  localStorage.emberStats = enabled ? "on" : "off";
+  showPerf = enabled;
+  if ($("#showPerf")) $("#showPerf").checked = enabled;
+  perf.hidden = true;
+  statsStart = undefined;
+}
+function updatePerf(time) {
+  if (!showPerf) return;
+  if (statsStart === undefined || document.hidden || time - last > 2000) {
+    statsStart = time;
+    frames = worstFrame = 0;
+    if (ws) net.stats();
+    perf.hidden = false;
+    perf.textContent = "Measuring…";
+    return;
+  }
+  frames++;
+  worstFrame = Math.max(worstFrame, time - last);
+  const elapsed = time - statsStart;
+  if (elapsed < 500) return;
+  const { calls, triangles } = view.renderStats();
+  const lines = [
+    `${Math.round((frames * 1000) / elapsed)} FPS   ${(elapsed / frames).toFixed(1)} ms/frame`,
+    `Peak ${Math.round(worstFrame)} ms   ${calls} draws`,
+    `${(triangles / 1000).toFixed(1)}k triangles`,
+  ];
+  if (ws) {
+    const { jitter, delay, correction, snaps } = net.stats();
+    lines.push(
+      `${region.toUpperCase()}   Ping ${latency == null ? "…" : Math.round(latency)} ms`,
+      `Jitter ${Math.round(jitter)} ms   Buffer ${Math.round(delay)} ms`,
+      `Server peak ${simulationMs == null ? "…" : simulationMs.toFixed(2)} ms`,
+      snaps
+        ? `Hard snaps ${snaps}`
+        : `Correction ${correction.toFixed(3)} units`,
+    );
+  }
+  perf.textContent = lines.join("\n");
+  statsStart = time;
+  frames = worstFrame = 0;
+}
 function loop(time) {
   requestAnimationFrame(loop);
   if (disconnected || !s || !view || game.hidden || !me()) return;
@@ -1949,6 +2222,7 @@ function loop(time) {
   }
   const point = view.pick(mx, my),
     i = input(point);
+  updatePerf(time);
   acc += Math.min(0.2, (time - last) / 1000);
   last = time;
   if (ws) {
@@ -1956,15 +2230,19 @@ function loop(time) {
       const msg = nextInput(i, time);
       if (msg) {
         send(msg);
+        net.sent(msg, time);
         lastInput = time;
       }
     }
     acc = 0;
   }
+  if (paused) priorSolo = null;
   while (acc >= 0.05) {
     acc -= 0.05;
     if (!paused) {
       const phase = s.phase;
+      const player = me();
+      priorSolo = { player, x: player.x, z: player.z, dead: player.dead };
       tick(s, { [id]: i }, 0.05);
       effects(s.fx);
       s.fx = [];
@@ -1976,9 +2254,11 @@ function loop(time) {
     }
   }
   let b = s.builds.find((b) => b.id === chosen);
-  updateUI(b);
+  updateUI(b, point);
   view.draw(
-    ws ? net.sample(id, i, time, latency ?? 0) : s,
+    ws
+      ? net.sample(id, i, time, latency ?? 0)
+      : soloFrame(s, priorSolo, paused ? 1 : acc / 0.05),
     id,
     choice,
     point,
@@ -1988,6 +2268,7 @@ function loop(time) {
     relocating,
   );
   drawScout(s, id, zoom, time);
+  drawGates(s, view.frame(), choice >= 0 || !!b);
   updateSignals?.(s, id, view.frame(), time);
   updateTactical?.(s, time);
   coach?.update(s, choice, i);
@@ -1996,7 +2277,10 @@ requestAnimationFrame(loop);
 function setZoom(value) {
   autoFollow = false;
   endPan();
-  zoom = Math.max(1, Math.min(2.1, Math.round(value * 10) / 10));
+  zoom = Math.max(
+    1,
+    Math.min(maxZoom(maps[s.map]), Math.round(value * 10) / 10),
+  );
   if (zoom > 1) lastZoom = zoom;
   view.zoom(zoom);
   const button = $("#camera");
@@ -2022,6 +2306,11 @@ game.addEventListener(
 window.addEventListener("blur", clear);
 window.onkeydown = (e) => {
   let k = e.key.toLowerCase();
+  if (k === "f2" && s && !game.hidden) {
+    e.preventDefault();
+    if (!e.repeat) togglePerf(!showPerf);
+    return;
+  }
   if (k === "m" && updateTactical && !e.repeat) {
     close();
     return;
@@ -2042,7 +2331,12 @@ window.onkeydown = (e) => {
   if (k === " ") e.preventDefault();
   keys[k] = true;
   if (/^[1-6]$/.test(k)) choose(+k - 1);
-  if (k === "z" || k === "e") jump(k === "z" ? 0 : 1);
+  const side = jumpKeys.indexOf(k.toUpperCase());
+  if (side >= 0 && maps[s.map].jumps?.[side] && !e.repeat) jump(side);
+  if (k === "y" && !maps[s.map].diversion && s.phase === "Build")
+    $("#divert")?.click();
+  if (k === "e" && maps[s.map].diversion && !$("#divert").hidden)
+    $("#divert").click();
   if (k === "v") $("#camera").click();
   if (k === "x" && zoom > 1) {
     endPan();
@@ -2063,7 +2357,12 @@ window.onkeydown = (e) => {
     }
   }
   if (k === "c") council();
-  if (k === "i") $("#heroHud").click();
+  if (k === "i") {
+    if (s.phase === "Build" && !me().ready) {
+      coach?.gear();
+      armory(me().hero);
+    } else $("#heroHud").click();
+  }
   if (k === "r") heading += Math.PI / 4;
   if (k === "f") {
     const { x, z } = view.pick(mx, my);
@@ -2138,9 +2437,10 @@ window.onpointerup = window.onpointercancel = (e) => {
   fire = false;
 };
 
-function renderTray() {
+function renderTray(refresh = false) {
   $("#tray").dataset.hero = me().hero;
-  cancel();
+  $("#tray").dataset.party = s.players.length;
+  if (!refresh) cancel();
   $("#tray").innerHTML = heroes[me().hero].kit
     .map((type, i) => {
       const t = towers[type];
@@ -2149,7 +2449,13 @@ function renderTray() {
         " · " +
         t.life +
         " HP" +
-        (t.damage ? " · " + t.damage + " damage · " + t.range + " range" : "");
+        (t.damage
+          ? " · " +
+            Math.round(t.damage * defensePower(s.players.length)) +
+            " base damage · " +
+            t.range +
+            " range"
+          : "");
       return `<button data-type="${i}" aria-pressed="false" aria-label="${i + 1} ${t.name}, ${t.price} gold. ${summary}" style="--accent:#${(t.tint ?? 0xe0ba74).toString(16)}">
        <small>${i + 1}</small>${emblem(type)}<span>${t.name}</span><b>● ${t.price}</b><aside class="towerTip" aria-hidden="true"><strong>${t.name}</strong> · ${summary}</aside>
        </button>`;

@@ -22,9 +22,12 @@ export function spatialMix(event, listener) {
 
 // Clip, relative gain, minimum seconds between triggers, base playback rate.
 const voices = {
-  arrow: ["bow", 0.45, 0.11, 0.95],
-  pierce: ["bow", 0.46, 0.13, 1.16],
-  bolt: ["bow", 0.43, 0.15, 0.81],
+  arrow: ["bow", 0.28, 0.16],
+  steam: ["frost", 0.43, 0.35, 0.84],
+  cart: ["hit", 0.51, 0.24, 0.68],
+  victory: ["horn", 0.42, 2, 1.25],
+  pierce: ["pierce", 0.39, 0.22, 0.92],
+  bolt: ["bolt", 0.31, 0.22],
   sweep: ["blade", 0.67, 0.16],
   spirit: ["soul", 0.51, 0.22],
   lightning: ["arc", 0.57, 0.18],
@@ -37,17 +40,17 @@ const voices = {
   blast: ["burst", 0.56, 0.28],
   impact: ["burst", 0.83, 0.29, 0.83],
   meteor: ["burst", 0.62, 0.28, 1.18],
-  volley: ["bow", 0.65, 0.18, 1.21],
+  volley: ["volley", 0.33, 0.32],
   spikes: ["blade", 0.38, 0.22, 1.27],
   rotor: ["blade", 0.34, 0.25, 1.18],
   hostile: ["dash", 0.35, 0.25, 0.77],
   roots: ["hit", 0.49, 0.25, 0.73],
   decoy: ["hit", 0.35, 0.24],
   hurt: ["hit", 0.59, 0.18],
-  vanish: ["hit", 0.34, 0.22, 0.75],
-  critical: ["crit", 0.54, 0.22],
+  vanish: ["hit", 0.22, 0.29, 0.75],
+  critical: ["crit", 0.39, 0.3],
   dash: ["dash", 0.58, 0.25],
-  gold: ["coin", 0.36, 0.29],
+  gold: ["coin", 0.24, 0.4],
   pulse: ["dash", 0.32, 0.42, 0.73],
   exposed: ["bell", 0.47, 0.55, 0.77],
   arrival: ["roar", 1.04, 1.25],
@@ -57,8 +60,19 @@ const voices = {
   wave: ["horn", 0.55, 1],
   click: ["hit", 0.25, 0.07, 1.83],
 };
-const varied = new Set(["bow", "blade", "arc", "soul", "hit", "burst"]);
+const varied = new Set([
+  "bow",
+  "bolt",
+  "pierce",
+  "volley",
+  "blade",
+  "arc",
+  "soul",
+  "hit",
+  "burst",
+]);
 const featured = new Set([
+  "victory",
   "arrival",
   "phase",
   "warning",
@@ -91,6 +105,7 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
     loop,
     mapId = null,
     hidden = false,
+    nextAmbient = 0,
     quietUntil = 0;
   let fallback;
   const active = new Map(),
@@ -102,6 +117,47 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
+  // A distant, spatial accent over the map loop. Route it through the
+  // ambience fader, outside the combat voice budget.
+  let accent;
+  function landscape(now = ctx.currentTime) {
+    if (
+      hidden ||
+      !buffer ||
+      !loop ||
+      !ambience() ||
+      now < nextAmbient ||
+      now < quietUntil ||
+      accent
+    )
+      return;
+    const [clip, rate] = [
+      ["bell", 0.78],
+      ["blade", 0.54],
+      ["frost", 0.65],
+      ["soul", 0.63],
+      ["horn", 0.73],
+      ["burst", 0.55],
+      ["shimmer", 1.3],
+      ["arc", 0.54],
+    ][mapId];
+    const [start, len] = clips[take(clip)];
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain(),
+      pan = ctx.createStereoPanner();
+    src.buffer = buffer;
+    src.playbackRate.value = rate;
+    gain.gain.value = 0.22;
+    pan.pan.value = random() > 0.5 ? 0.64 : -0.64;
+    src.connect(gain).connect(pan).connect(background);
+    accent = src;
+    src.onended = () => {
+      if (accent === src) accent = null;
+    };
+    src.start(now, start);
+    src.stop(now + len / rate);
+    nextAmbient = now + 9 + random() * 12;
+  }
   function refresh() {
     master.gain.setTargetAtTime(hidden ? 0 : 1, ctx.currentTime, 0.009);
     effects.gain.setTargetAtTime(volume(), ctx.currentTime, 0.009);
@@ -109,6 +165,11 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
   }
   function soundscape(map) {
     if (map === mapId && (loop || map == null || !beds)) return;
+    if (accent) {
+      accent.stop();
+      accent = null;
+    }
+    nextAmbient = ctx.currentTime + 4;
     mapId = map;
     if (loop) {
       loop.stop();
@@ -154,8 +215,10 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
   }
   function take(name) {
     if (!varied.has(name)) return name;
+    const count = name === "bow" ? 5 : 3;
     const index =
-      ((variants.get(name) ?? -1) + 1 + Math.floor(random() * 2)) % 3;
+      ((variants.get(name) ?? -1) + 1 + Math.floor(random() * (count - 1))) %
+      count;
     variants.set(name, index);
     return name + index;
   }
@@ -203,7 +266,7 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
         // Soften the rapid high-frequency transients over a long wave.
         const filter = ctx.createBiquadFilter();
         filter.type = "lowpass";
-        filter.frequency.value = 3600 + random() * 2900;
+        filter.frequency.value = 3400 + random() * 600;
         src.connect(filter).connect(amp);
       } else src.connect(amp);
       amp.connect(panner).connect(effects);
@@ -231,7 +294,12 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
               ? 1.28
               : 0.8),
       );
-    if (kind === "reward") {
+    if (kind === "victory") {
+      layer("horn", 0.38, 1.12);
+      for (const [i, rate] of [0.75, 1, 1.25, 1.5, 2].entries())
+        layer("bell", 0.23, rate, 1 + i * 0.135, i % 2 ? 0.22 : -0.22);
+      layer("shimmer", 0.38, 1.24, 1.6);
+    } else if (kind === "reward") {
       const tier = Math.max(0, Math.min(4, event.rarity ?? 0));
       layer("coin", 0.62, 1);
       for (let i = 0; i < tier; i++)
@@ -250,14 +318,8 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
     } else if (kind === "ultimate") {
       switch (event.hero) {
         case 0:
-          for (let i = 0; i < 3; i++)
-            layer(
-              "bow",
-              0.56,
-              0.9 + i * 0.19,
-              0.074 * i,
-              stereo * 0.55 + (i - 1) * 0.42,
-            );
+          layer("volley", 0.39, 0.95, 0, stereo * 0.6 - 0.2);
+          layer("volley", 0.26, 1.04, 0.095, stereo * 0.6 + 0.2);
           break;
         case 1:
           layer("blade", 0.68, 0.72);
@@ -282,11 +344,31 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
       }
     } else {
       const [name, strength, , rate = 1] = preset;
-      layer(name, strength, rate * (special ? 1 : 0.92 + random() * 0.16));
+      if (kind === "arrival")
+        layer(
+          "horn",
+          0.32,
+          [0.92, 0.72, 1.2, 0.84, 1.32, 0.67, 1.14, 0.78][mapId] || 1,
+          0.08,
+        );
+      if (kind === "cart" || kind === "impact")
+        layer("blade", 0.22, 0.68, 0.06);
+      if (kind === "steam") layer("burst", 0.28, 1.32, 0.05);
+      layer(
+        name,
+        strength,
+        rate *
+          (special
+            ? 1
+            : name === "bow"
+              ? 0.97 + random() * 0.06
+              : 0.92 + random() * 0.16),
+      );
     }
   }
   return {
     play,
+    landscape,
     ready,
     soundscape,
     refresh,

@@ -227,3 +227,22 @@ test("each relic changes only its fifth strike with the advertised effect", (t) 
   assert.equal(1000 - plain.s.enemies[0].hp, base);
   assert.equal(plain.p.guard, 0);
 });
+
+test("Awakened fifth strikes repair, recharge, replenish mana and stun only eligible targets", () => {
+  for (const id of [3, 4, 6, 7]) {
+    const { s, p, attack } = arena(id);
+    p.awakened = true;
+    p.mana = 50;
+    for (const e of s.enemies) {
+      e.stun = 0;
+      e.cd = 5;
+    }
+    attack();
+    assert.equal(p.shots, 5);
+    assert.equal(s.builds[0].hp, id === 3 ? 86 : 50);
+    assert.equal(p.overdrive, id === 4 ? 1.5 : 0);
+    assert.equal(p.mana, id === 6 ? 56.15 : 50.15);
+    assert.equal(s.enemies[0].stun > 0, id === 7);
+    assert.ok(s.enemies.at(-1).stun <= 0);
+  }
+});

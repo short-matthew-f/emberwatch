@@ -28,7 +28,7 @@ test("The server validates the call, position, cooldown and caller slot", () => 
   const send = (p, call, x = 2) =>
     act(s, p, { op: "pingMap", x, z: 3, slot: 42, call });
   for (const bad of [null, false, -1, 8, 2.4, "Help", {}, []]) send(a, bad);
-  for (const x of [Infinity, NaN, -37, 37]) send(a, 2, x);
+  for (const x of [Infinity, NaN, -53, 53]) send(a, 2, x);
   assert.equal(a.signal, 0);
   assert.deepEqual(s.marks, []);
   send(a, 1);

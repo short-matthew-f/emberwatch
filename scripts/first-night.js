@@ -12,11 +12,21 @@ import { pathToFileURL } from "node:url";
 const opening = chapters.slice(0, 4);
 const styles = {
   "Heroes only": { sites: 0 },
+  "Two towers": { sites: 2, upgrades: false },
   "One tower each": { sites: 4, upgrades: false },
   "Four, intermittent fire": { sites: 4, intermittent: true, upgrades: false },
   "Six, intermittent fire": { sites: 6, intermittent: true },
   "Nine, intermittent fire": { sites: 9, intermittent: true },
+  "Six signatures": { sites: 6, branchPlan: 3 },
+  "Six reach": { sites: 6, branchPlan: 2 },
+  "Six haste": { sites: 6, branchPlan: 1 },
+  "Six signatures Rush": { sites: 6, branchPlan: 3, rush: true },
   "Six with upgrades": { sites: 6 },
+  "Six on patrol": { sites: 6, guardRadius: 22 },
+  "Heroes on patrol": { sites: 0, guardRadius: 22 },
+  "Six with Rush": { sites: 6, rush: true },
+  "Six unattended with Rush": { sites: 6, fight: false, rush: true },
+  "Six unattended": { sites: 6, fight: false },
   "Defenses only": { fight: false },
 };
 function reward(save, drop) {
@@ -46,7 +56,8 @@ export function night(
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
   const saves = team.map(() => profile()),
-    health = [];
+    health = [],
+    reports = [];
   let hunts = 0;
   const options = {
     ...styles[style],
@@ -102,11 +113,12 @@ export function night(
     },
     waveStats(s) {
       health.push(s.hp);
+      reports.push(s.lastWave);
       if (s.phase === "Build" && s.players[0].reward?.bounty) hunts++;
     },
   };
   const result = simulate(team, map, mode, seed, options);
-  return { ...result, health, style, hunts };
+  return { ...result, health, style, hunts, reports };
 }
 if (
   process.argv[1] &&

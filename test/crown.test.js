@@ -64,6 +64,8 @@ test("Dash avoids a violet cast and the two-second opening replaces phase two ar
   const [boss] = s.enemies;
   s.enemies = [boss];
   boss.pulse = 10;
+  // Isolate the exposure bonus outside the ward's rescue radius.
+  p.z = -2;
   boss.x = p.x;
   boss.z = p.z - 2;
   s.marks = [

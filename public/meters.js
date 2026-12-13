@@ -37,14 +37,16 @@ export function mountMeters(hud, touch) {
   }
   let identity = "",
     round = "";
-  return (s, p, level) => {
-    const key = [p.hero, p.spec, level, p.setCode].join("/");
+  return (s, p, level, upgrades) => {
+    const key = [p.hero, p.spec, level, p.setCode, upgrades?.summary].join("/");
     if (identity !== key) {
       identity = key;
       const hero = heroes[p.hero],
         path = specialty(p.hero, p.spec);
       title.textContent = (path?.name ?? hero.name) + " · Lv " + level;
+      button.classList.toggle("hasChoices", !!upgrades?.label);
       button.title =
+        (upgrades?.summary ? upgrades.summary + " · " : "") +
         (s.night ? "Run choices [I] · " : "Armory [I] · ") +
         (path ? pathLabel(p.hero, p.spec) : hero.name) +
         (p.sets
@@ -57,17 +59,19 @@ export function mountMeters(hud, touch) {
     value(mana, Math.floor(p.mana) + " mana");
     value(
       slots,
-      s.phase === "Battle" && p.hero === 4
-        ? (p.essence || 0) +
+      upgrades?.label
+        ? s.builds.length + "/" + limit(s) + "  ·  ✦ " + upgrades.label + "  →"
+        : s.phase === "Battle" && p.hero === 4
+          ? (p.essence || 0) +
             "/3 souls" +
             (p.field ? " · At lantern" : p.legion ? " · Ping to direct" : "")
-        : s.phase === "Battle" && p.hero === 5
-          ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
-          : s.builds.length +
-            "/" +
-            limit(s) +
-            (s.night ? " defenses · Picks" : " defenses · Gear") +
-            (touch ? "" : " [I]"),
+          : s.phase === "Battle" && p.hero === 5
+            ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
+            : s.builds.length +
+              "/" +
+              limit(s) +
+              (s.night ? " defenses · Picks" : " defenses · Gear") +
+              (touch ? "" : " [I]"),
     );
     const cue =
       s.phase !== "Battle" || !p.setCode || p.dead

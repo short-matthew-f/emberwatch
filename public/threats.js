@@ -27,7 +27,7 @@ export function troop(s, slot, type, twinBoss) {
 }
 
 export function disruptRank(e) {
-  if (e.hexTarget) return 0;
+  if (e.hexTarget || e.rune) return 0;
   if (e.windup > 0 || e.rushing) return 1;
   if (e.type === 5 || e.type === HERALD) return 2;
   return 3;
@@ -43,6 +43,13 @@ export function guarded(s, b) {
 }
 
 export function threatHint(s) {
+  const invoker = s.enemies.find((e) => e.channel > 0);
+  if (invoker)
+    return (
+      "Siege · Land a tower hit or kill the Invoker · " +
+      invoker.channel.toFixed(1) +
+      "s"
+    );
   let caster;
   for (const e of s.enemies)
     if (e.hexTarget && (!caster || e.windup < caster.windup)) caster = e;

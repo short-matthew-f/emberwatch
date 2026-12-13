@@ -1,3 +1,35 @@
+import { chooseWorks, ventBlocked, lavaHot, operate } from "./works.js";
+import { eligible as divertible } from "./diversions.js";
+import { pulse as infusionPulse, infuse } from "./infusion.js";
+import {
+  armedSwitch,
+  passFork,
+  reservedSite,
+  setDiversion,
+} from "./diversions.js";
+import {
+  highGround,
+  reachBonus,
+  slideAlongCut,
+  bridgePad,
+  onDeck,
+  traverseBridge,
+  keepOffRamps,
+  deckHeight,
+  upperRoad,
+  separateLevels,
+  bridgeHeight,
+  roadHeight,
+  inCut,
+} from "./elevation.js";
+import {
+  constrain,
+  inland,
+  inBasin,
+  directFire,
+  onShelf,
+  clearShot,
+} from "./terrain.js";
 import {
   CHARGER,
   HEXER,
@@ -18,9 +50,13 @@ import {
   huntRadius,
   huntShards,
   huntSlot,
+  rushGold,
+  rushSpeed,
+  rushInterval,
+  rushAgreed,
 } from "./difficulty.js";
 import { fields, fieldPing, fieldRadius, fieldDuration } from "./paths.js";
-import { artCost, artCooldown, forms } from "./arts.js";
+import { artCost, artCooldown } from "./arts.js";
 import {
   encounters,
   CHALLENGE,
@@ -47,17 +83,24 @@ import {
   nextChapter,
   recordVictory,
 } from "./progression.js";
-import { relics } from "./forge.js";
+import { relics, awakenedHit } from "./forge.js";
 import { maps, heroes, outfit, loot } from "./campaign.js";
 export const ward = maps[5].ward;
 export function objectiveFor(s, e) {
   const m = maps[s.map];
-  return m.ward && (e.route === 3 || e.lane === 0) ? m.ward : m.core;
+  if (e.spireTarget) return m.spire;
+  if (e.wardTarget) return m.ward;
+  return m.goals[e.route ?? e.lane] ?? m.core;
 }
 export function spawnPoint(map, slot) {
   if (!map.jumps)
     return { x: [-2, 2, -2, 2][slot], z: 7 + 2 * Math.floor(slot / 2) };
-  const anchor = map.ward && slot % 2 ? map.ward : map.core;
+  const anchor =
+    map.spire && slot === 2
+      ? map.spire
+      : map.ward && slot % 2
+        ? map.ward
+        : map.core;
   return {
     x: anchor.x + (slot % 2 ? 2 : -2),
     z: anchor.z - 2 + Math.floor(slot / 2) * 2,
@@ -70,7 +113,7 @@ export const towers = [
   {
     name: "Bolt",
     price: 50,
-    range: 6,
+    range: 7.2,
     life: 165,
     rate: 0.54,
     damage: 36,
@@ -79,7 +122,7 @@ export const towers = [
   {
     name: "Blaze",
     price: 75,
-    range: 5,
+    range: 6.2,
     life: 150,
     rate: 1.35,
     damage: 50,
@@ -108,7 +151,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Ballista",
     55,
-    7.5,
+    8.7,
     200,
     0.6,
     39,
@@ -132,25 +175,25 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
     680,
     1,
     18,
-    "Thorned wall retaliates on contact",
+    "Blocks the lane and sweeps nearby ground foes",
     "wall",
   ],
   [
     "Arc",
     55,
-    6,
+    7.2,
     175,
     0.84,
     28,
     "Chains to three foes or surges against one",
     "bolt",
   ],
-  ["Comet", 75, 5.5, 120, 1.5, 49, "Blast leaves a burning curse", "blaze"],
+  ["Comet", 75, 6.7, 120, 1.5, 49, "Blast leaves a burning curse", "blaze"],
   ["Rift", 55, 4, 175, 1.2, 13, "Stuns enemies within its field", "frost"],
   [
     "Spirit",
     50,
-    6,
+    7.2,
     165,
     0.56,
     30,
@@ -190,7 +233,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Roost",
     145,
-    9,
+    10.2,
     230,
     0.55,
     71,
@@ -210,7 +253,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Catapult",
     145,
-    10,
+    11.2,
     245,
     1.8,
     115,
@@ -230,7 +273,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Prism",
     135,
-    7,
+    8.2,
     200,
     0.3,
     23,
@@ -261,7 +304,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Crypt",
     50,
-    6.5,
+    7.7,
     160,
     0.6,
     38,
@@ -281,7 +324,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Wisp",
     65,
-    7,
+    8.2,
     145,
     0.48,
     29,
@@ -311,7 +354,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Flask",
     55,
-    6,
+    7.2,
     155,
     0.78,
     40,
@@ -321,7 +364,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Acid",
     55,
-    5,
+    6.2,
     150,
     1,
     29,
@@ -351,7 +394,7 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   [
     "Reactor",
     145,
-    7,
+    8.2,
     200,
     1.35,
     81,
@@ -367,12 +410,26 @@ for (const [i, tint] of [
   0x91fa47, 0xff9245, 0xb790fc, 0xff573e,
 ].entries())
   towers[i + 13].tint = tint;
+// Ground traps spend durability once per triggered pulse, even against a crowd.
+export const trapWear = 8;
+export const isTrap = (type) => type === 13 || type === 19 || type === 29;
+const attackable = (b) => !isTrap(b.type);
+for (const [type, t] of towers.entries())
+  if (isTrap(type))
+    t.desc += " · Untargetable · " + trapWear + " HP per trigger";
 export const capacity = 18;
+export const BALLISTA_CONE_COS = 0.35;
 export const CATAPULT_MIN_RANGE = 3.25;
 const groundOnly = new Set([5, 6, 13, 15, 16, 19, 20, 22, 24, 29]);
-export const rangeOf = (b) =>
-  towers[b.type].range *
-  (b.branch === 2 && ![3, 6].includes(b.type) ? 1.35 : 1);
+export const isBarrier = (type) => type === 3 || type === 6;
+const ranged = new Set([0, 1, 4, 7, 8, 10, 14, 16, 18, 21, 23, 26, 27, 30]);
+export const heightBonus = (map, b) =>
+  map && ranged.has(b.type) && highGround(map, b.x, b.z) ? reachBonus : 0;
+export const rangeOf = (b, map) =>
+  (towers[b.type].range +
+    (ranged.has(b.type) ? 0.45 * ((b.level ?? 1) - 1) : 0)) *
+    (b.branch === 2 && !isBarrier(b.type) ? 1.35 : 1) +
+  heightBonus(map, b);
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export const lanes = (w) => (w === 1 ? [1] : w === 2 ? [0, 2] : [0, 1, 2]);
 // Low-level simulations use Free Play. Game clients explicitly start a campaign
@@ -387,11 +444,17 @@ export function fresh(map = 0, mode = 0, record = null, roll) {
     campaign,
     roll: roll ?? (campaign ? Math.floor(Math.random() * 9) : 0),
     hunt: 0,
+    rush: 0,
+    lastWave: null,
+    diversion: null,
+    works: 0,
+    engine: null,
     map: Number.isInteger(map) && maps[map] ? map : 0,
     mode: Number.isInteger(mode) && mode >= 0 && mode <= 3 ? mode : 0,
     time: 0,
     marks: [],
     ward: 850,
+    spire: 850,
     beacons: [0, 0],
     ash: 5,
     players: [],
@@ -404,6 +467,8 @@ export function fresh(map = 0, mode = 0, record = null, roll) {
     hp: 1000,
     gold: campaign ? (budgets[map] ?? budgets[0]).gold : 170,
     kills: 0,
+    defenseDamage: 0,
+    heroDamage: 0,
     uid: 1,
     left: 0,
     next: 0,
@@ -463,6 +528,7 @@ export function join(
     warp: 0,
     hp: 120,
     ready: false,
+    rushVote: false,
     cd: 0,
     skill: 0,
     dash: 0,
@@ -480,10 +546,18 @@ export function spot(s, b) {
   return (
     Number.isFinite(b.x) &&
     Number.isFinite(b.z) &&
-    Math.abs(b.x) <= maps[s.map].halfX - 2 &&
+    !ventBlocked(s, maps[s.map], b) &&
+    !reservedSite(maps[s.map], b) &&
+    inland(maps[s.map], b.x, b.z, 2) &&
+    !onShelf(maps[s.map], b.x, b.z, 0.73) &&
+    !inBasin(maps[s.map], b.x, b.z, 0.82) &&
+    (!bridgeHeight(maps[s.map], b.x, b.z) ||
+      bridgePad(maps[s.map], b) ||
+      inCut(maps[s.map], b.x, b.z, -0.6)) &&
     Math.abs(b.z) <= maps[s.map].halfZ - 3 &&
     !maps[s.map].jumps?.some((pt) => distance(b, pt) < 1.6) &&
     distance(b, maps[s.map].core) > 2.1 &&
+    (!maps[s.map].spire || distance(b, maps[s.map].spire) > 1.8) &&
     (!maps[s.map].ward || distance(b, maps[s.map].ward) > 1.8) &&
     s.builds.every((t) => distance(b, t) > 1.75) &&
     !maps[s.map].paths.some(
@@ -491,16 +565,35 @@ export function spot(s, b) {
     )
   );
 }
+export const defenseInterval = (b) =>
+  towers[b.type].rate * (b.branch === 1 && !isBarrier(b.type) ? 0.67 : 1);
+export const defenseLife = ({ type, level, branch }) => {
+  let max = towers[type].life;
+  for (let n = 2; n <= level; n++)
+    max = Math.round(
+      max * (n === 3 && branch === 2 && isBarrier(type) ? 2.4 : 1.45),
+    );
+  return max;
+};
+export const defenseHit = (b) =>
+  towers[b.type].damage * (1 + 0.72 * (b.level - 1));
+export const retrainCost = (b) => Math.ceil(towers[b.type].price * 0.5);
 export const upgrade = (b) => Math.ceil(towers[b.type].price * b.level * 0.8),
   repair = (b) => Math.ceil((1 - b.hp / b.max) * 20);
 function effect(s, a, color, r, b) {
-  s.fx.push({ x: a.x, z: a.z, color, r, tx: b?.x, tz: b?.z });
+  const f = { x: a.x, z: a.z, color, r, tx: b?.x, tz: b?.z };
+  if (maps[s.map].bridge) {
+    if (onDeck(maps[s.map], a)) f.upper = true;
+    if (b && onDeck(maps[s.map], b)) f.targetUpper = true;
+  }
+  s.fx.push(f);
 }
 function collect(s, d) {
   s.gold += d.value;
   effect(s, d, 0xffdb51, 0.7);
   d.value = 0;
 }
+const firstSpawn = 0.25;
 const intervalOf = (w) => Math.max(0.39, 1.03 - w * 0.085);
 const waveSize = (s) =>
   s.night
@@ -518,7 +611,21 @@ export function startIfReady(s) {
   )
     return;
   s.phase = "Battle";
-  s.next = 0.25;
+  if (s.works) s.engine = { next: 0 };
+  for (const b of s.builds) {
+    delete b.nextPulse;
+    delete b.mendAt;
+  }
+  // Lock the pace once. A late arrival or disconnect cannot change the wave.
+  s.rush = +rushAgreed(s);
+  s.lastWave = null;
+  s.round = {
+    defense: s.defenseDamage,
+    hero: s.heroDamage,
+    lost: 0,
+    breaches: [0, 0, 0],
+  };
+  s.next = firstSpawn;
   s.left = waveSize(s);
   if (s.night) {
     s.night.total = s.left;
@@ -526,6 +633,7 @@ export function startIfReady(s) {
   }
   for (const p of s.players) {
     p.ready = false;
+    p.rushVote = false;
     delete p.find;
   }
 }
@@ -587,6 +695,7 @@ export function act(s, p, a) {
           art: u.art,
           rune: u.rune,
           relic: u.relic,
+          awakened: u.awakened,
           origin: u.origin,
         },
         u.cleared,
@@ -617,6 +726,22 @@ export function act(s, p, a) {
     if (a.op === "ready" && pending(s, p))
       return "Choose a Game Night reward first";
   }
+  if (a.op === "works") return chooseWorks(s, p, a);
+  if (a.op === "divert") return setDiversion(s, p, a, maps[s.map]);
+  if (a.op === "rush") {
+    if (
+      s.phase !== "Build" ||
+      !rushGold(s.wave) ||
+      a.wave !== s.wave ||
+      a.map !== s.map ||
+      typeof a.yes !== "boolean" ||
+      p.offline
+    )
+      return "Rush unavailable";
+    if (p.ready) return "Unready to change your vote";
+    p.rushVote = a.yes;
+    return;
+  }
   if (a.op === "ready" && s.phase === "Build") {
     p.ready = !p.ready;
     startIfReady(s);
@@ -636,11 +761,17 @@ export function act(s, p, a) {
     if (s.campaign) s.gold = budgets[map].gold;
     if (s.campaign && (s.map !== map || s.mode !== mode))
       s.roll = Math.floor(Math.random() * 9);
+    if (s.map !== map) {
+      s.diversion = null;
+      s.works = 0;
+      s.engine = null;
+    }
     s.map = map;
     s.mode = mode;
     for (const ally of s.players)
       Object.assign(ally, spawnPoint(maps[s.map], ally.slot), {
         ready: false,
+        deck: false,
         warp: 0,
       });
     return;
@@ -657,7 +788,7 @@ export function act(s, p, a) {
   }
   if (a.op === "warp") {
     const pads = maps[s.map].jumps;
-    if (!pads || (a.side !== 0 && a.side !== 1)) return;
+    if (!pads || !Number.isInteger(a.side) || !pads[a.side]) return;
     if (p.warp > 0) return "Jump recharging";
     const pt = pads[a.side];
     if (distance(pt, p) < 0.5) return;
@@ -728,15 +859,43 @@ export function act(s, p, a) {
       delay: s.phase === "Battle" ? 1.5 : 0,
       ...([14, 20, 23, 24].includes(a.type) ? { pet: { x: a.x, z: a.z } } : {}),
     });
-    effect(s, a, 0xffc865, 1);
+    effect(s, s.builds.at(-1), 0xffc865, 1);
     return;
   }
   const b = s.builds.find((b) => b.id === a.id);
   if (b) {
+    if (a.op === "infuse") return infuse(s, p, b, a);
     if (a.op === "priority") {
       if (!priorities(b.type).includes(a.mode))
         return "Unsupported target priority";
       b.priority = a.mode;
+      return;
+    }
+    // A teammate may have spent the shared gold while the panel was open.
+    if (
+      (a.op === "upgrade" || a.op === "retrain") &&
+      ((a.fromLevel !== undefined && a.fromLevel !== b.level) ||
+        (a.fromBranch !== undefined && a.fromBranch !== b.branch))
+    )
+      return "This defense has already changed";
+    if (a.op === "retrain") {
+      if (
+        s.phase !== "Build" ||
+        b.level < 3 ||
+        ![1, 2, 3].includes(a.branch) ||
+        b.branch === a.branch
+      )
+        return "Choose another path between waves";
+      const cost = retrainCost(b);
+      if (s.gold < cost) return "Need more gold";
+      s.gold -= cost;
+      b.branch = a.branch;
+      // Keep damage proportional. The switch fee never increases resale value.
+      const max = defenseLife(b);
+      b.hp = Math.max(1, Math.floor((b.hp * max) / b.max));
+      b.max = max;
+      delete b.regen;
+      effect(s, b, 0xffdd55, 1.5);
       return;
     }
     if (a.op === "upgrade" && b.level < 5) {
@@ -744,20 +903,15 @@ export function act(s, p, a) {
       if (cost > s.gold) return "Need more gold";
       if (p.mana < 5) return "Mana recharging";
       if (b.level === 2) {
-        if (a.branch === 3 && !forms[b.type])
-          return "This defense has no special form";
-        b.branch = a.branch === 3 ? 3 : a.branch === 2 ? 2 : 1;
+        if (a.branch !== undefined && ![1, 2, 3].includes(a.branch))
+          return "Choose a valid tower path";
+        b.branch = a.branch ?? 1;
       }
       p.mana -= 5;
       s.gold -= cost;
       b.spent += cost;
       b.level++;
-      b.hp = b.max = Math.round(
-        b.max *
-          (b.level === 3 && b.branch === 2 && [3, 6].includes(b.type)
-            ? 2.4
-            : 1.45),
-      );
+      b.hp = b.max = defenseLife(b);
       effect(s, b, 0xffdd55, 1.5);
     }
     if (a.op === "repair") {
@@ -887,6 +1041,7 @@ export function act(s, p, a) {
           if (assault) stagger(e, 1);
           e.burn = 4;
           e.burnSource = undefined;
+          e.burnOwner = p.id;
           effect(s, e, 0xff792d, 1);
         }
         if (p.hero === 3 && assault) e.slow = Math.max(e.slow, 5);
@@ -924,15 +1079,61 @@ export function act(s, p, a) {
 // need less additional pressure than the long, converging roads.
 // Added to the mode multiplier at wave four for a full room, indexed by
 // stable map ID. In particular the flooded Citadel slows friendly towers.
-const pressure = [0.14, 0.7, 0.96, 0.82, 0.91, 0, 1.36, 0.35];
+const pressure = [0.14, 0.7, 0.96, 0.52, 0.91, 0, 1.36, 0.35];
+// A few early armored enemies teach the tower counter while the lanes
+// are still simple. Preserve spawn counts, hunt slots and kill income.
+export const opening = (s) => !!s.campaign && s.mode === 0 && s.map <= 3;
+const openingHealth = [0.22, 0.34, 0.43, 0.36];
+// One ordinary slot becomes a siege Invoker. Measure from the crystal so
+// different gate lengths and rounded turns share the same targeting rule.
+export const siegeSlot = 13,
+  siegeTime = 3,
+  siegeLoss = 110;
+export function siegeRune(s) {
+  if (s.map < 1 || s.map > 4 || s.wave < 3) return null;
+  const lane = (s.map + s.wave + (s.night?.seed ?? s.roll ?? 0)) % 3;
+  const path = maps[s.map].paths[lane];
+  let left = s.map === 4 ? 16 : 12;
+  for (let i = path.length - 1; i > 0; i--) {
+    const [x, z] = path[i],
+      [a, b] = path[i - 1],
+      d = Math.hypot(a - x, b - z);
+    if (left <= d)
+      return { lane, x: x + ((a - x) * left) / d, z: z + ((b - z) * left) / d };
+    left -= d;
+  }
+  return null;
+}
 function scheduled(s, n) {
-  const w = s.wave,
-    // The active gate shifts during longer Game Night waves.
+  const rune = n === siegeSlot && siegeRune(s);
+  if (rune) return { lane: rune.lane, route: rune.lane, type: 8, siege: true };
+  const w = s.wave;
+  // Pair existing slots. Move the pair together, even at the central fork.
+  // Other gates keep their own escorts, bosses, hunt slots and flying routes.
+  const convoy = w >= 4 && (n === 12 || n === 9);
+  const vanguard = w >= 5 && (n === 17 || n === 16);
+  if (convoy || vanguard) {
+    const turn = (s.night?.seed ?? s.roll) + s.map + w;
+    // Keep the Ward's Brute in the west. On a single-boss wave flank the
+    // central boss instead of stacking both formations on its approach.
+    const flank = maps[s.map].ward ? 0 : turn % 2;
+    const lane =
+      maps[s.map].ward || w % 6 === 0
+        ? flank === Number(vanguard)
+          ? 0
+          : 2
+        : (turn + Number(vanguard)) % 3;
+    const route = maps[s.map].jumps && lane === 1 && turn % 2 ? 3 : lane;
+    const type = convoy ? (n === 12 ? 2 : 5) : n === 17 ? HERALD : 6;
+    return { lane, route, type, formation: convoy ? "convoy" : "vanguard" };
+  }
+  const // The active gate shifts during longer Game Night waves.
     list =
       s.night && w <= 2 && n > 18
         ? [[0], [1], [2], [0, 2]][Math.floor(n / 18) % 4]
         : lanes(w),
-    leftBoss = maps[s.map].ward && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
+    leftBoss =
+      maps[s.map].twins && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
     // Brutes arrive every sixth spawn. Reverse the rotation on split maps
     // to send the final pair down opposite outside roads. Bosses have fixed gates.
     rotation = list.length === 3 && n > 0 ? Math.floor((n - 1) / 3) % 3 : 0,
@@ -951,6 +1152,16 @@ function scheduled(s, n) {
     !(w % 6 === 0 && n === 7)
       ? 3
       : lane;
+  if (opening(s)) {
+    const armored =
+      w === 1
+        ? n === 5
+        : w === 2 &&
+          (n === 8 ||
+            n === 5 ||
+            (s.players.length >= 3 && (n === 14 || n === 13)));
+    if (armored) return { lane, route, type: 2 };
+  }
   // Later chapters replace two regular enemies per wave with escorts.
   // They use existing spawn slots and are visible in the wave forecast.
   if (w >= 4 && (n === 4 || n === 10)) {
@@ -982,7 +1193,7 @@ function scheduled(s, n) {
                       ? 1
                       : 0;
   // Two simultaneous bosses already demand coverage at both crystals.
-  const twinBoss = maps[s.map].ward && w % 6 === 0;
+  const twinBoss = maps[s.map].twins && w % 6 === 0;
   return { lane, type: troop(s, n, type, twinBoss), route };
 }
 // The client derives the same planned spawns as the server without sending a schedule.
@@ -1000,16 +1211,50 @@ export function forecast(s) {
     count: 0,
     elites: [0, 0, 0, 0],
     types: Array(HEXER + 1).fill(0),
+    queue: [],
   }));
+  const rush = s.phase === "Build" ? rushAgreed(s) : !!s.rush;
+  const marked = huntSlot(s);
+  let ticks = 0,
+    gap = firstSpawn;
   for (let n = total; n > 0; n--) {
-    const { lane, type, route } = scheduled(s, n);
+    // Match the 20 Hz countdown, including the rounding of short party volleys.
+    do {
+      ticks++;
+      gap -= 0.05;
+    } while (gap > 0);
+    const { lane, type, route, formation, siege } = scheduled(s, n);
+    gap = spawnGap(s, n - 1, rush);
     routes[route]++;
     gates[lane].count++;
     gates[lane].types[type]++;
     const kind = eliteAt(s, n);
     if (kind) gates[lane].elites[kind]++;
+    gates[lane].queue.push({
+      slot: n,
+      type,
+      route,
+      at: ticks / 20,
+      elite: kind,
+      marked: n === marked,
+      siege,
+      formation,
+    });
   }
   return { total, gates, routes };
+}
+// A party shares a fixed number of sites. Scale their firepower along
+// with wave health, locking both values when an enemy enters the map.
+export const defensePower = (players) => 2 + 1.75 * (players - 1);
+export const rescueRadius = 4.5;
+// A forward defense opens its lane for the heroes. Keep optional
+// hunts viable before the target reaches the gold ring.
+export function heroFactor(s, e) {
+  const remaining = distance(e, objectiveFor(s, e));
+  if (remaining <= rescueRadius) return 1.75;
+  if (remaining > 11 && !e.engaged && !e.marked)
+    return maps[s.map].marchPace ? 0.2 : 0.35;
+  return 1;
 }
 function spawn(s, add) {
   const w = s.wave,
@@ -1022,13 +1267,19 @@ function spawn(s, add) {
   const ramp = Math.min(1, w / 4);
   const max = Math.round(
     (42 + w * 17 + w * w * 2) *
+      (1.75 + 1.5 * party) *
       (elite ? 2.25 : 1) *
+      (opening(s)
+        ? type === 3
+          ? 1.16 + 0.1 * party
+          : 1 + openingHealth[s.map] + 0.1 * party
+        : 1) *
       (s.campaign
         ? [1, 1.11 + party * 0.1, 0.93 + party * 0.12, 1][s.mode]
         : 1) *
-      (type === 3 ? encounterScale(s, party, maps[s.map].ward) : 1) *
+      (type === 3 ? encounterScale(s, party, maps[s.map].twins) : 1) *
       [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05, 1.45, 1.38][type] *
-      (maps[s.map].ward && type === 3 ? 0.84 : 1) *
+      (maps[s.map].twins && type === 3 ? 0.84 : 1) *
       // A solo player must cross between the Crown's two bosses. In a
       // group, distribute the added pressure over the earlier legs instead.
       (s.night
@@ -1045,7 +1296,9 @@ function spawn(s, add) {
     z,
     lane,
     route: plan.route,
+    ...(plan.siege && !add ? { siege: true, rune: siegeRune(s) } : {}),
     ...(elite ? { elite, marked: s.left === huntSlot(s) } : {}),
+    defenseFactor: defensePower(s.players.length),
     shielded: s.map === 7 && type === 3,
     index: 1,
     angle: 0,
@@ -1065,25 +1318,28 @@ function spawn(s, add) {
     offset: (Math.random() - 0.5) * 1.15,
   });
   if (add) return;
+  if (s.rush) s.enemies.at(-1).speed *= rushSpeed;
   s.left--;
-  const interval = intervalOf(w);
+  s.next = spawnGap(s, s.left, s.rush);
+}
+function spawnGap(s, left, rush) {
+  const interval =
+    intervalOf(s.wave) * (opening(s) ? 0.84 : 1) * (rush ? rushInterval : 1);
   if (s.night) {
     // Send alternating bursts and respites without idle build timers.
     const group = 6 + s.players.length;
-    s.next = interval * (s.left % group ? 0.76 : 1 + 0.24 * (group - 1));
-    return;
+    return interval * (left % group ? 0.76 : 1 + 0.24 * (group - 1));
   }
   // A short volley followed by a gap, keeping the wave's total enemy count.
   // Split objectives already require simultaneous coverage.
-  if (maps[s.map].ward || s.players.length < 2) {
-    s.next = interval;
-    return;
-  }
+  if (maps[s.map].ward || s.players.length < 2) return interval;
+  const party = (s.players.length - 1) / 3;
+  const ramp = Math.min(1, s.wave / 4);
   const pack = s.players.length;
   const pace =
     interval * (1 - (maps[s.map].jumps ? 0.23 : 0.16) * party * ramp);
   const gap = pace * 0.44;
-  s.next = s.left % pack === 0 ? pace * pack - gap * (pack - 1) : gap;
+  return left % pack === 0 ? pace * pack - gap * (pack - 1) : gap;
 }
 function nearest(arr, p, range) {
   let best;
@@ -1111,15 +1367,19 @@ function aim(a, b) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
 export function move(p, i, dt, map = 0) {
-  const limitX = maps[map].halfX - 1,
-    limitZ = maps[map].halfZ - 2;
   let x = +i?.x || 0,
     z = +i?.z || 0;
   let speed = (dt * (dashing(p) ? 23 : 6.8)) / Math.max(1, Math.hypot(x, z));
   p.moving = !!(x || z);
   if (p.moving) p.angle = Math.atan2(x, z);
-  p.x = Math.max(-limitX, Math.min(limitX, p.x + x * speed));
-  p.z = Math.max(-limitZ, Math.min(limitZ, p.z + z * speed));
+  const oldX = p.x,
+    oldZ = p.z;
+  p.x += x * speed;
+  p.z += z * speed;
+  if (traverseBridge(maps[map], p, oldX, oldZ)) return;
+  slideAlongCut(maps[map], p, oldX, oldZ);
+  keepOffRamps(maps[map], p, oldZ);
+  constrain(maps[map], p);
 }
 // Plated Brutes can take a full stun, then get three seconds to move.
 // A defense breaking their armor immediately removes that protection.
@@ -1143,8 +1403,23 @@ function breakPlate(s, e) {
   e.recovery = 0;
   effect(s, e, 0x9df6ff, 1.45);
 }
-function hit(s, p, e, amount, crit = false, source) {
+function hit(s, p, e, amount, crit = false, source, reaction = 0) {
   if (e.hp <= 0) return;
+  if (source) {
+    amount *= e.defenseFactor ?? 1;
+    if (e.tag === 1 && e.tagUntil > s.time) amount *= 1.08;
+    amount *= awakenedHit(p, source, e, s.time);
+    // On the long roads an opening volley rewards first contact, including
+    // a forward trap that will never see the enemy again.
+    if (!e.engaged && e.type !== 3 && e.type !== 7 && maps[s.map].marchPace)
+      amount *= 1.5;
+    e.engaged = true;
+    if (e.rune) {
+      effect(s, e, 0x82ffdf, 1.15);
+      delete e.rune;
+      delete e.channel;
+    }
+  } else amount *= heroFactor(s, e);
   if (source && p?.path === 2) {
     if (p.hero === 0 && e.slow > 0) amount *= 1.18;
     if (p.hero === 2 && e.burn > 0) amount *= 1.2;
@@ -1159,37 +1434,57 @@ function hit(s, p, e, amount, crit = false, source) {
   }
   if (e.plated) {
     if (source) breakPlate(s, e);
-    // Wave three introduces the counter with lighter armor.
-    else amount *= s.wave === 3 ? 0.2 : 0.08;
+    else
+      amount *= opening(s)
+        ? s.wave === 1
+          ? 0.14
+          : s.wave <= 3
+            ? 0.1
+            : 0.08
+        : s.wave === 3
+          ? 0.2
+          : 0.08;
   }
   const multiplier =
     e.exposed > 0 ? 1.25 : e.type === 3 && e.stage === 2 ? 0.82 : 1;
   const dmg = Math.round(amount * multiplier * (e.shielded ? 0.35 : 1));
+  // Count effective damage once at impact, even if a defense is later
+  // destroyed, sold, or its owner leaves. Include lingering burn ticks.
+  const dealt = Math.min(dmg, e.hp);
   if (source) {
-    source.damage = (source.damage || 0) + Math.min(dmg, e.hp);
+    s.defenseDamage += dealt;
+    source.damage = (source.damage || 0) + dealt;
     if (e.hp <= dmg) source.kills = (source.kills || 0) + 1;
-  }
-  if (p) {
-    p.damage += Math.min(dmg, e.hp);
-    if (e.hp <= dmg) p.kills++;
+  } else s.heroDamage += dealt;
+  // Burn ticks keep their original owner for the scoreboard without
+  // applying that player's on-hit bonuses a second time.
+  const contributor =
+    p ?? s.players.find((u) => u.id === (source?.owner ?? e.burnOwner));
+  if (contributor) {
+    contributor.damage += dealt;
+    if (e.hp <= dmg) contributor.kills++;
   }
   e.hp -= dmg;
-  if (crit || amount > 30)
+  if (crit || amount > 30 || reaction)
     s.fx.push({
       x: e.x,
       z: e.z,
-      color: crit ? 0xffd33d : 0xffffff,
+      color: reaction || (crit ? 0xffd33d : 0xffffff),
       r: 0,
+      ...(upperRoad(maps[s.map], e) ? { upper: true } : {}),
       num: dmg,
     });
 }
-function hurt(s, t, dmg) {
-  if (t === maps[s.map].ward) {
-    s.ward = Math.max(0, s.ward - dmg);
-    return;
-  }
-  if (t === maps[s.map].core) {
-    s.hp = Math.max(0, s.hp - dmg);
+function hurt(s, t, dmg, attacker) {
+  if (t.owner !== undefined && isTrap(t.type)) return;
+  const site = maps[s.map].sites.find((site) => site.point === t);
+  if (site) {
+    const key = site.key;
+    const loss = Math.min(s[key], dmg);
+    s[key] -= loss;
+    if (s.round && attacker) s.round.breaches[attacker.lane] += loss;
+    // Losing the bounty never slows the remaining spawns.
+    if (loss && s.rush) s.rush = -1;
     return;
   }
   if (t.slot !== undefined) {
@@ -1197,6 +1492,18 @@ function hurt(s, t, dmg) {
     dmg = Math.ceil(dmg * (t.hero === 1 ? 0.65 : 1) * (t.guard > 0 ? 0.5 : 1));
   }
   if (t.owner !== undefined) {
+    if (
+      s.builds.some(
+        (v) =>
+          v.type === 12 &&
+          v.branch === 3 &&
+          v !== t &&
+          !v.hex &&
+          v.hp > 0 &&
+          distance(v, t) < rangeOf(v),
+      )
+    )
+      dmg = Math.ceil(dmg * 0.8);
     const owner = s.players.find((v) => v.id === t.owner);
     if (owner?.hero === 1 && owner.path === 2) dmg = Math.ceil(dmg * 0.85);
   }
@@ -1209,6 +1516,23 @@ function hurt(s, t, dmg) {
 function relicStrike(s, p, target, base) {
   const color = relics[p.origin].color;
   effect(s, target, color, p.origin === 2 ? 3 : 1.6);
+  if (p.awakened) {
+    if (p.origin === 3) {
+      const tower = s.builds
+        .filter((b) => b.owner === p.id && b.hp > 0 && b.hp < b.max)
+        .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+      if (tower) {
+        heal(tower, Math.ceil(tower.max * 0.06));
+        effect(s, tower, color, 1.4);
+      }
+    }
+    if (p.origin === 4) p.overdrive = Math.max(p.overdrive || 0, 1.5);
+    if (p.origin === 6) p.mana = Math.min(100, p.mana + 6);
+    if (p.origin === 7)
+      for (const e of s.enemies)
+        if (e.hp > 0 && e.type !== 3 && distance(target, e) <= 3)
+          stagger(e, 0.6);
+  }
   switch (p.origin) {
     case 0:
       return 2;
@@ -1310,7 +1634,19 @@ function react(s, p, e, dmg, kind, source, crit = false) {
     e.acid = Math.max(e.acid || 0, !source && p?.spec === 5 ? 4 : 2);
   if (kind === 1) oil(e, !source && p?.spec === 6 ? 3 : 1.5);
   const ignite = kind === 2 && e.oil > 0;
-  hit(s, p, e, ignite ? dmg * 2 : dmg, crit, source);
+  hit(
+    s,
+    p,
+    e,
+    ignite ? dmg * (source?.type === 30 && source.branch === 3 ? 3 : 2) : dmg,
+    crit,
+    source,
+    ignite
+      ? source?.type === 30 && source.branch === 3
+        ? 0xff6942
+        : 0xff973e
+      : 0,
+  );
   if (ignite) {
     e.oil = 0;
     effect(s, e, 0xff6526, 1.4);
@@ -1392,13 +1728,14 @@ function castArt(s, p) {
           if (!(e.burn >= 3)) {
             e.burn = 3;
             e.burnSource = undefined;
+            e.burnOwner = p.id;
           }
           hit(s, p, e, power * 0.45);
         }
       } else {
         let struck = false;
         for (const b of readyTowers.slice(0, 3)) {
-          const e = nearest(s.enemies, b, rangeOf(b));
+          const e = nearest(s.enemies, b, rangeOf(b, maps[s.map]));
           if (!e) continue;
           struck = true;
           effect(s, b, color, 0, e);
@@ -1552,16 +1889,24 @@ function hero(s, p, i, dt) {
   p.mana = Math.min(100, p.mana + dt * (s.phase === "Build" ? 9 : 3));
   if (p.dead) {
     const helper = s.players.find(
-      (u) => u !== p && !u.dead && !u.offline && distance(u, p) < 2,
+      (u) =>
+        u !== p &&
+        !u.dead &&
+        !u.offline &&
+        distance(u, p) < 2 &&
+        !separateLevels(maps[s.map], u, p),
     );
     p.dead = Math.max(0, p.dead - dt * (helper ? 4 : 1));
     if (!p.dead) {
       p.hp = p.max;
       if (helper) helper.revives++;
       else {
+        p.deck = false;
         if (maps[s.map].jumps) {
           const m = maps[s.map],
-            site = m.ward && p.x < 0 ? m.ward : m.core;
+            site = m.sites.reduce((a, b) =>
+              distance(a.point, p) < distance(b.point, p) ? a : b,
+            ).point;
           p.x = site.x;
           p.z = site.z - 2;
           return;
@@ -1579,23 +1924,26 @@ function hero(s, p, i, dt) {
     p.chilled ? dt * 0.5 : s.map === 2 && p.z < 0 ? dt * 0.76 : dt,
     s.map,
   );
-  for (const d of s.drops) if (d.value && distance(p, d) < 2.6) collect(s, d);
-  if (
-    distance(p, maps[s.map].core) < 3 ||
-    (maps[s.map].ward && distance(p, maps[s.map].ward) < 3)
-  )
+  for (const d of s.drops)
+    if (d.value && distance(p, d) < 2.6 && !separateLevels(maps[s.map], p, d))
+      collect(s, d);
+  if (maps[s.map].sites.some((site) => distance(p, site.point) < 3))
     heal(p, dt * 13);
   if (!i?.fire) return;
   const practice = maps[s.map].dummy ?? dummy;
   const training = s.phase === "Build";
+  const targets =
+    p.hero === 1 && maps[s.map].bridge
+      ? s.enemies.filter((v) => !separateLevels(maps[s.map], p, v))
+      : s.enemies;
   const e = training
     ? distance(p, practice) < reach
       ? practice
       : null
     : i.auto
-      ? nearest(s.enemies, p, reach)
+      ? nearest(targets, p, reach)
       : nearest(
-          s.enemies.filter((e) => distance(p, e) < reach),
+          targets.filter((e) => distance(p, e) < reach),
           { x: i.ax, z: i.az },
           3.3,
         );
@@ -1682,7 +2030,7 @@ function hero(s, p, i, dt) {
   hit(s, p, e, primary * dmg * weaponBonus(p, e), crit);
   if (p.hero === 1) {
     effect(s, p, h.color, reach);
-    for (const v of s.enemies)
+    for (const v of targets)
       if (v !== e && distance(v, p) < reach)
         hit(s, p, v, dmg * 0.8 * weaponBonus(p, v));
   }
@@ -1749,16 +2097,12 @@ export function priorities(k) {
 function remainingRoute(s, e) {
   const goal = objectiveFor(s, e);
   if (e.type === 7) return distance(e, goal);
-  const path = maps[s.map].paths[e.route ?? e.lane];
-  let { x, z } = e,
-    d = 0;
-  for (let i = e.index; i < path.length; i++) {
-    const [tx, tz] = path[i];
-    d += Math.hypot(tx - x, tz - z);
-    x = tx;
-    z = tz;
-  }
-  return d + Math.hypot(goal.x - x, goal.z - z);
+  const map = maps[s.map],
+    route = e.route ?? e.lane;
+  const next = map.roads[route][e.index];
+  return next
+    ? map.remaining[route][e.index] + Math.hypot(next[0] - e.x, next[1] - e.z)
+    : distance(e, goal);
 }
 function preferred(s, b, candidates, r) {
   let best,
@@ -1833,27 +2177,52 @@ function fieldPulse(s, b, p, candidates, r, dmg) {
     if (v.hp <= 0 || d >= r) continue;
     if (k === 13 && p?.hero === 0 && p.spec === 5)
       v.slow = Math.max(v.slow, 1.5);
+    if (k === 15 && b.branch === 3) v.slow = Math.max(v.slow, 1.6);
     if (k === 15 && v.type !== 3) {
       v.lure = b.id;
       v.lured = 1.35;
     }
     if (k === 17 && v.type !== 3 && !(v.pullLock > 0) && d > 0.25) {
-      const a = Math.min(1.15, d - 0.25) / d;
+      const a = Math.min(b.branch === 3 ? 2.3 : 1.15, d - 0.25) / d;
       v.x += (b.x - v.x) * a;
       v.z += (b.z - v.z) * a;
       v.pullLock = 0.85;
     }
     if (k === 19 && !(v.rootLock > 0)) {
-      v.root = v.type === 3 ? 0.25 : 0.85;
+      v.root =
+        b.branch === 3
+          ? v.type === 3
+            ? 0.45
+            : 1.4
+          : v.type === 3
+            ? 0.25
+            : 0.85;
       v.rootLock = v.root + 1;
     }
-    hit(s, p, v, dmg, false, b);
+    const heavy =
+      b.branch === 3 &&
+      ((k === 13 && v.type === 2) || ((k === 13 || k === 17) && v.type === 3));
+    hit(s, p, v, heavy ? 2 * dmg : dmg, false, b);
+  }
+}
+function mostWounded(s, b, r) {
+  return s.players
+    .filter((a) => !a.dead && !a.offline && a.hp < a.max && distance(a, b) < r)
+    .sort((a, c) => a.hp / a.max - c.hp / c.max)[0];
+}
+function mendNearby(s, b, r, count, amount) {
+  const targets = s.builds
+    .filter((v) => v.hp > 0 && v.hp < v.max && distance(v, b) < r)
+    .sort((a, c) => a.hp / a.max - c.hp / c.max);
+  for (const t of targets.slice(0, count)) {
+    heal(t, amount);
+    effect(s, b.pet || b, 0x83ffa3, 0, t);
   }
 }
 function fire(s, b, dt) {
   const k = b.type,
     t = towers[k],
-    r = rangeOf(b);
+    r = rangeOf(b, maps[s.map]);
   if (b.hex > 0) {
     b.hex -= dt;
     if (b.hex > 1e-8 && !guarded(s, b)) return;
@@ -1864,21 +2233,41 @@ function fire(s, b, dt) {
   if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
     b.cd -= dt * 0.25;
   b.delay = Math.max(0, b.delay - dt);
-  if (b.delay > 0 || k === 3 || b.hp <= 0) return;
-  if (k === 22 && b.hp < b.max) {
-    b.regen = (b.regen || 0) + 12 * dt;
+  if (b.delay > 0 || b.hp <= 0) return;
+  if (b.element)
+    infusionPulse(
+      s,
+      b,
+      s.players.find((p) => p.id === b.owner),
+      hit,
+      effect,
+      (e) => !separateLevels(maps[s.map], b, e),
+    );
+  const signature = b.branch === 3;
+  if ((k === 22 || (k === 3 && signature)) && b.hp < b.max) {
+    const regen = k === 3 ? b.max * 0.02 : signature ? 36 : 12;
+    b.regen = (b.regen || 0) + regen * dt;
     const n = Math.floor(b.regen);
     heal(b, n);
     b.regen -= n;
   }
+  if (k === 3) return;
   const petTarget = b.pet ? pursuit(s, b, r, dt) : null;
   if (b.cd > 0) return;
   if (b.pet && !petTarget) return;
   let candidates = s.enemies;
+  if (directFire(k))
+    candidates = candidates.filter(
+      (v) =>
+        v.type === 7 || (distance(b, v) < r && clearShot(maps[s.map], b, v)),
+    );
   if (k === 4)
     candidates = candidates.filter(
-      (e) => e.type === 7 || Math.cos(aim(b, e) - b.heading) > 0.5,
+      (e) =>
+        e.type === 7 || Math.cos(aim(b, e) - b.heading) > BALLISTA_CONE_COS,
     );
+  if (maps[s.map].bridge && (isTrap(k) || isBarrier(k) || k === 5))
+    candidates = candidates.filter((v) => !separateLevels(maps[s.map], b, v));
   if (groundOnly.has(k)) candidates = candidates.filter((e) => e.type !== 7);
   // Only the Catapult's impact point has a minimum range.
   const pool =
@@ -1902,19 +2291,16 @@ function fire(s, b, dt) {
     if (priorities(k).length) b.target = e?.id;
   }
   if (!e && k !== 11) return;
+  if (isTrap(k)) b.hp = Math.max(0, b.hp - trapWear);
   if (e && k !== 4) b.angle = aim(b, e);
-  b.cd = t.rate * (b.branch === 1 ? 0.67 : 1) * (flooded(s, b) ? 1.6 : 1);
+  b.cd = defenseInterval(b) * (flooded(s, b) ? 1.6 : 1);
   const p = s.players.find((v) => v.id === b.owner);
   const buff = s.builds.some(
     (v) => v.type === 12 && !v.hex && v !== b && distance(v, b) < rangeOf(v),
   )
     ? 1.12
     : 1;
-  let dmg =
-    t.damage *
-    (1 + 0.72 * (b.level - 1)) *
-    (1 + (p?.bonus[1] || 0) / 100) *
-    buff;
+  let dmg = defenseHit(b) * (1 + (p?.bonus[1] || 0) / 100) * buff;
   if (p && !p.dead && !p.offline) {
     if (p.hero === 0 && p.spec === 6 && distance(p, b) >= 6) dmg *= 1.1;
     if (
@@ -1926,7 +2312,7 @@ function fire(s, b, dt) {
 
   // A third specialization replaces the haste / range bonus. Preserve
   // ownership and tower credit on every additional target.
-  if (b.branch === 3) {
+  if (signature) {
     if (k === 0) {
       const second = nearest(
         candidates.filter((v) => v !== e),
@@ -1954,11 +2340,7 @@ function fire(s, b, dt) {
       hit(s, p, e, dmg * (e.type === 3 ? 2.6 : 2), false, b);
       return;
     } else if (k === 10) {
-      const hurt = s.players
-        .filter(
-          (a) => !a.dead && !a.offline && a.hp < a.max && distance(a, b) < r,
-        )
-        .sort((a, c) => a.hp / a.max - c.hp / c.max)[0];
+      const hurt = mostWounded(s, b, r);
       if (hurt) {
         heal(hurt, 6);
         effect(s, b, 0x70fcdc, 0, hurt);
@@ -1980,10 +2362,11 @@ function fire(s, b, dt) {
       effect(s, b.pet || b, t.tint, 0, e);
       if (k === 23)
         for (const v of candidates)
-          if (distance(v, e) < 2) {
+          if (distance(v, e) < (signature ? 2.8 : 2)) {
             v.slow = Math.max(v.slow, 0.75);
-            if (v !== e) hit(s, p, v, dmg * 0.4, false, b);
+            if (v !== e) hit(s, p, v, dmg * (signature ? 0.8 : 0.4), false, b);
           }
+      if (k === 24 && signature && e.hp < e.max / 2) dmg *= 2;
       hit(s, p, e, k === 21 && e.hp < e.max / 2 ? dmg * 1.25 : dmg, false, b);
       return;
     }
@@ -1992,50 +2375,82 @@ function fire(s, b, dt) {
     const radius = projectile ? (k === 30 ? 3 : 2) : r;
     if (projectile) effect(s, b, t.tint, 0, e);
     effect(s, center, t.tint, radius);
+    let drained = 0;
     for (const v of candidates) {
       if (v.hp <= 0 || distance(v, center) >= radius) continue;
       if (k <= 26) {
         hit(s, p, v, k === 26 && v !== e ? dmg * 0.5 : dmg, false, b);
-        if (k === 25) heal(b, 4);
-      } else react(s, p, v, dmg, k === 27 ? 0 : k === 29 ? 1 : 2, b);
+        if (k === 25) {
+          heal(b, 4);
+          drained++;
+        }
+      } else {
+        const igniting = v.oil > 0;
+        if (signature && k === 29) v.acid = Math.max(v.acid || 0, 2);
+        react(s, p, v, dmg, k === 27 ? 0 : k === 29 ? 1 : 2, b);
+        if (signature && k === 27) {
+          v.acid = Math.max(v.acid, 4);
+          v.slow = Math.max(v.slow, 1.25);
+        }
+        if (signature && k === 28 && !igniting) oil(v, 3);
+      }
+    }
+    if (signature && drained) {
+      const ally = mostWounded(s, b, r);
+      if (ally) {
+        heal(ally, Math.min(drained, 5) * 5);
+        effect(s, b, 0x83ffa3, 0, ally);
+      }
     }
     return;
   }
   if (k >= 13) {
     if (k === 14) {
+      if (signature) e.markUntil = Math.max(e.markUntil || 0, s.time + 2);
       effect(s, b.pet, t.tint, 0, e);
       hit(s, p, e, dmg * (e.type === 7 ? 1.5 : 1), false, b);
     } else if (k === 16) {
       effect(s, b, t.tint, 0, e);
       effect(s, e, t.tint, 3);
       for (const v of candidates)
-        if (distance(v, e) < 3) hit(s, p, v, dmg, false, b);
+        if (distance(v, e) < 3) {
+          if (signature) stagger(v, 0.7);
+          hit(s, p, v, dmg, false, b);
+        }
     } else if (k === 18) {
       effect(s, b, t.tint, 0, e);
-      hit(s, p, e, dmg * (1 + 0.25 * b.charge), false, b);
+      const charged = dmg * (1 + 0.25 * b.charge);
+      hit(s, p, e, charged, false, b);
+      if (signature && b.charge >= 3) {
+        const second = nearest(
+          candidates.filter((v) => v !== e),
+          b,
+          r,
+        );
+        if (second) {
+          effect(s, b, t.tint, 0, second);
+          hit(s, p, second, charged * 0.6, false, b);
+        }
+      }
     } else if (k === 20) {
       effect(s, b.pet, t.tint, 2.2);
       for (const v of candidates)
         if (distance(v, b.pet) < 2.2) hit(s, p, v, dmg, false, b);
-      let injured;
-      for (const v of s.builds)
-        if (
-          v.hp > 0 &&
-          v.hp < v.max &&
-          distance(v, b) < r &&
-          (!injured || v.hp / v.max < injured.hp / injured.max)
-        )
-          injured = v;
-      if (injured) {
-        heal(injured, 14);
-        effect(s, b.pet, 0x83ffa3, 0, injured);
-      }
+      mendNearby(s, b, r, signature ? 3 : 1, 14);
     } else fieldPulse(s, b, p, candidates, r, dmg);
     return;
   }
   if ([2, 5, 6, 9, 11, 12].includes(k)) {
-    if (k === 11)
+    if (k === 11) {
       for (const ally of s.players) if (distance(ally, b) < r) heal(ally, 18);
+      if (signature) mendNearby(s, b, r, 1, 18);
+    }
+    if (
+      signature &&
+      k === 5 &&
+      candidates.filter((v) => v.hp > 0 && distance(v, b) < r).length >= 3
+    )
+      dmg *= 1.75;
     if (!e) return;
     effect(
       s,
@@ -2045,14 +2460,34 @@ function fire(s, b, dt) {
     );
     for (const v of candidates)
       if (distance(v, b) < r) {
+        const freeze = signature && k === 2 && v.slow > 0;
+        const priorStun = v.stun;
+        if ((signature && k === 6) || freeze) stagger(v, 0.55);
         if ([2, 12].includes(k)) v.slow = Math.max(v.slow, 1.45);
         if (k === 9) stagger(v, 0.56);
-        hit(s, p, v, dmg, false, b);
+        hit(
+          s,
+          p,
+          v,
+          signature && k === 9 && v.burn > 0 ? dmg * 2 : dmg,
+          false,
+          b,
+          signature && k === 9 && v.burn > 0
+            ? 0xf4a2ff
+            : freeze && v.stun > priorStun
+              ? 0x7bf6ff
+              : 0,
+        );
       }
   } else {
     effect(s, b, [1, 8].includes(k) ? 0xff6633 : 0x99ffee, 0, e);
     if (k === 1 || k === 8) {
-      const blast = k === 8 && p?.hero === 2 && p.spec === 6 ? 3.2 : 2.4;
+      const blast =
+        k === 1 && signature
+          ? 3.3
+          : k === 8 && p?.hero === 2 && p.spec === 6
+            ? 3.2
+            : 2.4;
       effect(s, e, 0xff6526, blast);
       for (const v of s.enemies)
         if (distance(v, e) < blast) {
@@ -2060,10 +2495,26 @@ function fire(s, b, dt) {
             v.burn = 2;
             v.burnSource = b;
           }
-          hit(s, p, v, dmg, false, b);
+          hit(
+            s,
+            p,
+            v,
+            k === 8 && signature && v === e ? dmg * 2 : dmg,
+            false,
+            b,
+          );
         }
     } else {
-      hit(s, p, e, dmg * (k === 10 && e.slow > 0 ? 1.65 : 1), false, b);
+      const spiritBoost = k === 10 && e.slow > 0;
+      hit(
+        s,
+        p,
+        e,
+        dmg * (spiritBoost ? 1.65 : 1),
+        false,
+        b,
+        spiritBoost ? 0x6ffac8 : 0,
+      );
       if (k === 7) chain(s, p, e, dmg * 0.7, b);
       if (k === 4)
         for (const v of candidates)
@@ -2136,19 +2587,18 @@ function signature(s, e, players) {
   }
 }
 function bossVolley(s, e) {
-  const twins = !!maps[s.map].ward;
+  const twins = !!maps[s.map].twins;
   const players = s.players.filter((p) => !p.dead && !p.offline);
   if (twins) {
-    for (const p of players)
-      if (s.map !== 7 || distance(e, p) < 17) warn(s, p, 2.5, 3, e.id);
+    for (const p of players) if (distance(e, p) < 17) warn(s, p, 2.5, 3, e.id);
   } else signature(s, e, players);
   if (e.stage < 2) return;
   if (twins) {
     // Each sovereign pressures its own approach, regardless of build order.
-    const target = nearest(s.builds, e, Infinity);
+    const target = nearest(s.builds.filter(attackable), e, Infinity);
     if (target) warn(s, target, 2.3, 1);
   } else {
-    for (const b of s.builds.slice(0, 2)) warn(s, b, 2.3, 1);
+    for (const b of s.builds.filter(attackable).slice(0, 2)) warn(s, b, 2.3, 1);
   }
 }
 // Bucket structures for nearby melee and siege searches once the board fills.
@@ -2205,7 +2655,9 @@ function counterMove(s, e, dt) {
   if (e.type !== HEXER) return false;
   if (!e.committed && e.stun <= 0) {
     const b = nearest(
-      s.builds.filter((b) => b.type !== 3 && !b.delay && !b.hex),
+      s.builds.filter(
+        (b) => b.type !== 3 && attackable(b) && !b.delay && !b.hex,
+      ),
       e,
       8,
     );
@@ -2216,7 +2668,9 @@ function counterMove(s, e, dt) {
     e.angle = aim(e, b);
   }
   if (!e.hexTarget) return false;
-  const b = s.builds.find((b) => b.id === e.hexTarget && b.hp > 0);
+  const b = s.builds.find(
+    (b) => b.id === e.hexTarget && attackable(b) && b.hp > 0,
+  );
   if (b && e.stun <= 0 && distance(e, b) <= 9) {
     e.windup -= dt;
     if (e.windup > 1e-8) return true;
@@ -2229,6 +2683,36 @@ function counterMove(s, e, dt) {
   delete e.hexTarget;
   delete e.windup;
   return false;
+}
+// A Healer trails a living Brute on its own road. Use road progress to
+// distinguish switchbacks. Never hard-stop a unit or bypass movement debuffs.
+function escortPace(s, e) {
+  const route = e.route ?? e.lane;
+  for (const lead of s.enemies) {
+    if (
+      lead.type !== 2 ||
+      lead.hp <= 0 ||
+      (lead.route ?? lead.lane) !== route ||
+      distance(lead, e) > 6
+    )
+      continue;
+    const gap = remainingRoute(s, e) - remainingRoute(s, lead);
+    if (gap < 0) continue;
+    if (gap > 3.2) return 1.2;
+    if (gap < 1.8) return 0.42;
+    return Math.min(1, lead.speed / e.speed);
+  }
+  return 1;
+}
+const approach = 22;
+
+export function roadTime(s, route) {
+  const m = maps[s.map],
+    d = m.remaining[route][0];
+  const outer = m.marchPace ? Math.max(0, d - approach) : 0;
+  const speed =
+    (1.65 + 0.075 * Math.min(18, s.wave)) * (rushAgreed(s) ? rushSpeed : 1);
+  return (d - outer + outer / (m.marchPace ?? 1)) / speed;
 }
 function march(s, e, dt, near, banners) {
   const k = e.type;
@@ -2255,6 +2739,19 @@ function march(s, e, dt, near, banners) {
   }
   if (e.hp <= 0 || (k >= CHARGER && counterMove(s, e, dt)) || e.stun > 0)
     return;
+  if (e.rune && distance(e, e.rune) < 1.02) {
+    const goal = objectiveFor(s, e);
+    e.angle = aim(e, goal);
+    e.channel = (e.channel ?? siegeTime) - dt;
+    if (e.channel <= 1e-7) {
+      hurt(s, goal, siegeLoss, e);
+      effect(s, e, 0xff4555, 0, goal);
+      effect(s, goal, 0xff562d, 1.5);
+      delete e.rune;
+      delete e.channel;
+    }
+    return;
+  }
   if (k === 3) {
     e.stage = e.hp < e.max * 0.3 ? 3 : e.hp < e.max * 0.68 ? 2 : 1;
     if (e.pulse <= 0) {
@@ -2264,12 +2761,20 @@ function march(s, e, dt, near, banners) {
       if (s.map === 1 || s.map === 4) spawn(s, s.map === 1 ? 4 : 7);
     }
   }
-  if (k === 5 && e.pulse <= 0) {
+  // Save the heal until an ally in the circle has actually taken damage.
+  if (
+    k === 5 &&
+    e.pulse <= 0 &&
+    s.enemies.some((v) => v.hp > 0 && v.hp < v.max && distance(e, v) < 4)
+  ) {
     e.pulse = 3;
     effect(s, e, 0x5fff94, 4);
+    // Holding a pulse until damage lands makes the first heal reliable.
+    // Leave a lone defender time to switch targets while covering the boss.
+    const fraction = s.players.length === 1 ? 0.1 : 0.14;
     for (const v of s.enemies)
       if (v.hp > 0 && distance(e, v) < 4)
-        v.hp = Math.min(v.max, v.hp + Math.ceil(v.max * 0.14));
+        v.hp = Math.min(v.max, v.hp + Math.ceil(v.max * fraction));
   }
   let target;
   const decoy =
@@ -2277,7 +2782,9 @@ function march(s, e, dt, near, banners) {
   if (decoy) {
     if (distance(e, decoy) < 1.32) target = decoy;
   } else if (k !== 6 && k !== 7) {
-    const nearby = near(e);
+    const nearby = maps[s.map].bridge
+      ? near(e).filter((b) => !separateLevels(maps[s.map], b, e))
+      : near(e);
     if (k === 4)
       target = nearby
         .filter((t) => distance(t, e) < 3.6 && t.hp > 0)
@@ -2291,7 +2798,9 @@ function march(s, e, dt, near, banners) {
       nearest(nearby, e, k === 8 ? 5 : 1.21) ||
       (!e.plated &&
         nearest(
-          s.players.filter((p) => !dashing(p)),
+          s.players.filter(
+            (p) => !dashing(p) && !separateLevels(maps[s.map], p, e),
+          ),
           e,
           1.32,
         ));
@@ -2311,7 +2820,7 @@ function march(s, e, dt, near, banners) {
         if (owner?.hero === 1 && owner.spec === 5)
           hit(s, owner, e, 18 * target.level, false, target);
       }
-      if (target.type === 3 && target.branch === 1)
+      if (isBarrier(target.type) && target.branch === 1)
         hit(
           s,
           s.players.find((p) => p.id === target.owner),
@@ -2329,7 +2838,7 @@ function march(s, e, dt, near, banners) {
           effect(s, e, 0x6fffd4, 1.6);
         } else damage *= 2;
       }
-      if (damage) hurt(s, target, damage);
+      if (damage) hurt(s, target, damage, e);
     }
     return;
   }
@@ -2344,43 +2853,66 @@ function march(s, e, dt, near, banners) {
     e.z += (decoy.z - e.z) * step;
     return;
   }
-  let [x, z] =
-      k === 7
-        ? [objective.x, objective.z]
-        : maps[s.map].paths[e.route ?? e.lane][e.index] || [
-            objective.x,
-            objective.z,
-          ],
-    dx = x + e.offset - e.x,
-    dz = z - e.z,
-    d = Math.hypot(dx, dz);
   const rally =
     k !== HERALD &&
     k !== 3 &&
     banners.some(
       (b) => b.hp > 0 && !(b.stun > 0) && distance(b, e) < BANNER_RANGE,
     );
-  // Cross the outer roads quickly, then slow to normal speed for the approach.
-  const marchBonus = maps[s.map].jumps && e.index <= 3 && k !== 7 ? 1.45 : 1;
+  // An early defense hit breaks a column's forced march for the rest of
+  // the route. Measure by road distance so hairpins cannot end it early.
+  const marchBonus =
+    !e.engaged &&
+    k !== 7 &&
+    maps[s.map].marchPace &&
+    remainingRoute(s, e) > approach
+      ? maps[s.map].marchPace
+      : 1;
   const stride =
     dt *
     e.speed *
     marchBonus *
+    (k === 5 ? escortPace(s, e) : 1) *
     (e.rushing ? 2.65 : 1) *
     (e.elite === 1 && e.hp < e.max / 2 ? 1.65 : 1) *
     (rally ? 1.18 : 1) *
     (e.slow > 0 ? 0.48 : 1) *
     (e.stage === 3 ? 1.6 : 1);
-  // A rally in late Endless can move a Runner more than twice the waypoint
-  // tolerance in a tick. Always accept a waypoint within half a stride.
-  if (d < 0.16 || d <= stride / 2) {
+  // Spend the whole tick's travel budget, carrying the remainder around
+  // bends. This keeps tight corners from acting like invisible slows.
+  const map = maps[s.map];
+  let budget = stride;
+  while (budget > 0) {
+    const route = e.route ?? e.lane;
+    const waypoint = k !== 7 && map.roads[route]?.[e.index];
+    const normal = waypoint && map.normals[route][e.index];
+    const dx =
+      (waypoint ? waypoint[0] + normal[0] * (e.offset || 0) : objective.x) -
+      e.x;
+    const dz =
+      (waypoint ? waypoint[1] + normal[1] * (e.offset || 0) : objective.z) -
+      e.z;
+    // Spend real travel distance on the inclines, including a long
+    // straight waypoint segment crossing an entire bridge.
+    let d = Math.hypot(dx, dz);
+    if (d && waypoint && map.trench) {
+      const probe = Math.min(1, 0.15 / d);
+      const climb =
+        roadHeight(map, e, e.x + probe * dx, e.z + probe * dz) -
+        roadHeight(map, e);
+      if (climb) d = Math.hypot(d, climb / probe);
+    }
+    if (d > 0) {
+      const step = Math.min(1, budget / d);
+      e.x += dx * step;
+      e.z += dz * step;
+      e.angle = Math.atan2(dx, dz);
+    }
+    if (!waypoint || d > budget) break;
+    if (s.diversion) passFork(s, map, e);
     e.index++;
-    return;
+    budget -= d;
   }
-  const f = stride / d;
-  e.x += dx * f;
-  e.z += dz * f;
-  e.angle = Math.atan2(dx, dz);
 }
 function expose(s, boss) {
   boss.exposed = 2;
@@ -2522,7 +3054,8 @@ function pathPulse(s, p) {
       const [first, second] = foes;
       if (!first) break;
       strike(first, 1.5);
-      if (p.mastered) first.markUntil = s.time + 1.25;
+      if (p.mastered)
+        first.markUntil = Math.max(first.markUntil || 0, s.time + 1.25);
       if (p.spec === 9 && second) strike(second, 0.9);
       if (p.spec === 10) slow(first, 1.3);
       break;
@@ -2632,8 +3165,10 @@ export function tick(s, inputs, dt) {
       effect(s, e, 0xffab6b, 1.8);
     }
   }
-  for (const b of s.builds) fire(s, b, dt);
-  const near = indexDefenses(s.builds);
+  if (s.works) operate(s, maps[s.map], hit, effect, divertible);
+  for (const b of s.builds)
+    if (!lavaHot(s) || !ventBlocked(s, maps[s.map], b)) fire(s, b, dt);
+  const near = indexDefenses(s.builds.filter(attackable));
   const banners = s.enemies.filter((e) => e.type === HERALD);
   for (const e of s.enemies) {
     if (e.hp > 0) march(s, e, dt, near, banners);
@@ -2667,6 +3202,7 @@ export function tick(s, inputs, dt) {
             id: s.uid++,
             x: e.x,
             z: e.z,
+            ...(deckHeight(maps[s.map], e) ? { deck: true } : {}),
             value: paid - s.night.purse,
           });
           s.night.purse = paid;
@@ -2676,15 +3212,40 @@ export function tick(s, inputs, dt) {
           id: s.uid++,
           x: e.x,
           z: e.z,
-          value: e.type >= 2 && e.type < CHARGER ? 8 : 4,
+          ...(deckHeight(maps[s.map], e) ? { deck: true } : {}),
+          value:
+            e.type >= 2 &&
+            e.type < CHARGER &&
+            !(opening(s) && s.wave <= 2 && e.type === 2)
+              ? 8
+              : 4,
         });
     }
   }
   s.enemies = s.enemies.filter((e) => e.hp > 0);
+  const before = s.builds.length;
   s.builds = s.builds.filter((b) => b.hp > 0);
+  if (s.round) s.round.lost += before - s.builds.length;
   s.drops = s.drops.filter((d) => d.value);
-  if (!s.hp || !s.ward) s.phase = "Defeat";
-  else if (!s.left && !s.enemies.length) {
+  const defeated = maps[s.map].sites.some((site) => s[site.key] === 0);
+  if (defeated || (!s.left && !s.enemies.length)) {
+    if (s.round) {
+      s.lastWave = {
+        wave: s.wave,
+        rush: s.rush,
+        lost: s.round.lost,
+        breaches: s.round.breaches,
+        defense: s.defenseDamage - s.round.defense,
+        hero: s.heroDamage - s.round.hero,
+      };
+      delete s.round;
+    }
+    if (!defeated && s.rush === 1) s.gold += rushGold(s.wave);
+    s.rush = 0;
+    if (defeated) {
+      s.phase = "Defeat";
+      return;
+    }
     for (const d of s.drops) collect(s, d);
     s.drops = [];
     s.marks = [];
@@ -2696,6 +3257,8 @@ export function tick(s, inputs, dt) {
       b.target = b.focus = undefined;
       if (b.pet) b.pet = { x: b.x, z: b.z };
     }
+    s.engine = null;
+    s.diversion = s.diversion?.auto ? armedSwitch(true) : null;
     s.time = 0;
     s.beacons = [0, 0];
     s.ash = 5;
@@ -2707,7 +3270,16 @@ export function tick(s, inputs, dt) {
         // The public showcase survives acknowledgement, but never grants gear.
         const { rarity, slot, stat, value, pattern, boss, origin } = p.reward;
         if (rarity >= 2)
-          p.find = { rarity, slot, stat, value, pattern, boss, origin };
+          p.find = {
+            rarity,
+            slot,
+            stat,
+            value,
+            pattern,
+            boss,
+            origin,
+            ...(p.reward.awakened ? { awakened: true } : {}),
+          };
       }
       if (bounty) p.reward.bounty = huntShards(s.mode);
       // Only participants receiving a victory reward can earn personal credit.

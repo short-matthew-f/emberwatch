@@ -1,3 +1,5 @@
+import { landmarks, works } from "./works.js";
+import { diversionOpen } from "./diversions.js";
 import { CHARGER, HEXER, HEX_COLOR, RUSH_COLOR } from "./threats.js";
 import { fields, fieldRadius } from "./paths.js";
 import { FROST, SAFE_EYE, HERALD, markerColor } from "./encounters.js";
@@ -18,7 +20,6 @@ export function mountScout(hud, view) {
     follow = box.lastElementChild;
   const ctx = map.getContext("2d");
   const biome = maps[view.mapId],
-    ward = biome.ward,
     W = (biome.halfX + 2) * 2,
     H = (biome.halfZ + 2) * 2;
   map.width = W * 10;
@@ -60,7 +61,24 @@ export function mountScout(hud, view) {
     ctx.fillStyle = "#0b1626";
     ctx.fillRect(-W / 2, -H / 2, W, H);
     ctx.fillStyle = "#22394a";
-    ctx.fillRect(-biome.halfX, -biome.halfZ, W - 4, H - 4);
+    ctx.beginPath();
+    for (const [x, z] of biome.outline) ctx.lineTo(x, z);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#101526";
+    ctx.strokeStyle = "#8da0af";
+    ctx.lineWidth = 0.23;
+    for (const [w, n, e, south] of biome.shelves) {
+      ctx.fillRect(w, n, e - w, south - n);
+      ctx.strokeRect(w, n, e - w, south - n);
+    }
+    for (const [x, z, a, b] of biome.basins) {
+      ctx.beginPath();
+      ctx.ellipse(x, z, a, b, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#0b1626";
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.lineWidth = 1.4;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -71,6 +89,21 @@ export function mountScout(hud, view) {
       ctx.stroke();
       dot({ x: route[0][0], z: route[0][1] }, 0.85, "#cf7bff");
     }
+    if (biome.diversion) {
+      ctx.save();
+      ctx.strokeStyle = diversionOpen(s) ? "#66ffdf" : "#589ca2";
+      ctx.setLineDash([1.5, 1.2]);
+      ctx.beginPath();
+      for (const [x, z] of biome.diversion.spur) ctx.lineTo(x, z);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (s.works)
+      for (const pt of landmarks(s, biome)) {
+        if (!pt.hidden) dot(pt, 1.4, works[s.map].color);
+        if (pt.end) dot(pt.end, 1, "#bdf5fc");
+      }
+    for (const [x, z] of biome.perches) dot({ x, z }, 0.95, "#ffda86");
     const { x, z, halfWidth: w, halfDepth: h } = frame;
     ctx.fillStyle = "#fff2";
     ctx.fillRect(x - w, z - h, 2 * w, 2 * h);
@@ -113,11 +146,11 @@ export function mountScout(hud, view) {
                   : "#ff614c",
       );
 
-    for (const p of ward ? [biome.core, ward] : [biome.core]) {
+    for (const { point: p, color } of biome.sites) {
       ctx.save();
       ctx.translate(p.x, p.z);
       ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = p === ward ? "#ffd556" : "#46e8ff";
+      ctx.fillStyle = color;
       ctx.fillRect(-0.92, -0.92, 1.84, 1.84);
       ctx.restore();
     }

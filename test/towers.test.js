@@ -207,3 +207,44 @@ test("Guardian sweeps ground foes and repairs only the most damaged living defen
   assert.equal(b.hp, 100);
   assert.ok(!s.builds.includes(lost));
 });
+
+test("Spikes, Bramble and Oil wear once per effective pulse and ignore all hostile targeting", () => {
+  for (const type of [13, 19, 29]) {
+    const melee = foe(31, 0.5),
+      siege = foe(32, 1, 8),
+      hex = foe(33, 1, 11),
+      saboteur = foe(34, 0, 4);
+    const { s, b, step } = battle(type, melee, siege, hex, saboteur);
+    for (const e of s.enemies) e.cd = 0;
+    s.players[0].z = 10;
+    s.marks.push({ x: b.x, z: b.z, kind: 1, warning: 0.01, r: 3 });
+    step();
+    assert.equal(b.hp, b.max - 8);
+    assert.equal(hex.hexTarget, undefined);
+    assert.ok(s.enemies.every((e) => e.cd <= 0 && e.hp < e.max));
+    step();
+    assert.equal(b.hp, b.max - 8);
+    assert.equal(unpack(JSON.parse(pack(s))).builds[0].hp, b.hp);
+    act(s, s.players[0], { op: "repair", id: b.id });
+    assert.equal(b.hp, b.max);
+    b.hp = 3;
+    b.cd = 0;
+    s.enemies = [foe(35, 0, 7)];
+    step();
+    assert.equal(b.hp, 3);
+    s.enemies = [melee];
+    const hp = melee.hp;
+    step();
+    assert.ok(melee.hp < hp);
+    assert.equal(s.builds.length, 0);
+  }
+});
+test("A trap does not draw a siege attack away from a tower", () => {
+  const siege = foe(2, 0, 8),
+    { s, b, step } = battle(13, siege);
+  const tower = place(s, 0, 3);
+  siege.cd = 0;
+  step();
+  assert.ok(tower.hp < tower.max);
+  assert.equal(b.hp, b.max - 8);
+});

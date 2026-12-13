@@ -1719,29 +1719,11 @@ button .emblem {
 #hud #art:disabled {
   opacity: 0.8;
 }
-#hud #actions .formPick {
-  display: flex;
-  gap: 0.25em;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: center;
-  border-color: #ac905c;
-  background: #2e2b25;
-  color: var(--gold);
-}
-#hud #actions .formPick span {
-  font: 0.92em/1.18 Body;
-  color: #e0dfdc;
-  white-space: normal;
-}
 @media (max-height: 550px) {
   #hud #skills:has(#art:not([hidden])) button {
     min-height: 30px;
     padding: 0.36em 0.62em;
     font-size: 11px;
-  }
-  #hud #actions .formPick span {
-    font-size: 0.85em;
   }
 }
 #hud #actions:not(:empty) {
@@ -1805,4 +1787,376 @@ button .emblem {
   color: #ffdb8a;
   font-size: 0.82em;
   line-height: 1.2;
+}
+
+/* A voluntary challenge sits inside the scout report, away from Ready. */
+#hud #forecast.rushAvailable {
+  color: #ffd48c;
+}
+.rushOffer {
+  display: grid;
+  grid-template-columns: 48px 1fr auto;
+  gap: 16px;
+  align-items: center;
+  padding: 14px 18px;
+  color: #ffcc80;
+  background:
+    radial-gradient(ellipse at 6% 50%, #ac603338, transparent 64%),
+    linear-gradient(118deg, #241e27, #101d30);
+  border: 1px solid #92603b;
+  border-radius: 10px;
+}
+.rushOffer.agreed {
+  color: #86eddb;
+  background:
+    radial-gradient(ellipse at 6% 50%, #287e753d, transparent 64%), #102333;
+  border-color: #499e9a;
+}
+.rushOffer svg {
+  width: 100%;
+}
+.rushOffer strong {
+  font: 21px Cap;
+  letter-spacing: 0.045em;
+}
+.rushOffer b {
+  margin-left: 9px;
+  color: #ffda86;
+  font-size: 14px;
+}
+#plan .rushOffer p {
+  font-size: 14px;
+  margin-top: 3px;
+  line-height: 1.35;
+  color: #d9e3f0;
+}
+.rushChoice {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+  min-width: 132px;
+}
+.rushChoice small {
+  font-weight: 700;
+  font-size: 13px;
+}
+#panel #voteRush {
+  font-size: 14px;
+  padding: 10px 14px;
+  background: linear-gradient(#65402e, #35252a);
+  color: #ffe5b3;
+  border-color: #dd9852;
+}
+#panel #voteRush[aria-pressed="true"] {
+  background: linear-gradient(#20545b, #142d3e);
+  color: #a8fff3;
+  border-color: #51c8bb;
+}
+#panel #voteRush:enabled:hover {
+  border-color: #ffeed0;
+}
+.waveRecap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px 15px;
+  padding: 9px 12px;
+  border: 1px solid #839bb448;
+  border-radius: 8px;
+  background: #0713229c;
+  color: #c7dded;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.waveRecap strong {
+  color: #fff0cf;
+}
+.waveRecap b {
+  color: #ffda86;
+}
+.waveRecap .breach {
+  color: #ffad99;
+}
+@media (max-width: 720px), (max-height: 640px) {
+  .rushOffer {
+    grid-template-columns: 1fr auto;
+    padding: 10px;
+    gap: 10px;
+  }
+  .rushOffer svg {
+    display: none;
+  }
+  .rushOffer strong {
+    font-size: 17px;
+  }
+  #plan .rushOffer p,
+  .rushOffer b,
+  .waveRecap {
+    font-size: 13px;
+  }
+  .rushChoice {
+    min-width: 105px;
+  }
+  #panel #voteRush {
+    padding: 9px;
+  }
+}
+@media (max-width: 500px) {
+  .rushOffer {
+    grid-template-columns: 1fr;
+  }
+  .rushChoice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .waveRecap {
+    gap: 5px 11px;
+  }
+}
+#panel.forecastPanel:has(.rushOffer, .waveRecap) {
+  padding-block: 16px;
+}
+#plan:has(.rushOffer, .waveRecap) {
+  gap: 9px;
+}
+#plan:has(.rushOffer) .planTip {
+  padding-top: 0.45em;
+}
+@media (min-width: 851px) and (max-height: 850px) {
+  #plan:has(.rushOffer) th,
+  #plan:has(.rushOffer) td {
+    padding-block: 0.14em;
+  }
+  #plan:has(.rushOffer) .eliteBrief {
+    padding-block: 0.42em;
+  }
+  .rushOffer {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 625px) {
+  #plan:has(.rushOffer) .routeMap {
+    max-height: 18vh;
+  }
+  #plan:has(.rushOffer) th small {
+    display: none;
+  }
+  #plan:has(.rushOffer) .planTip {
+    padding-top: 5px;
+  }
+  #plan:has(.rushOffer) {
+    gap: 7px;
+  }
+}
+
+#floaters b.reaction {
+  font: 15px Body;
+  white-space: nowrap;
+  border-radius: 6px;
+  background: #091526e8;
+  border: 1px solid currentColor;
+  padding: 3px 7px;
+  margin-left: -44px;
+  margin-top: -28px;
+  animation-duration: 1.05s;
+}
+
+#performance {
+  position: fixed;
+  right: 2vw;
+  top: 49%;
+  transform: translateY(-50%);
+  white-space: pre;
+  background: #071422ed;
+  border: 1px solid #638c91;
+  border-radius: 8px;
+  padding: 0.65em 0.9em;
+  font: clamp(10px, 1vw, 13px)/1.45 monospace;
+  color: #c2f1e9;
+  pointer-events: none;
+  z-index: 6;
+}
+#performance::first-line {
+  color: var(--gold);
+  font-weight: bold;
+}
+@media (max-height: 530px) {
+  #performance {
+    line-height: 1.1;
+    top: 54%;
+    right: 1vw;
+    padding: 0.35em 0.65em;
+  }
+}
+
+/* Separate travel from the row of base meters on the three-site map. */
+#hud.triple #jumps button {
+  min-width: 0;
+  padding: 0.5em 0.65em;
+}
+#hud.triple .site {
+  min-width: 0;
+}
+#hud.triple .site span {
+  gap: 0.28em;
+}
+@media (min-width: 851px) {
+  #hud.triple .wave {
+    left: calc(2vw + 24em);
+  }
+  #hud.triple #jumps {
+    left: 60%;
+  }
+}
+@media (min-width: 561px) and (max-width: 1150px) {
+  #hud.triple #jumps {
+    left: auto;
+    right: calc(2vw + 151px);
+    transform: none;
+    top: 2.8vh;
+  }
+  #hud.triple .wave {
+    left: calc(2vw + 24em);
+    right: auto;
+    top: 2.8vh;
+    transform: none;
+    font-size: 0.88em;
+  }
+  #hud.triple #jumps button {
+    gap: 0.28em;
+    padding: 0.5em 0.4em;
+  }
+}
+@media (min-width: 561px) and (max-width: 765px) {
+  #hud.triple #jumps button {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  #hud.triple #jumps small {
+    grid-column: span 2;
+  }
+  #hud.triple .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.18em 0.4em;
+  }
+  #hud.triple .wave {
+    left: calc(2vw + 16em);
+  }
+}
+@media (max-width: 560px) {
+  #hud.triple .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.18em 0.4em;
+  }
+}
+
+/* The switch takes the ready button's place once combat starts. */
+#hud #divert {
+  bottom: calc(3.3vh + 5em);
+  right: 2vw;
+  gap: 0.66em;
+  padding: 0.56em 0.86em;
+  min-width: 11.5em;
+  border: 1px solid #70b9c1;
+  background: linear-gradient(#213d50f7, #102035fa);
+  box-shadow:
+    inset 0 0 0 3px #0b182b90,
+    0 3px 12px #0006;
+  color: #fef0ca;
+  text-align: left;
+}
+#hud #divert svg {
+  width: 1.95em;
+  height: 1.95em;
+  color: #9de8f1;
+}
+#hud #divert small {
+  display: block;
+  color: #a6e5f1;
+  font: 0.88em Body;
+  line-height: 1.2;
+}
+#hud #divert kbd {
+  color: var(--gold);
+  border: 1px solid #b39763;
+  border-radius: 4px;
+  padding: 0 0.34em;
+  margin-left: auto;
+}
+#hud #divert.lit {
+  border-color: #7dfce5;
+  background: linear-gradient(#146062, #10353e);
+}
+#hud #divert.lit small,
+#hud #divert.lit svg {
+  color: #a7ffde;
+}
+#hud #divert:enabled:hover {
+  border-color: #ffd984;
+}
+#hud #divert:disabled {
+  opacity: 0.94;
+  filter: none;
+}
+#hud.fighting #divert {
+  bottom: 3.3vh;
+}
+#hud:not(.fighting):has(#divert) #scout {
+  margin-bottom: 4.8em;
+}
+@media (max-width: 560px) {
+  #hud #divert {
+    bottom: calc(3.3vh + 11.6em);
+  }
+  #hud.fighting #divert {
+    bottom: calc(3.3vh + 6.6em);
+  }
+  #hud:has(#divert) #scout {
+    margin-bottom: 11.5em;
+  }
+}
+@media (pointer: coarse) {
+  #hud #divert kbd {
+    display: none;
+  }
+  #hud #divert {
+    min-height: 40px;
+    min-width: 108px;
+  }
+}
+#elements {
+  max-width: 34em;
+  line-height: 1.45;
+}
+#elements button {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 1em;
+  margin: 0.45em 0;
+  padding: 0.95em;
+  background: #122638;
+  border: 1px solid #375069;
+}
+#elements button[aria-pressed="true"] {
+  border-color: #fcce78;
+  background: #244255;
+}
+#elements b {
+  min-width: 6.4em;
+  text-align: left;
+}
+#elements [data-element="1"] b,
+#actions [data-attuned="1"] {
+  color: #ffad85;
+}
+#elements [data-element="2"] b,
+#actions [data-attuned="2"] {
+  color: #7debff;
+}
+#actions [data-attuned="0"] {
+  color: #ffda72;
 }
