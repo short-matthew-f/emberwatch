@@ -5,7 +5,7 @@ import { canStart } from "./progression.js";
 // Only keep a build phase. Battle entities, rewards and credentials never
 // enter the solo save. Reconstruct stats from the hero's current equipment.
 export function checkpoint(s) {
-  if (s.phase !== "Build" || s.players.length !== 1) return null;
+  if (s.night || s.phase !== "Build" || s.players.length !== 1) return null;
   const { map, mode, wave, hp, ward, gold, kills } = s;
   const { hero, x, z, damage, shots } = s.players[0];
   return JSON.stringify({

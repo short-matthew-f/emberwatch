@@ -1,5 +1,5 @@
 import { heroes } from "./campaign.js";
-import { capacity, dashLength, skillLength } from "./game.js";
+import { limit, dashLength, skillLength } from "./game.js";
 import { pathLabel, specialty } from "./paths.js";
 
 // Mount once per match. Health and mana can change on every tick without
@@ -41,7 +41,8 @@ export function mountMeters(hud, touch) {
         path = specialty(p.hero, p.spec);
       title.textContent = (path?.name ?? hero.name) + " · Lv " + level;
       button.title =
-        "Armory [I] · " + (path ? pathLabel(p.hero, p.spec) : hero.name);
+        (s.night ? "Run choices [I] · " : "Armory [I] · ") +
+        (path ? pathLabel(p.hero, p.spec) : hero.name);
       face.className = "portrait art" + p.hero;
       burst.style.setProperty("--class", "#" + hero.color.toString(16));
     }
@@ -55,8 +56,8 @@ export function mountMeters(hud, touch) {
           ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
           : s.builds.length +
             "/" +
-            capacity +
-            " defenses · Gear" +
+            limit(s) +
+            (s.night ? " defenses · Picks" : " defenses · Gear") +
             (touch ? "" : " [I]"),
     );
     progress(life, p.hp / p.max);

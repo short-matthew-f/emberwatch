@@ -1,3 +1,4 @@
+import { validTechnique, renown } from "./watch.js";
 import { validSpec, rootOf, mastered } from "./paths.js";
 import { storeDrop, statCaps, relicId, relics, packSize } from "./forge.js";
 export const heroes = [
@@ -394,7 +395,9 @@ export function loot(wave, mode, map) {
   };
 }
 export function grant(save, reward, wave) {
+  const before = renown(save.xp);
   save.xp += reward.xp;
+  save.shards = (save.shards ?? 0) + 6 * (renown(save.xp) - before);
   save.best = Math.max(save.best, wave);
   const { xp, wave: waveNumber, clear, ...item } = reward;
   return storeDrop(save, item);
@@ -402,6 +405,7 @@ export function grant(save, reward, wave) {
 export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
+  technique: validTechnique(save.technique, level(save.xp)),
   level: level(save.xp),
   spec: validSpec(save.spec, level(save.xp)),
   relic: !!save.gear[0]?.boss,
@@ -415,6 +419,7 @@ export function outfit(p, load = {}) {
   }
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
+  p.technique = validTechnique(load?.technique, p.level);
   p.spec = validSpec(load?.spec, p.level);
   p.path = rootOf(p.spec);
   p.mastered = mastered(p.spec, p.level);
@@ -476,6 +481,9 @@ export function restore(text) {
     return {
       xp,
       spec,
+      ...(validTechnique(h.technique, level(xp))
+        ? { technique: h.technique }
+        : {}),
       best: n(h.best),
       shards: n(h.shards ?? 0),
       tree,

@@ -1,3 +1,4 @@
+import { itinerary } from "./night.js";
 import { atlas } from "./atlas.js";
 import { pathLabel } from "./paths.js";
 import {
@@ -36,11 +37,24 @@ const hints = [
 ];
 export const chapterName = (id) => "Chapter " + (chapters.indexOf(id) + 1);
 
-export function journey(record, map, mode, action, invite = false) {
+export function journey(
+  record,
+  map,
+  mode,
+  action,
+  invite = false,
+  night = false,
+) {
   const choosing = action !== "travel";
   const header = choosing
-    ? `<div class="playTypes"><button id="campaignPlay" aria-pressed="${!!record}">Campaign</button><button id="freePlay" aria-pressed="${!record}">Free Play</button></div>`
+    ? `<div class="playTypes"><button id="campaignPlay" aria-pressed="${!night && !!record}">Campaign</button><button id="nightPlay" aria-pressed="${night}">Game Night</button><button id="freePlay" aria-pressed="${!night && !record}">Free Play</button></div>`
     : `<b>${record ? "Campaign" : "Free Play"}</b>`;
+  if (night)
+    return `<section class="expeditionSetup nightSetup">
+  <div class="routeHead">${header}<strong>Five maps · 70–90 min target</strong></div>
+  <div class="nightRoad">${itinerary.map(({ map, gold, cap }, i) => `<div style="--region:${maps[map].tint}">${glyph(landmarks[map])}<b>${i + 1} · ${maps[map].name}</b><small>${gold} gold · ${cap} defenses</small></div>`).join("")}</div>
+  <p id="status" aria-live="polite">Start at level 1. Choose a path, a dash technique and a relic as you play. Defeat ends the run. No carryover or solo autosave. Your campaign stays safe.</p>
+  <button class="primary" id="${action}">${action === "enter" ? "Start Game Night" : "Create Game Night room"}</button></section>`;
   const route = record
     ? chapters
         .map((id, i) => {
@@ -126,6 +140,23 @@ export function bindJourney(record, change) {
 export function results(s, host, progress) {
   const won = s.phase === "Victory",
     record = s.campaign;
+  if (s.night) {
+    const stage = s.night.stage;
+    const next = won && itinerary[stage + 1];
+    const text = next
+      ? "Your choices travel with you."
+      : won
+        ? "All five maps cleared. The watch is over!"
+        : "This watch has ended.";
+    return (
+      `<p class="victoryNote">Game Night · ${stage + 1}/5 · ${text}</p>` +
+      (!host
+        ? "<p>Waiting for the host.</p>"
+        : next
+          ? `<button class="primary" id="continue">Continue · ${maps[next.map].name}</button>`
+          : '<button class="primary" id="reset">New Game Night</button>')
+    );
+  }
   const next = won && record ? nextChapter(record) : undefined;
   const shared = won && record ? partyChapter(s) : undefined;
   const behind = shared !== undefined && shared !== next;

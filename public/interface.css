@@ -1633,3 +1633,66 @@ button .emblem {
     font-size: 12px;
   }
 }
+
+.routePanel .expeditionSetup.nightSetup {
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+.nightSetup .nightRoad {
+  margin: 0;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.nightSetup .nightRoad > div {
+  gap: 5px;
+}
+.nightSetup .nightRoad b {
+  color: var(--region);
+}
+.nightSetup .nightRoad small {
+  font-size: 13px;
+}
+.nightSetup p {
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .nightSetup .nightRoad {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .nightSetup .nightRoad > div {
+    flex-direction: row;
+    align-items: center;
+    padding: 4px 6px;
+    text-align: left;
+  }
+  .nightSetup .nightRoad svg {
+    width: 18px;
+    height: 18px;
+  }
+  .nightSetup .nightRoad b {
+    font-size: 13px;
+  }
+  .nightSetup .nightRoad small {
+    margin: auto 0 auto auto;
+    font-size: 11px;
+    text-align: right;
+  }
+  .nightSetup .routeHead {
+    flex-wrap: wrap;
+  }
+}
+#panel.nightDraft {
+  width: min(710px, 94vw);
+}
+.nightDraft .nightCards button {
+  justify-content: center;
+  min-height: 118px;
+}
+.nightDraft summary {
+  color: var(--gold);
+  cursor: pointer;
+}
+.nightDraft details {
+  margin-bottom: 14px;
+}

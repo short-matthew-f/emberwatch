@@ -178,6 +178,7 @@ export function simulate(
     upgrades = true,
     fight = true,
     intermittent = false,
+    initial,
     onBuild,
     waveStats,
   } = {},
@@ -186,7 +187,7 @@ export function simulate(
   let rng = 1 + ((Math.imul(seed, 2654435761) >>> 0) % 2147483646);
   Math.random = () => (rng = (rng * 16807) % 2147483647) / 2147483647;
   try {
-    const s = fresh(map, mode);
+    const s = initial ?? fresh(map, mode);
     // Vary which class owns each build site and which crystal they guard.
     const team = party.slice();
     for (let n = team.length; n > 1; n--) {

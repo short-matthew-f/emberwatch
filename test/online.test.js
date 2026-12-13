@@ -37,6 +37,38 @@ test(
       (await connect(null, { map: 0, mode: 1 })).hello.error,
       /locked/,
     );
+    const load = {
+      hero: 4,
+      level: 30,
+      spec: 6,
+      relic: true,
+      origin: 5,
+      stats: [75, 75, 95, 40, 35],
+    };
+    const watch = await connect(null, { night: true, map: 7, mode: 2, load });
+    const visitors = [watch];
+    for (let i = 0; i < 3; i++)
+      visitors.push(
+        await connect(watch.hello.code, {
+          campaign: Array(8).fill(7),
+          load: { ...load, hero: i },
+        }),
+      );
+    const lobbyNight = await until(watch, (s) => s.players.length === 4);
+    assert.equal(lobbyNight.night.stage, 0);
+    assert.equal(lobbyNight.campaign, null);
+    assert.equal(lobbyNight.map, 0);
+    assert.ok(
+      lobbyNight.players.every(
+        (p) => p.level === 1 && p.spec === 0 && p.picks.length === 0,
+      ),
+    );
+    visitors[1].write({ op: "loadout", load });
+    for (const client of visitors) client.write({ op: "ready" });
+    const firstNight = await until(watch, (s) => s.phase === "Battle");
+    assert.equal(firstNight.players[1].hero, 0);
+    assert.equal(firstNight.players[1].level, 1);
+    for (const client of visitors) client.write({ op: "leave" });
     const summoner = await connect(null, { load: { hero: 4 } }),
       brewer = await connect(summoner.hello.code, { load: { hero: 5 } }),
       twin = await connect(summoner.hello.code, { load: { hero: 4 } }),

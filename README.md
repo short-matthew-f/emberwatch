@@ -2,13 +2,27 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Choosing a mode in v2.9.0-beta.1
+
+- **Campaign** keeps your heroes, equipment and eight ordered chapter clears. In Armory → Talents, equip one combat dash. At levels 10, 15, 20, 25 and 30 you unlock healing, local repairs, slowing enemies, shorter skill cooldowns and mana recovery, respectively. You can change it for free. Your active combat level tops out at 30. Renown keeps counting every 300 XP beyond 2,900. Each new rank pays six forge shards. Older saves show their earned rank, with no retroactive shard payout.
+- **Game Night** is a fresh five-map run for 1–4 heroes. Pick it from Play Solo or Multiplayer before starting or creating a room. Friends can join by code as usual. Guests follow the host's rules. The route goes from Emberfall Keep to Frostspire Pass, Sunfall Vale, Moonrift Bastion and The Ashen Crown. Plan for 70–90 minutes including building and decisions. Actual duration depends on the group.
+- **Free Play** keeps the existing open map and difficulty selection with persistent hero rewards.
+
+### Playing Game Night
+
+Choose any hero, including duplicates. Everyone begins with just their basic kit. Each wave raises your run level up to 30. Click **Choose reward** or press **G** before readying up when a choice is due. Your first decisions are a path and its perk. A technique, a boss relic and eight temporary boons make up the other ten decisions. Press **I** between waves to review. Late arrivals make their catch-up choices before readying up. The room server owns the draft and ignores persistent stats, gear and campaign unlocks.
+
+A new map refreshes the shared gold and defenses. The party keeps its choices. Defeat ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
+
+For a repeatable, single-seed sample, run `node scripts/night-balance.js 1867`. Optional arguments after the seed specify allowed sites, party size and continuous fire. For example, `node scripts/night-balance.js 1867 0 4 continuous` tests four heroes without defenses. Each map starts independently with earlier choices reconstructed. Browser checks use `npm run test:night` with the local server running and Chromium installed.
+
 ## First game and recovery
 
 Choose **Play Solo → Emberfall Keep** in Campaign. First Watch recommends a starting defense for your hero, marks where the roads converge and walks you through your skill and first loot. Try another strategy at any time. Skip hides the guide and Settings lets you turn it back on.
 
 **Resume solo** returns to the last build phase. Use **Settings → Save & leave** to take a break. Starting a wave saves the defenses, targeting orders, gold and crystal health. A refresh or exit during combat restarts that wave from construction. Combat changes become permanent when you clear the wave. Returning uses your current hero gear, restores mana and resets hero cooldowns.
 
-One solo checkpoint is stored in this browser on this site, separately from your portable hero and campaign export. Victory, defeat or starting another solo run clears or replaces it. Multiplayer leaves it untouched. Keep a single game tab open to avoid competing saves.
+One solo checkpoint is stored in this browser on this site, separately from your portable hero and campaign export. Outside Game Night, victory, defeat or starting another solo run clears or replaces it. Multiplayer leaves it untouched. Keep a single game tab open to avoid competing saves.
 
 ## Run locally
 

@@ -105,7 +105,16 @@ export function pack(s) {
       m.slot,
       ...(m.call ? [m.call] : []),
     ]),
-    ...(maps[s.map].beacons || s.campaign ? [s.beacons.map(q)] : []),
+    ...(s.night
+      ? [
+          s.beacons.map(q),
+          null,
+          [],
+          [s.night.stage, s.night.seed, s.players.map((p) => p.picks)],
+        ]
+      : maps[s.map].beacons || s.campaign
+        ? [s.beacons.map(q)]
+        : []),
     ...(s.campaign ? [s.campaign] : []),
     // Party camp and results only. Combat snapshots stay the same size.
     ...(s.campaign && s.phase !== "Battle"
@@ -133,8 +142,10 @@ export function unpack([
   beacons = [0, 0],
   campaign = null,
   counts = [],
+  night,
 ]) {
   return {
+    ...(night ? { night: { stage: night[0], seed: night[1] } } : {}),
     phase,
     map,
     mode,
@@ -187,6 +198,7 @@ export function unpack([
         ],
         index,
       ) => ({
+        ...(night ? { picks: night[2][index] } : {}),
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
         ...(hero === 4
           ? {

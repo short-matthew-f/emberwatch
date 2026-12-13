@@ -13,6 +13,7 @@ import {
   isBoon,
   castDuration,
 } from "./encounters.js";
+import { itinerary, offers, pending, nightKit } from "./night.js";
 import { validCall } from "./signals.js";
 import {
   campaignRecord,
@@ -383,6 +384,20 @@ export function fresh(map = 0, mode = 0, record = null) {
     next: 0,
   };
 }
+export function nightRun(
+  seed = Math.floor(Math.random() * 0x100000000),
+  stage = 0,
+) {
+  const { map, gold } = itinerary[stage];
+  return { ...fresh(map), gold, night: { stage, seed } };
+}
+export const limit = (s) => (s.night ? itinerary[s.night.stage].cap : capacity);
+function applyDraft(s, p) {
+  const kit = nightKit(s, p);
+  outfit(p, kit);
+  // A drafted technique is available immediately regardless of campaign gates.
+  p.technique = kit.technique || 0;
+}
 export function join(
   s,
   id,
@@ -422,7 +437,12 @@ export function join(
     angle: Math.PI,
     dead: 0,
   });
-  outfit(s.players.at(-1), load);
+  if (s.night) {
+    const p = s.players.at(-1);
+    p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
+    p.picks = [];
+    applyDraft(s, p);
+  } else outfit(s.players.at(-1), load);
 }
 export function spot(s, b) {
   return (
@@ -449,8 +469,14 @@ function collect(s, d) {
   effect(s, d, 0xffdb51, 0.7);
   d.value = 0;
 }
+const intervalOf = (w) => Math.max(0.39, 1.03 - w * 0.085);
 const waveSize = (s) =>
-  7 + s.wave * 5 + Math.floor((s.players.length - 1) * s.wave * 1.5);
+  s.night
+    ? Math.round(
+        (52 + 6 * s.wave + 3 * s.night.stage + (s.players.length - 1) * 3) /
+          intervalOf(s.wave),
+      )
+    : 7 + s.wave * 5 + Math.floor((s.players.length - 1) * s.wave * 1.5);
 // A party can also become ready when the last unready player leaves.
 export function startIfReady(s) {
   if (
@@ -462,12 +488,38 @@ export function startIfReady(s) {
   s.phase = "Battle";
   s.next = 0.25;
   s.left = waveSize(s);
+  if (s.night) {
+    s.night.total = s.left;
+    s.night.purse = 0;
+  }
   for (const p of s.players) p.ready = false;
 }
 export function act(s, p, a) {
   if (!p) return;
   if (["Victory", "Defeat"].includes(s.phase)) {
     if (p !== s.players[0]) return;
+    if (s.night) {
+      const next =
+        a.op === "continue" &&
+        s.phase === "Victory" &&
+        itinerary[s.night.stage + 1];
+      if (!next && a.op !== "reset") return "This expedition is over";
+      const team = s.players;
+      Object.assign(
+        s,
+        next ? nightRun(s.night.seed, s.night.stage + 1) : nightRun(),
+      );
+      for (const u of team) {
+        join(s, u.id, u.name, { hero: u.hero });
+        const member = s.players.at(-1);
+        if (next) {
+          member.picks = u.picks;
+          applyDraft(s, member);
+        }
+        if (u.offline) member.offline = true;
+      }
+      return;
+    }
     let map = s.map,
       mode = s.mode;
     if (a.op === "together" && s.phase === "Victory" && s.campaign) {
@@ -495,6 +547,7 @@ export function act(s, p, a) {
           level: u.level,
           spec: u.spec,
           stats: u.bonus,
+          technique: u.technique,
           relic: u.relic,
           origin: u.origin,
         },
@@ -506,6 +559,25 @@ export function act(s, p, a) {
       if (u.reward?.clear) s.players.at(-1).reward = u.reward;
     }
     return;
+  }
+  if (s.night) {
+    if (a.op === "travel" || a.op === "loadout")
+      return "Game Night uses only this run’s choices";
+    if (a.op === "draft") {
+      if (
+        !pending(s, p) ||
+        p.ready ||
+        a.step !== p.picks.length ||
+        !Number.isInteger(a.pick) ||
+        !offers(s.night, p.hero, p.picks)[a.pick]
+      )
+        return "Choice unavailable";
+      p.picks.push(a.pick);
+      applyDraft(s, p);
+      return;
+    }
+    if (a.op === "ready" && pending(s, p))
+      return "Choose a Game Night reward first";
   }
   if (a.op === "ready" && s.phase === "Build") {
     p.ready = !p.ready;
@@ -589,7 +661,7 @@ export function act(s, p, a) {
     if (!heroes[p.hero].kit.includes(a.type)) return "Choose a class defense";
     const t = towers[a.type];
     if (!spot(s, a)) return "Choose open ground";
-    if (s.builds.length >= capacity) return "Team defense limit reached";
+    if (s.builds.length >= limit(s)) return "Team defense limit reached";
     if (s.gold < t.price) return "Need more gold";
     if (p.mana < 10) return "Mana recharging";
     s.gold -= t.price;
@@ -756,6 +828,21 @@ export function act(s, p, a) {
   }
   if (a.op === "dash" && p.dash <= 0) {
     p.dash = dashLength(p);
+    if (s.phase === "Battle") {
+      if (p.technique === 1) heal(p, p.max * 0.06);
+      if (p.technique === 2) {
+        const b = s.builds
+          .filter((b) => b.hp > 0 && b.hp < b.max && distance(p, b) <= 6)
+          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+        if (b) heal(b, Math.ceil(b.max * 0.08));
+      }
+      if (p.technique === 3)
+        for (const e of s.enemies)
+          if (e.type !== 3 && distance(p, e) <= 5)
+            e.slow = Math.max(e.slow, 1.2);
+      if (p.technique === 4) p.skill = Math.max(0, p.skill - 0.6);
+      if (p.technique === 5) p.mana = Math.min(100, p.mana + 8);
+    }
     effect(s, p, 0xffcc66, 2);
   }
 }
@@ -768,7 +855,11 @@ export function act(s, p, a) {
 const pressure = [0.14, 0.7, 0.96, 0.82, 0.91, 0, 1.36, 0.35];
 function scheduled(s, n) {
   const w = s.wave,
-    list = lanes(w),
+    // The active gate shifts during longer Game Night waves.
+    list =
+      s.night && w <= 2 && n > 18
+        ? [[0], [1], [2], [0, 2]][Math.floor(n / 18) % 4]
+        : lanes(w),
     leftBoss = maps[s.map].ward && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
     // Brutes arrive every sixth spawn. Reverse the rotation on split maps
     // to send the final pair down opposite outside roads. Bosses have fixed gates.
@@ -795,6 +886,9 @@ function scheduled(s, n) {
     if (s.map === 6) return { lane, route, type: 6 };
     if (s.map === 7) return { lane, route, type: 4 };
   }
+  // Rally an escort group in the middle of a long defense.
+  if (s.night && w >= 3 && n >= 46 && n % 46 === 0)
+    return { lane, route, type: HERALD };
   const type =
     w % 6 === 0 && (n === 7 || leftBoss)
       ? 3
@@ -846,6 +940,13 @@ function spawn(s, add) {
     (42 + w * 17 + w * w * 2) *
       [1, 0.64, 2.7, 9, 1, 1.18, 0.85, 0.75, 1.7, 1.05][type] *
       (maps[s.map].ward && type === 3 ? 0.84 : 1) *
+      // A solo player must cross between the Crown's two bosses. In a
+      // group, distribute the added pressure over the earlier legs instead.
+      (s.night
+        ? s.map === 5 && !party
+          ? 0.87
+          : 1 + party * ramp * [0.2, 0.11, 0.08, 0.24, 0.05][s.night.stage]
+        : 1) *
       (1 + 0.31 * (s.players.length - 1)) *
       ([1, 1.4, 1.95, 1][s.mode] + pressure[s.map] * party * ramp),
   );
@@ -875,7 +976,13 @@ function spawn(s, add) {
   });
   if (add) return;
   s.left--;
-  const interval = Math.max(0.39, 1.03 - w * 0.085);
+  const interval = intervalOf(w);
+  if (s.night) {
+    // Send alternating bursts and respites without idle build timers.
+    const group = 6 + s.players.length;
+    s.next = interval * (s.left % group ? 0.76 : 1 + 0.24 * (group - 1));
+    return;
+  }
   // A short volley followed by a gap, keeping the wave's total enemy count.
   // Split objectives already require simultaneous coverage.
   if (maps[s.map].ward || s.players.length < 2) {
@@ -1964,7 +2071,29 @@ export function tick(s, inputs, dt) {
           if (p.spec === 4) heal(p, 4);
         }
       s.kills++;
-      s.drops.push({ id: s.uid++, x: e.x, z: e.z, value: e.type >= 2 ? 8 : 4 });
+      if (s.night) {
+        // Keep the wave economy independent of enemy density. A boss's adds
+        // cannot generate an unlimited stream of upgrades.
+        const budget = 60 + 29 * s.wave + 8 * (s.players.length - 1) * s.wave;
+        const paid = Math.floor(
+          Math.min(1, (s.night.total - s.left) / s.night.total) * budget,
+        );
+        if (paid > s.night.purse) {
+          s.drops.push({
+            id: s.uid++,
+            x: e.x,
+            z: e.z,
+            value: paid - s.night.purse,
+          });
+          s.night.purse = paid;
+        }
+      } else
+        s.drops.push({
+          id: s.uid++,
+          x: e.x,
+          z: e.z,
+          value: e.type >= 2 ? 8 : 4,
+        });
     }
   }
   s.enemies = s.enemies.filter((e) => e.hp > 0);
@@ -1986,7 +2115,7 @@ export function tick(s, inputs, dt) {
     const won = s.wave === 6 && s.mode !== 3;
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
-      p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
+      if (!s.night) p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
       // Only participants receiving a victory reward can earn personal credit.
       if (cleared) {
         p.reward.clear = { map: s.map, mode: s.mode };
@@ -2005,6 +2134,7 @@ export function tick(s, inputs, dt) {
     else {
       s.wave++;
       s.phase = "Build";
+      if (s.night) for (const p of s.players) applyDraft(s, p);
     }
   }
 }

@@ -1,3 +1,4 @@
+import { techniques, rankLabel } from "./watch.js";
 import { pathPanel } from "./path-panel.js";
 import { rootOf, validSpec } from "./paths.js";
 import {
@@ -210,11 +211,13 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
         .join("")}</div>`;
     }
     function tree() {
-      return `<section class="skillTree"><h3>${points} talent point${points === 1 ? "" : "s"} available</h3><p>Gain a point each level. Redistribute your points for free.</p>
+      return `<section class="skillTree"><h3>${points} talent point${points === 1 ? "" : "s"} available</h3><p>Gain a point per level through 30. Each Renown rank then earns 6 shards. Redistribute your points for free.</p>
     ${talents.map((t, i) => `<button data-t="${i}" ${disabled(!points || save.tree[i] >= 10)}><strong>${t} · ${save.tree[i]}/10<i class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, n) => `<i class="${n < save.tree[i] ? "filled" : ""}"></i>`).join("")}</i></strong><span>+${i === 2 ? 6 : 4}% ${affixes[i]}</span></button>`).join("")}
-    <button id="respec">Reset talents</button></section>`;
+    <button id="respec">Reset talents</button>
+    <details class="techniques" ${lv >= 10 ? "open" : ""}><summary>Combat dash · ${techniques[save.technique - 1]?.name ?? "Choose one"}</summary>
+    ${techniques.map(({ level, name, text }, i) => `<button data-technique="${i + 1}" ${disabled(lv < level)} ${picked(save.technique === i + 1)}><strong>${lv < level ? "Lv " + level + " · " : ""}${name}</strong><span>${text}</span></button>`).join("")}</details></section>`;
     }
-    root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? "Max level" : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small><div class="xpTrack" aria-hidden="true" style="--xp:${lv === 30 ? 100 : save.xp % 100}%"></div></div>
+    root.innerHTML = `<header class="forgeRow"><i class="portrait art${h}"></i><div><h2>${heroes[h].name} · Lv ${lv}</h2><small>${lv === 30 ? rankLabel(save.xp) : (save.xp % 100) + " / 100 XP"} · Best wave ${save.best}</small><div class="xpTrack" aria-hidden="true" style="--xp:${lv === 30 ? ((save.xp - 2900) % 300) / 3 : save.xp % 100}%"></div></div>
     <strong class="purse">${gem}${shards} <span>shards</span></strong><button id="done" class="primary">Done</button></header>
     <div class="forgeTabs">${tabs.map((t, i) => `<button data-tab="${i}" ${picked(tab === i)}>${t}</button>`).join("")}</div>
     ${
@@ -252,6 +255,10 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     confirm = false;
     notice = "";
     let changed = false;
+    if ("technique" in d) {
+      save.technique = +d.technique;
+      changed = true;
+    }
     if ("tab" in d) tab = +d.tab;
     if ("spec" in d) {
       const value = +d.spec;

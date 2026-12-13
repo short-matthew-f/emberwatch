@@ -5,7 +5,14 @@ import { randomInt, randomUUID } from "node:crypto";
 import { WebSocketServer } from "ws";
 import { campaignRecord, canStart } from "./public/progression.js";
 import { maps } from "./public/campaign.js";
-import { fresh, join, act, tick, startIfReady } from "./public/game.js";
+import {
+  fresh,
+  nightRun,
+  join,
+  act,
+  tick,
+  startIfReady,
+} from "./public/game.js";
 import { clock, STEP, pack, binaryFrame } from "./public/net.js";
 const files = {
   "three.module.js": "three/build/three.module.js",
@@ -161,7 +168,7 @@ ws.on("connection", (c) => {
         // The host seeds a room once. Guest saves and later travel messages
         // cannot change its progression or turn Free Play into Campaign.
         const record = a.freePlay === true ? null : campaignRecord(a.campaign);
-        if (!canStart(record, a.map ?? 0, a.mode ?? 0)) {
+        if (a.night !== true && !canStart(record, a.map ?? 0, a.mode ?? 0)) {
           send(c, { error: "Chapter or difficulty locked" });
           return;
         }
@@ -173,7 +180,10 @@ ws.on("connection", (c) => {
         } while (rooms.has(code));
         rooms.set(code, {
           code,
-          state: fresh(a.map ?? 0, a.mode ?? 0, record),
+          state:
+            a.night === true
+              ? nightRun()
+              : fresh(a.map ?? 0, a.mode ?? 0, record),
           tokens: new Map(),
           clients: new Map(),
           inputs: {},

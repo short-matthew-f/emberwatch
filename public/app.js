@@ -47,10 +47,13 @@ import {
   qualities,
   itemName,
 } from "./campaign.js";
+import { pending, offers } from "./night.js";
+import { renown, techniques } from "./watch.js";
 import { priorities, beaconTime, beaconReward } from "./game.js";
 import { targeting, battlePlan } from "./tactics.js";
 import { controls, timeline, decoder, unpack } from "./net.js";
 import {
+  nightRun,
   fresh,
   join,
   tick,
@@ -277,9 +280,11 @@ function settings() {
       (s ? "Resume" : "Done") +
       "</button>" +
       (s
-        ? ws
-          ? '<button id="exit">Leave Match</button>'
-          : '<p class="saveNote">Solo checkpoints keep your latest build phase. Leaving during combat restarts this wave.</p><button id="exit">Save &amp; leave</button>'
+        ? s.night
+          ? '<p>Leaving ends your participation in this run. Your campaign is safe.</p><button id="exit">Leave Game Night</button>'
+          : ws
+            ? '<button id="exit">Leave Match</button>'
+            : '<p class="saveNote">Solo checkpoints keep your latest build phase. Leaving during combat restarts this wave.</p><button id="exit">Save &amp; leave</button>'
         : ""),
   );
   $("#volume").parentElement.insertAdjacentHTML(
@@ -549,6 +554,7 @@ function saveRecord(record) {
   localStorage.setItem("emberCampaign", JSON.stringify(record));
 }
 let progress = readRecord(),
+  nightChoice = false,
   freePlay = false;
 let selected =
     Math.min(
@@ -586,15 +592,20 @@ function reward(item, h, claimId) {
     const record = readRecord();
     if (recordVictory(record, clear.map, clear.mode)) saveRecord(record);
   }
+  const beforeRank = renown(saves[h].xp);
   const priorLevel = level(saves[h].xp);
   const { shards, stored } = grant(saves[h], drop, item.wave);
   const lv = level(saves[h].xp);
   const unlocked =
-    priorLevel < forkLevel && lv >= forkLevel
-      ? " · New perk in Armory → Paths"
-      : priorLevel < masteryLevel && lv >= masteryLevel
-        ? " · Skill upgrade in Armory → Paths"
-        : "";
+    renown(saves[h].xp) > beforeRank
+      ? " · Renown " + renown(saves[h].xp) + " · +6 shards"
+      : lv > priorLevel && techniques.some((t) => t.level === lv)
+        ? " · New combat dash in Armory → Talents"
+        : priorLevel < forkLevel && lv >= forkLevel
+          ? " · New perk in Armory → Paths"
+          : priorLevel < masteryLevel && lv >= masteryLevel
+            ? " · Skill upgrade in Armory → Paths"
+            : "";
   if (s.phase === "Victory" && item.boss) {
     victoryPrize = prizeCard(item, h, stored);
     if ($("#prize")) $("#prize").innerHTML = victoryPrize;
@@ -646,7 +657,7 @@ function selectBox(q, choices, current) {
 const slot = soloSlot(localStorage);
 let saving = true;
 function saveRun() {
-  if (!s || ws || !saving || s.phase === "Battle") return;
+  if (!s || s.night || ws || !saving || s.phase === "Battle") return;
   try {
     saving = slot.write(checkpoint(s));
   } catch {
@@ -696,6 +707,7 @@ window.addEventListener("storage", (e) => {
 window.addEventListener("pagehide", saveRun);
 function openCamp(multi = false, invite = "") {
   progress = readRecord();
+  nightChoice = false;
   freePlay = false;
   mapId = nextChapter(progress) ?? chapters.at(-1);
   mode = 0;
@@ -709,13 +721,13 @@ function camp(multi = false, invite = "") {
   modal(
     multi ? "Gather your party" : "Choose your hero",
     `
- <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<span class="rank">Lv ${level(saves[i].xp)}</span><b>${v.name}</b><small>${specialty(i, saves[i].spec)?.name ?? v.role}</small></button>`).join("")}</div>
+ <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<span class="rank">Lv ${nightChoice ? 1 : level(saves[i].xp)}</span><b>${v.name}</b><small>${nightChoice ? v.role : (specialty(i, saves[i].spec)?.name ?? v.role)}</small></button>`).join("")}</div>
  <section class="biography"><div class="heroFocus"><p>${h.style}</p><p><strong>${h.skill}</strong> · ${h.ability}</p></div>
- <div class="heroActions"><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button></div>
+ <div class="heroActions" ${nightChoice ? 'style="display:none"' : ""}><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button></div>
  <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].name}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
  <div id="kitTip" role="status" hidden></div></section>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
- ${journey(record, mapId, mode, multi ? "create" : "enter", joining)}`,
+ ${journey(record, mapId, mode, multi ? "create" : "enter", joining, nightChoice)}`,
   );
   panel.classList.add("wide", "routePanel");
   panel.querySelectorAll(".kitItem").forEach(
@@ -749,12 +761,14 @@ function camp(multi = false, invite = "") {
     let c = currentCode();
     armory(selected, () => camp(multi, c));
   };
-  bindJourney(record, (map, difficulty) => {
-    mapId = map;
-    mode = difficulty;
-  });
+  if (!nightChoice)
+    bindJourney(record, (map, difficulty) => {
+      mapId = map;
+      mode = difficulty;
+    });
   function switchPlay(free) {
-    if (free === freePlay) return;
+    if (free === freePlay && !nightChoice) return;
+    nightChoice = false;
     freePlay = free;
     if (!free && !canStart(progress, mapId, mode)) {
       if (!canStart(progress, mapId, 0)) mapId = nextChapter(progress);
@@ -778,10 +792,14 @@ function camp(multi = false, invite = "") {
         };
       }
     };
+  $("#nightPlay").onclick = () => {
+    nightChoice = true;
+    camp(multi, currentCode());
+  };
   $("#campaignPlay").onclick = () => switchPlay(false);
   $("#freePlay").onclick = () => switchPlay(true);
   if (!multi) {
-    if (!$("#resumeSolo").hidden) {
+    if (!nightChoice && !$("#resumeSolo").hidden) {
       $("#enter").textContent = "Start new run";
       panel.insertAdjacentHTML(
         "beforeend",
@@ -790,7 +808,7 @@ function camp(multi = false, invite = "") {
     }
     $("#enter").onclick = () => {
       saving = true;
-      s = fresh(mapId, mode, record);
+      s = nightChoice ? nightRun() : fresh(mapId, mode, record);
       id = 1;
       lastClaim = 0;
       join(s, id, heroes[selected].name, kit(selected, save));
@@ -864,19 +882,22 @@ function refreshBoard() {
 function council() {
   if (s.phase !== "Build") return toast("Camp opens between waves");
   const host = me() === s.players[0],
-    initial = s.wave === 1 && !s.builds.length;
+    initial = !s.night && s.wave === 1 && !s.builds.length;
   const canSwitch =
-    s.wave === 1 && !s.builds.some((b) => b.owner === id) && !me().ready;
+    !s.night &&
+    s.wave === 1 &&
+    !s.builds.some((b) => b.owner === id) &&
+    !me().ready;
   const hero = me().hero;
   modal(
     "Party camp",
     `
  <div class="row"><h3 id="destination"></h3>${code ? '<button id="invite">Invite friends</button>' : ""}</div>
  <div id="partyBoard"></div>
- ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
+ ${initial && host ? journey(s.campaign, s.map, s.mode, "travel") : `<p>${s.night ? "Game Night · " + (s.night.stage + 1) + "/5" : s.campaign ? chapterName(s.map) : "Free Play"} · ${maps[s.map].desc}</p>`}
  ${canSwitch ? `<div class="heroes">${heroes.map((h, i) => `<button data-class="${i}" class="classcard ${i === hero ? "current" : ""}">${portrait(i)}<b>${h.name}</b><small>${h.role} · Lv&nbsp;${level(saves[i].xp)}</small></button>`).join("")}</div>` : ""}
  <p>${s.campaign && !canStart(progress, s.map, s.mode) ? "You can help here and earn gear. Clear " + maps[nextChapter(progress)].name + " on Adventure to advance your campaign." : initial ? "The host can change maps before anyone builds. Practice on the target beside the crystal." : "Practice on the target beside the crystal."}</p>
- <div class="row">${me().ready ? "Ready for battle" : '<button id="kit">Armory & talents</button>'}<button id="back" class="primary">Back to map</button></div>`,
+ <div class="row">${me().ready ? "Ready for battle" : s.night ? '<button id="kit">Run choices</button>' : '<button id="kit">Armory & talents</button>'}<button id="back" class="primary">Back to map</button></div>`,
   );
   panel.classList.add("wide", "routePanel", "partyPanel");
   $("#partyBoard").dataset.controls = campControls();
@@ -909,7 +930,40 @@ function council() {
   );
 }
 
+function runChoices() {
+  const p = me(),
+    step = p.picks.length,
+    ready = pending(s, p);
+  const cards = ready ? offers(s.night, p.hero, p.picks) : [];
+  const earned = p.picks.map(
+    (choice, i) => offers(s.night, p.hero, p.picks.slice(0, i))[choice],
+  );
+  const label =
+    [
+      "Choose your path",
+      "Choose a perk",
+      "Choose a boon",
+      "Choose a combat dash",
+      "Choose a relic",
+    ][step] || "Choose a boon";
+  modal(
+    ready ? label : "Run choices",
+    `<p>Game Night · Map ${s.night.stage + 1}/5 · ${heroes[p.hero].name} · Level ${p.level}</p>
+ <div class="nightCards">${cards.map(({ name, text }, i) => `<button data-pick="${i}"><strong>${name}</strong><span>${text}</span></button>`).join("")}</div>
+ ${ready ? "<p>This choice lasts for the rest of the run.</p>" : ""}
+ ${earned.length ? `<details ${ready ? "" : "open"}><summary>Selected · ${step}</summary>${earned.map(({ name, text }) => `<p><b>${name}</b> · ${text}</p>`).join("")}</details>` : ready ? "" : "<p>Clear the opening wave to unlock your path.</p>"}
+ <button id="nightBack">Back to map</button>`,
+  );
+  panel.classList.add("nightDraft");
+  $("#nightBack").onclick = close;
+  for (const btn of panel.querySelectorAll("[data-pick]"))
+    btn.onclick = () => {
+      close();
+      send({ op: "draft", step, pick: +btn.dataset.pick });
+    };
+}
 function armory(h, back = close, initialTab = 0) {
+  if (s?.night) return runChoices();
   const save = saves[h];
   modal("Armory", '<div id="armory"></div>');
   panel.classList.add("smithy");
@@ -985,7 +1039,11 @@ function connect(room, resuming = false) {
         op: "join",
         code: room,
         name: localStorage.ranger || heroes[selected].name,
-        load: kit(selected, saves[selected]),
+        load:
+          nightChoice && !room
+            ? { hero: selected }
+            : kit(selected, saves[selected]),
+        night: nightChoice && !room,
         freePlay,
         campaign: freePlay || room ? undefined : progress,
         cleared: room && !resuming ? chapterCount(progress) : undefined,
@@ -1286,6 +1344,7 @@ function effects(fx) {
 }
 function send(a) {
   if (!s) return;
+  if (s.night && a.op === "ready" && pending(s, me())) return runChoices();
   if (ws) {
     if (ws.readyState === 1) ws.send(JSON.stringify(a));
     return;
@@ -1451,9 +1510,9 @@ function updateUI(b) {
     if (!battle && s.phase !== "Build") {
       modal(
         s.phase,
-        `<p style="text-align:center">${maps[s.map].name} · ${modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
+        `<p style="text-align:center">${maps[s.map].name} · ${s.night ? "Game Night" : modes[s.mode]} · Wave ${s.wave} · ${s.kills} defeated</p>
         <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p>${p.damage.toLocaleString()} damage · ${p.kills} kills · ${p.revives} revives</p><div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
-        <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · Hero progress saved</p>` +
+        <p>${maps[s.map].ward ? "Ward " + s.ward + " / 850 · " : ""}Crystal ${s.hp} / 1000 · ${s.night ? "Campaign unchanged" : "Hero progress saved"}</p>` +
           (s.phase === "Victory"
             ? `<div id="prize">${victoryPrize}</div>`
             : "") +
@@ -1490,7 +1549,7 @@ function updateUI(b) {
   label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
   const hero = heroes[p.hero],
     branch = specialty(p.hero, p.spec);
-  updateMeters(s, p, level(saves[p.hero].xp));
+  updateMeters(s, p, s.night ? p.level : level(saves[p.hero].xp));
   if (!updateCrown) {
     const boss = s.enemies.find((e) => e.type === 3);
     const panel = $("#boss");
@@ -1570,15 +1629,17 @@ function updateUI(b) {
   $("#ready").hidden = battle;
   label(
     "#ready",
-    code
-      ? (p.ready ? "Unready" : "Ready") +
+    pending(s, p)
+      ? "Choose reward"
+      : code
+        ? (p.ready ? "Unready" : "Ready") +
           "  " +
           s.players.filter((u) => u.ready).length +
           "/" +
           s.players.length
-      : touch
-        ? "Start Wave"
-        : "Start Wave  [G]",
+        : touch
+          ? "Start Wave"
+          : "Start Wave  [G]",
   );
   const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
   const help = ultimate ? ultimate[0] + " · " + ultimate[1] : hero.ability;
@@ -1685,7 +1746,8 @@ function loop(time) {
   if (s.phase === "Build" && !shade.hidden && $("#exit") && !$("#volume")) {
     close();
     const p = me();
-    if (!p.ready) send({ op: "loadout", load: kit(p.hero, saves[p.hero]) });
+    if (!s.night && !p.ready)
+      send({ op: "loadout", load: kit(p.hero, saves[p.hero]) });
   }
   if (view.mapId !== s.map) {
     if ($("#plan") || updateTactical) close();
