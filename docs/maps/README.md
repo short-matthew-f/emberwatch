@@ -1,10 +1,12 @@
 # Emberwatch campaign atlas
 
-All eight battlefields in campaign order, captured from the **v4.4 beta** game renderer with the HUD hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
+All eight battlefields in campaign order. Skyreach shows the **v4.5 beta** and the other maps show v4.4. The HUD is hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
 
 [Keep](#1-emberfall-keep) · [Mines](#2-hollow-mines) · [Pass](#3-frostspire-pass) · [Citadel](#4-sunken-citadel) · [Temple](#5-skyreach-temple) · [Vale](#6-sunfall-vale) · [Bastion](#7-moonrift-bastion) · [Crown](#8-the-ashen-crown)
 
-### Fighting on two levels
+### A bridge you can defend
+
+[See two heroes on different levels](#5-skyreach-temple) · [Compare Skyreach in v4.4](https://github.com/short-matthew-f/emberwatch/blob/5305aced75a3d310e922c4a552ded0eac7140c97/docs/maps/README.md#5-skyreach-temple)
 
 [See the Skyreach crossing in combat](#5-skyreach-temple) · [Compare the previous maps](https://github.com/short-matthew-f/emberwatch/blob/b2ad0e3a7f4f642c3bbfd6a80ff5d3a14d4d5cb8/docs/maps/README.md)
 
@@ -50,11 +52,15 @@ Follow the red carpet through the open castle hall. The sluice reaches the Cryst
 
 [![A high central causeway connects two wide loops between the temple gates.](05-skyreach-temple.jpg)](05-skyreach-temple.jpg)
 
+[![A Ranger crosses the upper span while a Warden patrols the passage below. A Bolt occupies the west post. The east post is open.](05-skyreach-posts.jpg)](05-skyreach-posts.jpg)
+
+**Walk up either ramp** by following the teal arrows. Build one defense on each teal **+**. The west post here holds a Bolt. The other is still free. Walk north or south along the lower road to pass underneath. Try a trap in the underpass if the north column keeps slipping through.
+
 The southeast gate sends troops north around the pool. Its column meets the western column on the bridge. The north road passes underneath and reaches the Crystal much sooner.
 
 [![A wave on both levels. The middle span fades to show the north column beneath it.](05-skyreach-crossing.jpg)](05-skyreach-crossing.jpg)
 
-**Wave five.** A Bolt looks down from the western terrace. The span fades when you need to see the underpass. Heroes can walk the lower road. The upper deck carries enemies only. A trap beneath the arch catches the short route, while ranged towers can hit both levels.
+**Wave five.** A Bolt looks down from the western terrace. The span fades when you need to see the underpass. Traps hit their own level. Ranged towers can cover both. The teal posts use the normal defense budget and give no extra range.
 
 ## 6. Sunfall Vale
 
