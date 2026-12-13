@@ -1,5 +1,6 @@
 import http from "node:http";
-import { existsSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
+import { pipeline } from "node:stream";
 import { readFile, stat } from "node:fs/promises";
 import { randomInt, randomUUID } from "node:crypto";
 import { WebSocketServer } from "ws";
@@ -13,7 +14,9 @@ import {
   tick,
   startIfReady,
 } from "./public/game.js";
-import { clock, STEP, pack, binaryFrame } from "./public/net.js";
+import { clock, STEP } from "./public/net.js";
+import { readInput } from "./public/wire.js";
+import { publish } from "./room-stream.js";
 const files = {
   "three.module.js": "three/build/three.module.js",
   "three.core.js": "three/build/three.core.js",
@@ -32,6 +35,29 @@ for (const [name, weight] of [
     weight +
     "-normal.woff2";
 const compressed = existsSync(new URL("./gz/index.html.gz", import.meta.url));
+// Music players request byte ranges when resuming or seeking within a song.
+function serveAudio(req, res, url, size) {
+  res.setHeader("Accept-Ranges", "bytes");
+  res.setHeader("Content-Type", "audio/mpeg");
+  let start = 0,
+    end = size - 1;
+  const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+  if (req.method === "GET" && range && (range[1] || range[2])) {
+    if (range[1]) {
+      start = Number(range[1]);
+      if (range[2]) end = Math.min(end, Number(range[2]));
+    } else start = Math.max(0, size - Number(range[2]));
+    if (start > end) {
+      res.writeHead(416, { "Content-Range": "bytes */" + size });
+      return res.end();
+    }
+    res.statusCode = 206;
+    res.setHeader("Content-Range", `bytes ${start}-${end}/${size}`);
+  }
+  res.setHeader("Content-Length", end - start + 1);
+  if (req.method === "HEAD") return res.end();
+  pipeline(createReadStream(url, { start, end }), res, () => {});
+}
 const server = http.createServer(async (req, res) => {
   if (req.url === "/healthz") {
     res.writeHead(200, { "Content-Type": "text/plain" });
@@ -65,6 +91,7 @@ const server = http.createServer(async (req, res) => {
       res.end();
       return;
     }
+    if (file.endsWith(".mp3")) return serveAudio(req, res, url, info.size);
     const data = await readFile(url);
     if (gzip) res.setHeader("Content-Encoding", "gzip");
     res.writeHead(200, {
@@ -75,7 +102,6 @@ const server = http.createServer(async (req, res) => {
           css: "text/css",
           html: "text/html",
           png: "image/png",
-          mp3: "audio/mpeg",
           woff2: "font/woff2",
           svg: "image/svg+xml",
         }[file.split(".").pop()] || "application/octet-stream",
@@ -126,12 +152,12 @@ ws.on("connection", (c) => {
       c.peakStep = 0;
     }
   });
-  c.on("message", (raw) => {
+  c.on("message", (raw, binary) => {
     if (room && room.clients.get(id) !== c) return;
     if (++count > 300) return;
     let a;
     try {
-      a = JSON.parse(raw);
+      a = binary && c.compact ? readInput(raw) : JSON.parse(raw);
     } catch {
       return;
     }
@@ -140,6 +166,7 @@ ws.on("connection", (c) => {
       if (a.op !== "join") return;
       let code = a.code;
       c.binary = a.binary === true;
+      c.compact = c.binary && a.compact === 1;
       if (a.resume) {
         const r = rooms.get(code),
           entry = r?.tokens.get(a.resume);
@@ -157,11 +184,11 @@ ws.on("connection", (c) => {
         r.clients.set(id, c);
         const p = r.state.players.find((v) => v.id === id);
         p.offline = false;
-        r.last = null;
         send(c, {
           id,
           code,
           resume: c.token,
+          compact: c.compact ? 1 : undefined,
           region: process.env.FLY_REGION || "local",
         });
         probe();
@@ -213,11 +240,11 @@ ws.on("connection", (c) => {
         c.token = randomUUID();
         room.tokens.set(c.token, { id });
       }
-      room.last = null;
       send(c, {
         id,
         code,
         resume: c.token,
+        compact: c.compact ? 1 : undefined,
         region: process.env.FLY_REGION || "local",
       });
       probe();
@@ -308,15 +335,15 @@ function simulate() {
   sequence += steps;
   for (const r of rooms.values()) {
     if (!r.clients.size) continue;
-    for (const [id, i] of Object.entries(r.inputs))
-      if (now - i.time > 500) delete r.inputs[id];
+    for (const id in r.inputs)
+      if (now - r.inputs[id].time > 500) delete r.inputs[id];
     const fx = r.state.fx;
     let peakStep = 0;
     for (let n = 0; n < steps; n++) {
       const start = performance.now();
       if (r.state.phase === "Build" || r.state.phase === "Battle")
-        for (const input of Object.values(r.inputs))
-          input.firstTick ??= sequence - steps + n + 1;
+        for (const id in r.inputs)
+          r.inputs[id].firstTick ??= sequence - steps + n + 1;
       tick(r.state, r.inputs, STEP / 1000);
       peakStep = Math.max(peakStep, performance.now() - start);
       fx.push(...r.state.fx);
@@ -324,28 +351,11 @@ function simulate() {
     r.state.fx = fx;
     for (const c of r.clients.values())
       c.peakStep = Math.max(c.peakStep || 0, peakStep);
-    const data = pack(r.state, r.inputs);
+    publish(r, sequence);
     r.state.fx = [];
-    if (!fx.length && r.last === data && sequence - r.sent < 20) continue;
-    const bytes = Buffer.from(data);
-    const delta = binaryFrame(
-      sequence,
-      bytes,
-      r.sent,
-      r.last && sequence - r.key < 20 ? r.bytes : null,
-    );
-    if (!new DataView(delta.buffer).getUint32(4)) r.key = sequence;
-    r.bytes = bytes;
-    r.last = data;
-    r.sent = sequence;
-    const packet = '{"tick":' + sequence + ',"frame":' + data + "}";
     for (const [playerId, c] of r.clients) {
-      if (c.readyState !== 1) continue;
-      if (c.bufferedAmount > 8192) {
-        r.last = null;
+      if (c.sent !== r.sent || c.readyState !== 1 || c.bufferedAmount > 8192)
         continue;
-      }
-      c.send(c.binary ? delta : packet);
       const player = r.state.players.find((p) => p.id === playerId);
       if (player.reward && c.reward !== player.reward) {
         c.reward = player.reward;

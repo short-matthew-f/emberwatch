@@ -285,3 +285,36 @@ test(
     await until(peers[2], (s) => s.players.length === 3);
   },
 );
+
+test("Soundtrack requests stream complete files and seekable audio ranges", async (t) => {
+  const server = spawn(process.execPath, ["server.js"], {
+    env: { ...process.env, PORT: "0" },
+  });
+  t.after(() => server.kill());
+  const port = parseInt((await once(server.stdout, "data"))[0]);
+  const url = "http://127.0.0.1:" + port + "/metal-lullaby.mp3";
+  const full = await fetch(url);
+  assert.equal(full.status, 200);
+  assert.equal(full.headers.get("content-type"), "audio/mpeg");
+  assert.equal(full.headers.get("accept-ranges"), "bytes");
+  const data = await full.bytes();
+  const size = data.length;
+  assert.ok(size > 1024);
+  for (const [range, start, end] of [
+    ["0-1", 0, 1],
+    ["200-299", 200, 299],
+    [size - 10 + "-", size - 10, size - 1],
+    ["-64", size - 64, size - 1],
+  ]) {
+    const part = await fetch(url, { headers: { Range: "bytes=" + range } });
+    assert.equal(part.status, 206);
+    assert.equal(
+      part.headers.get("content-range"),
+      `bytes ${start}-${end}/${size}`,
+    );
+    assert.deepEqual(await part.bytes(), data.slice(start, end + 1));
+  }
+  const past = await fetch(url, { headers: { Range: "bytes=" + size + "-" } });
+  assert.equal(past.status, 416);
+  assert.equal(past.headers.get("content-range"), "bytes */" + size);
+});

@@ -1,4 +1,4 @@
-import { musicDeck, mood, moods } from "./music.js";
+import { musicDeck, mood, moods, songs } from "./music.js";
 import { mountWorks, infusionMenu, elementButton } from "./works-ui.js";
 import { mountDiversion } from "./diversion-ui.js";
 import { bridgeHeight, bridgePad, inCut } from "./elevation.js";
@@ -93,6 +93,7 @@ import { renown, techniques } from "./watch.js";
 import { towerPaths, pathPanel, upgradeButtons } from "./defense-paths.js";
 import { targeting, battlePlan, waveRecap } from "./tactics.js";
 import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
+import { compactDecoder, inputPacket } from "./wire.js";
 import {
   huntTarget,
   priorities,
@@ -285,7 +286,19 @@ function modal(title, body, noClose = false) {
   if (!noClose) $(".close").onclick = close;
   panel.focus({ preventScroll: true });
 }
-const music = musicDeck(toast);
+const music = musicDeck(toast, showTrack);
+function showTrack() {
+  const status = $("#trackName");
+  if (!status) return;
+  const file = music.fileName(+$("#trackMood").value);
+  if (file) status.textContent = file + " · This tab only";
+  else if (music.paused) status.textContent = "Music paused";
+  else if (music.playing) status.textContent = "Now playing · " + music.playing;
+  else
+    status.textContent = s
+      ? "Original score"
+      : "Music starts when you enter a map.";
+}
 function syncAudio() {
   music.muted = muted || document.hidden;
   voices?.visibility(music.muted);
@@ -312,8 +325,6 @@ $("#full").onclick = async () => {
     toast("Fullscreen unavailable in this browser");
   }
 };
-
-music.volume = Number(localStorage.musicGain ?? 0.23);
 
 function settings() {
   modal(
@@ -360,7 +371,12 @@ function settings() {
   };
   $("#volume").parentElement.insertAdjacentHTML(
     "afterend",
-    '<label id="musicSlot">Soundtrack<select id="trackMood"></select></label><div class="row"><button id="track">Choose music</button><input id="song" type="file" accept="audio/*" hidden><button id="toggleTrack" hidden>Pause</button><button id="original" hidden>Clear slot</button></div><p id="trackName"></p><label id="trackVolume">Music volume<input id="gain" type="range" min="0" max="1" step=".01"></label>',
+    `<label id="musicSlot">Apply to<select id="trackMood"></select></label>
+    <label id="musicChoice">Soundtrack<select id="soundtrack"></select></label>
+    <div class="row"><button id="track">Local file</button><input id="song" type="file" accept="audio/*" hidden>
+    <button id="toggleTrack">Pause</button><button id="original" hidden>Clear slot</button></div>
+    <p id="trackName" role="status"></p>
+    <label id="trackVolume">Music volume<input id="gain" type="range" min="0" max="1" step=".01"></label>`,
   );
   function trackStatus() {
     if (!$("#trackName")) return;
@@ -369,14 +385,25 @@ function settings() {
     select.replaceChildren(
       ...moods.map(
         (name, i) =>
-          new Option(name + (music.name(i) ? " ✓" : ""), i, false, i === id),
+          new Option(
+            name + (music.choice(i) !== "" ? " ✓" : ""),
+            i,
+            false,
+            i === id,
+          ),
       ),
     );
-    $("#trackName").textContent =
-      music.name(id) ||
-      "Local files last for this tab. Empty phases use All phases or the original score.";
-    $("#toggleTrack").hidden = !music.size;
-    $("#original").hidden = !music.name(id);
+    const choice = music.choice(id),
+      picker = $("#soundtrack");
+    picker.replaceChildren(
+      new Option(id ? "Use All phases" : "Metal · Automatic", ""),
+      new Option("Original score", "original"),
+      ...songs.map((song) => new Option("Metal " + song, song)),
+    );
+    if (choice === id) picker.add(new Option("Local file · This tab", id));
+    picker.value = choice;
+    showTrack();
+    $("#original").hidden = choice === "";
     $("#toggleTrack").textContent = music.paused ? "Play" : "Pause";
     $("#gain").value = music.volume;
   }
@@ -392,8 +419,14 @@ function settings() {
     trackStatus();
   };
   $("#trackMood").onchange = trackStatus;
+  $("#soundtrack").onchange = (e) => {
+    music.choose(+$("#trackMood").value, e.target.value);
+    trackStatus();
+  };
   $("#original").onclick = () => {
-    music.remove(+$("#trackMood").value);
+    const id = +$("#trackMood").value;
+    if (music.choice(id) === id) music.remove(id);
+    else music.choose(id, "");
     trackStatus();
   };
   $("#song").onchange = (e) => {
@@ -492,6 +525,7 @@ function settings() {
     $("#volume").parentElement,
     $("#trackVolume"),
     $("#musicSlot"),
+    $("#musicChoice"),
     $("#track").parentElement,
     $("#trackName"),
   );
@@ -1109,7 +1143,7 @@ function armory(h, back = close, initialTab = 0) {
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
 const invite = new URL(location.href).searchParams.get("room");
-let net, nextInput, lastInput, latency, region, reconnectTimer, simulationMs;
+let net, nextInput, latency, region, reconnectTimer, simulationMs;
 const seatKey = "emberRoomSeat";
 function saveSeat() {
   try {
@@ -1146,7 +1180,6 @@ function reconnecting() {
 function connect(room, resuming = false) {
   net = timeline();
   nextInput = controls();
-  lastInput = 0;
   latency = null;
   simulationMs = null;
   region = "";
@@ -1182,6 +1215,7 @@ function connect(room, resuming = false) {
         map: mapId,
         mode,
         binary: true,
+        compact: 1,
         reconnect: true,
         resume: resumeToken,
       }),
@@ -1206,6 +1240,8 @@ function connect(room, resuming = false) {
     }
     if (msg.notice) toast(msg.notice);
     if (msg.id) {
+      c.compact = msg.compact === 1;
+      if (c.compact) decode = compactDecoder();
       id = msg.id;
       code = msg.code;
       region = msg.region;
@@ -1568,6 +1604,19 @@ function input(point) {
     az: point.z,
   };
 }
+function sendControls(i, time) {
+  if (ws.readyState !== 1 || ws.bufferedAmount >= 1024) return;
+  const msg = nextInput(i, time);
+  if (!msg) return;
+  ws.send(ws.compact ? inputPacket(msg) : JSON.stringify(msg));
+  net.sent(msg, time);
+}
+// A slow GPU or a background tab shouldn't hold the previous direction
+// until the next rendered frame. Aim and touch motion still sample in loop().
+function keyInput() {
+  if (ws && !disconnected && s && view && !game.hidden)
+    sendControls(input(fire ? view.pick(mx, my) : {}), performance.now());
+}
 const jumpKeys = ["Z", "E", "J"];
 function jump(side) {
   if (!maps[s.map].jumps || paused || me()?.dead || me()?.warp > 0) return;
@@ -1723,7 +1772,7 @@ function updatePlan() {
 }
 let updateDiversion;
 function updateUI(b, point) {
-  music.switchTo(mood(s));
+  music.switchTo(mood(s), s.map);
   voices?.landscape();
   const p = me(),
     battle = s.phase === "Battle";
@@ -2205,6 +2254,7 @@ function updatePerf(time) {
   statsStart = time;
   frames = worstFrame = 0;
 }
+let battleHud;
 function loop(time) {
   requestAnimationFrame(loop);
   if (disconnected || !s || !view || game.hidden || !me()) return;
@@ -2226,14 +2276,7 @@ function loop(time) {
   acc += Math.min(0.2, (time - last) / 1000);
   last = time;
   if (ws) {
-    if (time - lastInput >= 30 && ws.bufferedAmount < 4096) {
-      const msg = nextInput(i, time);
-      if (msg) {
-        send(msg);
-        net.sent(msg, time);
-        lastInput = time;
-      }
-    }
+    sendControls(i, time);
     acc = 0;
   }
   if (paused) priorSolo = null;
@@ -2253,8 +2296,13 @@ function loop(time) {
       if (phase !== s.phase) saveRun();
     }
   }
-  let b = s.builds.find((b) => b.id === chosen);
-  updateUI(b, point);
+  const b = chosen ? s.builds.find((b) => b.id === chosen) : undefined;
+  // Online state is replaced on receipt. Between snapshots, keep drawing
+  // motion at display speed without rebuilding the same party HUD.
+  const reuse =
+    ws && s.phase === "Battle" && choice < 0 && !chosen && shade.hidden;
+  if (!reuse || s !== battleHud) updateUI(b, point);
+  battleHud = reuse ? s : null;
   view.draw(
     ws
       ? net.sample(id, i, time, latency ?? 0)
@@ -2303,7 +2351,21 @@ game.addEventListener(
   },
   { passive: false },
 );
-window.addEventListener("blur", clear);
+window.addEventListener("blur", () => {
+  clear();
+  keyInput();
+});
+const movementKeys = [
+  "w",
+  "a",
+  "s",
+  "d",
+  "arrowup",
+  "arrowdown",
+  "arrowleft",
+  "arrowright",
+  " ",
+];
 window.onkeydown = (e) => {
   let k = e.key.toLowerCase();
   if (k === "f2" && s && !game.hidden) {
@@ -2330,6 +2392,7 @@ window.onkeydown = (e) => {
   $("#lootBanner")?.remove();
   if (k === " ") e.preventDefault();
   keys[k] = true;
+  if (movementKeys.includes(k)) keyInput();
   if (/^[1-6]$/.test(k)) choose(+k - 1);
   const side = jumpKeys.indexOf(k.toUpperCase());
   if (side >= 0 && maps[s.map].jumps?.[side] && !e.repeat) jump(side);
@@ -2373,7 +2436,11 @@ window.onkeydown = (e) => {
   if (k === "b" && s.phase === "Battle" && me()?.art) send({ op: "art" });
   if (k === "q") send({ op: "burst" });
 };
-window.onkeyup = (e) => (keys[e.key.toLowerCase()] = false);
+window.onkeyup = (e) => {
+  const key = e.key.toLowerCase();
+  keys[key] = false;
+  if (movementKeys.includes(key)) keyInput();
+};
 game.oncontextmenu = (e) => e.preventDefault();
 window.onpointermove = (e) => {
   if (panDrag?.pointerId === e.pointerId) {

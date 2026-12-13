@@ -9,6 +9,12 @@ const browser = await chromium.launch({
 });
 const errors = [];
 const url = process.env.URL || "http://localhost:3000/";
+// The opening wave shows an armor tip in #remaining. Verify travel using
+// the Mines' unique mechanic and the shared chapter budget instead.
+async function reachedMines(page) {
+  await page.waitForSelector('#divert:has-text("Minecart")');
+  assert.equal(await page.textContent("#gold"), "● 175");
+}
 async function client(name, record) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
@@ -95,11 +101,9 @@ try {
   assert.equal(await host.locator(".behind").count(), 1);
   await host.click("#suggestion");
   await host.click("#travel");
-  for (const page of [host, guest])
-    await page.waitForFunction(
-      () =>
-        document.querySelector("#remaining")?.textContent === "Hollow Mines",
-    );
+  for (const page of [host, guest]) await reachedMines(page);
+  await guest.click("#divert");
+  await host.waitForSelector('#divert:has-text("West")');
   await guest.click("#camp");
   await guest.waitForSelector(".partyCard .eligible");
   assert.match(await guest.textContent("#partyBoard"), /Can advance/);
@@ -154,9 +158,7 @@ try {
   assert.match(await page.textContent("#continue"), /Sunfall Vale/);
   await checkSize(page, 1280, 800, "party-win");
   await page.click("#together");
-  await page.waitForFunction(
-    () => document.querySelector("#remaining")?.textContent === "Hollow Mines",
-  );
+  await reachedMines(page);
   await page.click("#camp");
   assert.equal(await page.locator(".chapterTrack .complete").count(), 12);
   assert.equal(room.mode, 0);

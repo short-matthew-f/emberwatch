@@ -1,6 +1,7 @@
-// Same game state to both formats, no network or idle time between waves.
+// Same game state across three formats, no network or idle time between waves.
 import { fresh, join, act, tick } from "../public/game.js";
-import { pack, binaryFrame, decoder } from "../public/net.js";
+import { snapshot, binaryFrame, decoder } from "../public/net.js";
+import { compactEncoder, compactDecoder } from "../public/wire.js";
 import assert from "node:assert/strict";
 
 let seed = 42;
@@ -21,8 +22,13 @@ const plan = [
 const inputs = Object.fromEntries(
   s.players.map((p) => [p.id, { fire: true, auto: true }]),
 );
-const decode = decoder();
+const decode = decoder(),
+  encode = compactEncoder(),
+  read = compactDecoder();
 let prev,
+  base,
+  baseTick,
+  totalCompact = 0,
   lastFull = 0,
   totalOld = 0,
   totalNew = 0,
@@ -30,6 +36,7 @@ let prev,
   seq = 0;
 for (let w = 1; w <= 6; w++) {
   let old = 0,
+    compact = 0,
     current = 0;
   for (const [x, z, type] of plan)
     act(s, s.players[0], { op: "place", x, z, type });
@@ -41,7 +48,8 @@ for (let w = 1; w <= 6; w++) {
     const fx = s.fx;
     tick(s, inputs, 0.05);
     s.fx.push(...fx);
-    const encoded = pack(s),
+    const frame = snapshot(s),
+      encoded = JSON.stringify(frame),
       bytes = Buffer.from(encoded);
     const packet = binaryFrame(
       ++seq,
@@ -54,24 +62,34 @@ for (let w = 1; w <= 6; w++) {
     assert.equal(JSON.stringify(decode(packet.slice().buffer).frame), encoded);
     old += Buffer.byteLength('{"tick":' + seq + ',"frame":' + encoded + "}");
     current += packet.length;
+    const update = encode(seq, frame, baseTick, seq % 20 === 1 ? null : base);
+    if (update) {
+      assert.equal(JSON.stringify(read(update.buffer).frame), encoded);
+      compact += update.length;
+      baseTick = seq;
+      base = frame;
+    } else assert.equal(JSON.stringify(base), encoded);
     s.fx = [];
     i++;
   }
   assert.equal(s.phase, w === 6 ? "Victory" : "Build");
+  totalCompact += compact;
   totalOld += old;
   totalNew += current;
   seconds += i / 20;
   console.log(
     "Wave",
     w,
-    "mean KB/s per player before/after",
+    "mean KB/s per player JSON / byte delta / compact",
     (old / (50 * i)).toFixed(1),
     (current / (50 * i)).toFixed(1),
+    (compact / (50 * i)).toFixed(1),
   );
 }
 console.log({
   seconds,
-  totalOld,
-  totalNew,
-  savedPercent: 100 * (1 - totalNew / totalOld),
+  json: totalOld,
+  byteDelta: totalNew,
+  compact: totalCompact,
+  savedVsByteDeltaPercent: 100 * (1 - totalCompact / totalNew),
 });

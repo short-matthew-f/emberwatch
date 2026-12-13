@@ -36,8 +36,8 @@ const assert = require("node:assert/strict");
       mimeType: "audio/wav",
       buffer,
     });
-    await p.waitForFunction(
-      () => document.querySelector("#trackName").textContent === "test.wav",
+    await p.waitForFunction(() =>
+      document.querySelector("#trackName").textContent.includes("test.wav"),
     );
     assert.equal(await p.textContent("#toggleTrack"), "Pause");
     await p.click("#toggleTrack");
@@ -76,8 +76,21 @@ const assert = require("node:assert/strict");
     );
     await p.click("#multi");
     assert.equal(await p.inputValue("#map"), "5");
-    await p.click("#create");
+    const [socket] = await Promise.all([
+      p.waitForEvent("websocket"),
+      p.click("#create"),
+    ]);
     await p.waitForSelector("#team button");
+    const direction = (x) =>
+      socket.waitForEvent("framesent", {
+        predicate: ({ payload }) =>
+          Buffer.isBuffer(payload) &&
+          payload.length === 7 &&
+          payload.readInt8(4) === x,
+        timeout: 5000,
+      });
+    await Promise.all([direction(100), p.keyboard.down("d")]);
+    await Promise.all([direction(0), p.keyboard.up("d")]);
     let code = (await p.textContent("#team button")).split(" ")[1];
     console.log("Room", code);
     let guests = await Promise.all([tab(), tab(), tab()]);

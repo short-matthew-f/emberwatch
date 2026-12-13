@@ -8,11 +8,12 @@ import {
   controls,
   pack,
   unpack,
-  binaryFrame,
-  decoder,
+  snapshot,
   timeline,
   STEP,
 } from "../public/net.js";
+
+import { compactEncoder, compactDecoder } from "../public/wire.js";
 
 const withWorks = process.argv.includes("--works");
 const percentile = (list, p) =>
@@ -21,6 +22,7 @@ const percentile = (list, p) =>
     .sort((a, b) => a - b)
     [Math.floor((list.length - 1) * p)].toFixed(3);
 function run(map, rtt, acks) {
+  const encode = compactEncoder();
   let seed = 461;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const state = fresh(map, 0, null, 1);
@@ -32,7 +34,7 @@ function run(map, rtt, acks) {
       id: i + 1,
       net: timeline(),
       next: controls(),
-      decode: decoder(),
+      decode: compactDecoder(),
       up: [],
       down: [],
     };
@@ -165,6 +167,7 @@ function run(map, rtt, acks) {
   // Establish each client before it can send the first input.
   for (const c of players) c.net.receive(unpack(JSON.parse(pack(state))), 0, 0);
   let prev,
+    prevTick,
     snaps = 0,
     seq = 0,
     bytes = 0,
@@ -209,14 +212,17 @@ function run(map, rtt, acks) {
     if (f > 0 && f % 3 === 0) {
       const start = performance.now();
       tick(state, inputs, STEP / 1000);
-      const data = Buffer.from(pack(state, acks ? inputs : undefined));
-      const packet = binaryFrame(seq + 1, data, seq, seq % 20 ? prev : null);
+      const data = snapshot(state, acks ? inputs : undefined);
+      const packet = encode(seq + 1, data, prevTick, seq % 20 ? prev : null);
       costs.push(performance.now() - start);
       seq++;
-      bytes += packet.byteLength;
-      peak = Math.max(peak, state.enemies.length);
-      prev = data;
-      for (const c of players) output(c.down, packet, now, seq % 73 === c.id);
+      if (packet) {
+        bytes += packet.byteLength;
+        prevTick = seq;
+        peak = Math.max(peak, state.enemies.length);
+        prev = data;
+        for (const c of players) output(c.down, packet, now, seq % 73 === c.id);
+      }
     }
     for (const c of players) {
       while (c.down.length && c.down[0].time <= now) {

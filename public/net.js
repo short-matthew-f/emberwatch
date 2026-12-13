@@ -10,6 +10,11 @@ export const STEP = 50;
 const q = (n) => Math.round(n * 100);
 const cd = (n) => Math.max(0, Math.ceil(n * 100));
 export function pack(s, inputs) {
+  return JSON.stringify(snapshot(s, inputs));
+}
+// The network keeps the previous rows for one tick. Never retain live arrays
+// which can be modified by the simulation between snapshots.
+export function snapshot(s, inputs) {
   // Put the mostly stationary defense rows first. Changing mob counts and HP
   // then leave this prefix aligned for the bytewise delta encoder.
   // A bounded, display-only summary between waves. The private claim and
@@ -59,7 +64,7 @@ export function pack(s, inputs) {
     while (mapStats.length < 5) mapStats.push(0);
     mapStats[8] = [+auto, +armed, q(until), count];
   }
-  return JSON.stringify([
+  return [
     s.builds.map((b) => {
       const row = [
         b.id,
@@ -212,14 +217,14 @@ export function pack(s, inputs) {
           mapStats,
           null,
           [],
-          [s.night.stage, s.night.seed, s.players.map((p) => p.picks)],
+          [s.night.stage, s.night.seed, s.players.map((p) => p.picks.slice())],
         ]
       : maps[s.map].beacons || s.campaign || showFinds || mapStats.length > 2
         ? [mapStats]
         : []),
     ...(s.campaign || showFinds
       ? [
-          s.campaign,
+          s.campaign?.slice() ?? null,
           s.phase === "Battle" || !s.campaign
             ? []
             : s.players.map((p) => p.cleared),
@@ -245,7 +250,7 @@ export function pack(s, inputs) {
             : []),
         ]
       : []),
-  ]);
+  ];
 }
 function unpackFind([rarity, slot, stat, value, pattern, origin, awakened]) {
   return {
@@ -570,28 +575,42 @@ export function clock(start) {
 }
 
 export function controls() {
-  let last = "",
+  let last,
     sent = -Infinity,
     seq = 0;
   return (i, now) => {
     const aim = i.fire && !i.auto;
-    const msg = {
-      op: "input",
-      x: Math.min(1, Math.max(-1, q(i.x) / 100)),
-      z: Math.min(1, Math.max(-1, q(i.z) / 100)),
-      fire: i.fire,
-      auto: i.auto,
-    };
-    if (aim) {
-      msg.ax = q(i.ax) / 100;
-      msg.az = q(i.az) / 100;
+    const x = Math.min(1, Math.max(-1, q(i.x) / 100)),
+      z = Math.min(1, Math.max(-1, q(i.z) / 100)),
+      ax = aim ? q(i.ax) / 100 : undefined,
+      az = aim ? q(i.az) / 100 : undefined;
+    if (last && last.fire === i.fire && last.auto === i.auto) {
+      const same = last.x === x && last.z === z;
+      if (
+        same &&
+        last.ax === ax &&
+        last.az === az &&
+        (!(x || z || i.fire) || now - sent < 200)
+      )
+        return;
+      // Throttle continuous aim and stick adjustments, never a key change,
+      // starting/stopping movement or a fire button transition.
+      if (
+        now - sent < 30 &&
+        (same ||
+          ((x || z) &&
+            (last.x || last.z) &&
+            (!Number.isInteger(x) || !Number.isInteger(z))))
+      )
+        return;
     }
-    const key = JSON.stringify(msg);
-    if (key === last && (!(i.x || i.z || i.fire) || now - sent < 200)) return;
-    last = key;
+    last = { op: "input", x, z, fire: i.fire, auto: i.auto, seq: ++seq };
+    if (aim) {
+      last.ax = ax;
+      last.az = az;
+    }
     sent = now;
-    msg.seq = ++seq;
-    return msg;
+    return last;
   };
 }
 
@@ -683,21 +702,30 @@ export function timeline() {
       delay += Math.max(-1, Math.min(8, target - delay));
     }
     offset = Math.min(offset + 0.25, now - stamp);
-    frames.push({
-      state,
-      stamp,
-      now,
-      enemies: new Map(state.enemies.map((e) => [e.id, e])),
-    });
+    const enemies = new Map();
+    for (const enemy of state.enemies) enemies.set(enemy.id, enemy);
+    frames.push({ state, stamp, now, enemies });
     if (frames.length > 8) frames.shift();
     return true;
   }
   function sample(id, input, now, ping) {
     const latest = frames.at(-1);
     const { state } = latest;
-    const elapsed = Math.min(50, Math.max(0, now - (lastTime ?? now)));
+    const frameMs = Math.max(0, now - (lastTime ?? now));
+    const elapsed = Math.min(50, frameMs);
     lastTime = now;
-    playhead = Math.max(playhead, Math.min(latest.stamp, now - offset - delay));
+    // After a burst of delayed packets, catch up gradually instead of
+    // jumping several simulation steps in a single draw. Never extrapolate.
+    const target = now - offset - delay;
+    if (playhead === -Infinity || frameMs > 200 || target - playhead > 300)
+      playhead = Math.min(target, latest.stamp);
+    else {
+      const drift = target - playhead - frameMs;
+      const advance =
+        frameMs +
+        Math.min(frameMs, 100) * Math.max(-0.1, Math.min(0.3, drift / 100));
+      playhead = Math.min(latest.stamp, playhead + advance);
+    }
     const hi = frames.findIndex((f) => f.stamp >= playhead);
     const after = frames[hi],
       before = frames[hi - 1];
@@ -706,6 +734,9 @@ export function timeline() {
         ? frame?.enemies.get(id)
         : frame?.state.players.find((v) => v.id === id);
     }
+    const w = before
+      ? (playhead - before.stamp) / (after.stamp - before.stamp)
+      : 0;
     function interpolate(o, key) {
       if (!before) {
         const a = lookup(after, key, o.id);
@@ -728,10 +759,17 @@ export function timeline() {
         a.dead ||
         b.dead ||
         o.dead ||
-        Math.hypot(a.x - b.x, a.z - b.z) > 8
+        (a.x - b.x) ** 2 + (a.z - b.z) ** 2 > 64
       )
         return o;
-      const w = (playhead - before.stamp) / (after.stamp - before.stamp);
+      if (
+        key === "enemies" &&
+        a.x === b.x &&
+        a.z === b.z &&
+        o.x === a.x &&
+        o.z === a.z
+      )
+        return o;
       const pos = { ...o, x: a.x + (b.x - a.x) * w, z: a.z + (b.z - a.z) * w };
       if (key === "players" && maps[state.map].bridge)
         pos.deck = !!(

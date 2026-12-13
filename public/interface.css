@@ -1313,6 +1313,16 @@ button .emblem {
 .preferences label input[type="range"] {
   width: 51%;
 }
+.preferences .mix select {
+  width: 60%;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid #8d826c;
+  border-radius: 6px;
+  background: #071423;
+  color: #ffdd92;
+  font: inherit;
+}
 .preferences .coachOption {
   line-height: 1.4;
 }
