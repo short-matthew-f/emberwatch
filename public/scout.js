@@ -103,6 +103,11 @@ export function mountScout(hud, view) {
         if (!pt.hidden) dot(pt, 1.4, works[s.map].color);
         if (pt.end) dot(pt.end, 1, "#bdf5fc");
       }
+    ctx.fillStyle = "#66ffdd";
+    for (const { x, z, span } of biome.footbridges) {
+      for (const side of [-1, 1])
+        ctx.fillRect(x - span, z + side - 0.25, span * 2, 0.5);
+    }
     for (const [x, z] of biome.perches) dot({ x, z }, 0.95, "#ffda86");
     const { x, z, halfWidth: w, halfDepth: h } = frame;
     ctx.fillStyle = "#fff2";

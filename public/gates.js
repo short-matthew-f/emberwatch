@@ -1,7 +1,7 @@
 import { eligible, windowSeconds } from "./diversions.js";
 import { forecast, objectiveFor, siegeLoss, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
-import { gates, enemies } from "./tactics.js";
+import { gates, enemies, eventBrief } from "./tactics.js";
 import { variants, rushAgreed } from "./difficulty.js";
 
 const priority = [3, 11, 10, 9, 7, 5, 6, 4, 8, 2, 1, 0];
@@ -91,7 +91,7 @@ export function gateDetail(s, i) {
       : "") + formationNote(g);
   return `<div class="gateTabs" role="group" aria-label="Choose a gate">${tabs}</div>
    <div class="gateHeading"><span>${maps[s.map].name} &nbsp; ◆ &nbsp; ${gates[i]} gate</span><b>${rushAgreed(s) ? "Rush · " : ""}${g.count} incoming</b></div>
-   ${terrain ? `<div class="formationNote">${terrain}</div>` : ""}${travel}${note ? `<div class="formationNote">${note}</div>` : ""}
+   ${eventBrief(s, i)}${terrain ? `<div class="formationNote">${terrain}</div>` : ""}${travel}${note ? `<div class="formationNote">${note}</div>` : ""}
    <div class="gateColumns">
    <section><h3>Enemy mix</h3><ul class="gateRoster">${roster}</ul>${elites ? `<div class="gateElites">${elites}</div>` : ""}</section>
    <section><h3>Spawn order <small>From wave start</small></h3>

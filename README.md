@@ -2,6 +2,15 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Expedition playtest · v4.8.0-beta.1
+
+[See the new heroes, bridges, towers and balance results](docs/expedition/README.md).
+
+- Check **N** on wave five of the Keep with three or four players. A forward defense can interrupt the new siege. Hexers split their casts and favor upgraded towers away from heroes. Saboteurs prioritize costly, damaged defenses.
+- Cross turquoise bridges on foot in Citadel, Vale, Bastion and Crown. Ten more gold terraces across Frostspire, Vale and Bastion grant +2 ranged reach.
+- Game Night adds two seeded challenges per battlefield. Defend every base without a breach on waves two and four for bonus gold. Choose a pact after the second boss to modify dashes or active skills.
+- The new playtest harness compares different building habits and equipment, counts damage to all three bases and carries Game Night choices through an entire run. Run `npm run playtest -- 0,01,012,0123 night 6 1867` to simulate parties of one through four.
+
 ## Elements, battlefields and awakened relics · v4.7.0-beta.1
 
 ### Tower combinations

@@ -250,6 +250,11 @@ export function landscape(map, id) {
   elevationProfile(map, id);
   map.shelves = shelves[id];
   map.basins = basins[id] || [];
+  map.footbridges = map.crossings.map(([index, z]) => {
+    const basin = map.basins[index];
+    const [x, , a] = basin;
+    return { basin, x, z, span: a + 0.75, rail: 0.86 };
+  });
   const profile = profiles[id];
   map.profile = profile;
   map.halfX = Math.max(...profile.flatMap((row) => row.slice(1)));
@@ -276,7 +281,7 @@ export function inland(map, x, z, margin = 0) {
   return x >= lo + margin && x <= hi - margin;
 }
 export const heroMargin = 0.32;
-export function constrain(map, point) {
+export function constrain(map, point, oldX = point.x, oldZ = point.z) {
   point.z = Math.max(2 - map.halfZ, Math.min(map.halfZ - 2, point.z));
   // Project onto the nearest rim along the radius. The same function is used
   // by local prediction, authoritative movement and checkpoint migration.
@@ -285,6 +290,22 @@ export function constrain(map, point) {
       dz = point.z - z,
       d = Math.hypot(dx / (a + heroMargin), dz / (b + heroMargin));
     if (d < 1) {
+      // Enter through either mouth. A diagonal dash slides along the rail.
+      // The pool remains a no-build zone, even underneath the deck.
+      const bridge = map.footbridges.find(
+        (v) => v.basin[0] === x && v.basin[1] === z,
+      );
+      if (
+        bridge &&
+        Math.abs(oldX - x) <= bridge.span + 1.2 &&
+        Math.abs(oldZ - bridge.z) <= bridge.rail + 1e-6
+      ) {
+        point.z = Math.max(
+          bridge.z - bridge.rail,
+          Math.min(bridge.z + bridge.rail, point.z),
+        );
+        continue;
+      }
       point.x = x + (d ? dx / d : a + heroMargin);
       point.z = z + (d ? dz / d : 0);
     }

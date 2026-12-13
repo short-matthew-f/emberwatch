@@ -12,6 +12,24 @@ export function elevationSymbols(map, pt, scale) {
       ? `<polyline points="${map.diversion.spur.map(pt).join(" ")}" fill="none" stroke="#70efd9" stroke-width="2" stroke-dasharray="3 2"/>`
       : "") +
     crossing +
+    map.footbridges
+      .map(
+        ({ x, z, span }) =>
+          '<g transform="translate(' +
+          pt([x, z]) +
+          ") scale(" +
+          scale +
+          ')"><title>Footbridge · Heroes only</title><path d="M-' +
+          span +
+          " -1H" +
+          span +
+          "M-" +
+          span +
+          " 1H" +
+          span +
+          '" stroke="#66ffdd" stroke-width=".7"/></g>',
+      )
+      .join("") +
     map.perches
       .map(
         (p) =>

@@ -8,7 +8,15 @@ const features = {
       [-10, -9],
     ],
   },
+  2: {
+    perches: [
+      [-7, -14],
+      [-15, 0],
+      [7, -12],
+    ],
+  },
   3: {
+    crossings: [[2, 4]],
     perches: [
       [-25, -10.5],
       [16.5, -5.5],
@@ -25,11 +33,29 @@ const features = {
     ],
   },
   5: {
+    crossings: [[2, 0]],
     perches: [
       [-14, -13.5],
       [-25.5, 5],
       [19.5, 6.5],
     ],
+  },
+  6: {
+    perches: [
+      [-4, -22],
+      [-13, 1],
+      [16, 4],
+    ],
+    crossings: [[2, 1.8]],
+  },
+  7: {
+    perches: [
+      [-5, -26],
+      [25, -11],
+      [-18, 3],
+      [18, 2],
+    ],
+    crossings: [[3, 15]],
   },
 };
 export const perchRadius = 1.26,
@@ -37,7 +63,7 @@ export const perchRadius = 1.26,
   perchHeight = 1.18,
   reachBonus = 2;
 export function elevationProfile(map, id) {
-  Object.assign(map, { perches: [] }, features[id]);
+  Object.assign(map, { perches: [], crossings: [] }, features[id]);
 }
 export function highGround(map, x, z) {
   for (const [a, b] of map.perches)

@@ -72,7 +72,14 @@ import {
   isBoon,
   castDuration,
 } from "./encounters.js";
-import { itinerary, offers, pending, nightKit } from "./night.js";
+import {
+  itinerary,
+  offers,
+  pending,
+  nightKit,
+  nightEvent,
+  eventPrize,
+} from "./night.js";
 import { validCall } from "./signals.js";
 import {
   campaignRecord,
@@ -491,6 +498,7 @@ function applyDraft(s, p) {
   const kit = nightKit(s, p);
   outfit(p, kit);
   // A drafted technique is available immediately regardless of campaign gates.
+  p.pact = kit.pact;
   p.technique = kit.technique || 0;
   p.art = kit.art || 0;
   p.rune = kit.rune || 0;
@@ -598,7 +606,7 @@ const intervalOf = (w) => Math.max(0.39, 1.03 - w * 0.085);
 const waveSize = (s) =>
   s.night
     ? Math.round(
-        (52 + 6 * s.wave + 3 * s.night.stage + (s.players.length - 1) * 3) /
+        (72 + 6 * s.wave + 3 * s.night.stage + (s.players.length - 1)) /
           intervalOf(s.wave),
       )
     : 7 + s.wave * 5 + Math.floor((s.players.length - 1) * s.wave * 1.5);
@@ -1056,6 +1064,7 @@ export function act(s, p, a) {
         p.volley = 3;
         effect(s, p, 0xffd06c, 1.4);
       }
+      if (p.pact === "tempo") p.artTime = Math.max(0, p.artTime - 1.5);
       if (p.technique === 1) heal(p, p.max * 0.06);
       if (p.technique === 2) {
         const b = s.builds
@@ -1084,16 +1093,24 @@ const pressure = [0.14, 0.7, 0.96, 0.52, 0.91, 0, 1.36, 0.35];
 // are still simple. Preserve spawn counts, hunt slots and kill income.
 export const opening = (s) => !!s.campaign && s.mode === 0 && s.map <= 3;
 const openingHealth = [0.22, 0.34, 0.43, 0.36];
+// Let teams establish a line, then press the Keep, Mines and Temple.
+function teamPressure(s, party) {
+  if (!s.campaign || s.mode !== 0 || s.wave < 3) return 1;
+  const extra = [0.16, 0.08, 0, 0, 0.11][s.map] || 0;
+  return 1 + extra * party * Math.min(1, (s.wave - 2) / 2);
+}
 // One ordinary slot becomes a siege Invoker. Measure from the crystal so
 // different gate lengths and rounded turns share the same targeting rule.
 export const siegeSlot = 13,
   siegeTime = 3,
   siegeLoss = 110;
 export function siegeRune(s) {
-  if (s.map < 1 || s.map > 4 || s.wave < 3) return null;
+  const keep =
+    opening(s) && s.map === 0 && s.players.length >= 3 && s.wave === 5;
+  if (!keep && (s.map < 1 || s.map > 4 || s.wave < 3)) return null;
   const lane = (s.map + s.wave + (s.night?.seed ?? s.roll ?? 0)) % 3;
   const path = maps[s.map].paths[lane];
-  let left = s.map === 4 ? 16 : 12;
+  let left = keep || s.map === 4 ? 16 : 12;
   for (let i = path.length - 1; i > 0; i--) {
     const [x, z] = path[i],
       [a, b] = path[i - 1],
@@ -1108,6 +1125,17 @@ function scheduled(s, n) {
   const rune = n === siegeSlot && siegeRune(s);
   if (rune) return { lane: rune.lane, route: rune.lane, type: 8, siege: true };
   const w = s.wave;
+  // A timed column from one advertised gate. Reuse ordinary slots, keeping
+  // the final formations, siege casts and bosses intact.
+  if (s.night && n >= 50 && n <= 54) {
+    const event = nightEvent(s.night, w);
+    if (event)
+      return {
+        lane: event.lane,
+        route: event.lane,
+        type: event.column[54 - n],
+      };
+  }
   // Pair existing slots. Move the pair together, even at the central fork.
   // Other gates keep their own escorts, bosses, hunt slots and flying routes.
   const convoy = w >= 4 && (n === 12 || n === 9);
@@ -1268,6 +1296,7 @@ function spawn(s, add) {
   const max = Math.round(
     (42 + w * 17 + w * w * 2) *
       (1.75 + 1.5 * party) *
+      teamPressure(s, party) *
       (elite ? 2.25 : 1) *
       (opening(s)
         ? type === 3
@@ -1285,7 +1314,7 @@ function spawn(s, add) {
       (s.night
         ? s.map === 5 && !party
           ? 0.87
-          : 1 + party * ramp * [0.2, 0.11, 0.08, 0.24, 0.05][s.night.stage]
+          : 1 + party * ramp * [0.2, 0.11, 0.08, 0.08, 0.05][s.night.stage]
         : 1) *
       (1 + 0.31 * (s.players.length - 1)) *
       ([1, 1.4, 1.95, 1][s.mode] + pressure[s.map] * party * ramp),
@@ -1379,7 +1408,7 @@ export function move(p, i, dt, map = 0) {
   if (traverseBridge(maps[map], p, oldX, oldZ)) return;
   slideAlongCut(maps[map], p, oldX, oldZ);
   keepOffRamps(maps[map], p, oldZ);
-  constrain(maps[map], p);
+  constrain(maps[map], p, oldX, oldZ);
 }
 // Plated Brutes can take a full stun, then get three seconds to move.
 // A defense breaking their armor immediately removes that protection.
@@ -1815,6 +1844,20 @@ function castArt(s, p) {
   }
   p.mana -= artCost;
   p.artTime = artCooldown;
+  if (p.pact === "mend") {
+    for (const b of s.builds)
+      if (b.hp > 0 && b.hp < b.max && distance(b, p) <= 6) {
+        heal(b, Math.ceil(b.max * 0.12));
+        effect(s, b, 0x75ffe3, 1.2);
+      }
+  }
+  if (p.pact === "echo") p.skill = Math.max(0, p.skill - 4);
+  if (p.pact === "winter") {
+    for (const e of s.enemies)
+      if (e.hp > 0 && e.type !== 3 && distance(e, p) <= 6)
+        e.slow = Math.max(e.slow, 2);
+    effect(s, p, 0x80eaff, 6);
+  }
   effect(s, p, color, 2.3);
   if (p.rune === 1) p.dash = 0;
   if (p.rune === 2)
@@ -2630,6 +2673,39 @@ function clearHex(s, b) {
   effect(s, b, 0x6fffd4, HEX_RADIUS);
 }
 // One cast per enemy. A successful interrupt uses up the cast too.
+// Lock once, so walking into the ring is always a reliable counter.
+function hexChoice(s, e) {
+  let best,
+    score = -Infinity;
+  for (const b of s.builds) {
+    if (
+      b.type === 3 ||
+      !attackable(b) ||
+      b.hp <= 0 ||
+      b.delay ||
+      b.hex ||
+      separateLevels(maps[s.map], e, b)
+    )
+      continue;
+    const d = distance(e, b);
+    if (
+      d >= 8 ||
+      s.enemies.some((other) => other.hp > 0 && other.hexTarget === b.id)
+    )
+      continue;
+    const exposed = guarded(s, b) ? 0 : 20;
+    const value =
+      exposed +
+      2 * (b.level || 1) +
+      Math.min(3, (b.damage || 0) / 1200) -
+      d * 0.35;
+    if (value > score) {
+      best = b;
+      score = value;
+    }
+  }
+  return best;
+}
 function counterMove(s, e, dt) {
   if (e.type === CHARGER) {
     if (!e.committed && distance(e, objectiveFor(s, e)) <= 14) {
@@ -2654,13 +2730,7 @@ function counterMove(s, e, dt) {
   }
   if (e.type !== HEXER) return false;
   if (!e.committed && e.stun <= 0) {
-    const b = nearest(
-      s.builds.filter(
-        (b) => b.type !== 3 && attackable(b) && !b.delay && !b.hex,
-      ),
-      e,
-      8,
-    );
+    const b = hexChoice(s, e);
     if (!b) return false;
     e.committed = true;
     e.windup = HEX_CAST;
@@ -2713,6 +2783,9 @@ export function roadTime(s, route) {
   const speed =
     (1.65 + 0.075 * Math.min(18, s.wave)) * (rushAgreed(s) ? rushSpeed : 1);
   return (d - outer + outer / (m.marchPace ?? 1)) / speed;
+}
+function sabotageValue(b) {
+  return (b.spent || 0) * (1 + 2 * (1 - b.hp / b.max));
 }
 function march(s, e, dt, near, banners) {
   const k = e.type;
@@ -2788,7 +2861,8 @@ function march(s, e, dt, near, banners) {
     if (k === 4)
       target = nearby
         .filter((t) => distance(t, e) < 3.6 && t.hp > 0)
-        .sort((a, b) => b.spent - a.spent)[0];
+        // Saboteurs favor a damaged installation before opening a new breach.
+        .sort((a, b) => sabotageValue(b) - sabotageValue(a))[0];
     target ??=
       nearest(
         nearby.filter((b) => b.type === 3 || b.type === 6 || b.type === 22),
@@ -3250,7 +3324,7 @@ export function tick(s, inputs, dt) {
     s.drops = [];
     s.marks = [];
     const bounty = s.hunt === 1;
-    s.gold += 70 + (bounty ? huntGold : 0);
+    s.gold += 70 + (bounty ? huntGold : 0) + eventPrize(s.night, s.lastWave);
     s.hunt = 0;
     for (const b of s.builds) {
       delete b.hex;

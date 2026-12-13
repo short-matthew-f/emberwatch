@@ -55,7 +55,7 @@ export function journey(
     return `<section class="expeditionSetup nightSetup">
   <div class="routeHead">${header}<strong>Five maps · 70–90 min target</strong></div>
   <div class="nightRoad">${itinerary.map(({ map, gold, cap }, i) => `<div style="--region:${maps[map].tint}">${glyph(landmarks[map])}<b>${i + 1} · ${maps[map].name}</b><small>${gold} gold · ${cap} defenses</small></div>`).join("")}</div>
-  <p id="status" aria-live="polite">Start at level 1. Choose a path, a dash technique and a relic as you play. Defeat ends the run. No carryover or solo autosave. Your campaign stays safe.</p>
+  <p id="status" aria-live="polite">Start at level 1. Draft skills, relics and a pact. Guard every base on waves 2 and 4 for extra gold. Defeat ends the run. No autosave or campaign changes.</p>
   <button class="primary" id="${action}">${action === "enter" ? "Start Game Night" : "Create Game Night room"}</button></section>`;
   const route = record
     ? chapters

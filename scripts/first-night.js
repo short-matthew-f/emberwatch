@@ -52,6 +52,7 @@ export function night(
   patternPlan,
   specPlan,
   targetMode = 0,
+  overrides = {},
 ) {
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
@@ -61,6 +62,7 @@ export function night(
   let hunts = 0;
   const options = {
     ...styles[style],
+    ...overrides,
     targetMode,
     initial: fresh(
       map,
@@ -108,7 +110,17 @@ export function night(
           save.spec =
             level(save.xp) >= 3 ? code : pathCodes[rootOf(code) - 1][0];
         }
-        act(s, p, { op: "loadout", load: kit(p.hero, save) });
+        const load = kit(p.hero, save);
+        if (overrides.bare)
+          Object.assign(load, {
+            stats: [0, 0, 0, 0, 0],
+            relic: false,
+            awakened: false,
+            setCode: 0,
+            rune: 0,
+          });
+        const reason = act(s, p, { op: "loadout", load });
+        if (reason) throw Error(reason);
       }
     },
     waveStats(s) {

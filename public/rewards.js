@@ -144,7 +144,7 @@ export function nightPrize(s) {
         '">◆</span>',
     )
     .join("");
-  return `<section class="treasure nightPrize" style="--glow:#8be9df">${halo(icon)}<div class="treasureText"><small>Game Night · ${stage + 1} of ${itinerary.length}</small><strong>${next ? "Next · " + maps[next.map].name : "Watch complete"}</strong><p>${!next ? "Your party defended all five maps." : stage === 0 ? "Choose a boss relic when your party arrives." : "Your party keeps its draft for the next defense."}</p><div class="nightTrail" aria-hidden="true">${stages}</div></div></section>`;
+  return `<section class="treasure nightPrize" style="--glow:#8be9df">${halo(icon)}<div class="treasureText"><small>Game Night · ${stage + 1} of ${itinerary.length}</small><strong>${next ? "Next · " + maps[next.map].name : "Watch complete"}</strong><p>${!next ? "Your party defended all five maps." : stage === 0 ? "Choose a boss relic when your party arrives." : stage === 1 ? "Pick a pact on arrival to change how your skills work." : "Your party keeps its draft for the next defense."}</p><div class="nightTrail" aria-hidden="true">${stages}</div></div></section>`;
 }
 export function findLine(p, own = false) {
   const f = p.find;

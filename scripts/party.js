@@ -203,6 +203,9 @@ export function simulate(
     useDash = false,
     initial,
     onBuild,
+    afterBuild,
+    drift = false,
+    learn = false,
     waveStats,
   } = {},
 ) {
@@ -247,25 +250,37 @@ export function simulate(
     const plan = (
       layout ?? (newOpening ? [...opening, ...usual] : usual)
     ).slice(0, sites);
-    team.forEach((hero, i) =>
-      join(s, i + 1, heroes[hero].name, {
-        hero,
-        spec: specs[i] ?? 0,
-        level: specs.length ? 6 : 1,
-        stats,
-        relic: mode === 2,
-        origin,
-      }),
-    );
+    if (!s.players.length)
+      team.forEach((hero, i) =>
+        join(s, i + 1, heroes[hero].name, {
+          hero,
+          spec: specs[i] ?? 0,
+          level: specs.length ? 6 : 1,
+          stats,
+          relic: mode === 2,
+          origin,
+        }),
+      );
     const inputs = Object.fromEntries(
       s.players.map((p) => [p.id, { fire: fight, auto: true }]),
     );
+    const orders = plan.map(([x, z, slot], i) => {
+      if (!drift || i % 3 === 0) return [x, z, slot];
+      // Learn by trial and error. Some sites waste reach or hit blocked ground.
+      const a = Math.random() * Math.PI * 2;
+      return [
+        Math.round(x + 2.5 * Math.sin(a)),
+        Math.round(z + 2.5 * Math.cos(a)),
+        slot,
+      ];
+    });
     let downs = 0,
       time = 0,
       lost = 0;
     for (let w = 1; w <= 6; w++) {
       onBuild?.(s);
-      for (const [j, [x, z, slot]] of plan.entries()) {
+      for (const [j, [x, z, slot]] of orders.entries()) {
+        if (learn && j >= w + 2) break;
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
         // Aim ballistas into the canal or at the western bend on the Citadel.
         const heading =
@@ -289,7 +304,7 @@ export function simulate(
           heading,
         });
       }
-      if (upgrades)
+      if (upgrades && (!learn || w >= 4))
         for (const b of s.builds) {
           const owner = s.players.find((p) => p.id === b.owner);
           // Keep the original six signature choices as a comparison group.
@@ -309,6 +324,7 @@ export function simulate(
               { op: "priority", id: b.id, mode: targetMode },
             );
         }
+      afterBuild?.(s);
       if (rush && (s.wave === 2 || s.wave === 4))
         for (const p of s.players)
           act(s, p, { op: "rush", wave: s.wave, map: s.map, yes: true });
@@ -371,7 +387,7 @@ export function simulate(
       seed,
       active,
       win: +(s.phase === "Victory"),
-      hp: Math.min(s.hp / 10, s.ward / 8.5),
+      hp: Math.min(s.hp / 10, s.ward / 8.5, s.spire / 8.5),
       downs,
       lost,
       time: Math.round(time / 20),

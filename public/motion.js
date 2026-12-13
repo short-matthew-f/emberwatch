@@ -31,6 +31,22 @@ export function walk(m, o, dt, time, travel, reduced) {
   body.position.y += hovering
     ? 0.42 + lift * 0.17
     : Math.abs(gait) * (runner ? 0.13 : heavy ? 0.052 : 0.078);
+  if (body.userData.wand) {
+    const cast = !frozen && o.hexTarget ? 1 : 0;
+    body.userData.wand.rotation.x = cast * (0.63 + 0.16 * lift);
+    body.userData.wand.position.y = 0.96 + cast * 0.35;
+    body.rotation.x -= cast * 0.14;
+  }
+  if (body.userData.flag)
+    body.userData.flag.rotation.y = lift * 0.32 - weight * 0.64;
+  if (!frozen && o.type === 10) {
+    if (o.windup) {
+      body.position.y -= 0.12;
+      body.rotation.x += 0.36;
+      body.rotation.z += 0.035 * Math.sin(time * 0.05);
+    }
+    if (o.rushing) body.rotation.x += 0.18;
+  }
   if (feet)
     for (const foot of feet) {
       const { side, rest } = foot.userData;

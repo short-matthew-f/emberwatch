@@ -10,7 +10,7 @@ export const works = {
     name: "Lava vent",
     options: ["West", "Center", "East"],
     color: "#ff895a",
-    tip: "Vent the selected road every 12s. The crater shifts each wave. It blocks new builds and stalls towers inside for 3s, but scorches enemies.",
+    tip: "Every 12s, lava scorches foes and stalls towers for 3s. The crater moves each wave.",
   },
   6: {
     name: "Sun shrine",

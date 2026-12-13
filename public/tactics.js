@@ -1,3 +1,4 @@
+import { nightEvent, eventPrize } from "./night.js";
 import { landmarks, works } from "./works.js";
 import { diversionOpen } from "./diversions.js";
 import { elevationSymbols } from "./atlas.js";
@@ -74,7 +75,7 @@ export const enemies = [
   ],
   [
     "Saboteur",
-    "Hunts expensive defenses",
+    "Targets costly, hurt towers",
     "#ff9a78",
     "M14 6a8 8 0 1 1-5 0V4h5zM12 4l4-2m3 1v5m-2-2h5",
   ],
@@ -193,6 +194,7 @@ export function waveRecap(s) {
       loss ? `<span class="breach">${gates[i]} −${loss} HP</span>` : "",
     )
     .join("");
+  const bonus = eventPrize(s.night, r);
   const result =
     r.rush === 1
       ? `<b>Rush +${rushGold(r.wave)} gold</b>`
@@ -201,7 +203,7 @@ export function waveRecap(s) {
         : "";
   return `<div class="waveRecap" aria-label="Previous wave report">
     <strong>Wave ${r.wave}</strong>
-    ${result}${damage || "<span>No breaches</span>"}
+    ${bonus ? "<b>Challenge +" + bonus + " gold</b>" : ""}${result}${damage || "<span>No breaches</span>"}
     ${total ? `<span>${Math.round((100 * r.defense) / total)}% by defenses</span>` : ""}
     ${r.lost ? `<span>${r.lost} ${r.lost === 1 ? "defense" : "defenses"} lost</span>` : ""}
   </div>`;
@@ -242,6 +244,21 @@ function rushOffer(s, id) {
     <div class="rushChoice"><button id="voteRush" type="button" aria-pressed="${p.rushVote}" ${p.ready ? "disabled" : ""}>${action}</button><small role="status">${status}</small></div>
   </div>`;
 }
+export function eventBrief(s, lane) {
+  const e = nightEvent(s.night, s.wave);
+  if (!e || (lane != null && lane !== e.lane)) return "";
+  return (
+    '<div class="eliteBrief"><div><b>' +
+    e.name +
+    " · " +
+    gates[e.lane] +
+    " gate</b> " +
+    e.text +
+    " Keep all bases unharmed this wave for +" +
+    e.gold +
+    " team gold.</div></div>"
+  );
+}
 export function battlePlan(s, id) {
   const { total, gates: lanes, routes } = forecast(s);
   const rows = [3, HEXER, CHARGER, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
@@ -278,7 +295,7 @@ export function battlePlan(s, id) {
     (s.wave === 2
       ? "Chargers rush after a short windup. Slow or stun them, or let them crash into a wall."
       : s.wave === 4
-        ? "A Hexer can silence a defense for 3s. Stand in the pink ring to protect it, or set a tower to Disrupt."
+        ? "Hexers silence exposed upgrades for 3s. Guard the pink ring or use Disrupt."
         : "") ||
     (s.wave === 3
       ? "Brutes resist repeated stuns. Break their blue armor with a tower hit or a wall across the road."
@@ -298,7 +315,7 @@ export function battlePlan(s, id) {
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
- ${rushOffer(s, id)}${orders}<div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
+ ${eventBrief(s)}${rushOffer(s, id)}${orders}<div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates.map((t, i) => `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${t} ›</button>` : t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
  <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeLoss} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
 }

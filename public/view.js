@@ -55,7 +55,7 @@ import {
   bossTransition,
 } from "./combat.js";
 import * as T from "./three.module.js";
-import { batchScenery } from "./scenery.js";
+import { batchScenery, bakeTrim } from "./scenery.js";
 import { cameraFrame, clampCamera, followTarget } from "./camera.js";
 import { maps, heroes } from "./campaign.js";
 import {
@@ -748,6 +748,51 @@ export function createView(root, mapId = 0, sound = () => {}) {
       cloth.scale.x = 1.15 + 0.08 * Math.sin(time * 0.005 + x + z);
     });
     box(g, "#ffbe55", 0, 1.65, 1, 0.3, 0.76, 0.1);
+  }
+  // Shallow boards keep the deck flush with terrain for movement and picking.
+  // Instanced with the shoreline, including the two rows of guiding lights.
+  for (const { x, z, span } of biome.footbridges) {
+    const deck = group(world, x, 0, z);
+    const timber = mapId === 5 ? 0x593c49 : mapId === 7 ? 0x555693 : 0xb36133;
+    const n = Math.ceil(span * 3.6),
+      pitch = (2 * span) / n;
+    for (let j = 0; j < n; j++) {
+      const u = (j + 0.5) * pitch - span;
+      box(
+        deck,
+        j % 3 ? timber : palette(timber, 1.26),
+        u,
+        0,
+        0,
+        pitch - 0.035,
+        0.18,
+        2.54,
+      );
+      for (const side of [-1, 1])
+        box(deck, iron, u, 0.102, side * 0.94, 0.087, 0.025, 0.08);
+    }
+    for (const side of [-1, 1]) {
+      box(deck, iron, 0, 0.05, side * 1.25, 2 * span, 0.28, 0.19);
+      box(deck, "#5dfbd9", 0, 0.22, side * 1.25, 2 * span, 0.055, 0.085);
+      for (let k = 0; k <= 4; k++) {
+        const u = ((k - 2) * span) / 2;
+        box(deck, timber, u, 0.19, side * 1.25, 0.3, 0.9, 0.3);
+        box(deck, gold, u, 0.65, side * 1.25, 0.36, 0.09, 0.36);
+        if (k === 0 || k === 4)
+          mesh(deck, gem, "#85fff0", u, 0.88, side * 1.25, 0.41, 0.59, 0.41);
+      }
+      for (const dir of [-1, 1])
+        box(
+          deck,
+          "#8afff1",
+          side * (span - 1),
+          0.11,
+          dir * 0.25,
+          0.14,
+          0.045,
+          0.72,
+        ).rotation.y = dir * side * 0.71;
+    }
   }
   // Stone steps, the pass below the bridge and castle rooms all use the same
   // placement coordinates as the simulation. No imported meshes or textures.
@@ -1525,7 +1570,76 @@ export function createView(root, mapId = 0, sound = () => {}) {
     box(g, 0x223448, 0, 0.84, 0, 0.79, 0.84, 0.64);
     box(g, gold, 0, 0.67, 0, 0.84, 0.13, 0.68);
     box(g, c, 0, 1.23, 0, 0.97, 0.23, 0.86);
-    box(g, c, 0, 0.87, -0.6, 0.84, 1.03, 0.15).rotation.x = 0.42;
+    const mantle = (g.userData.mantle = group(g, 0, 1.31, -0.38));
+    const lining = [0xffab37, 0xffce56, 0xe095ff, 0x75ffe2, 0x59d9ff, 0xfdf589][
+      p.hero
+    ];
+    for (const side of [-1, 1]) {
+      const x = side * 0.23;
+      box(mantle, c, x, -0.52, 0, 0.49, 1.07, 0.13).rotation.z = side * 0.11;
+      box(mantle, lining, side * 0.47, -0.52, 0, 0.075, 1.08, 0.16).rotation.z =
+        side * 0.11;
+      box(mantle, lining, x, -1, 0, 0.48, 0.095, 0.16).rotation.z = side * 0.21;
+      mesh(mantle, gem, lining, x, -0.83, -0.09, 0.23, 0.31, 0.1);
+    }
+    bakeTrim(mantle, "cape" + p.hero, shapes, materials);
+    // Each silhouette carries a different crest, visible even from behind.
+    if (p.hero === 0) {
+      for (let i = 0; i < 3; i++)
+        ball(
+          g,
+          i === 1 ? 0xffd55c : 0xa72a18,
+          -0.27 + i * 0.16,
+          2.27 + i * 0.06,
+          -0.46,
+          0.19,
+          0.74,
+          0.22,
+        ).rotation.x = -0.92;
+    } else if (p.hero === 1) {
+      cyl(g, 0x224889, 0, 2.19, 0, 1.17, 0.28, 0.67);
+      cyl(g, gold, 0, 2.09, 0, 1.22, 0.11);
+      for (let i = -2; i <= 2; i++)
+        box(
+          g,
+          0xd23928,
+          0,
+          2.42 - 0.04 * i * i,
+          i * 0.19,
+          0.23,
+          0.44,
+          0.21,
+        ).rotation.x = i * 0.22;
+    } else if (p.hero === 2) {
+      cyl(g, 0x562391, 0, 2.17, -0.05, 1.66, 0.14, 0.87);
+      cyl(g, 0x562391, 0, 2.52, -0.15, 1.04, 0.85, 0.11).rotation.x = -0.31;
+      cyl(g, gold, 0, 2.32, -0.08, 0.95, 0.13, 0.89);
+      mesh(g, gem, lining, 0, 2.95, -0.29, 0.29, 0.37, 0.29);
+    } else if (p.hero === 3) {
+      for (let i = -2; i <= 2; i++)
+        ball(
+          g,
+          i % 2 ? 0x1d9357 : 0x85c942,
+          i * 0.2,
+          2.2 - 0.04 * i * i,
+          0.22,
+          0.21,
+          0.47,
+          0.21,
+        ).rotation.z = -i * 0.56;
+      mesh(g, gem, lining, 0, 2.15, 0.5, 0.27, 0.44, 0.25);
+    } else if (p.hero === 4) {
+      const halo = ring(g, lining, 0, 2.32, -0.08, 0.96, 0.075);
+      halo.rotation.x = -1.31;
+      for (const side of [-1, 1])
+        mesh(g, gem, lining, side * 0.88, 2.34, 0, 0.2, 0.52, 0.2);
+    } else {
+      box(g, 0x773623, 0, 1.13, -0.71, 1.05, 0.69, 0.52);
+      for (const side of [-1, 1]) {
+        ball(g, side > 0 ? 0x9aec34 : 0x44dbef, side * 0.34, 1.44, -0.8, 0.44);
+        cyl(g, gold, side * 0.34, 1.71, -0.8, 0.22, 0.18);
+      }
+    }
     ball(g, fur, 0, 1.72, 0, 1.42, 1.18, 1.32);
     ball(g, cream, 0, 1.55, 0.45, 1.06, 0.61, 0.83);
     ball(g, iron, 0, 1.67, 0.81, 0.24);
@@ -1839,15 +1953,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
       ball(g, 0x251635, 0, 1.32, 0.31, 0.9, 0.85, 0.62);
       mesh(g, gem, HEX_COLOR, 0, 1.4, 0.64, 0.49, 0.24, 0.19);
       mesh(g, gem, gold, 0, 0.89, 0.59, 0.33, 0.42, 0.19);
-      cyl(g, gold, -0.8, 0.96, 0, 0.105, 1.47);
+      const wand = (g.userData.wand = group(g, -0.8, 0.96, 0));
+      cyl(wand, gold, 0, 0, 0, 0.105, 1.47);
       for (const side of [-1, 1]) {
         ball(g, 0x50234c, side * 0.69, 0.94, 0.06, 0.42);
         for (const sign of [-1, 1])
           box(
-            g,
+            wand,
             HEX_COLOR,
-            -0.8 + side * 0.18,
-            1.87 + sign * 0.18,
+            side * 0.18,
+            0.91 + sign * 0.18,
             0,
             0.11,
             0.59,
@@ -1858,9 +1973,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
     if (e.type === HERALD) {
       cyl(g, wood, -0.61, 1.27, 0, 0.12, 2.54);
-      box(g, 0xb8272b, -1.03, 2.01, 0, 0.86, 0.84, 0.1);
-      box(g, gold, -1.03, 2.43, 0, 1, 0.12, 0.16);
-      mesh(g, gem, "#ffe675", -1.03, 2.01, 0, 0.44, 0.63, 0.26);
+      const flag = (g.userData.flag = group(g, -0.61, 2.01, 0));
+      box(flag, 0xb8272b, -0.42, 0, 0, 0.86, 0.84, 0.1);
+      box(flag, gold, -0.42, 0.42, 0, 1, 0.12, 0.16);
+      mesh(flag, gem, "#ffe675", -0.42, 0, 0, 0.44, 0.63, 0.26);
+      for (const side of [-1, 1])
+        mesh(flag, gem, gold, -0.42 + side * 0.21, -0.4, 0, 0.42, 0.57, 0.11);
     }
     ball(g, c, 0, 0.69, 0, 1.15, 1.19, 1.03);
     ball(g, 0x23172e, 0, 0.78, 0.31, 0.96, 0.76, 0.69);
@@ -2192,6 +2310,61 @@ export function createView(root, mapId = 0, sound = () => {}) {
     if (b.level >= 2) {
       const low = [13, 19, 29].includes(b.type);
       const rim = b.level === 5 ? 0xffc947 : 0xbfcfe1;
+      // Front-facing rank studs, then a fluted parapet on veteran towers.
+      const enamel = [0x70b4e5, 0xff7324, 0x2edadf, 0xdf71ff][b.branch || 0];
+      for (let j = 0; j < b.level; j++) {
+        const a = (j - (b.level - 1) / 2) * 0.39;
+        mesh(
+          g,
+          gem,
+          rim,
+          Math.sin(a) * 1.04,
+          0.33,
+          Math.cos(a) * 1.04,
+          0.29,
+          0.31,
+          0.29,
+        );
+      }
+      if (b.level >= 3 && !low) {
+        for (let j = 0; j < 6; j++) {
+          const a = (Math.PI / 3) * j + Math.PI / 6;
+          const x = Math.sin(a),
+            z = Math.cos(a),
+            h = 0.57 + 0.22 * (b.level - 3);
+          box(
+            g,
+            iron,
+            0.85 * x,
+            h / 2 + 0.17,
+            0.85 * z,
+            0.27,
+            h,
+            0.24,
+          ).rotation.y = a;
+          box(
+            g,
+            rim,
+            0.85 * x,
+            h + 0.17,
+            0.85 * z,
+            0.32,
+            0.12,
+            0.27,
+          ).rotation.y = a;
+          mesh(
+            g,
+            gem,
+            enamel,
+            0.98 * x,
+            h * 0.58 + 0.17,
+            0.98 * z,
+            0.22,
+            h * 0.7,
+            0.22,
+          );
+        }
+      }
       cyl(g, iron, 0, 0.13, 0, 2.12, 0.15, 0.92, 8);
       ring(g, rim, 0, 0.22, 0, 1.03, 0.086);
       if (b.level >= 4) {
@@ -2486,6 +2659,15 @@ export function createView(root, mapId = 0, sound = () => {}) {
     const grip = body.userData.grip;
     const windup = Math.sin(attack * Math.PI);
     const lift = cast * 1.15;
+    const flutter = settings.reduced ? 0 : Math.sin(currentTime * 0.009 + o.id);
+    body.userData.mantle.rotation.set(
+      0.38 +
+        (o.moving && !settings.reduced ? 0.55 : 0) +
+        flutter * 0.09 +
+        cast * 0.34,
+      flutter * 0.12,
+      windup * 0.22,
+    );
     const pose = [
       [-0.65 * attack, 0.32 * windup, 0.23 * attack],
       [0.78 * windup, -1.85 * attack + 0.7 * windup, -0.67 * windup],
@@ -2496,9 +2678,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
     ][o.hero];
     grip.rotation.set(pose[0] - lift, pose[1], pose[2] - lift * 0.36);
     for (const joint of body.userData.joints) {
-      const stride = o.moving
-        ? 0.67 * joint.userData.sign * Math.sin(currentTime * 0.016)
-        : 0;
+      const stride =
+        o.moving && !settings.reduced
+          ? 0.67 * joint.userData.sign * Math.sin(currentTime * 0.016)
+          : 0;
       if (!joint.userData.arm) {
         joint.rotation.x = stride;
         continue;
@@ -3073,6 +3256,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
           shadow(g, coin ? 0.57 : mob ? 1.24 : 1.82);
           if (player) {
             hero(body, o);
+            bakeTrim(body, "hero" + o.hero, shapes, materials);
             ring(
               g,
               id === o.id ? "#fff4a0" : "#98ddff",
@@ -3092,6 +3276,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
           }
           if (tower) {
             build(body, o);
+            bakeTrim(
+              body,
+              ["keep", o.type, o.branch || 0, o.level].join("-"),
+              shapes,
+              materials,
+            );
             if (o.element) {
               const tint = o.element === 1 ? "#ff8146" : "#69e9ff";
               ring(g, tint, 0, 0.17, 0, 1.07, 0.085);
@@ -3110,9 +3300,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             g,
             0,
             player
-              ? o.hero >= 4
-                ? 3.75
-                : 2.92
+              ? [3.65, 4.5, 4.25, 4.15, 4.25, 4.3][o.hero]
               : tower
                 ? 2.91
                 : 1.9 * body.scale.x,

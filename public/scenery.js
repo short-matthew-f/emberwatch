@@ -118,3 +118,45 @@ export function batchScenery(world, scene, materials) {
     }
   };
 }
+
+// Merge only rigid, opaque children. Moving joints, articulated turrets,
+// equipment and glow layers keep their own transforms and materials.
+export function bakeTrim(group, key, shapes, materials) {
+  const rigid = group.children.filter(
+    (m) =>
+      m.isMesh && m.material.isMeshLambertMaterial && !m.material.transparent,
+  );
+  if (rigid.length < 2) return;
+  if (!shapes.has(key)) {
+    const pos = [],
+      colors = [],
+      v = new T.Vector3();
+    for (const m of rigid) {
+      m.updateMatrix();
+      const {
+        index,
+        attributes: { position },
+      } = m.geometry;
+      const { r, g, b } = m.material.color;
+      for (let i = 0; i < (index || position).count; i++) {
+        v.fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(
+          m.matrix,
+        );
+        pos.push(v.x, v.y, v.z);
+        colors.push(r, g, b);
+      }
+    }
+    const geo = new T.BufferGeometry();
+    geo.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    shapes.set(key, geo);
+  }
+  if (!materials.has("trim"))
+    materials.set(
+      "trim",
+      new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+    );
+  group.remove(...rigid);
+  group.add(new T.Mesh(shapes.get(key), materials.get("trim")));
+}

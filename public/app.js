@@ -88,10 +88,16 @@ import {
   runes,
   runeLevel,
 } from "./arts.js";
-import { pending, offers } from "./night.js";
+import { pending, offers, nightEvent } from "./night.js";
 import { renown, techniques } from "./watch.js";
 import { towerPaths, pathPanel, upgradeButtons } from "./defense-paths.js";
-import { targeting, battlePlan, waveRecap } from "./tactics.js";
+import {
+  targeting,
+  battlePlan,
+  waveRecap,
+  gates,
+  eventBrief,
+} from "./tactics.js";
 import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import {
   huntTarget,
@@ -1075,11 +1081,12 @@ function runChoices() {
       "Choose a combat dash",
       "Choose a relic",
       "Choose a charm rune",
+      "Choose a pact",
     ][step] || "Choose a boon";
   modal(
     ready ? label : "Run choices",
     `<p>Game Night · Map ${s.night.stage + 1}/5 · ${heroes[p.hero].name} · Level ${p.level}</p>
- ${ready && step === 2 ? `<p>B · ${artCost} mana · ${artCooldown}s cooldown · Your Q skill stays equipped.</p>` : ""}
+ ${eventBrief(s)}${ready && step === 2 ? `<p>B · ${artCost} mana · ${artCooldown}s cooldown · Your Q skill stays equipped.</p>` : ""}
  <div class="nightCards">${cards.map(({ name, text }, i) => `<button data-pick="${i}"><strong>${name}</strong><span>${text}</span></button>`).join("")}</div>
  ${ready ? "<p>This choice lasts for the rest of the run.</p>" : ""}
  ${earned.length ? `<details ${ready ? "" : "open"}><summary>Selected · ${step}</summary>${earned.map(({ name, text }) => `<p><b>${name}</b> · ${text}</p>`).join("")}</details>` : ready ? "" : "<p>Clear the opening wave to unlock your path.</p>"}
@@ -2041,6 +2048,7 @@ function updateUI(b, point) {
       (b.damage || 0) + " damage · " + (b.kills || 0) + " kills",
     );
   }
+  const event = !battle && nightEvent(s.night, s.wave);
   const danger =
     battle &&
     ((!sovereigns && threatHint(s)) ||
@@ -2088,6 +2096,19 @@ function updateUI(b, point) {
               ? " · Tap to place"
               : " · Click to place")
         : danger ||
+          (!b &&
+            event &&
+            event.name +
+              " · " +
+              gates[event.lane] +
+              " gate · No breaches for +" +
+              event.gold +
+              " gold") ||
+          (!b &&
+            !battle &&
+            maps[s.map].footbridges.length &&
+            s.wave === 1 &&
+            "Cross turquoise bridges on foot · Gold terraces give +2 ranged reach") ||
           (!b && p.deck && "High bridge · Leave by either ramp") ||
           (!b &&
             inCut(maps[s.map], p.x, p.z) &&
