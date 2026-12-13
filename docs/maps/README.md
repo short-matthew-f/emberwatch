@@ -1,8 +1,14 @@
 # Emberwatch campaign atlas
 
-All eight battlefields in campaign order. Skyreach shows the **v4.5 beta** and the other maps show v4.4. The HUD is hidden. These are preview images of a newer build than the game on this branch. Select any screenshot to open the full-size image.
+All eight battlefields in campaign order, with the HUD hidden. Frostspire and Sunken Citadel show the **v4.6 beta**, Skyreach shows v4.5 and the other maps show v4.4. These previews are ahead of the game code on this branch. Select any screenshot to open it at full size.
 
 [Keep](#1-emberfall-keep) · [Mines](#2-hollow-mines) · [Pass](#3-frostspire-pass) · [Citadel](#4-sunken-citadel) · [Temple](#5-skyreach-temple) · [Vale](#6-sunfall-vale) · [Bastion](#7-moonrift-bastion) · [Crown](#8-the-ashen-crown)
+
+### Divert the center column
+
+[Drawbridge](#3-frostspire-pass) · [Floodgate](#4-sunken-citadel) · [Compare the previous layouts](https://github.com/short-matthew-f/emberwatch/blob/be024d57bdd139a2880270554e9f31511e48017d/docs/maps/README.md)
+
+Press **E** or tap the mechanism during building to turn on **Auto** for the map. For manual timing, leave Auto off and press **E** during combat from anywhere. The first eligible enemy to reach the fork starts a **10-second window**. Everyone who turns follows the teal arrows all the way back to the main road. The party gets one free use per wave. Bosses, flyers and siege Invokers keep their usual routes.
 
 ### A bridge you can defend
 
@@ -40,11 +46,17 @@ The right column drops into the rail cutting. Use the ramps at either end to get
 
 [![Three snowy routes feed the crossing between four raised ice shelves.](03-frostspire-pass.jpg)](03-frostspire-pass.jpg)
 
-Ice slows your hero in the north. Which lane can your defenses hold while you cross the river?
+[![The lowered drawbridge carries center troops west around the ice shelf.](03-drawbridge.jpg)](03-drawbridge.jpg)
+
+The **drawbridge** sends troops west, adding about **10 seconds** for a wave-one Grunt. Try splash damage where the two columns meet. If that defense is struggling, leave the bridge raised to spread the pressure.
 
 ## 4. Sunken Citadel
 
 [![The gold Ward sits behind the western lagoon. Two roads approach the blue Crystal from opposite directions.](04-sunken-citadel.jpg)](04-sunken-citadel.jpg)
+
+[![The floodgate opens onto a teal road that curls around the eastern wall.](04-floodgate.jpg)](04-floodgate.jpg)
+
+The **floodgate** sends troops around the eastern wall before they rejoin the red carpet, adding about **11 seconds** for a wave-one Grunt. Use that time to repair defenses at the Ward or cover the long bend from the eastern overlook.
 
 Follow the red carpet through the open castle hall. The sluice reaches the Crystal in about **20 seconds**. The eastern canal takes **46 seconds**. Keep a reserve for the second arrival while the west column circles the lagoon toward the Ward. High tide slows defenses in the lower court.
 
