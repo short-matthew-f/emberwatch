@@ -915,3 +915,270 @@ button .shard {
     0 0 7px color-mix(in srgb, var(--accent) 45%, transparent)
   );
 }
+
+/* Set emblems stay distinct from the rarity color of the item. */
+#armory .setCrest {
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+}
+#armory .setBadge {
+  display: inline-grid;
+  vertical-align: middle;
+  margin-left: 5px;
+}
+#armory .packGrid .setBadge {
+  position: absolute;
+  left: 4px;
+  top: 4px;
+  margin: 0;
+}
+#armory .packGrid button .setCrest {
+  position: static;
+  width: 16px;
+  height: 16px;
+}
+#armory button.inspectSet {
+  background: #0a152988;
+  border: 1px solid #536881;
+  font-size: 13px;
+  gap: 0.4em;
+  padding: 0.38em;
+}
+.setBook {
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+.setIntro {
+  display: flex;
+  align-items: baseline;
+  gap: 1em;
+  flex-wrap: wrap;
+}
+#armory .setIntro h3 {
+  color: var(--gold);
+  font-family: Cap;
+  margin: 0;
+}
+#armory .setBook p {
+  margin: 0;
+  color: #c0d3e6;
+  line-height: 1.36;
+}
+.setCards,
+.setPieces {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#armory .setCards button {
+  --tint: color-mix(in srgb, var(--hue) 22%, transparent);
+  background:
+    radial-gradient(120% 55% at 15% 0%, var(--tint), transparent 80%),
+    linear-gradient(155deg, #16273b, #0d1829);
+  border-color: color-mix(in srgb, var(--hue) 37%, #26374a);
+  border-radius: 12px;
+  display: grid;
+  grid-template-rows: auto auto 1fr 1fr auto;
+  gap: 12px;
+  align-items: start;
+  justify-content: stretch;
+  text-align: left;
+  padding: 16px;
+  min-width: 0;
+  white-space: normal;
+}
+#armory .setCards button[aria-pressed="true"] {
+  border-color: var(--hue);
+  box-shadow:
+    inset 0 0 0 2px var(--tint),
+    0 4px 18px #070f2073;
+}
+#armory .setCards button:hover {
+  filter: brightness(1.12);
+}
+.setTitle {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--hue);
+}
+#armory .setTitle .setCrest {
+  width: 50px;
+  height: 50px;
+  background: linear-gradient(#0d1b2e, #142134);
+  border: 1px solid var(--hue);
+  border-radius: 50%;
+  padding: 6px;
+  box-shadow: 0 0 14px var(--tint);
+}
+.setTitle strong {
+  font: 20px Cap;
+  display: block;
+}
+.setTitle b {
+  margin-left: auto;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+#armory .setTitle small {
+  color: #dfeaf1;
+}
+.setTrack {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+}
+.setTrack i {
+  height: 5px;
+  background: #41536c;
+  border-radius: 5px;
+}
+.setTrack i.filled {
+  background: var(--hue);
+  box-shadow: 0 0 8px var(--tint);
+}
+.setTier {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px;
+}
+.setTier b {
+  font-size: 14px;
+  color: #dbe7f3;
+}
+#armory .setTier p {
+  grid-column: 1/-1;
+  font-size: 14px;
+}
+#armory .setTier.enabled :is(b, small) {
+  color: var(--hue);
+}
+#armory .setTier.enabled p {
+  color: #fff;
+}
+.setSource {
+  display: grid;
+  gap: 4px;
+  border-top: 1px solid #34485c;
+  padding-top: 9px;
+}
+.setSource b {
+  font-size: 13px;
+  color: var(--hue);
+}
+#armory .setSource small {
+  font-size: 12px;
+  line-height: 1.35;
+}
+.setForge {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #45586b;
+  border-radius: 10px;
+  background: #07142488;
+}
+.setPieces {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#armory .setPieces button {
+  gap: 10px;
+  text-align: left;
+  justify-content: flex-start;
+  background: #162a40;
+  border-color: #445e78;
+  padding: 7px 11px;
+}
+#armory .setPieces .lootArt {
+  width: 35px;
+}
+.setPieces small {
+  display: block;
+}
+.setAction {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 56px;
+}
+.setAction strong {
+  display: block;
+  color: var(--gold);
+}
+.setPreview {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+#imprint {
+  flex: none;
+  min-width: 164px;
+}
+@media (max-width: 940px) {
+  .setCards,
+  .setPieces {
+    gap: 7px;
+  }
+  #armory .setCards button {
+    padding: 11px;
+    gap: 9px;
+  }
+  .setTitle strong {
+    font-size: 16px;
+  }
+  .setTitle {
+    gap: 7px;
+  }
+  #armory .setTitle .setCrest {
+    width: 36px;
+    height: 36px;
+    padding: 4px;
+  }
+  #armory .setTier p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 760px) {
+  .setCards {
+    grid-template-columns: 1fr;
+  }
+  #armory .setCards button {
+    grid-template-rows: auto;
+    gap: 8px;
+  }
+  .setIntro {
+    gap: 4px;
+  }
+  .setPieces {
+    grid-template-columns: 1fr 1fr;
+  }
+  #armory .setPieces button {
+    padding: 6px;
+    gap: 6px;
+  }
+  .setAction {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #armory .forgeTabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #armory .forgeTabs button {
+    font-size: clamp(11px, 3vw, 14px);
+    padding: 8px 1px;
+    white-space: normal;
+  }
+  .setForge {
+    padding: 9px;
+  }
+  #armory .gear .setBadge {
+    display: block;
+    margin: auto;
+  }
+}

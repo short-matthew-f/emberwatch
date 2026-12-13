@@ -181,6 +181,7 @@ export function simulate(
     intermittent = false,
     transform = false,
     useArts = false,
+    useDash = false,
     initial,
     onBuild,
     waveStats,
@@ -295,6 +296,14 @@ export function simulate(
               }
             }
             if (active) drive(s, p, inputs[p.id], p.slot);
+            if (
+              useDash &&
+              !p.dash &&
+              s.enemies.some(
+                (e) => e.hp > 0 && distance(e, p) < heroes[p.hero].reach,
+              )
+            )
+              act(s, p, { op: "dash" });
             if (
               p.skill <= 0 &&
               i >= 30 + p.slot * 15 &&

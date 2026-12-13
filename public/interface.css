@@ -1800,3 +1800,9 @@ button .emblem {
   color: #ffd678;
   margin-right: 0.35em;
 }
+#heroHud .setCue:not(:empty) {
+  display: block;
+  color: #ffdb8a;
+  font-size: 0.82em;
+  line-height: 1.2;
+}

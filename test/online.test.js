@@ -39,6 +39,7 @@ test(
     );
     const load = {
       hero: 4,
+      setCode: 170,
       level: 30,
       art: 2,
       rune: 3,
@@ -66,6 +67,7 @@ test(
           p.level === 1 &&
           !p.art &&
           !p.rune &&
+          !p.setCode &&
           p.spec === 0 &&
           p.picks.length === 0,
       ),
@@ -77,7 +79,7 @@ test(
     assert.equal(firstNight.players[1].level, 1);
     for (const client of visitors) client.write({ op: "leave" });
     const summoner = await connect(null, {
-        load: { hero: 4, level: 14, art: 2, rune: 3 },
+        load: { hero: 4, level: 14, art: 2, rune: 3, setCode: 170 },
       }),
       brewer = await connect(summoner.hello.code, { load: { hero: 5 } }),
       twin = await connect(summoner.hello.code, { load: { hero: 4 } }),
@@ -99,6 +101,9 @@ test(
     );
     assert.equal(fight.players[0].legion.length, 3);
     assert.equal(fight.players[0].rune, 3);
+    assert.deepEqual(fight.players[0].sets, [0, 0, 4, 0]);
+    assert.ok(fight.players[0].overdrive > 0);
+    assert.equal(fight.players[2].setCode, undefined);
     assert.equal(fight.players[0].art, 2);
     assert.ok(fight.players[0].artTime > 0);
     assert.equal(fight.players[2].legion, undefined);
@@ -145,7 +150,7 @@ test(
     const first = await connect(null, {
       freePlay: true,
       reconnect: true,
-      load: { hero: 2 },
+      load: { hero: 2, level: 6, setCode: 5 },
       map: 2,
     });
     const { code: roomCode, id, resume } = first.hello;
@@ -162,6 +167,7 @@ test(
     const match = await until(resumed, (s) => s.builds.length);
     assert.equal(match.map, 2);
     assert.equal(match.players[0].hero, 2);
+    assert.deepEqual(match.players[0].sets, [0, 2, 0, 0]);
     assert.equal(match.players.length, 1);
     assert.equal(match.builds[0].owner, id);
     // A page reload can establish the replacement socket before the old TCP connection closes.

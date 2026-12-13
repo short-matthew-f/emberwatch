@@ -1,3 +1,12 @@
+import {
+  layout,
+  validLayout,
+  bonuses,
+  validPattern,
+  eligible,
+  dropPattern,
+  learn,
+} from "./sets.js";
 import { activeArt, runeLevel, validRune } from "./arts.js";
 import { validTechnique, renown } from "./watch.js";
 import { validSpec, rootOf, mastered } from "./paths.js";
@@ -381,16 +390,20 @@ export function loot(wave, mode, map) {
             : 0;
   const slot = boss ? 0 : Math.floor(Math.random() * 5);
   const stat = boss ? 0 : Math.floor(Math.random() * 5);
+  // The fractional part is independent of the integer bonus. Retain the
+  // existing number of RNG draws so seeded waves and gear stay comparable.
+  const qualityRoll = Math.random() * 3;
   return {
     slot,
     stat,
     rarity,
     boss,
     ...(boss ? { origin: map } : {}),
+    ...(slot && rarity ? { pattern: dropPattern(map, qualityRoll % 1) } : {}),
     value:
       3 +
       rarity * 3 +
-      Math.floor(Math.random() * 3) +
+      Math.floor(qualityRoll) +
       Math.min(8, Math.floor(wave / 3)),
     xp: 30 + 5 * wave + mode * 5,
   };
@@ -402,11 +415,13 @@ export function grant(save, reward, wave) {
     (save.shards ?? 0) + (reward.bounty ?? 0) + 6 * (renown(save.xp) - before);
   save.best = Math.max(save.best, wave);
   const { xp, wave: waveNumber, clear, bounty, ...item } = reward;
+  learn(save, item);
   return storeDrop(save, item);
 }
 export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
+  setCode: layout(save.gear),
   art: activeArt(save.art, level(save.xp)),
   rune: level(save.xp) >= runeLevel ? validRune(save.gear[4]?.rune) : 0,
   technique: validTechnique(save.technique, level(save.xp)),
@@ -423,6 +438,9 @@ export function outfit(p, load = {}) {
   }
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
+  p.setCode = validLayout(load?.setCode);
+  p.sets = bonuses(p.setCode, p.level);
+  p.volley = p.overdrive = p.cycle = 0;
   p.art = activeArt(load?.art, p.level);
   p.rune = p.level >= runeLevel ? validRune(load?.rune) : 0;
   p.artTime = 0;
@@ -465,6 +483,9 @@ export function restore(text) {
       ...(v.boss === true
         ? { origin: n(v.origin ?? 0, relics.length - 1) }
         : {}),
+      ...(eligible(v) && validPattern(v.pattern)
+        ? { pattern: v.pattern, ...(v.bound === true ? { bound: true } : {}) }
+        : {}),
       ...(v.slot === 4 && validRune(v.rune) ? { rune: v.rune } : {}),
       ...(v.rank !== undefined ? { rank: n(v.rank, 3) } : {}),
       ...(v.locked === true ? { locked: true } : {}),
@@ -493,6 +514,7 @@ export function restore(text) {
       ...(validTechnique(h.technique, level(xp))
         ? { technique: h.technique }
         : {}),
+      ...(h.patterns ? { patterns: n(h.patterns, 7) } : {}),
       best: n(h.best),
       shards: n(h.shards ?? 0),
       tree,

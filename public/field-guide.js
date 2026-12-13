@@ -132,6 +132,11 @@ const pages = [
         "Spend points through level 30. Unlock dash techniques from level 10. Each Renown rank after level 30 grants 6 shards.",
       ],
       [
+        "2 / 4",
+        "Gear sets",
+        "Two matching pieces unlock a bonus at level 3. At level 5 you can imprint learned patterns in Armory → Sets. At level 10, choose a full set or keep two pairs. Your weapon stays separate.",
+      ],
+      [
         "03",
         "Forge",
         "Salvage spare gear for shards. Forge new equipment or temper a favorite piece. Lock items you want to keep.",

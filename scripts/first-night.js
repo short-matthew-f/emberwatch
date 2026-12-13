@@ -2,6 +2,7 @@
 // Roll the rewards of earlier chapters independently so a loss on the Keep
 // doesn't remove that party from our sample on the next map.
 import { profile, grant, kit, level, loot, maps } from "../public/campaign.js";
+import { imprint } from "../public/sets.js";
 import { equip } from "../public/forge.js";
 import { chapters } from "../public/progression.js";
 import { act, fresh } from "../public/game.js";
@@ -37,6 +38,7 @@ export function night(
   skills = false,
   mode = 0,
   full = false,
+  patternPlan,
 ) {
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
@@ -52,6 +54,7 @@ export function night(
       seed % 9,
     ),
     useArts: skills,
+    useDash: !!patternPlan,
     transform: skills,
     onBuild(s) {
       if (s.wave === 1) {
@@ -77,6 +80,13 @@ export function night(
           if (level(save.xp) >= 14) save.art = 2;
           if (level(save.xp) >= 12 && save.gear[4])
             save.gear[4].rune = 1 + (p.hero % 3);
+        }
+        if (patternPlan) {
+          for (const [i, id] of patternPlan.entries()) {
+            const slot = i + 1;
+            if (save.gear[slot]?.pattern !== id && !imprint(save, slot, id))
+              throw Error("Set unavailable with earned drops");
+          }
         }
         act(s, p, { op: "loadout", load: kit(p.hero, save) });
       }

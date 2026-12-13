@@ -1,3 +1,4 @@
+import { bonuses } from "./sets.js";
 import { maps } from "./campaign.js";
 import { move } from "./game.js";
 // Canonical snapshots are self-contained. Binary streams add delta compression.
@@ -59,23 +60,25 @@ export function pack(s) {
       p.level,
       +!!p.offline,
       +!!p.chilled,
-      ...(p.art || maps[s.map].jumps || p.spec || p.hero >= 4
+      ...(p.setCode || p.art || maps[s.map].jumps || p.spec || p.hero >= 4
         ? [cd(p.warp)]
         : []),
-      ...(p.art || p.spec || p.hero >= 4 ? [p.spec] : []),
+      ...(p.setCode || p.art || p.spec || p.hero >= 4 ? [p.spec] : []),
       ...(p.hero === 4
         ? [p.essence || 0]
         : p.hero === 5
           ? [p.shots % 3]
-          : p.art
+          : p.art || p.setCode
             ? [0]
             : []),
       ...(p.legion
         ? [p.legion.map((u) => [q(u.x), q(u.z)])]
-        : p.art
+        : p.art || p.setCode
           ? [null]
           : []),
-      ...(p.art ? [p.art, cd(p.artTime), p.rune] : []),
+      ...(p.art || p.setCode ? [p.art, cd(p.artTime), p.rune] : []),
+      // Keep inventory and pattern discoveries out of combat snapshots.
+      ...(p.setCode ? [p.setCode, p.cycle, cd(p.volley), cd(p.overdrive)] : []),
     ]),
     s.enemies.map((e) => {
       const row = [
@@ -224,9 +227,22 @@ export function unpack([
           art = 0,
           artTime = 0,
           rune = 0,
+          setCode = 0,
+          cycle = 0,
+          volley = 0,
+          overdrive = 0,
         ],
         index,
       ) => ({
+        ...(setCode
+          ? {
+              setCode,
+              sets: bonuses(setCode, level),
+              cycle,
+              volley: volley / 100,
+              overdrive: overdrive / 100,
+            }
+          : {}),
         ...(art ? { art, artTime: artTime / 100, rune } : {}),
         ...(night ? { picks: night[2][index] } : {}),
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),

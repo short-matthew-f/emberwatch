@@ -1,3 +1,11 @@
+import {
+  sets,
+  knows,
+  patternOf,
+  pairLevel,
+  imprintLevel,
+  fullLevel,
+} from "./sets.js";
 import { variants, variant, huntGold } from "./difficulty.js";
 import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
@@ -605,6 +613,8 @@ function reward(item, h, claimId) {
     const record = readRecord();
     if (recordVictory(record, clear.map, clear.mode)) saveRecord(record);
   }
+  const pattern = patternOf(drop);
+  const discovery = pattern && !knows(saves[h], pattern);
   const beforeRank = renown(saves[h].xp);
   const priorLevel = level(saves[h].xp);
   const { shards, stored } = grant(saves[h], drop, item.wave);
@@ -636,6 +646,16 @@ function reward(item, h, claimId) {
       qualities[item.rarity] +
       " " +
       itemName(item, h) +
+      (pattern
+        ? " · " + sets[pattern].name + (discovery ? " pattern learned" : "")
+        : "") +
+      (lv > priorLevel && lv === pairLevel
+        ? " · Set pairs active"
+        : lv > priorLevel && lv === imprintLevel
+          ? " · Imprint in Armory → Sets"
+          : lv > priorLevel && lv === fullLevel
+            ? " · Full sets active"
+            : "") +
       (item.bounty
         ? ` · Hunt +${huntGold} gold · +${item.bounty} shards`
         : "") +

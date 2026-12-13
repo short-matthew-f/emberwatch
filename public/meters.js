@@ -1,3 +1,4 @@
+import { sets } from "./sets.js";
 import { artCooldown } from "./arts.js";
 import { heroes } from "./campaign.js";
 import { limit, dashLength, skillLength } from "./game.js";
@@ -8,13 +9,14 @@ import { pathLabel, specialty } from "./paths.js";
 export function mountMeters(hud, touch) {
   const find = (q) => hud.querySelector(q);
   const hero = find("#heroHud");
-  hero.innerHTML = `<button><i class="portrait"></i><div><b></b><div class="vitals"><span class="life"></span><span class="mana"></span></div><small></small></div></button>`;
+  hero.innerHTML = `<button><i class="portrait"></i><div><b></b><div class="vitals"><span class="life"></span><span class="mana"></span></div><small></small><span class="setCue"></span></div></button>`;
   const button = hero.firstElementChild,
     face = button.firstElementChild,
     title = button.querySelector("b"),
     life = find(".life"),
     mana = find(".mana"),
-    slots = button.querySelector("small");
+    slots = button.querySelector("small"),
+    setCue = button.querySelector(".setCue");
   const steps = find(".waveTrack");
   const burst = find("#burst"),
     art = find("#art"),
@@ -36,7 +38,7 @@ export function mountMeters(hud, touch) {
   let identity = "",
     round = "";
   return (s, p, level) => {
-    const key = [p.hero, p.spec, level].join("/");
+    const key = [p.hero, p.spec, level, p.setCode].join("/");
     if (identity !== key) {
       identity = key;
       const hero = heroes[p.hero],
@@ -44,7 +46,10 @@ export function mountMeters(hud, touch) {
       title.textContent = (path?.name ?? hero.name) + " · Lv " + level;
       button.title =
         (s.night ? "Run choices [I] · " : "Armory [I] · ") +
-        (path ? pathLabel(p.hero, p.spec) : hero.name);
+        (path ? pathLabel(p.hero, p.spec) : hero.name) +
+        (p.sets
+          ?.map((tier, i) => (tier ? " · " + sets[i].name + " ×" + tier : ""))
+          .join("") ?? "");
       face.className = "portrait art" + p.hero;
       burst.style.setProperty("--class", "#" + hero.color.toString(16));
     }
@@ -62,6 +67,17 @@ export function mountMeters(hud, touch) {
             (s.night ? " defenses · Picks" : " defenses · Gear") +
             (touch ? "" : " [I]"),
     );
+    const cue =
+      s.phase !== "Battle" || !p.setCode || p.dead
+        ? ""
+        : p.volley > 0
+          ? "Kestrel · Strike " + Math.ceil(p.volley) + "s"
+          : p.overdrive > 0
+            ? "Foundry · Haste " + Math.ceil(p.overdrive) + "s"
+            : p.sets[3]
+              ? "Moonwell · " + p.cycle + "/6"
+              : "";
+    value(setCue, cue);
     progress(life, p.hp / p.max);
     progress(mana, p.mana / 100);
     button.classList.toggle("wounded", p.hp <= p.max * 0.3);

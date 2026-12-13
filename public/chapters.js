@@ -1,3 +1,4 @@
+import { sets, patternMaps } from "./sets.js";
 import { budgets } from "./difficulty.js";
 import { itinerary } from "./night.js";
 import { atlas } from "./atlas.js";
@@ -135,7 +136,13 @@ export function bindJourney(record, change) {
         ? budgets[id].gold + " gold · " + budgets[id].cap + " defenses · "
         : "") +
       maps[id].desc +
-      (preview ? "<span>" + hint + "</span>" : " " + hint);
+      (preview
+        ? "<span>" +
+          hint +
+          " · Favors " +
+          sets[patternMaps[id]].name +
+          " gear</span>"
+        : " " + hint);
     change?.(id, +mode.value);
   }
   for (const el of tiles)

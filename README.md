@@ -2,7 +2,25 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
-## Campaign hunts · v3.0.0-beta.1
+## Gear sets · v3.1.0-beta.1
+
+Every hero can wear two matching pairs or one complete set. Find patterns on Fine or better helms, armor, boots and charms in Campaign and Free Play. The hero who earned the drop remembers its pattern permanently, even after automatic salvage. Weapons stay separate, so every set works with every boss relic. Game Night still starts fresh with its own draft.
+
+| Set | Two pieces at level 3 | Four pieces at level 10, in addition to the pair |
+|---|---|---|
+| Kestrel | Dash, then land a basic attack within three seconds for 60% extra damage to the main target. | Slow that target for 1.5 seconds and strike up to two other enemies within five units for 75% damage. |
+| Foundry | Use Q to repair your two most damaged defenses for 8% of their maximum health, even on the other side of the map. | Your defenses recharge 25% faster for four seconds. |
+| Moonwell | Every sixth basic hit heals you and the most injured nearby ally for 5% of each hero’s maximum health. | The sixth hit slows enemies near the target for one second and takes 0.75 seconds off Q and B. |
+
+**At level 5**, open **Armory → Sets**, select a pattern and a piece you are wearing, and review what changes. Imprinting costs four shards the first time on each item. It locks the item against salvage and makes future pattern changes on it free. Your stat, temper ranks and Charm rune stay intact. Older gear and newly crafted items can be imprinted too. You can unlock an item manually to salvage it. Filter the pack by set to compare spares.
+
+The map picker and Sets tab show where to hunt for each pattern. Two thirds of eligible drops favor the local set. Each other set gets one sixth. Emberfall Keep favors Kestrel, Hollow Mines favors Foundry and Frostspire Pass favors Moonwell. Any of the three can drop on any chapter.
+
+### Verifying set builds
+
+Run `node scripts/sets-balance.js 1867` and repeat with `3734` for matched Nightmare trials on Moonrift Bastion and The Ashen Crown. Each six-site build uses earned equipment, patterns and shards, all earned talent points, both skills and the same dash logic. The tests sample every solo specialist plus every distinct four-hero team and every four-of-a-kind team. All teammates use the same layout for each test. Run `node scripts/sets-balance.js 1867 opening` to check the first four Adventure maps with every unordered quartet using continuous hero attacks and no defenses. Run `npm run test:sets` with the server running and Chromium installed to check imprinting and the live HUD.
+
+## Campaign hunts
 
 Select **Campaign**, choose a chapter and check its starting gold and shared defense limit. Upgrades use no extra slots. A pre-v3 solo save keeps any existing defenses above the new limit. Sell down below the limit before adding more.
 

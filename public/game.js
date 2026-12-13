@@ -566,6 +566,7 @@ export function act(s, p, a) {
           level: u.level,
           spec: u.spec,
           stats: u.bonus,
+          setCode: u.setCode,
           technique: u.technique,
           art: u.art,
           rune: u.rune,
@@ -768,6 +769,19 @@ export function act(s, p, a) {
     return castArt(s, p);
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
     p.skill = skillLength(p);
+    if (p.sets[2]) {
+      const damaged = s.builds
+        .filter((b) => b.owner === p.id && b.hp > 0 && b.hp < b.max)
+        .sort((a, b) => a.hp / a.max - b.hp / b.max);
+      for (const b of damaged.slice(0, 2)) {
+        heal(b, Math.ceil(b.max * 0.08));
+        effect(s, b, 0xff9874, 1.4);
+      }
+      if (p.sets[2] === 4) {
+        p.overdrive = 4;
+        effect(s, p, 0xff9874, 2.2);
+      }
+    }
     const assault = p.mastered && p.path === 1;
     const support = p.mastered && p.path === 2;
     if (p.hero === 4) {
@@ -859,6 +873,10 @@ export function act(s, p, a) {
   if (a.op === "dash" && p.dash <= 0) {
     p.dash = dashLength(p);
     if (s.phase === "Battle") {
+      if (p.sets[1]) {
+        p.volley = 3;
+        effect(s, p, 0xffd06c, 1.4);
+      }
       if (p.technique === 1) heal(p, p.max * 0.06);
       if (p.technique === 2) {
         const b = s.builds
@@ -1448,7 +1466,51 @@ function castArt(s, p) {
         effect(s, a, 0x70fcdc, 1);
       }
 }
+// Only landed basic attacks enter here. Cleave, relic strikes, legion
+// attacks and secondary hits cannot advance or retrigger a set.
+function gearStrike(s, p, e, dmg) {
+  if (p.sets[3] && ++p.cycle === 6) {
+    p.cycle = 0;
+    const injured = s.players
+      .filter(
+        (a) =>
+          a !== p &&
+          !a.offline &&
+          !a.dead &&
+          a.hp < a.max &&
+          distance(a, p) <= 7,
+      )
+      .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
+    for (const ally of injured ? [p, injured] : [p]) {
+      heal(ally, Math.ceil(ally.max * 0.05));
+      effect(s, ally, 0x76dfed, 1.3);
+    }
+    if (p.sets[3] === 4) {
+      p.skill = Math.max(0, p.skill - 0.75);
+      p.artTime = Math.max(0, p.artTime - 0.75);
+      effect(s, e, 0x76dfed, 4);
+      for (const v of s.enemies)
+        if (v.hp > 0 && distance(v, e) <= 4) v.slow = Math.max(v.slow, 1);
+    }
+  }
+  if (!(p.volley > 0)) return 1;
+  p.volley = 0;
+  effect(s, e, 0xffd06c, 1.5);
+  if (p.sets[1] === 4) {
+    e.slow = Math.max(e.slow, 1.5);
+    const targets = s.enemies
+      .filter((v) => v !== e && v.hp > 0 && distance(e, v) <= 5)
+      .sort((a, b) => distance(e, a) - distance(e, b));
+    for (const v of targets.slice(0, 2)) {
+      effect(s, e, 0xffd06c, 0, v);
+      hit(s, p, v, dmg * 0.75);
+    }
+  }
+  return 1.6;
+}
 function hero(s, p, i, dt) {
+  if (p.volley > 0) p.volley = p.dead ? 0 : Math.max(0, p.volley - dt);
+  if (p.overdrive > 0) p.overdrive = Math.max(0, p.overdrive - dt);
   if (p.legion) commandLegion(s, p, dt);
   const h = heroes[p.hero];
   const reach = p.hero === 1 && p.path === 1 ? 5.2 : h.reach;
@@ -1541,6 +1603,7 @@ function hero(s, p, i, dt) {
     return;
   }
   p.shots++;
+  const primary = gearStrike(s, p, e, dmg);
   if (p.relic && p.shots % 5 === 0) {
     dmg *= relicStrike(s, p, e, dmg);
   }
@@ -1581,14 +1644,14 @@ function hero(s, p, i, dt) {
           s,
           p,
           v,
-          dmg * weaponBonus(p, v) * (v === e ? 1 : 0.45),
+          dmg * weaponBonus(p, v) * (v === e ? primary : 0.45),
           kind,
           undefined,
           crit && v === e,
         );
     return;
   }
-  hit(s, p, e, dmg * weaponBonus(p, e), crit);
+  hit(s, p, e, primary * dmg * weaponBonus(p, e), crit);
   if (p.hero === 1) {
     effect(s, p, h.color, reach);
     for (const v of s.enemies)
@@ -1762,6 +1825,8 @@ function fire(s, b, dt) {
     t = towers[k],
     r = rangeOf(b);
   b.cd -= dt;
+  if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
+    b.cd -= dt * 0.25;
   b.delay = Math.max(0, b.delay - dt);
   if (b.delay > 0 || k === 3 || b.hp <= 0) return;
   if (k === 22 && b.hp < b.max) {
@@ -2430,6 +2495,7 @@ export function tick(s, inputs, dt) {
       delete p.legion;
       delete p.essence;
       p.artTime = 0;
+      p.volley = p.overdrive = p.cycle = 0;
       p.skill = 0;
       p.ready = false;
     }

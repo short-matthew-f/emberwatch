@@ -1,6 +1,6 @@
 {
   "name": "emberwatch",
-  "version": "3.0.0-beta.1",
+  "version": "3.1.0-beta.1",
   "description": "One to four player 3D co-op tower defense",
   "main": "server.js",
   "scripts": {
@@ -8,6 +8,8 @@
     "start": "node server.js",
     "difficulty:balance": "node scripts/difficulty-balance.js",
     "test:difficulty": "node scripts/difficulty-browser.js",
+    "test:sets": "node scripts/sets-browser.js",
+    "sets:balance": "node scripts/sets-balance.js",
     "test:night": "node scripts/night-browser.js",
     "test:arts": "node scripts/arts-browser.js",
     "night:balance": "node scripts/night-balance.js",
