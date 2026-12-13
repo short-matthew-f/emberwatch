@@ -40,6 +40,8 @@ test(
     const load = {
       hero: 4,
       level: 30,
+      art: 2,
+      rune: 3,
       spec: 6,
       relic: true,
       origin: 5,
@@ -60,7 +62,12 @@ test(
     assert.equal(lobbyNight.map, 0);
     assert.ok(
       lobbyNight.players.every(
-        (p) => p.level === 1 && p.spec === 0 && p.picks.length === 0,
+        (p) =>
+          p.level === 1 &&
+          !p.art &&
+          !p.rune &&
+          p.spec === 0 &&
+          p.picks.length === 0,
       ),
     );
     visitors[1].write({ op: "loadout", load });
@@ -69,7 +76,9 @@ test(
     assert.equal(firstNight.players[1].hero, 0);
     assert.equal(firstNight.players[1].level, 1);
     for (const client of visitors) client.write({ op: "leave" });
-    const summoner = await connect(null, { load: { hero: 4 } }),
+    const summoner = await connect(null, {
+        load: { hero: 4, level: 14, art: 2, rune: 3 },
+      }),
       brewer = await connect(summoner.hello.code, { load: { hero: 5 } }),
       twin = await connect(summoner.hello.code, { load: { hero: 4 } }),
       archer = await connect(summoner.hello.code, { load: { hero: 0 } });
@@ -81,6 +90,7 @@ test(
     );
     for (const peer of party) peer.write({ op: "ready" });
     await until(summoner, (s) => s.phase === "Battle");
+    summoner.write({ op: "art" });
     summoner.write({ op: "burst" });
     brewer.write({ op: "burst" });
     const fight = await until(
@@ -88,6 +98,9 @@ test(
       (s) => s.players[0].legion && s.players[1].skill > 0,
     );
     assert.equal(fight.players[0].legion.length, 3);
+    assert.equal(fight.players[0].rune, 3);
+    assert.equal(fight.players[0].art, 2);
+    assert.ok(fight.players[0].artTime > 0);
     assert.equal(fight.players[2].legion, undefined);
     for (const peer of party) peer.write({ op: "leave" });
     const leader = await connect(null, { map: 1, campaign: [1] }),

@@ -28,13 +28,15 @@ function reward(save, drop) {
   save.tree[0] = Math.min(10, lv - 1);
   save.spec = lv >= 3 ? 3 : 1;
 }
-export function night(team, map, seed, style) {
+export function night(team, map, seed, style, skills = false) {
   if (!chapters.includes(map) || !Object.hasOwn(styles, style))
     throw Error("Unknown campaign map or play style");
   const saves = team.map(() => profile()),
     health = [];
   const options = {
     ...styles[style],
+    useArts: skills,
+    transform: skills,
     onBuild(s) {
       if (s.wave === 1) {
         for (const id of chapters.slice(0, chapters.indexOf(map)))
@@ -45,6 +47,11 @@ export function night(team, map, seed, style) {
       for (const p of s.players) {
         const save = saves[p.slot];
         if (p.reward) reward(save, p.reward);
+        if (skills) {
+          if (level(save.xp) >= 14) save.art = 2;
+          if (level(save.xp) >= 12 && save.gear[4])
+            save.gear[4].rune = 1 + (p.hero % 3);
+        }
         act(s, p, { op: "loadout", load: kit(p.hero, save) });
       }
     },

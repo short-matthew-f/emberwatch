@@ -1395,6 +1395,19 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
   }
   function build(g, b) {
+    if (b.branch === 3) {
+      const color =
+        towers[b.type].tint ??
+        [0xffb347, 0, 0, 0, 0x77bcff, 0, 0, 0xd682ff, 0, 0, 0x75ffc7][b.type];
+      ring(g, gold, 0, 0.41, 0, 0.97, 0.05);
+      for (let j = 0; j < 3; j++) {
+        const angle = (j * Math.PI * 2) / 3;
+        const x = Math.sin(angle) * 0.94,
+          z = Math.cos(angle) * 0.94;
+        cyl(g, gold, x, 0.6, z, 0.16, 0.48, 1, 5);
+        mesh(g, gem, color, x, 0.99, z, 0.32, 0.6, 0.32);
+      }
+    }
     if (b.type >= 13) return specialDefense(g, b);
     let c = [
       0xf6b531,

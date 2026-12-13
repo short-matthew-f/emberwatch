@@ -2,7 +2,24 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
-## Choosing a mode in v2.9.0-beta.1
+## Second skills and tower forms
+
+The signature skill stays on **Q**. The second combat skill uses **B** or its HUD button. It costs 25 mana and has its own 14-second cooldown. Choose which skill to carry in **Armory → Skills** before readying up. Each hero's first defense also has a special form available at tower level 3. It costs the same as Haste or Reach, and the choice stays with that structure.
+
+| Hero | Level 8 · B | Level 14 · alternate B | Level 3 tower option |
+|---|---|---|---|
+| Ranger | Heartseeker targets the toughest nearby foe | Briar net snares a group | Bolt → Splitshot hits a second target |
+| Warden | Rally guards allies and repairs structures | Fault line stuns a line of enemies | Ballista → Harpoon pins its lead target |
+| Arcanist | Gravity well groups and burns enemies | Discharge casts from nearby defenses | Arc → Sun arc focuses on one target and burns it |
+| Mystic | Springtide heals, revives and slows | Ice echo deals double damage to slowed or frozen foes | Spirit → Bloom heals an ally or deals extra damage |
+| Summoner | Soul harvest drains health and collects souls | Grave call commands a strike or prepares the next legion | Crypt → Reaper hits healthy foes harder and splashes against wounded foes |
+| Alchemist | Pitch flood coats a pack in oil | Flash boil ignites oil and applies acid | Flask → Vitriol splashes acid |
+
+At **level 12**, equip a Charm and choose its rune in Skills. Every successful B cast triggers it. Wind refreshes Dash, Bell readies two nearby defenses and Tide heals nearby heroes. The rune stays on that particular Charm when you take it off. Binding a different rune replaces the old one for free.
+
+Game Night offers both B choices after three waves and a temporary rune after nine. They replace two generic boon choices. Your permanent equipment stays home.
+
+## Choosing a mode in v2.9.0-beta.2
 
 - **Campaign** keeps your heroes, equipment and eight ordered chapter clears. In Armory → Talents, equip one combat dash. At levels 10, 15, 20, 25 and 30 you unlock healing, local repairs, slowing enemies, shorter skill cooldowns and mana recovery, respectively. You can change it for free. Your active combat level tops out at 30. Renown keeps counting every 300 XP beyond 2,900. Each new rank pays six forge shards. Older saves show their earned rank, with no retroactive shard payout.
 - **Game Night** is a fresh five-map run for 1–4 heroes. Pick it from Play Solo or Multiplayer before starting or creating a room. Friends can join by code as usual. Guests follow the host's rules. The route goes from Emberfall Keep to Frostspire Pass, Sunfall Vale, Moonrift Bastion and The Ashen Crown. Plan for 70–90 minutes including building and decisions. Actual duration depends on the group.
@@ -10,11 +27,15 @@ A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-
 
 ### Playing Game Night
 
-Choose any hero, including duplicates. Everyone begins with just their basic kit. Each wave raises your run level up to 30. Click **Choose reward** or press **G** before readying up when a choice is due. Your first decisions are a path and its perk. A technique, a boss relic and eight temporary boons make up the other ten decisions. Press **I** between waves to review. Late arrivals make their catch-up choices before readying up. The room server owns the draft and ignores persistent stats, gear and campaign unlocks.
+Choose any hero, including duplicates. Everyone begins with just their basic kit. Each wave raises your run level up to 30. Click **Choose reward** or press **G** before readying up when a choice is due. Your first decisions are a path and its perk. A second active skill, a technique, a boss relic, a rune and six temporary boons make up the other ten decisions. Press **I** between waves to review. Late arrivals make their catch-up choices before readying up. The room server owns the draft and ignores persistent stats, gear and campaign unlocks.
 
 A new map refreshes the shared gold and defenses. The party keeps its choices. Defeat ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
 
 For a repeatable, single-seed sample, run `node scripts/night-balance.js 1867`. Optional arguments after the seed specify allowed sites, party size and continuous fire. For example, `node scripts/night-balance.js 1867 0 4 continuous` tests four heroes without defenses. Each map starts independently with earlier choices reconstructed. Browser checks use `npm run test:night` with the local server running and Chromium installed.
+
+### Reproducing the skill checks
+
+Run `node scripts/arts-balance.js` for Adventure tests with earned equipment and level-gated abilities. Run `node scripts/night-balance.js 1867 6 4 intermittent forms second` to play five simulated maps per sampled four-person party using the new tower branches and the second B option. Use `first` for the other skill. The standard draft takes the first path, perk, technique, relic and boons, cycling the three runes by class. Simulated teams use predefined sites. Results describe each map independently, including if the group lost an earlier one. For browser checks use `npm run test:arts` with Chromium and the server running.
 
 ## First game and recovery
 
@@ -238,7 +259,8 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Follow hero           | X or the Follow hero button                                                  |
 | Move                  | WASD or arrows                                                               |
 | Attack                | Hold Space for the nearest target or hold the left mouse button to aim       |
-| Skill                 | Q                                                                            |
+| Signature skill       | Q                                                                            |
+| Second skill          | B after unlocking or drafting a second skill |
 | Dash and evade        | Shift while moving                                                           |
 | Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
 | Turn a Ballista       | R before placement or Rotate after selecting it                              |
@@ -255,7 +277,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Ready                 | G. All players must be ready                                                 |
 | Settings              | Escape with nothing selected. Solo pauses. Online play continues             |
 
-The team shares gold and 18 defense slots. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks or more range. Walls can retaliate or gain extra durability. The maximum defense level is five.
+Campaign and Free Play teams share gold and 18 defense slots. Game Night has a different budget per map. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
 
 ### Large expeditions
 

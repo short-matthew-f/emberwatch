@@ -1,3 +1,5 @@
+import { skillPanel } from "./skill-panel.js";
+import { artLevels, runeLevel, runes, validRune } from "./arts.js";
 import { techniques, rankLabel } from "./watch.js";
 import { pathPanel } from "./path-panel.js";
 import { rootOf, validSpec } from "./paths.js";
@@ -134,6 +136,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
       "Relics",
       "Talents" + (points ? " · " + points : ""),
       "Paths",
+      "Skills",
     ];
     const equipped = save.gear
       .map(
@@ -160,6 +163,10 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
         .filter(Boolean);
       if (old?.boss && relicId(old) !== relicId(item))
         changes.push(`<span class="loss">Lose ${name(old)}’s effect</span>`);
+      if (old?.rune && old.rune !== item.rune)
+        changes.push(
+          `<span class="loss">Lose ${runes[old.rune - 1].name} rune</span>`,
+        );
       const full = old && save.bag.length >= packSize;
       const capped =
         totals[item.stat] + comparison(save, item)[item.stat] >=
@@ -169,6 +176,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     <h3 class="tier${item.rarity}">${name(item)}${item.rank ? " +" + item.rank : ""}</h3>
     <strong>${display(item)}</strong>
     ${item.boss ? `<p>${relics[relicId(item)].text}</p>` : ""}
+    ${validRune(item.rune) ? `<p><b>${runes[item.rune - 1].name} rune</b> · ${runes[item.rune - 1].text}</p>` : item.slot === 4 && !preview ? "<p>Equip and bind a rune in Skills at level 12.</p>" : ""}
     <div class="compare">${worn ? "Equipped" : `<small>${old ? "Replaces " + name(old) : "Empty slot"} · After caps</small>${changes.join("") || "No stat change"}`}</div>
     ${
       preview
@@ -221,9 +229,11 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     <strong class="purse">${gem}${shards} <span>shards</span></strong><button id="done" class="primary">Done</button></header>
     <div class="forgeTabs">${tabs.map((t, i) => `<button data-tab="${i}" ${picked(tab === i)}>${t}</button>`).join("")}</div>
     ${
-      tab === 4
-        ? pathPanel(h, save, lv)
-        : `<div class="forgeBody"><section class="gear">${equipped}</section>
+      tab === 5
+        ? skillPanel(h, save, lv)
+        : tab === 4
+          ? pathPanel(h, save, lv)
+          : `<div class="forgeBody"><section class="gear">${equipped}</section>
     ${tab === 2 ? collection() : tab === 3 ? tree() + totalsHtml : `<section class="forgeMid">${tab === 0 ? bag() : forge()}</section><aside class="inspector">${details(tab === 1 ? recipe(slot, stat) : selected, tab === 1)}</aside>`}
     </div>
     <footer role="status">${notice || (tab === 2 ? "Select a collected relic to inspect it. All heroes can earn every effect." : tab === 3 ? "Bonuses include gear and talents." : totalsHtml)}</footer>`
@@ -255,6 +265,14 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     confirm = false;
     notice = "";
     let changed = false;
+    if ("art" in d && lv >= artLevels[+d.art - 1]) {
+      save.art = +d.art;
+      changed = true;
+    }
+    if ("rune" in d && validRune(+d.rune) && lv >= runeLevel && save.gear[4]) {
+      save.gear[4].rune = +d.rune;
+      changed = true;
+    }
     if ("technique" in d) {
       save.technique = +d.technique;
       changed = true;

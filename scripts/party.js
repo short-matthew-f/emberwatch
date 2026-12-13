@@ -1,3 +1,4 @@
+import { forms } from "../public/arts.js";
 import { isBoon, FROST, SAFE_EYE } from "../public/encounters.js";
 import {
   fresh,
@@ -178,6 +179,8 @@ export function simulate(
     upgrades = true,
     fight = true,
     intermittent = false,
+    transform = false,
+    useArts = false,
     initial,
     onBuild,
     waveStats,
@@ -263,7 +266,11 @@ export function simulate(
           act(
             s,
             s.players.find((p) => p.id === b.owner),
-            { op: "upgrade", id: b.id },
+            {
+              op: "upgrade",
+              id: b.id,
+              branch: transform && forms[b.type] ? 3 : 1,
+            },
           );
       if (targetMode)
         for (const b of s.builds) {
@@ -294,6 +301,14 @@ export function simulate(
               s.enemies.some((e) => distance(e, p) < (p.hero === 1 ? 5 : 9))
             )
               act(s, p, { op: "burst" });
+            if (
+              useArts &&
+              p.art &&
+              p.artTime <= 0 &&
+              i % 20 === 0 &&
+              s.enemies.some((e) => distance(e, p) < 8)
+            )
+              act(s, p, { op: "art" });
           }
         const count = s.builds.length;
         tick(s, inputs, 0.05);

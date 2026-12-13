@@ -47,6 +47,15 @@ import {
   qualities,
   itemName,
 } from "./campaign.js";
+import {
+  arts,
+  artLevels,
+  artCost,
+  artCooldown,
+  forms,
+  runes,
+  runeLevel,
+} from "./arts.js";
 import { pending, offers } from "./night.js";
 import { renown, techniques } from "./watch.js";
 import { priorities, beaconTime, beaconReward } from "./game.js";
@@ -599,13 +608,16 @@ function reward(item, h, claimId) {
   const unlocked =
     renown(saves[h].xp) > beforeRank
       ? " · Renown " + renown(saves[h].xp) + " · +6 shards"
-      : lv > priorLevel && techniques.some((t) => t.level === lv)
-        ? " · New combat dash in Armory → Talents"
-        : priorLevel < forkLevel && lv >= forkLevel
-          ? " · New perk in Armory → Paths"
-          : priorLevel < masteryLevel && lv >= masteryLevel
-            ? " · Skill upgrade in Armory → Paths"
-            : "";
+      : lv > priorLevel && (artLevels.includes(lv) || lv === runeLevel)
+        ? (lv === runeLevel ? " · Charm runes" : " · New B skill") +
+          " in Armory → Skills"
+        : lv > priorLevel && techniques.some((t) => t.level === lv)
+          ? " · New combat dash in Armory → Talents"
+          : priorLevel < forkLevel && lv >= forkLevel
+            ? " · New perk in Armory → Paths"
+            : priorLevel < masteryLevel && lv >= masteryLevel
+              ? " · Skill upgrade in Armory → Paths"
+              : "";
   if (s.phase === "Victory" && item.boss) {
     victoryPrize = prizeCard(item, h, stored);
     if ($("#prize")) $("#prize").innerHTML = victoryPrize;
@@ -740,7 +752,7 @@ function camp(multi = false, invite = "") {
         const t = towers[btn.dataset.defense],
           tip = $("#kitTip");
         tip.hidden = !show;
-        tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + t.damage + " damage · " + t.range + " range" : ""}</span>`;
+        tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + t.damage + " damage · " + t.range + " range" : ""}</span>${forms[btn.dataset.defense] ? `<br><b>Lv 3 · ${forms[btn.dataset.defense].name}</b> · ${forms[btn.dataset.defense].text}` : ""}`;
       }),
   );
   const currentCode = () =>
@@ -942,13 +954,15 @@ function runChoices() {
     [
       "Choose your path",
       "Choose a perk",
-      "Choose a boon",
+      "Choose a B skill",
       "Choose a combat dash",
       "Choose a relic",
+      "Choose a charm rune",
     ][step] || "Choose a boon";
   modal(
     ready ? label : "Run choices",
     `<p>Game Night · Map ${s.night.stage + 1}/5 · ${heroes[p.hero].name} · Level ${p.level}</p>
+ ${ready && step === 2 ? `<p>B · ${artCost} mana · ${artCooldown}s cooldown · Your Q skill stays equipped.</p>` : ""}
  <div class="nightCards">${cards.map(({ name, text }, i) => `<button data-pick="${i}"><strong>${name}</strong><span>${text}</span></button>`).join("")}</div>
  ${ready ? "<p>This choice lasts for the rest of the run.</p>" : ""}
  ${earned.length ? `<details ${ready ? "" : "open"}><summary>Selected · ${step}</summary>${earned.map(({ name, text }) => `<p><b>${name}</b> · ${text}</p>`).join("")}</details>` : ready ? "" : "<p>Clear the opening wave to unlock your path.</p>"}
@@ -1237,7 +1251,7 @@ async function begin() {
   hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
 <div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><button id="forecast">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
-<div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
+<div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
   hud.classList.remove("coaching");
   if (touchInput.matches) {
@@ -1279,6 +1293,7 @@ async function begin() {
     armory(me().hero);
   };
   $("#ready").onclick = () => send({ op: "ready" });
+  $("#art").onclick = () => send({ op: "art" });
   $("#burst").onclick = () => send({ op: "burst" });
   $("#dash").onclick = () => send({ op: "dash" });
   $("#actions").onclick = (e) => {
@@ -1641,6 +1656,29 @@ function updateUI(b) {
           ? "Start Wave"
           : "Start Wave  [G]",
   );
+  const artButton = $("#art");
+  const art = arts[p.hero][p.art - 1];
+  artButton.hidden = !art || !battle;
+  if (art && battle) {
+    const rune = runes[p.rune - 1];
+    artButton.title =
+      art.text +
+      " · " +
+      artCost +
+      " mana · " +
+      artCooldown +
+      "s" +
+      (rune ? " · " + rune.name + " · " + rune.text : "");
+    artButton.disabled = p.mana < artCost || p.artTime > 0 || !!p.dead;
+    label(
+      "#art",
+      (p.artTime > 0
+        ? art.name + " · " + Math.ceil(p.artTime) + "s"
+        : p.mana < artCost
+          ? "Need " + artCost + " mana"
+          : art.name) + (touch ? "" : " [B]"),
+    );
+  }
   const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
   const help = ultimate ? ultimate[0] + " · " + ultimate[1] : hero.ability;
   if ($("#burst").title !== help) $("#burst").title = help;
@@ -1668,7 +1706,7 @@ function updateUI(b) {
     el.classList.toggle("short", towers[type].price > s.gold);
   }
   let actions = b
-    ? `<div class="towerReport"><strong>${towers[b.type].name} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}<div class="maintain">` +
+    ? `<div class="towerReport"><strong>${b.branch === 3 ? forms[b.type].name : towers[b.type].name} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}${b.level === 2 && forms[b.type] ? `<button class="formPick" data-op="upgrade" data-branch="3"><b>${forms[b.type].name} ● ${upgrade(b)}</b><span>${forms[b.type].text}</span></button>` : ""}<div class="maintain">` +
       (b.level < 5
         ? b.level === 2
           ? `<button data-op="upgrade" data-branch="1">${[3, 6].includes(b.type) ? "Thorns" : "Haste"} ● ${upgrade(b)}</button><button data-op="upgrade" data-branch="2">${[3, 6].includes(b.type) ? "Fortify" : "Reach"} ● ${upgrade(b)}</button>`
@@ -1878,6 +1916,7 @@ window.onkeydown = (e) => {
   }
   if (k === "g") send({ op: "ready" });
   if (k === "shift") send({ op: "dash" });
+  if (k === "b" && s.phase === "Battle" && me()?.art) send({ op: "art" });
   if (k === "q") send({ op: "burst" });
 };
 window.onkeyup = (e) => (keys[e.key.toLowerCase()] = false);

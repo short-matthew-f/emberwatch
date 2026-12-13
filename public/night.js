@@ -1,3 +1,4 @@
+import { arts, runes } from "./arts.js";
 import { paths } from "./paths.js";
 import { relics } from "./forge.js";
 import { techniques } from "./watch.js";
@@ -47,6 +48,9 @@ export function offers(night, hero, picks) {
       text,
       spec: 3 + 2 * picks[0] + i,
     }));
+  if (step === 2)
+    return arts[hero].map((entry, i) => ({ ...entry, art: i + 1 }));
+  if (step === 5) return runes.map((entry, i) => ({ ...entry, rune: i + 1 }));
   if (step === 3)
     return deal(
       techniques.map((t, i) => ({ ...t, technique: i + 1 })),
@@ -66,6 +70,8 @@ export function nightKit(s, p) {
   const kit = { hero: p.hero, level: 1 + completed(s), stats: [0, 0, 0, 0, 0] };
   for (let i = 0; i < p.picks.length; i++) {
     const item = offers(s.night, p.hero, p.picks.slice(0, i))[p.picks[i]];
+    if (item.art) kit.art = item.art;
+    if (item.rune) kit.rune = item.rune;
     if (item.spec) kit.spec = item.spec;
     if (item.technique) kit.technique = item.technique;
     if (item.origin !== undefined) {

@@ -40,9 +40,9 @@ const pages = [
         "Arrow keys also work. Hold Space for auto-aim or hold the mouse button to aim.",
       ],
       [
-        "Q",
-        "Hero skill",
-        "Use your skill in combat. Practice regular attacks on the training dummy between waves.",
+        "Q / B",
+        "Hero skills",
+        "Q casts your signature. B costs 25 mana and recharges in 14s. Choose it in Armory → Skills at levels 8 and 14, or draft it in Game Night.",
       ],
       [
         "Shift",
@@ -92,6 +92,11 @@ const pages = [
       ],
       [
         "03",
+        "Game Night",
+        "Start fresh. Draft B after three waves, then choose a dash, relic and charm rune. Five maps, no permanent rewards.",
+      ],
+      [
+        "04",
         "Free Play",
         "Try any map or difficulty. You earn gear and XP. Campaign progress stays unchanged.",
       ],
@@ -114,7 +119,7 @@ const pages = [
       [
         "02",
         "Talents",
-        "Each level gives a point. Invest in Valor, Craft or Spirit to boost hero damage, defense damage or health.",
+        "Spend points through level 30. Unlock dash techniques from level 10. Each Renown rank after level 30 grants 6 shards.",
       ],
       [
         "03",

@@ -1696,3 +1696,82 @@ button .emblem {
 .nightDraft details {
   margin-bottom: 14px;
 }
+
+#hud #skills #art[hidden] {
+  display: none;
+}
+#hud #art:before {
+  background: #9ef2ce;
+  clip-path: polygon(
+    50% 0,
+    66% 31%,
+    94% 17%,
+    80% 68%,
+    50% 100%,
+    20% 68%,
+    6% 17%,
+    34% 31%
+  );
+}
+#hud #art {
+  color: #a2f2d2;
+}
+#hud #art:disabled {
+  opacity: 0.8;
+}
+#hud #actions .formPick {
+  display: flex;
+  gap: 0.25em;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  border-color: #ac905c;
+  background: #2e2b25;
+  color: var(--gold);
+}
+#hud #actions .formPick span {
+  font: 0.92em/1.18 Body;
+  color: #e0dfdc;
+  white-space: normal;
+}
+@media (max-height: 550px) {
+  #hud #skills:has(#art:not([hidden])) button {
+    min-height: 30px;
+    padding: 0.36em 0.62em;
+    font-size: 11px;
+  }
+  #hud #actions .formPick span {
+    font-size: 0.85em;
+  }
+}
+#hud #actions:not(:empty) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#hud #actions :is(.maintain, .towerReport, .orders > div) {
+  flex-wrap: wrap;
+}
+#hud #actions .maintain button {
+  min-width: max-content;
+}
+#hud.fighting:is(.keep, .frontier):has(#art:not([hidden])) #hint {
+  bottom: calc(3.3vh + 11.5em);
+}
+@media (min-width: 1000px) and (min-height: 630px) {
+  #hud.fighting:has(#art:not([hidden])) #actions:not(:empty) {
+    bottom: calc(3.3vh + 11.5em);
+  }
+  #hud #actions:not(:empty) {
+    width: min(32em, 42vw);
+  }
+}
+@media (max-width: 560px) {
+  #hud.frontier.fighting:has(#art:not([hidden])) #jumps {
+    bottom: calc(3.3vh + 17.5em);
+  }
+  #hud.fighting:has(#art:not([hidden])) #actions:not(:empty) {
+    bottom: calc(3.3vh + 18em);
+  }
+  #hud.frontier.fighting:has(#art:not([hidden])) #actions:not(:empty) {
+    bottom: calc(3.3vh + 23em);
+  }
+}

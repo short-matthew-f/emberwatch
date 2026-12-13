@@ -20,6 +20,8 @@ for (const [stage, { map }] of itinerary.entries()) {
       const initial = nightRun(seed, stage);
       const g = simulate(team, map, 0, seed, {
         initial,
+        useArts: true,
+        transform: process.argv[6] === "forms",
         sites,
         intermittent: process.argv[5] !== "continuous",
         onBuild(s) {
@@ -28,7 +30,12 @@ for (const [stage, { map }] of itinerary.entries()) {
               const reason = act(s, p, {
                 op: "draft",
                 step: p.picks.length,
-                pick: 0,
+                pick:
+                  p.picks.length === 2 && process.argv[7] === "second"
+                    ? 1
+                    : p.picks.length === 5
+                      ? p.hero % 3
+                      : 0,
               });
               if (reason) throw Error(reason);
             }

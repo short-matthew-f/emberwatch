@@ -789,3 +789,129 @@ button .shard {
     font-size: 14px;
   }
 }
+
+.skillBook {
+  display: grid;
+  gap: 14px;
+  color: #eaf3ff;
+}
+.skillBook .skillHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.skillBook h3 {
+  margin: 0;
+}
+.skillBook kbd,
+.formNote i {
+  font: 700 15px Cap;
+  color: var(--gold);
+  border: 1px solid #ad8558;
+  border-radius: 5px;
+  padding: 0.1em 0.45em;
+}
+.skillHead span,
+.formNote {
+  font-size: 14px;
+  color: var(--dim);
+}
+.skillPair,
+.runeRow {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.runeRow {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#armory .skillBook button {
+  background: #091a2cbf;
+  border: 1px solid #40556f;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  gap: 4px 12px;
+  padding: 15px;
+  text-align: left;
+  white-space: normal;
+}
+#armory .skillBook button:is(:hover:not(:disabled), [aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--accent) 13%, #0b1929),
+    #0b1929
+  );
+}
+.skillBook button small {
+  color: var(--accent);
+  letter-spacing: 0.08em;
+  font-size: 11px;
+  text-transform: uppercase;
+}
+.skillBook button strong {
+  font: 700 19px Cap;
+  color: #ffe4a9;
+}
+.skillBook button span {
+  font: 15px/1.35 Body;
+  color: #d4e0f0;
+}
+.formNote {
+  padding: 12px 15px;
+  border: 1px solid #6d5b42;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #20191666;
+}
+.formNote strong {
+  color: #ffdc9c;
+}
+@media (max-width: 660px) {
+  #armory .forgeTabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px;
+  }
+  .skillPair,
+  .runeRow {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  #armory .skillBook button {
+    padding: 10px;
+    gap: 3px;
+  }
+  .skillBook button strong {
+    font-size: 16px;
+  }
+  .skillBook button span {
+    font-size: 14px;
+  }
+  .skillBook {
+    gap: 10px;
+  }
+}
+#armory .skillBook button svg {
+  grid-row: 1/3;
+  width: 42px;
+  height: 42px;
+  color: var(--accent);
+  align-self: center;
+}
+#armory .skillBook button span {
+  grid-column: 1/-1;
+  margin-top: 4px;
+}
+#armory .skillBook button[aria-pressed="true"] svg {
+  filter: drop-shadow(
+    0 0 7px color-mix(in srgb, var(--accent) 45%, transparent)
+  );
+}

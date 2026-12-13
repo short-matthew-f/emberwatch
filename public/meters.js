@@ -1,3 +1,4 @@
+import { artCooldown } from "./arts.js";
 import { heroes } from "./campaign.js";
 import { limit, dashLength, skillLength } from "./game.js";
 import { pathLabel, specialty } from "./paths.js";
@@ -16,6 +17,7 @@ export function mountMeters(hud, touch) {
     slots = button.querySelector("small");
   const steps = find(".waveTrack");
   const burst = find("#burst"),
+    art = find("#art"),
     dash = find("#dash");
   function value(node, text) {
     if (node.textContent !== text) node.textContent = text;
@@ -64,6 +66,7 @@ export function mountMeters(hud, touch) {
     progress(mana, p.mana / 100);
     button.classList.toggle("wounded", p.hp <= p.max * 0.3);
     cooldown(burst, p.skill, skillLength(p));
+    if (p.art) cooldown(art, p.artTime, artCooldown);
     cooldown(dash, p.dash, dashLength(p));
     const stamp = s.phase + s.wave + "/" + s.mode;
     if (round !== stamp) {

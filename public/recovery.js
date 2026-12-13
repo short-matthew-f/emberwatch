@@ -1,3 +1,4 @@
+import { forms } from "./arts.js";
 import { act, capacity, fresh, join } from "./game.js";
 import { heroes, kit, maps } from "./campaign.js";
 import { canStart } from "./progression.js";
@@ -100,7 +101,11 @@ export function restoreCheckpoint(text, progress, saves) {
         return null;
       const tower = s.builds.at(-1);
       const level = integer(b.level, 1, 5);
-      integer(b.branch, level >= 3 ? 1 : 0, level >= 3 ? 2 : 0);
+      integer(
+        b.branch,
+        level >= 3 ? 1 : 0,
+        level >= 3 ? (forms[b.type] ? 3 : 2) : 0,
+      );
       while (tower.level < level) {
         if (act(s, p, { op: "upgrade", id: tower.id, branch: b.branch }))
           return null;

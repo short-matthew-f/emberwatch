@@ -1,3 +1,4 @@
+import { activeArt, runeLevel, validRune } from "./arts.js";
 import { validTechnique, renown } from "./watch.js";
 import { validSpec, rootOf, mastered } from "./paths.js";
 import { storeDrop, statCaps, relicId, relics, packSize } from "./forge.js";
@@ -405,6 +406,8 @@ export function grant(save, reward, wave) {
 export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
+  art: activeArt(save.art, level(save.xp)),
+  rune: level(save.xp) >= runeLevel ? validRune(save.gear[4]?.rune) : 0,
   technique: validTechnique(save.technique, level(save.xp)),
   level: level(save.xp),
   spec: validSpec(save.spec, level(save.xp)),
@@ -419,6 +422,9 @@ export function outfit(p, load = {}) {
   }
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
+  p.art = activeArt(load?.art, p.level);
+  p.rune = p.level >= runeLevel ? validRune(load?.rune) : 0;
+  p.artTime = 0;
   p.technique = validTechnique(load?.technique, p.level);
   p.spec = validSpec(load?.spec, p.level);
   p.path = rootOf(p.spec);
@@ -458,6 +464,7 @@ export function restore(text) {
       ...(v.boss === true
         ? { origin: n(v.origin ?? 0, relics.length - 1) }
         : {}),
+      ...(v.slot === 4 && validRune(v.rune) ? { rune: v.rune } : {}),
       ...(v.rank !== undefined ? { rank: n(v.rank, 3) } : {}),
       ...(v.locked === true ? { locked: true } : {}),
       ...(v.crafted === true ? { crafted: true } : {}),
@@ -481,6 +488,7 @@ export function restore(text) {
     return {
       xp,
       spec,
+      ...(h.art && activeArt(h.art, level(xp)) === h.art ? { art: h.art } : {}),
       ...(validTechnique(h.technique, level(xp))
         ? { technique: h.technique }
         : {}),

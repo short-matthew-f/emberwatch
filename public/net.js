@@ -59,10 +59,23 @@ export function pack(s) {
       p.level,
       +!!p.offline,
       +!!p.chilled,
-      ...(maps[s.map].jumps || p.spec || p.hero >= 4 ? [cd(p.warp)] : []),
-      ...(p.spec || p.hero >= 4 ? [p.spec] : []),
-      ...(p.hero === 4 ? [p.essence || 0] : p.hero === 5 ? [p.shots % 3] : []),
-      ...(p.legion ? [p.legion.map((u) => [q(u.x), q(u.z)])] : []),
+      ...(p.art || maps[s.map].jumps || p.spec || p.hero >= 4
+        ? [cd(p.warp)]
+        : []),
+      ...(p.art || p.spec || p.hero >= 4 ? [p.spec] : []),
+      ...(p.hero === 4
+        ? [p.essence || 0]
+        : p.hero === 5
+          ? [p.shots % 3]
+          : p.art
+            ? [0]
+            : []),
+      ...(p.legion
+        ? [p.legion.map((u) => [q(u.x), q(u.z)])]
+        : p.art
+          ? [null]
+          : []),
+      ...(p.art ? [p.art, cd(p.artTime), p.rune] : []),
     ]),
     s.enemies.map((e) => {
       const row = [
@@ -195,9 +208,13 @@ export function unpack([
           spec = 0,
           resource = 0,
           legion,
+          art = 0,
+          artTime = 0,
+          rune = 0,
         ],
         index,
       ) => ({
+        ...(art ? { art, artTime: artTime / 100, rune } : {}),
         ...(night ? { picks: night[2][index] } : {}),
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
         ...(hero === 4

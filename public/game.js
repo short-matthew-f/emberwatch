@@ -1,3 +1,4 @@
+import { artCost, artCooldown, forms } from "./arts.js";
 import {
   encounters,
   CHALLENGE,
@@ -397,6 +398,8 @@ function applyDraft(s, p) {
   outfit(p, kit);
   // A drafted technique is available immediately regardless of campaign gates.
   p.technique = kit.technique || 0;
+  p.art = kit.art || 0;
+  p.rune = kit.rune || 0;
 }
 export function join(
   s,
@@ -548,6 +551,8 @@ export function act(s, p, a) {
           spec: u.spec,
           stats: u.bonus,
           technique: u.technique,
+          art: u.art,
+          rune: u.rune,
           relic: u.relic,
           origin: u.origin,
         },
@@ -702,7 +707,11 @@ export function act(s, p, a) {
       const cost = upgrade(b);
       if (cost > s.gold) return "Need more gold";
       if (p.mana < 5) return "Mana recharging";
-      if (b.level === 2) b.branch = a.branch === 2 ? 2 : 1;
+      if (b.level === 2) {
+        if (a.branch === 3 && !forms[b.type])
+          return "This defense has no special form";
+        b.branch = a.branch === 3 ? 3 : a.branch === 2 ? 2 : 1;
+      }
       p.mana -= 5;
       s.gold -= cost;
       b.spent += cost;
@@ -736,6 +745,8 @@ export function act(s, p, a) {
       s.builds.splice(s.builds.indexOf(b), 1);
     }
   }
+  if (a.op === "art" && s.phase === "Battle" && !p.offline)
+    return castArt(s, p);
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
     p.skill = skillLength(p);
     const assault = p.mastered && p.path === 1;
@@ -1222,10 +1233,189 @@ function react(s, p, e, dmg, kind, source, crit = false) {
     effect(s, e, 0xff6526, 1.4);
   }
 }
+// Resolve the entire cast before committing mana. No-target casts are free,
+// and all targeting is relative to authoritative positions, including touch.
+function castArt(s, p) {
+  if (!p.art) return "Unlock a second skill first";
+  if (p.artTime > 0) return "Skill recharging";
+  if (p.mana < artCost) return "Need " + artCost + " mana";
+  const first = p.art === 1,
+    color = heroes[p.hero].color,
+    power = 60 + 6 * s.wave;
+  const nearby = (list, center, r) =>
+    list.filter((o) => o.hp > 0 && distance(center, o) < r);
+  const byDistance = (a, b) => distance(p, a) - distance(p, b);
+  const targets = nearby(
+    s.enemies,
+    p,
+    p.hero === 0 ? 13 : p.hero === 1 || p.hero === 3 ? 8 : 10,
+  ).sort(byDistance);
+  const closest = targets[0],
+    missing = "No foe in range";
+  const allies = (r) =>
+    s.players.filter((a) => !a.offline && distance(p, a) < r);
+  const readyTowers = s.builds
+    .filter((b) => b.hp > 0 && b.delay <= 0 && b.type !== 3)
+    .sort(byDistance);
+  switch (p.hero) {
+    case 0: {
+      if (!closest) return missing;
+      if (first) {
+        const e = targets.reduce((a, b) => (a.hp >= b.hp ? a : b));
+        effect(s, p, color, 0, e);
+        hit(s, p, e, power * (e.hp < e.max * 0.35 ? 4 : 2), true);
+      } else {
+        effect(s, closest, 0x80ef97, 3.5);
+        for (const e of nearby(s.enemies, closest, 3.5)) {
+          if (e.type === 3) e.slow = Math.max(e.slow, 2);
+          else e.root = Math.max(e.root || 0, 2);
+          hit(s, p, e, power * 0.55);
+        }
+      }
+      break;
+    }
+    case 1: {
+      if (first) {
+        for (const a of allies(6))
+          if (!a.dead) a.guard = Math.max(a.guard || 0, 2.5);
+        for (const b of nearby(s.builds, p, 6))
+          if (b.hp < b.max) {
+            heal(b, Math.ceil(b.max * 0.12));
+            effect(s, b, 0x70fcdc, 1.1);
+          }
+        effect(s, p, color, 6);
+      } else {
+        if (!closest) return missing;
+        const angle = aim(p, closest);
+        for (const e of targets)
+          if (e === closest || Math.cos(aim(p, e) - angle) > 0.94) {
+            effect(s, p, color, 0, e);
+            stagger(e, 1);
+            hit(s, p, e, power * 1.25);
+          }
+      }
+      break;
+    }
+    case 2: {
+      if (first) {
+        if (!closest) return missing;
+        effect(s, closest, 0xdf75ff, 4);
+        for (const e of nearby(s.enemies, closest, 4)) {
+          if (e.type !== 3 && e.type !== 7 && !(e.pullLock > 0)) {
+            e.x += (closest.x - e.x) * 0.6;
+            e.z += (closest.z - e.z) * 0.6;
+            e.pullLock = 1.5;
+          }
+          if (!(e.burn >= 3)) {
+            e.burn = 3;
+            e.burnSource = undefined;
+          }
+          hit(s, p, e, power * 0.45);
+        }
+      } else {
+        let struck = false;
+        for (const b of readyTowers.slice(0, 3)) {
+          const e = nearest(s.enemies, b, rangeOf(b));
+          if (!e) continue;
+          struck = true;
+          effect(s, b, color, 0, e);
+          hit(s, p, e, power * 0.85);
+        }
+        if (!struck) return "No targets near your defenses";
+      }
+      break;
+    }
+    case 3: {
+      if (first) {
+        const hurt = allies(7).filter((a) => a.dead || a.hp < a.max);
+        const slowed = nearby(s.enemies, p, 7);
+        if (!hurt.length && !slowed.length)
+          return "No injured allies or foes in range";
+        for (const e of slowed) e.slow = Math.max(e.slow, 2.5);
+        for (const a of hurt) {
+          if (a.dead) {
+            a.dead = 0;
+            a.hp = Math.ceil(a.max * 0.5);
+            p.revives++;
+          } else heal(a, Math.ceil(a.max * 0.25));
+          effect(s, a, 0x70fcdc, 1.6);
+        }
+        effect(s, p, color, 7);
+      } else {
+        if (!closest) return missing;
+        effect(s, p, 0x78eaff, 8);
+        for (const e of targets)
+          hit(s, p, e, power * (e.stun > 0 || e.slow > 0 ? 1.5 : 0.75));
+      }
+      break;
+    }
+    case 4: {
+      if (first) {
+        if (!closest) return missing;
+        for (const e of targets.slice(0, 4)) {
+          effect(s, e, color, 0, p);
+          hit(s, p, e, power * 0.65);
+          heal(p, p.max * 0.06);
+          p.essence = Math.min(3, (p.essence || 0) + 1);
+        }
+      } else if (p.legion) {
+        let struck = false;
+        for (const unit of p.legion) {
+          const e = nearest(s.enemies, unit, 8);
+          if (!e) continue;
+          struck = true;
+          effect(s, unit, color, 0, e);
+          hit(s, p, e, power * 0.75);
+        }
+        if (!struck) return "No targets near your legion";
+      } else {
+        if (p.skill <= 0 && p.essence === 3) return "Your legion is ready";
+        p.skill = Math.max(0, p.skill - 5);
+        p.essence = 3;
+      }
+      break;
+    }
+    case 5: {
+      if (!closest) return missing;
+      if (first) {
+        effect(s, closest, 0xa780f0, 4);
+        for (const e of nearby(s.enemies, closest, 4)) {
+          oil(e, 4);
+          hit(s, p, e, power * 0.4);
+        }
+      } else {
+        effect(s, p, 0xff7730, 10);
+        for (const e of targets) {
+          react(s, p, e, power * 0.68, 2);
+          e.acid = Math.max(e.acid || 0, 3);
+        }
+      }
+      break;
+    }
+  }
+  p.mana -= artCost;
+  p.artTime = artCooldown;
+  effect(s, p, color, 2.3);
+  if (p.rune === 1) p.dash = 0;
+  if (p.rune === 2)
+    for (const b of readyTowers
+      .filter((b) => b.cd > 0 && distance(p, b) < 7)
+      .slice(0, 2)) {
+      b.cd = 0;
+      effect(s, b, 0xffdd55, 1.25);
+    }
+  if (p.rune === 3)
+    for (const a of allies(6))
+      if (!a.dead) {
+        heal(a, a.max * 0.1);
+        effect(s, a, 0x70fcdc, 1);
+      }
+}
 function hero(s, p, i, dt) {
   if (p.legion) commandLegion(s, p, dt);
   const h = heroes[p.hero];
   const reach = p.hero === 1 && p.path === 1 ? 5.2 : h.reach;
+  p.artTime = Math.max(0, p.artTime - dt);
   p.skill -= dt;
   p.cd -= dt;
   p.dash = p.dash <= dt + 1e-8 ? 0 : p.dash - dt;
@@ -1596,6 +1786,56 @@ function fire(s, b, dt) {
       dmg *= 1.12;
   }
 
+  // A third specialization replaces the haste / range bonus. Preserve
+  // ownership and tower credit on every additional target.
+  if (b.branch === 3) {
+    if (k === 0) {
+      const second = nearest(
+        candidates.filter((v) => v !== e),
+        b,
+        r,
+      );
+      if (second) {
+        effect(s, b, 0xffcb54, 0, second);
+        hit(s, p, second, dmg * 0.75, false, b);
+      }
+    } else if (k === 4) {
+      if (e.type === 3) e.slow = Math.max(e.slow, 0.8);
+      else if (!(e.rootLock > 0)) {
+        e.root = Math.max(e.root || 0, 0.8);
+        e.rootLock = 1.8;
+      }
+      effect(s, e, 0x78eaff, 0.8);
+    } else if (k === 7) {
+      effect(s, b, 0xffad42, 0, e);
+      if (!(e.burn >= 2)) {
+        e.burn = 2;
+        e.burnSource = b;
+      }
+      hit(s, p, e, dmg * 2, false, b);
+      return;
+    } else if (k === 10) {
+      const hurt = s.players
+        .filter(
+          (a) => !a.dead && !a.offline && a.hp < a.max && distance(a, b) < r,
+        )
+        .sort((a, c) => a.hp / a.max - c.hp / c.max)[0];
+      if (hurt) {
+        heal(hurt, 6);
+        effect(s, b, 0x70fcdc, 0, hurt);
+      } else dmg *= 1.4;
+    } else if (k === 21 && e.hp >= e.max / 2) {
+      dmg *= 1.38;
+    } else if (k === 21) {
+      effect(s, e, 0xbe98ff, 2.5);
+      for (const v of candidates)
+        if (v !== e && distance(e, v) < 2.5) hit(s, p, v, dmg * 0.75, false, b);
+    } else if (k === 26) {
+      effect(s, e, 0x9afb42, 2);
+      for (const v of candidates)
+        if (distance(e, v) < 2) v.acid = Math.max(v.acid || 0, 2);
+    }
+  }
   if (k >= 21) {
     if (k === 21 || k === 23 || k === 24) {
       effect(s, b.pet || b, t.tint, 0, e);
@@ -2127,6 +2367,7 @@ export function tick(s, inputs, dt) {
       p.hp = p.max;
       delete p.legion;
       delete p.essence;
+      p.artTime = 0;
       p.skill = 0;
       p.ready = false;
     }
