@@ -309,7 +309,7 @@ Use `node scripts/tower-share.js 1867 0 "Heroes only" "Two towers" "One tower ea
 
 ## Playtest update · v3.5.0-beta.1
 
-- **Ranger audio** uses five quieter releases and separate recordings for tower bolts, Ballista shots and volleys. The music is unchanged. Listen in Settings or hold Space at the practice target.
+- **Ranger audio** uses five quieter releases and separate recordings for tower bolts, Ballista shots and volleys. The music is unchanged. Listen in Settings or tap Shift near the practice target.
 - **Hero upgrades** appear in camp and on your portrait between waves. Click the portrait to open the first available choice. Press **I** to go directly to equipment. Gold diamonds mark Armory tabs with outstanding points or choices. New skill and dash alternatives clear when viewed. Unspent points, unpicked paths and perks, unbound runes and missing dash choices stay visible.
 - **Weapons** appear side by side when selecting a replacement, previewing a forged weapon or comparing a boss drop. Select an equipped weapon to preview its next temper rank and the actual change after stat caps before spending shards.
 - **Co-op** requires every player to press **G** or tap Ready each wave. Repeat to withdraw before the last player confirms. An offline seat blocks starting until the player returns or the seat expires.
@@ -678,10 +678,11 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Scout                 | Drag the minimap, middle-drag, or Alt + left-drag                            |
 | Follow hero           | X or the Follow hero button                                                  |
 | Move                  | WASD or arrows                                                               |
-| Attack                | Hold Space for the nearest target or hold the left mouse button to aim       |
+| Attack                | Tap Shift to toggle auto-attack. Hold the left mouse button to aim manually |
 | Signature skill       | Q                                                                            |
 | Second skill          | B after unlocking or drafting a second skill |
-| Dash and evade        | Shift while moving                                                           |
+| Dash and evade        | Space while moving                                                           |
+| Solo wave speed       | P or the speed button by the enemy count. Each wave starts at 1×            |
 | Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
 | Turn a Ballista       | Drag while placing it or drag the built tower. R turns it in 45° steps       |
 | Scout wave            | N during a build phase. Click an active gate button to ping it               |

@@ -133,7 +133,8 @@ export function mountGates(hud, inspect) {
     hint,
     heroLeft,
     waveBottom,
-    trayTop;
+    trayRight,
+    skillsTop;
   const team = hud.querySelector("#team");
   return (s, frame, busy) => {
     if (busy || s.phase !== "Build") {
@@ -199,7 +200,8 @@ export function mountGates(hud, inspect) {
       hint = hud.querySelector("#hint").getBoundingClientRect();
       heroLeft = hud.querySelector("#heroHud").getBoundingClientRect().left;
       waveBottom = hud.querySelector(".wave").getBoundingClientRect().bottom;
-      trayTop = hud.querySelector("#tray").getBoundingClientRect().top;
+      trayRight = hud.querySelector("#tray").getBoundingClientRect().right;
+      skillsTop = hud.querySelector("#skills").getBoundingClientRect().top;
     }
     buttons.forEach((button, i) => {
       const [x, z] = maps[s.map].entrances[i].start;
@@ -223,12 +225,14 @@ export function mountGates(hud, inspect) {
         blocked &&
         (above || roster.bottom - yPos > 64) &&
         roster.right + 180 < innerWidth / 2;
+      const west = i === 0 || button.dataset.rear === "SW";
+      if (west) xPos = Math.max(xPos, trayRight + 10);
       button.style.left = `${beside ? roster.right + 6 : xPos}px`;
       let top = blocked && !beside ? roster.bottom + (above ? 58 : 6) : yPos;
       if (button.dataset.rear === "SW" && xPos < hint.right && hint.top > 0)
         top = Math.min(top, hint.top - 6);
       if (i === 1) top = Math.max(top, waveBottom + 5);
-      if (above && trayTop > 0) top = Math.min(top, trayTop - 6);
+      if (above && skillsTop > 0) top = Math.min(top, skillsTop - 6);
       button.style.top = `${top}px`;
     });
   };

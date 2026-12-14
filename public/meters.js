@@ -11,7 +11,7 @@ import { pathLabel, specialty } from "./paths.js";
 export function mountMeters(hud, touch) {
   const find = (q) => hud.querySelector(q);
   const hero = find("#heroHud");
-  hero.innerHTML = `<button><i class="portrait"></i><div><b></b><div class="vitals"><span class="life"></span><span class="mana"></span></div><small></small><span class="setCue"></span></div></button>`;
+  hero.innerHTML = `<button><i class="portrait"><span id="autoAim" hidden title="Auto-attack on · Tap Shift to stop">AUTO</span></i><div><b></b><div class="vitals"><span class="life"></span><span class="mana"></span></div><small></small><span class="setCue"></span></div></button>`;
   const button = hero.firstElementChild,
     face = button.firstElementChild,
     title = button.querySelector("b"),
@@ -23,6 +23,7 @@ export function mountMeters(hud, touch) {
   const burst = find("#burst"),
     art = find("#art"),
     dash = find("#dash");
+  dash.setAttribute("aria-keyshortcuts", "Space");
   function value(node, text) {
     if (node.textContent !== text) node.textContent = text;
   }

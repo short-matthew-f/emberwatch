@@ -7,16 +7,33 @@ export function battleZoom(map) {
 }
 export const maxZoom = (map) => Math.max(2.1, battleZoom(map) + 0.6);
 const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
-export function cameraFrame(width, height, zoom, map) {
+export function cameraFrame(width, height, zoom, map, hud = !!map) {
   const aspect = width / height;
   const x = map?.halfX ?? 19,
     z = map?.halfZ ?? 13;
   const wide = map?.jumps;
   const horizontal = x + (wide ? 4 : 3),
     vertical = wide ? (z + 7) * 0.8 : Math.max(14.7, (z + 5) * 0.8);
-  const halfHeight = Math.max(vertical, horizontal / aspect) / zoom;
+  // Protect the outermost gate and the bottom skill row in overview.
+  // Fade this padding out as we zoom so the hero view keeps its usual reach.
+  const trayWidth = Math.round(Math.min(104, Math.max(54, width * 0.067)));
+  const marginX = trayWidth + width * 0.014 + 10;
+  // Use spare space on the right in portrait, where equal margins would
+  // make the island needlessly small.
+  const right = width <= 560 ? 12 : marginX;
+  const marginY = Math.max(43, Math.min(58, height * 0.08));
+  const base = Math.max(vertical, horizontal / aspect);
+  const safe = Math.max(
+    base,
+    (x + 1.5) / aspect / Math.max(0.5, 1 - (marginX + right) / width),
+    ((z + 0.75) * 0.8) / Math.max(0.5, 1 - (2 * marginY) / height),
+  );
+  const overview = hud ? Math.max(0, (closeZoom - zoom) / (closeZoom - 1)) : 0;
+  const halfHeight = (base + (safe - base) * overview) / zoom;
   // The camera is at (0,52,39), so one unit along z projects to 0.8 units.
   return {
+    trayWidth,
+    offsetX: (((right - marginX) * halfHeight) / height) * overview,
     halfHeight,
     halfWidth: halfHeight * aspect,
     halfDepth: halfHeight / 0.8,
@@ -38,7 +55,7 @@ export function clampCamera(frame, x, z) {
 export function dragPosition(frame, dx, dy, width, height) {
   return clampCamera(
     frame,
-    frame.x - (2 * frame.halfWidth * dx) / width,
+    frame.x - frame.offsetX - (2 * frame.halfWidth * dx) / width,
     frame.z - (2 * frame.halfDepth * dy) / height,
   );
 }

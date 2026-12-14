@@ -16,7 +16,7 @@ const pages = [
       [
         "3",
         "Fight",
-        "Catch leaks. Heroes deal 75% extra damage to enemies within 4.5 units of their target base. Hold Space for auto-aim, aim with the mouse or hold Fire on touch.",
+        "Catch leaks. Heroes deal 75% extra damage to enemies within 4.5 units of their target base. Tap Shift to toggle auto-attack, aim with the mouse or hold Fire on touch.",
       ],
       [
         "N",
@@ -72,7 +72,7 @@ const pages = [
       [
         "WASD",
         "Move",
-        "Arrow keys also work. Hold Space for auto-aim or hold the mouse button to aim.",
+        "Arrow keys also work. Tap Shift to toggle auto-attack. Hold the left mouse button to take over aiming. Release it to resume auto-attack.",
       ],
       [
         "Q / B",
@@ -80,9 +80,14 @@ const pages = [
         "Q casts your signature. B costs 25 mana and recharges in 14s. Choose it in Armory → Skills at levels 8 and 14, or draft it in Game Night.",
       ],
       [
-        "Shift",
+        "Space",
         "Dash",
         "Dodge an attack or close a gap. Jump west with Z and east with E on large maps.",
+      ],
+      [
+        "P",
+        "Solo speed",
+        "Press P or tap the speed beside the enemy count to switch between 1× and 2×. Each wave starts at 1×. Co-op stays at 1×.",
       ],
       [
         "1–6",
@@ -213,7 +218,7 @@ const pages = [
         "Look for mint plus signs. Stand inside when the gold ring closes. Red strikes can still hurt you there.",
       ],
       [
-        "Shift",
+        "Space",
         "Dodge",
         "Step clear or dash at impact. Overlapping blasts count once if they land together. For violet volleys, everyone must dodge to expose the caster.",
       ],

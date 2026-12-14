@@ -82,7 +82,7 @@ export function firstWaveGuide(hud, view, enabled, finish) {
         choose: [
           1,
           "Protect the crystal",
-          `${select} <b>${starter.name}</b> ${touch ? "below" : "with <kbd>1</kbd>"} to cover the center road. It costs ${starter.price} gold.`,
+          `${select} <b>${starter.name}</b> ${touch ? "on the left" : "with <kbd>1</kbd>"} to cover the center road. It costs ${starter.price} gold.`,
           "#tray [data-type='0']",
         ],
         cost: [
@@ -111,7 +111,7 @@ export function firstWaveGuide(hud, view, enabled, finish) {
           "Fight beside your towers",
           touch
             ? "Move with the stick. Hold <b>Fire</b> to attack nearby foes."
-            : "Move with <kbd>WASD</kbd>. Hold <kbd>Space</kbd> to attack the nearest foe.",
+            : "Tap <kbd>Shift</kbd> to toggle auto-attack. Move with <kbd>WASD</kbd> and dash with <kbd>Space</kbd>.",
           touch ? "#attack" : null,
         ],
         skill: [

@@ -97,6 +97,15 @@ export function createView(root, mapId = 0, sound = () => {}) {
 
   let budget,
     previousFrame = 0;
+  // Keep queued impacts and in-flight projectiles on one continuous clock
+  // when the player changes pace. GPU timing still uses real milliseconds.
+  let rate = 1,
+    offset = 0;
+  const animationTime = (now) => now * rate + offset;
+  function setSpeed(value) {
+    offset += performance.now() * (rate - value);
+    rate = value;
+  }
   const canvas = renderer.domElement;
   root.prepend(canvas);
   const scene = new T.Scene(),
@@ -113,7 +122,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
   function positionCamera() {
     const target = scouting ?? heroPosition;
     const center = clampCamera(frame, target.x, target.z);
-    camera.position.x = center.x;
+    camera.position.x = center.x + frame.offsetX;
     camera.position.z = 39 + center.z;
     camera.updateMatrixWorld();
   }
@@ -121,7 +130,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
     const resized = width !== innerWidth || height !== innerHeight;
     width = innerWidth;
     height = innerHeight;
-    frame = cameraFrame(width, height, zoom, biome);
+    frame = cameraFrame(
+      width,
+      height,
+      zoom,
+      biome,
+      !!root.querySelector("#hud"),
+    );
+    root.style.setProperty("--tray-width", frame.trayWidth + "px");
     Object.assign(camera, {
       left: -frame.halfWidth,
       right: frame.halfWidth,
@@ -2628,7 +2644,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             : floorHeight(biome, f.tx, f.tz),
     };
     const cue = combatCue(f, s),
-      time = performance.now();
+      time = animationTime(performance.now());
     const { source, kind } = cue,
       m = models.get(f.attacker ? "o" + f.attacker : source);
     const line = f.tx != null;
@@ -3191,13 +3207,17 @@ export function createView(root, mapId = 0, sound = () => {}) {
     lastPhase = s.phase;
     lastWave = s.wave;
     localHero = "p" + id;
-    const time = performance.now(),
+    const now = performance.now(),
+      time = animationTime(now),
       active = new Set(),
       me = s.players.find((p) => p.id === id);
     if (width !== innerWidth || height !== innerHeight) quality();
-    else if (previousFrame && budget.sample(time - previousFrame)) resize();
-    const dt = Math.min(0.12, Math.max(0.001, (time - previousFrame) / 1000));
-    previousFrame = time;
+    else if (previousFrame && budget.sample(now - previousFrame)) resize();
+    const dt = Math.min(
+      0.12,
+      Math.max(0.001, ((now - previousFrame) * rate) / 1000),
+    );
+    previousFrame = now;
     flush(time);
     drawFields(s, time);
     for (const update of motion) update(settings.reduced ? 0 : time, s);
@@ -3881,6 +3901,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       positionCamera();
     },
     mapId,
+    setSpeed,
     quality,
     preferences,
     clearCombat,

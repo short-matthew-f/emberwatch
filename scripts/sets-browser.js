@@ -117,7 +117,7 @@ try {
   await page.waitForSelector("#ready");
   await page.click("#ready");
   await page.waitForSelector("#hud.fighting");
-  await page.keyboard.press("Shift");
+  await page.keyboard.press("Space");
   await page.waitForFunction(() =>
     document.querySelector("#heroHud").innerText.includes("Kestrel"),
   );

@@ -81,6 +81,18 @@ try {
   await mouse.up();
   assert.deepEqual(await builds(), [moved]);
   assert.equal(await page.innerText("#gold"), "● 115");
+  await page.keyboard.press("4");
+  await page.keyboard.down("Shift");
+  await mouse.click(640, 400);
+  await page.keyboard.up("Shift");
+  assert.equal((await builds()).length, 2);
+  assert.ok(await page.isVisible('#tray [data-type="3"].active'));
+  assert.ok(await page.isHidden("#autoAim"));
+  assert.ok(
+    !(await page
+      .locator("#dash")
+      .evaluate((el) => el.classList.contains("cooling"))),
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Preview, release, turning, movement, right-click, Escape, R and wheel zoom passed.",

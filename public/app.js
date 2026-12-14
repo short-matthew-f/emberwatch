@@ -199,6 +199,8 @@ let voices,
   choice = -1,
   chosen,
   keys = {},
+  shiftTap = false,
+  autoAttack = false,
   fire = false,
   mx = 0,
   my = 0,
@@ -263,8 +265,15 @@ function clear() {
   endAim();
   endPan();
   keys = {};
+  shiftTap = false;
+  setAutoAttack(false);
   fire = false;
   touchX = touchZ = 0;
+}
+function setAutoAttack(on) {
+  autoAttack = on;
+  const badge = $("#autoAim");
+  if (badge) badge.hidden = !on;
 }
 let trigger, updateTactical, updateSignals;
 const surfaces = [main, game, $(".tools")];
@@ -1524,6 +1533,16 @@ function mountCoach() {
 let updateCrown,
   autoFollow = false;
 let priorSolo;
+let soloSpeed = 1;
+function setSoloSpeed(rate) {
+  soloSpeed = rate;
+  view.setSpeed(rate);
+  const button = $("#speed");
+  button.textContent = rate + "×";
+  button.setAttribute("aria-pressed", String(rate === 2));
+  button.title =
+    rate === 2 ? "Return to normal speed [P]" : "Double wave speed [P]";
+}
 let last = 0,
   acc = 0;
 async function begin() {
@@ -1563,7 +1582,9 @@ async function begin() {
   main.hidden = true;
   game.hidden = false;
   hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
-<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div><span id="remaining"></span><span id="hunt" role="status"></span><button id="forecast">Scout wave [N]</button></div>
+<div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div>
+<div class="wavePace"><span id="remaining"></span><button id="speed" aria-label="Double wave speed" aria-keyshortcuts="P" hidden></button></div>
+<span id="hunt" role="status"></span><button id="forecast">Scout wave [N]</button></div>
 <div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
 <div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
@@ -1612,6 +1633,11 @@ async function begin() {
     armory(me().hero, close, s.night ? 0 : advances(saves[me().hero]).tab);
   };
   $("#ready").onclick = () => send({ op: "ready" });
+  setSoloSpeed(1);
+  $("#speed").onclick = () => {
+    if (!ws && !paused && s.phase === "Battle")
+      setSoloSpeed(soloSpeed === 1 ? 2 : 1);
+  };
   $("#art").onclick = () => send({ op: "art" });
   $("#burst").onclick = () => send({ op: "burst" });
   $("#dash").onclick = () => send({ op: "dash" });
@@ -1691,9 +1717,9 @@ async function begin() {
   };
   $("#attack").onpointerdown = (e) => {
     e.currentTarget.setPointerCapture(e.pointerId);
-    keys[" "] = true;
+    keys.touchFire = true;
   };
-  $("#attack").onlostpointercapture = () => (keys[" "] = false);
+  $("#attack").onlostpointercapture = () => (keys.touchFire = false);
 }
 function me() {
   return s?.players.find((p) => p.id === id);
@@ -1762,6 +1788,7 @@ function cancel(manual = false) {
   fire = false;
 }
 function input(point) {
+  const auto = !!keys.touchFire || (autoAttack && !fire);
   return {
     op: "input",
     x:
@@ -1772,8 +1799,8 @@ function input(point) {
       touchZ +
       Number(!!(keys.s || keys.arrowdown)) -
       Number(!!(keys.w || keys.arrowup)),
-    auto: !!keys[" "],
-    fire: !!keys[" "] || fire,
+    auto,
+    fire: auto || fire,
     ax: point.x,
     az: point.z,
   };
@@ -1985,6 +2012,8 @@ function updateUI(b, point) {
     if (s.night && previous === "Battle" && s.phase === "Victory")
       voices?.play("reward", { rarity: 4, boss: true });
     previous = s.phase;
+    $("#speed").hidden = !!ws || !battle;
+    if (!battle && soloSpeed !== 1) setSoloSpeed(1);
     if (s.phase !== "Victory") victoryPrize = null;
     if (s.phase !== "Build" || s.wave === 1) $("#lootBanner")?.remove();
     cancel();
@@ -2134,13 +2163,14 @@ function updateUI(b, point) {
             `<${tag} ${gift ? 'data-gift="' + u.id + '" title="Give gold or request assistance"' : ""} class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
             (u.offline ? "Offline · " : u.ready ? "✓ " : !battle ? "○ " : "") +
             u.name +
-            " · " +
+            '<em class="memberDetails">· ' +
             heroes[u.hero].name +
             " " +
             (p === u ? " (you)" : "") +
             " · " +
             (u.dead ? "Down" : Math.ceil(u.hp) + " HP") +
             (u.skill > 0 ? " · Q " + Math.ceil(u.skill) + "s" : " · Q ✓") +
+            "</em>" +
             (s.personal
               ? '<b class="coins">● ' + u.gold + (gift ? " ⇄" : "") + "</b>"
               : "") +
@@ -2242,7 +2272,7 @@ function updateUI(b, point) {
       ? "Dash " + Math.ceil(p.dash) + "s"
       : touch
         ? "Dash"
-        : "Dash [⇧]",
+        : "Dash [Space]",
   );
   for (let el of $("#tray").children) {
     const type = hero.kit[+el.dataset.type];
@@ -2467,12 +2497,12 @@ function updateUI(b, point) {
                                   ? touch
                                     ? "Hold Fire to shoot"
                                     : s.wave === 1
-                                      ? "Space to attack · Q for " +
+                                      ? "Shift toggles auto-attack · Q for " +
                                         (ultimate?.[0] ?? hero.skill)
                                       : ""
                                   : touch
                                     ? "Pick a defense, then tap the ground"
-                                    : "Choose a defense below   ·   WASD to move"),
+                                    : "Choose a defense on the left   ·   WASD to move"),
   );
 }
 const perf = document.createElement("aside");
@@ -2547,7 +2577,10 @@ function loop(time) {
   const point = aimDrag && !aimDrag.towerId ? aimDrag.anchor : cursor;
   const i = input(cursor);
   updatePerf(time);
-  acc += Math.min(0.2, (time - last) / 1000);
+  // Run more fixed steps at 2× so spawns, cooldowns and hit timing keep
+  // their normal resolution. Networked games only use the server clock.
+  const speed = !ws && s.phase === "Battle" ? soloSpeed : 1;
+  acc += Math.min(0.2, (time - last) / 1000) * speed;
   last = time;
   if (ws) {
     sendControls(i, time);
@@ -2567,7 +2600,10 @@ function loop(time) {
         reward(me().reward, me().hero);
         me().reward = null;
       }
-      if (phase !== s.phase) saveRun();
+      if (phase !== s.phase) {
+        acc = 0;
+        saveRun();
+      }
     }
   }
   const b = chosen ? s.builds.find((b) => b.id === chosen) : undefined;
@@ -2640,10 +2676,18 @@ const movementKeys = [
   "arrowdown",
   "arrowleft",
   "arrowright",
-  " ",
 ];
+// A Shift-click is a build modifier. Only a standalone tap toggles fire.
+window.addEventListener(
+  "pointerdown",
+  () => {
+    shiftTap = false;
+  },
+  true,
+);
 window.onkeydown = (e) => {
   let k = e.key.toLowerCase();
+  if (!e.repeat && k !== "shift" && !movementKeys.includes(k)) shiftTap = false;
   if (k === "f2" && s && !game.hidden) {
     e.preventDefault();
     if (!e.repeat) togglePerf(!showPerf);
@@ -2664,9 +2708,13 @@ window.onkeydown = (e) => {
     else if (s && view) settings();
     return;
   }
-  if (!s || disconnected || paused || e.repeat || game.hidden) return;
-  $("#lootBanner")?.remove();
+  if (!s || disconnected || paused || game.hidden) return;
   if (k === " ") e.preventDefault();
+  if (e.repeat) return;
+  $("#lootBanner")?.remove();
+  if (k === "shift")
+    shiftTap =
+      !e.ctrlKey && !e.altKey && !e.metaKey && !aimDrag && !panDrag && !fire;
   keys[k] = true;
   if (movementKeys.includes(k)) keyInput();
   if (/^[1-6]$/.test(k)) choose(+k - 1);
@@ -2677,6 +2725,7 @@ window.onkeydown = (e) => {
   if (k === "e" && maps[s.map].diversion && !$("#divert").hidden)
     $("#divert").click();
   if (k === "v") $("#camera").click();
+  if (k === "p" && !e.ctrlKey && !e.metaKey && !e.altKey) $("#speed").click();
   if (k === "x" && zoom > 1) {
     endPan();
     view.follow();
@@ -2713,13 +2762,20 @@ window.onkeydown = (e) => {
     send({ op: "pingMap", x, z });
   }
   if (k === "g") send({ op: "ready" });
-  if (k === "shift") send({ op: "dash" });
+  if (k === " ") send({ op: "dash" });
   if (k === "b" && s.phase === "Battle" && me()?.art) send({ op: "art" });
   if (k === "q") send({ op: "burst" });
 };
 window.onkeyup = (e) => {
   const key = e.key.toLowerCase();
   keys[key] = false;
+  if (key === "shift" && shiftTap) {
+    shiftTap = false;
+    if (s && !disconnected && !paused && !game.hidden) {
+      setAutoAttack(!autoAttack);
+      keyInput();
+    }
+  }
   if (movementKeys.includes(key)) keyInput();
 };
 // Only the release sends a command. The preview never touches the simulation

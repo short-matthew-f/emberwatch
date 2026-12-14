@@ -3,6 +3,7 @@ import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { fresh, join, act, forecast } from "../public/game.js";
 import { maps } from "../public/campaign.js";
+import { cameraFrame } from "../public/camera.js";
 import { pack, binaryFrame } from "../public/net.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -70,6 +71,34 @@ try {
   const shot = (name) =>
     page.screenshot({ path: "/tmp/ew39-" + name + ".jpg", quality: 94 });
   const portal = (n) => page.locator(`[data-portal="${n}"]`);
+  // A marker can be clickable even when the actual spawn is behind a
+  // control. Check all physical entrances, including inactive lanes.
+  async function checkEntrances(map, width, height) {
+    const frame = cameraFrame(width, height, 1, map);
+    const gates = map.entrances.map(({ start: [x, z] }) => ({
+      x: ((1 + (x - frame.offsetX) / frame.halfWidth) * width) / 2,
+      y: ((1 + z / frame.halfDepth) * height) / 2,
+    }));
+    const blocked = await page.evaluate((gates) => {
+      const buttons = Array.from(
+        document.querySelectorAll("#tray button,#skills button,#ready"),
+      );
+      return buttons.flatMap((button) => {
+        const r = button.getBoundingClientRect();
+        if (!r.width) return [];
+        return gates
+          .filter(
+            ({ x, y }) =>
+              x >= r.left - 4 &&
+              x <= r.right + 4 &&
+              y >= r.top - 4 &&
+              y <= r.bottom + 4,
+          )
+          .map(() => button.id || button.textContent);
+      });
+    }, gates);
+    assert.deepEqual(blocked, [], map.name + " gate hidden at " + width);
+  }
   await portal(0).waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(850);
@@ -84,6 +113,7 @@ try {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(350);
     await shot("field-" + width);
+    await checkEntrances(maps[0], width, height);
     for (let n = 0; n < 3; n++) {
       assert.ok(
         await portal(n).evaluate((el) => {
@@ -125,12 +155,15 @@ try {
   // Check the actual clickable centers, including both mine shafts
   // next to the right gate and the bridge map's southern entrance.
   s.wave = 8;
-  for (const map of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const map of maps.keys()) {
     s.map = map;
     frame();
     await page.waitForFunction(
-      (name) => document.querySelector("#remaining").textContent.includes(name),
-      maps[map].name,
+      ({ name, count }) =>
+        document.querySelector("#remaining").textContent.includes(name) &&
+        document.querySelectorAll("[data-portal]:not([hidden])").length ===
+          count,
+      { name: maps[map].name, count: maps[map].gateNames.length },
     );
     for (const [width, height] of [
       [1280, 800],
@@ -139,6 +172,8 @@ try {
     ]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
+      if (map === 0) await shot("six-gates-" + width);
+      await checkEntrances(maps[map], width, height);
       const visible = await page
         .locator("[data-portal]:visible")
         .evaluateAll((buttons) =>
@@ -149,6 +184,7 @@ try {
             );
           }),
         );
+      if (visible.some((v) => !v)) await shot("blocked-" + map + "-" + width);
       assert.deepEqual(
         visible,
         maps[map].gateNames.map(() => true),
@@ -182,6 +218,9 @@ try {
   s.phase = "Battle";
   frame();
   await page.waitForSelector("#ready", { state: "hidden" });
+  await page.keyboard.press("p");
+  assert.ok(await page.isHidden("#speed"));
+  assert.equal(await page.textContent("#speed"), "1×");
   assert.equal(await page.locator("[data-portal]:visible").count(), 0);
   assert.deepEqual(errors, []);
   console.log(

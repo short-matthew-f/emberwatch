@@ -724,6 +724,40 @@ button .emblem {
 #hud.fighting #remaining {
   color: #ffbe91;
 }
+.wavePace {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+#hud #speed {
+  font: 1em Body;
+  font-variant-numeric: tabular-nums;
+  min-width: 3.5em;
+  padding: 0.25em 0.45em;
+  color: #b2f4e8;
+  background: #183749;
+  border: 1px solid #67baaf;
+  border-radius: 5px;
+}
+#speed::before {
+  content: "";
+  width: 1em;
+  height: 0.78em;
+  background: currentColor;
+  clip-path: polygon(0 0, 50% 50%, 50% 0, 100% 50%, 50% 100%, 50% 50%, 0 100%);
+}
+#hud #speed[aria-pressed="true"] {
+  color: #331b09;
+  border-color: #ffedb5;
+  background: #ffc760;
+  text-shadow: none;
+}
+@media (pointer: coarse) {
+  #hud #speed {
+    min-width: 44px;
+    min-height: 32px;
+  }
+}
 #hud #forecast {
   margin-top: 0.1em;
   color: #9aebdf;
@@ -733,8 +767,31 @@ button .emblem {
   gap: 0.65em;
 }
 #heroHud button .portrait {
+  position: relative;
   width: 3.65em;
   border: 1px solid #ffdc85ae;
+}
+#autoAim {
+  position: absolute;
+  inset: auto 0 0;
+  background: #87f2d0;
+  color: #082430;
+  text-shadow: none;
+  text-align: center;
+  font: 0.78em/1.35 Body;
+  letter-spacing: 0.05em;
+}
+@media (max-width: 700px) {
+  /* The portrait is hidden here. Keep the firing state next to the card. */
+  #heroHud i.portrait {
+    display: contents;
+  }
+  #autoAim {
+    inset: 0 calc(100% + 3px) auto auto;
+    border-radius: 3px;
+    padding: 0.25em 0.45em;
+    font-size: 1em;
+  }
 }
 #heroHud b {
   color: var(--gold);
@@ -802,12 +859,21 @@ button .emblem {
 #team .member.down {
   color: #ffb8ab;
 }
+#team .memberDetails {
+  font: inherit;
+}
 #team .member .portrait {
   width: 1.85em;
   border-radius: 3px;
 }
+/* The tray width comes from the same layout as the overview camera. */
 #hud #tray {
+  flex-direction: column;
   gap: 0.3em;
+  top: 53%;
+  bottom: auto;
+  left: 1.4vw;
+  transform: translateY(-50%);
 }
 #tray:before {
   content: "";
@@ -820,6 +886,9 @@ button .emblem {
   box-shadow: 0 5px 18px #06091691;
 }
 #hud #tray button {
+  width: var(--tray-width);
+  height: min(6.3em, 11.8vh);
+  justify-content: center;
   background: linear-gradient(155deg, #283e55, #0e1c2e 75%);
   border: 1px solid #8498a65e;
   box-shadow: inset 0 1px 0 #fff2;
@@ -860,7 +929,7 @@ button .emblem {
   box-shadow:
     0 0 0 1px #ffcd6f,
     0 0 16px #ffd37870;
-  transform: translateY(-5px);
+  transform: translateX(4px);
 }
 #hud #tray button.guided {
   box-shadow: 0 0 20px #72fbea99;
@@ -868,7 +937,8 @@ button .emblem {
 .towerTip {
   display: none;
   position: absolute;
-  bottom: calc(100% + 16px);
+  left: calc(100% + 16px);
+  top: 0;
   border: 1px solid #d4ad6f;
   border-radius: 6px;
   width: 18em;
@@ -881,6 +951,10 @@ button .emblem {
   font-size: 0.94em;
   line-height: 1.55;
   pointer-events: none;
+}
+#tray button:nth-child(n + 4) .towerTip {
+  top: auto;
+  bottom: 0;
 }
 .towerTip strong {
   color: var(--gold);
@@ -901,10 +975,16 @@ button .emblem {
     display: none;
   }
 }
+#hud #skills {
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 1.7vh;
+  flex-direction: row;
+}
 #hud #skills button {
   position: relative;
   min-width: 10.4em;
-  justify-content: start;
+  justify-content: center;
   gap: 0.6em;
 }
 #hud #skills button:before {
@@ -2288,5 +2368,131 @@ button .emblem {
   .routePanel #rosters {
     padding-inline: 2px;
     white-space: normal;
+  }
+}
+
+/* Leave room beside the build controls for the roster, coach and joystick. */
+@media (min-width: 561px) {
+  #hud #team,
+  #hud #firstWave,
+  #hud.keep #hint,
+  #hud.frontier #hint,
+  #hud #stick {
+    left: calc(1.4vw + var(--tray-width) + 1.25em);
+  }
+  #hud #firstWave,
+  #hud.keep #hint,
+  #hud.frontier #hint {
+    bottom: calc(2vh + 4.6em);
+  }
+  #hud #stick,
+  #hud #attack {
+    bottom: 3vh;
+  }
+  #hud #team {
+    top: calc(2.8vh + 4.9em);
+  }
+  #hud #team .member,
+  #hud #team .ping {
+    padding: 0.17em 0.5em;
+  }
+  #hud #team button:first-child {
+    padding: 0.4em 0.66em;
+  }
+  #hud.triple #team {
+    top: calc(2.8vh + 6.7em);
+  }
+}
+@media (pointer: coarse) and (min-width: 561px) {
+  #hud #firstWave {
+    bottom: auto;
+  }
+  #hud #ready {
+    bottom: calc(3vh + 86px);
+  }
+  #hud.keep #hint {
+    transform: none;
+    bottom: calc(3vh + 86px);
+    max-width: 26vw;
+  }
+}
+@media (max-height: 640px) {
+  #hud #tray button {
+    padding: 0.16em;
+    font-size: clamp(9px, 1.85vh, 11px);
+    gap: 0.05em;
+  }
+  #hud #tray button .emblem {
+    height: 1.55em;
+    width: 1.55em;
+    margin: 0;
+  }
+  #hud #tray button span {
+    font-size: 0.95em;
+  }
+}
+@media (max-height: 420px) {
+  #hud #tray {
+    top: 56%;
+  }
+  #hud.triple #tray {
+    top: 59%;
+  }
+  #hud #tray button {
+    flex-direction: row;
+    gap: 0.32em;
+    height: 11.3vh;
+  }
+  #hud #team {
+    gap: 2px;
+  }
+  #hud #team .member .portrait,
+  #hud #team .memberDetails {
+    display: none;
+  }
+  #hud #team .coins {
+    padding: 0;
+  }
+  #hud #tray button span {
+    display: none;
+  }
+  #hud #tray button small {
+    font-size: 0.86em;
+    top: 0.12em;
+    left: 0.25em;
+  }
+}
+@media (max-width: 560px) {
+  #hud #tray {
+    left: 2vw;
+    top: 50%;
+    gap: 0.28em;
+  }
+  #hud #tray button {
+    height: min(7.3vh, 6.4em);
+    padding: 0.12em;
+    gap: 0;
+  }
+  #hud #tray button span {
+    font-size: 0.9em;
+  }
+  #hud #skills button {
+    min-width: 0;
+    padding: 0.6em;
+    max-width: 31vw;
+    justify-content: center;
+  }
+  #hud #skills {
+    bottom: 1.7vh;
+  }
+  #hud #attack,
+  #hud #stick {
+    bottom: 10vh;
+  }
+  #hud #ready {
+    bottom: 10vh;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
   }
 }

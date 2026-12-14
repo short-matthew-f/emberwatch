@@ -48,13 +48,23 @@ try {
   await p.click("[data-op=upgrade]");
   await p.click('[data-mode="2"]');
   await p.keyboard.press("Escape");
+  assert.ok(await p.isHidden("#speed"));
   await p.keyboard.press("g");
   await step("fight");
-  await p.keyboard.down("Space");
+  await p.keyboard.press("Space");
+  await p.waitForSelector("#dash.cooling");
+  assert.ok(await p.isHidden("#autoAim"));
+  await p.keyboard.down("w");
+  await p.keyboard.down("Shift");
+  await p.keyboard.down("w"); // Held movement key auto-repeats during a tap.
+  await p.keyboard.up("Shift");
+  await p.keyboard.up("w");
+  await p.waitForSelector("#autoAim");
   await step("skill");
   await p.keyboard.press("q");
   await step("hold");
-  await p.keyboard.up("Space");
+  await p.keyboard.press("Shift");
+  assert.ok(await p.isHidden("#autoAim"));
   await p.reload();
   await p.waitForSelector("#resumeSolo");
   await shot("resume");
@@ -67,13 +77,21 @@ try {
   await p.keyboard.press("Escape");
   await p.click("#skipGuide");
   await p.click("#ready");
-  await p.keyboard.down("Space");
+  await p.waitForSelector("#speed");
+  assert.equal(await p.textContent("#speed"), "1×");
+  await p.keyboard.press("p");
+  assert.equal(await p.textContent("#speed"), "2×");
+  await p.click("#speed");
+  assert.equal(await p.textContent("#speed"), "1×");
+  await p.click("#speed");
+  await p.keyboard.press("Shift");
   await p.waitForFunction(
     () => document.querySelector("#phase")?.textContent.includes("Wave 2"),
     null,
     { timeout: 150000 },
   );
-  await p.keyboard.up("Space");
+  assert.ok(await p.isHidden("#speed"));
+  assert.equal(await p.textContent("#speed"), "1×");
   assert.equal(await p.isVisible("#firstWave"), false);
   const saved = await p.evaluate(() => localStorage.emberHero0);
   assert.ok(JSON.parse(saved).xp > 0);
@@ -221,6 +239,10 @@ try {
   await phone.waitForSelector('#firstWave[data-step="ready"]');
   await phone.tap("#ready");
   await phone.waitForSelector("#attack.guided");
+  await phone.tap("#speed");
+  assert.equal(await phone.textContent("#speed"), "2×");
+  await phone.tap("#attack");
+  assert.ok(await phone.isHidden("#autoAim"));
   console.log(
     "Expired session cleared. Touch placement and compact guide layouts passed.",
   );
