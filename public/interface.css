@@ -2246,3 +2246,15 @@ button .emblem {
   display: block;
   color: #c0d3eb;
 }
+
+#actions .towerSupport {
+  color: #c5d6e8;
+  text-align: center;
+  line-height: 1.45;
+  font-size: 0.95em;
+  overflow-wrap: anywhere;
+}
+#hud #actions [data-op="fundPath"] {
+  border-color: #eec879;
+  color: #ffe099;
+}

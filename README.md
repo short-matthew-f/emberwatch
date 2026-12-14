@@ -8,7 +8,10 @@ New rooms default to **Personal Gold** in Campaign, Free Play and Game Night. Ch
 
 **Invite everyone before spending.** On Emberfall Keep, each player starts with 170 gold alone, 100 in a pair, 80 in a trio or 70 in a full room. On other chapters, split the extra starting gold above 170 across the party. For example, four players get 85 each on Moonrift Bastion in Campaign.
 
-- Each builder controls their own defenses and gets their own sale refunds. Select a teammate’s defense to see its owner and stats. The game reserves an equal number of slots for each builder. Anyone can use the remainder. With four players and nine slots, each builder has two reserved slots and the party has one flexible slot.
+- Select a teammate’s defense to repair it or buy an upgrade with your own gold. The builder alone can move, rotate, sell, change targeting, infuse or choose a path.
+- At level 2, **Fund Lv 3** reserves the full gold cost. The builder chooses the path and spends 5 mana. You can withdraw your gold until then. Selling or losing the defense releases unused funding in full, as does either player leaving permanently.
+- Selling returns 80% of the build and upgrade costs, rounded down once per defense. The panel shows how much each contributor gets back. Repairs and path changes add no resale value. The team splits any share owed to a player who permanently left.
+- The game reserves an equal number of slots for each builder. Anyone can use the remainder. With four players and nine slots, each builder has two reserved slots and the party has one flexible slot.
 - Pickups, wave rewards, beacons, hunts and Rush bonuses split evenly, whoever collects the coins or lands the last hit. Leftover coins rotate through the roster.
 - Select a teammate in the party list to give 10, 25 or 50 gold, or request help. A request sends a private notification and never transfers gold on its own.
 - The first purchase, gift or wave start locks existing balances. After that, a new second seat adds 30 gold and a new third or fourth seat adds 40 each. A replacement seat starts at zero and shares all future income. Existing towers stay in place if the roster grows. Players can always gift gold to a late arrival.
@@ -164,7 +167,7 @@ These formations use existing troops. They take different gates and stay on oppo
 
 ## Tower paths · v3.8.0-beta.1
 
-Every defense now has three level 3 paths. **Armory → Skills** lets you browse all six defenses for the selected hero. Select a placed defense during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
+Every defense now has three level 3 paths. **Armory → Skills** lets you browse all six defenses for the selected hero. Select a defense you control during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
 
 - Take **Haste** for sustained damage or **Reach** to cover a second road. Wall and Bulwark offer **Thorns** for retaliation and **Fortify** for extra health.
 - The third path is unique to each defense. Try Comet upstream of a Rift with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Reactor with Meltdown.

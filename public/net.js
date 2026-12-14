@@ -94,6 +94,10 @@ export function snapshot(s, inputs) {
         if (!b.pet) row.push(null, null);
         row.push(q(b.hex));
       }
+      // Preserve the pet and hex positions. Never mutate a previous delta base.
+      if (b.contributions)
+        row[19] = b.contributions.map(([id, paid]) => [id, paid]);
+      if (b.funding) row[20] = [b.funding.id, b.funding.amount];
       return row;
     }),
     s.phase,
@@ -529,7 +533,11 @@ export function unpack([
         petX,
         petZ,
         hex,
+        contributions,
+        funding,
       ]) => ({
+        ...(contributions ? { contributions } : {}),
+        ...(funding ? { funding: { id: funding[0], amount: funding[1] } } : {}),
         ...(hex ? { hex: hex / 100 } : {}),
         priority,
         damage,

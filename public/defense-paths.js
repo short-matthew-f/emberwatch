@@ -56,15 +56,23 @@ export function towerPaths(type) {
     forms[type],
   ];
 }
-export function upgradeButtons(b, battle) {
+export function upgradeButtons(b, battle, helperId) {
   const cost = upgrade(b);
   if (b.level === 2) {
+    if (helperId !== undefined) {
+      if (!b.funding)
+        return `<button data-op="fundPath">Fund Lv 3 ● ${cost}</button>`;
+      return b.funding.id === helperId
+        ? `<button data-op="cancelFunding">Withdraw +${cost}</button>`
+        : "";
+    }
+    const price = b.funding ? "· Funded" : "● " + cost;
     if (!battle)
-      return `<button data-op="paths" class="choosePath">Choose path · Lv 3 ● ${cost}</button>`;
+      return `<button data-op="paths" class="choosePath">Choose path · Lv 3 ${price}</button>`;
     return towerPaths(b.type)
       .map(
         ({ name, text }, i) =>
-          `<button data-op="upgrade" data-branch="${i + 1}" title="${text}">${name} ● ${cost}</button>`,
+          `<button data-op="upgrade" data-branch="${i + 1}" title="${text}">${name} ${price}</button>`,
       )
       .join("");
   }
@@ -72,7 +80,7 @@ export function upgradeButtons(b, battle) {
     (b.level < 5
       ? `<button data-op="upgrade">Upgrade ● ${cost}</button>`
       : "") +
-    (!battle
+    (!battle && helperId === undefined
       ? `<button data-op="paths">${b.level === 1 ? "Preview paths" : "Change path"}</button>`
       : "")
   );
@@ -103,7 +111,12 @@ export function pathPanel(s, b, player) {
   const next = { ...b, level, branch: 0 };
   const preview = b.level === 1;
   const change = b.level >= 3;
-  const cost = change ? retrainCost(b) : upgrade({ ...b, level: 2 });
+  const cost = b.funding
+    ? 0
+    : change
+      ? retrainCost(b)
+      : upgrade({ ...b, level: 2 });
+  const price = b.funding ? "Funded" : "● " + cost;
   const party = s.players.length;
   const base = stats(next, party, maps[s.map]);
   const reason = preview
@@ -115,11 +128,13 @@ export function pathPanel(s, b, player) {
         : player.dead
           ? "Waiting to respawn"
           : "";
-  const description = change
-    ? "Switch between waves. Keep your current health percentage. Switching adds no resale value."
-    : preview
-      ? "Preview the level 3 choices. Upgrade to level 2 to unlock them."
-      : "Choose one path. Upgrading restores full health and costs 5 mana.";
+  const description = b.funding
+    ? `${s.players.find((p) => p.id === b.funding.id)?.name} funded the upgrade. Choose a path for 5 mana.`
+    : change
+      ? "Switch between waves. Keep your current health percentage. Switching adds no resale value."
+      : preview
+        ? "Preview the level 3 choices. Upgrade to level 2 to unlock them."
+        : "Choose one path. Upgrading restores full health and costs 5 mana.";
   const cards = towerPaths(b.type)
     .map(({ name, text }, i) => {
       const branch = i + 1;
@@ -136,7 +151,7 @@ export function pathPanel(s, b, player) {
      <h3>${name}</h3>
      <p>${text}</p>
      <dl>${numbers}</dl>
-     <button type="button" data-branch="${branch}" aria-label="${name} · ${active ? "Current path" : cost + " gold"}" ${active || reason ? "disabled" : ""}>${active ? "✓ Current path" : (preview ? "Level 3" : change ? "Switch" : "Choose") + "  ● " + cost}</button>
+     <button type="button" data-branch="${branch}" aria-label="${name} · ${active ? "Current path" : b.funding ? "Funded" : cost + " gold"}" ${active || reason ? "disabled" : ""}>${active ? "✓ Current path" : (preview ? "Level 3" : change ? "Switch" : "Choose") + "  " + price}</button>
    </article>`;
     })
     .join("");

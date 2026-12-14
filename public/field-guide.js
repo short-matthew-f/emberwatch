@@ -118,7 +118,12 @@ const pages = [
       [
         "●",
         "Personal Gold",
-        "Invite everyone before spending. The team splits earnings evenly and each builder controls their own defenses. Select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
+        "Invite everyone before spending. Earnings split evenly. Select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
+      ],
+      [
+        "Lv 3",
+        "Helping a builder",
+        "Spend your gold to repair or upgrade a teammate’s defense. Fund Lv 3 reserves gold until the builder chooses a path or you withdraw. Only the builder can sell. The 80% refund is split by build and upgrade spending. Repairs add no resale value.",
       ],
       [
         "C",

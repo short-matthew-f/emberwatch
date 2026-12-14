@@ -49,7 +49,7 @@ test(
       stats: [75, 75, 95, 40, 35],
     };
     // Only the creator chooses the economy. A guest cannot opt the room
-    // out of protected spending or modify someone else's tower.
+    // out of protected spending or sell someone else's tower.
     {
       const a = await connect();
       const b = await connect(a.hello.code, { goldMode: "shared" });

@@ -37,7 +37,7 @@ try {
     const expected = [170, 100, 80, 70][players.length - 1];
     await all((page) => balance(page, expected));
   }
-  const [host, guest] = players;
+  const [host, guest, helper] = players;
   await host.screenshot({ path: "/tmp/gold-team.jpg" });
   const member = (p, name) =>
     p.locator("#team [data-gift]").filter({ hasText: name });
@@ -54,22 +54,51 @@ try {
   await balance(guest, 80);
   await guest.mouse.click(480, 300);
   await guest.waitForSelector('#actions:has-text("Built by Fern")');
-  assert.equal(await guest.locator("#actions button").count(), 0);
-  await guest.screenshot({ path: "/tmp/gold-locked.jpg" });
+  const guestControls = () =>
+    guest
+      .locator("#actions button")
+      .evaluateAll((buttons) => buttons.map((b) => b.dataset.op));
+  assert.deepEqual(await guestControls(), ["upgrade"]);
+  await helper.mouse.click(480, 300);
+  await helper.click('#actions [data-op="upgrade"]');
+  await balance(helper, 30);
+  await guest.click('#actions [data-op="fundPath"]');
+  await balance(guest, 0);
+  await guest.waitForSelector('#actions [data-op="cancelFunding"]');
+  assert.deepEqual(await guestControls(), ["cancelFunding"]);
+  await guest.screenshot({ path: "/tmp/gold-sponsor.jpg" });
   await member(host, "Ash").click();
   assert.ok(await host.isDisabled('[data-give="25"]'));
   await host.keyboard.press("Escape");
   await guest.reload();
-  await balance(guest, 80);
+  await balance(guest, 0);
   await host.mouse.click(480, 300);
-  await host.click('[data-op="sell"]');
-  await balance(host, 50);
+  await host.click('#actions [data-op="paths"]');
+  await host.waitForSelector('#towerPaths:has-text("Ash funded")');
+  await guest.mouse.click(480, 300);
+  await guest.click('#actions [data-op="cancelFunding"]');
+  await balance(guest, 80);
+  await host.waitForSelector("#towerPaths", { state: "hidden" });
+  await balance(host, 10);
+  await guest.click('#actions [data-op="fundPath"]');
+  await balance(guest, 0);
+  await host.click('#actions [data-op="paths"]');
+  await host.waitForSelector('#towerPaths:has-text("Ash funded")');
+  await host.click('#towerPaths [data-branch="2"]');
+  await host.waitForSelector('#actions:has-text("Lv 3")');
+  await balance(host, 10);
+  await host.waitForSelector(
+    '#actions:has-text("On sale · You +40 · Ash +64 · Rowan +32")',
+  );
+  await host.screenshot({ path: "/tmp/gold-funded.jpg" });
+  await host.click('#actions [data-op="sell"]');
+  await all((p, i) => balance(p, [50, 64, 62, 70][i]));
   await all((p) => p.keyboard.press("g"));
   await all((p) => p.waitForSelector("#hud.fighting"));
-  await all((p, i) => balance(p, [50, 80, 70, 70][i]));
+  await all((p, i) => balance(p, [50, 64, 62, 70][i]));
   assert.deepEqual(errors, []);
   console.log(
-    "Four wallets, personal spending, gift, assistance, ownership, reconnect and battle passed",
+    "Four wallets, gifts, teammate upgrade, funded path, reconnect, split sale and battle passed",
   );
 } catch (e) {
   for (const p of players)

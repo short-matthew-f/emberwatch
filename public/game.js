@@ -2,6 +2,9 @@ import {
   earn,
   spend,
   giveGold,
+  invest,
+  returnFunding,
+  sellDefense,
   goldOf,
   resetWallets,
   openWallet,
@@ -882,7 +885,22 @@ export function act(s, p, a) {
   }
   const b = s.builds.find((b) => b.id === a.id);
   if (b) {
-    if (s.personal && b.owner !== p.id)
+    const helping = s.personal && b.owner !== p.id;
+    if (a.op === "fundPath") {
+      if (!helping || b.level !== 2 || b.funding)
+        return "Path funding unavailable";
+      const amount = upgrade(b);
+      if (p.gold < amount) return "Need more gold";
+      spend(s, p, amount);
+      b.funding = { id: p.id, amount };
+      return;
+    }
+    if (a.op === "cancelFunding") {
+      if (!helping || b.funding?.id !== p.id)
+        return "Only the sponsor can withdraw funding";
+      return returnFunding(s, b);
+    }
+    if (helping && a.op !== "upgrade" && a.op !== "repair")
       return "Only the builder can change this defense";
     if (a.op === "infuse") return infuse(s, p, b, a);
     if (a.op === "priority") {
@@ -920,7 +938,12 @@ export function act(s, p, a) {
     }
     if (a.op === "upgrade" && b.level < 5) {
       const cost = upgrade(b);
-      if (cost > goldOf(s, p)) return "Need more gold";
+      if (helping && (b.level === 2 || a.branch !== undefined))
+        return "Only the builder can choose a path";
+      // A withdrawal must never turn a funded click into a charge to the owner.
+      if (a.fromSponsor !== undefined && a.fromSponsor !== (b.funding?.id ?? 0))
+        return "Funding changed. Check the upgrade again";
+      if (!b.funding && cost > goldOf(s, p)) return "Need more gold";
       if (p.mana < 5) return "Mana recharging";
       if (b.level === 2) {
         if (a.branch !== undefined && ![1, 2, 3].includes(a.branch))
@@ -928,8 +951,7 @@ export function act(s, p, a) {
         b.branch = a.branch ?? 1;
       }
       p.mana -= 5;
-      spend(s, p, cost);
-      b.spent += cost;
+      invest(s, b, p, cost);
       b.level++;
       b.hp = b.max = defenseLife(b);
       effect(s, b, 0xffdd55, 1.5);
@@ -951,7 +973,7 @@ export function act(s, p, a) {
       effect(s, b, 0xffdd55, 1);
     }
     if (a.op === "sell" && s.phase === "Build") {
-      spend(s, p, -Math.floor(b.spent * 0.8));
+      sellDefense(s, b);
       s.builds.splice(s.builds.indexOf(b), 1);
     }
   }
@@ -3244,7 +3266,10 @@ export function tick(s, inputs, dt) {
   }
   s.enemies = s.enemies.filter((e) => e.hp > 0);
   const before = s.builds.length;
-  s.builds = s.builds.filter((b) => b.hp > 0);
+  s.builds = s.builds.filter((b) => {
+    if (b.hp <= 0 && b.funding) returnFunding(s, b);
+    return b.hp > 0;
+  });
   if (s.round) s.round.lost += before - s.builds.length;
   s.drops = s.drops.filter((d) => d.value);
   const defeated = maps[s.map].sites.some((site) => s[site.key] === 0);

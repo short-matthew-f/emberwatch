@@ -17,7 +17,7 @@ import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
 import { fieldGuide } from "./field-guide.js";
-import { goldOf, slotsLeft } from "./economy.js";
+import { goldOf, slotsLeft, saleShares } from "./economy.js";
 import { setupGold, openGift, refreshGift } from "./wallet-ui.js";
 import { mountMeters } from "./meters.js";
 import { emblem, crystal } from "./insignia.js";
@@ -1499,6 +1499,7 @@ async function begin() {
           id: chosen,
           fromLevel: tower.level,
           fromBranch: tower.branch,
+          fromSponsor: +b.closest(".maintain").dataset.sponsor,
           ...(b.dataset.branch ? { branch: +b.dataset.branch } : {}),
         });
         return;
@@ -1705,6 +1706,7 @@ function openTowerPaths(tower) {
       branch: +button.dataset.branch,
       fromLevel: +root.dataset.level,
       fromBranch: +root.dataset.branch,
+      fromSponsor: +root.dataset.sponsor,
     };
     close();
     send(operation);
@@ -1725,9 +1727,20 @@ function refreshPaths(root, tower) {
     return;
   }
   const p = me();
-  const stamp = [s.players.length, goldOf(s, p), p.mana < 5, !!p.dead].join(
-    "/",
-  );
+  const sponsor = tower.funding?.id ?? 0;
+  if (+root.dataset.sponsor > 0 && +root.dataset.sponsor !== sponsor) {
+    close();
+    toast("Funding changed. Reopen the tower paths to review the cost.");
+    return;
+  }
+  root.dataset.sponsor = sponsor;
+  const stamp = [
+    s.players.length,
+    goldOf(s, p),
+    p.mana < 5,
+    !!p.dead,
+    sponsor,
+  ].join("/");
   if (root.dataset.stamp === stamp) return;
   root.dataset.stamp = stamp;
   const focused = document.activeElement?.dataset.branch;
@@ -2086,25 +2099,54 @@ function updateUI(b, point) {
     }
     el.classList.toggle("short", towers[type].price > goldOf(s, p));
   }
-  const readOnly = b && s.personal && b.owner !== id;
+  const helping = b && s.personal && b.owner !== id;
+  const shares = b && !battle && b.contributions ? saleShares(s, b) : null;
+  const notes = [];
+  if (helping)
+    notes.push(
+      "Built by " +
+        (s.players.find((u) => u.id === b.owner)?.name ?? "teammate"),
+    );
+  if (b?.funding) {
+    const sponsor = s.players.find((u) => u.id === b.funding.id);
+    const name = sponsor?.id === id ? "You" : (sponsor?.name ?? "A teammate");
+    notes.push(
+      name +
+        " funded Lv 3 · " +
+        (helping ? "Builder chooses path" : "Choose a path"),
+    );
+  } else if (helping && b.level === 2) notes.push("Builder chooses the path");
+  if (shares)
+    notes.push(
+      "On sale · " +
+        s.players
+          .filter((u) => shares.get(u.id))
+          .map((u) => (u.id === id ? "You" : u.name) + " +" + shares.get(u.id))
+          .join(" · "),
+    );
+
   let actions = b
     ? `<div class="towerReport"><strong>${towers[b.type].name}${b.branch ? " · " + towerPaths(b.type)[b.branch - 1].name : ""} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>` +
-      (readOnly
-        ? `<span>Built by ${s.players.find((u) => u.id === b.owner)?.name ?? "teammate"} · View only</span>`
-        : `${targeting(b)}<div class="maintain">` +
-          upgradeButtons(b, battle) +
-          elementButton(b, battle) +
-          (b.type === 4 ? '<button data-op="rotate">Rotate</button>' : "") +
-          (!battle ? '<button data-op="move">Move</button>' : "") +
-          (b.hp < b.max
-            ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
-            : "") +
-          (!battle
-            ? '<button data-op="sell">Sell +' +
-              Math.floor(0.8 * b.spent) +
-              "</button>"
-            : "") +
-          "</div>")
+      (notes.length
+        ? `<div class="towerSupport">${notes.join("<br>")}</div>`
+        : "") +
+      (helping ? "" : targeting(b)) +
+      `<div class="maintain" data-sponsor="${b.funding?.id ?? 0}">` +
+      upgradeButtons(b, battle, helping ? id : undefined) +
+      (helping ? "" : elementButton(b, battle)) +
+      (!helping && b.type === 4
+        ? '<button data-op="rotate">Rotate</button>'
+        : "") +
+      (!helping && !battle ? '<button data-op="move">Move</button>' : "") +
+      (b.hp < b.max
+        ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
+        : "") +
+      (!helping && !battle
+        ? '<button data-op="sell">Sell +' +
+          (shares ? shares.get(id) : Math.floor(0.8 * b.spent)) +
+          "</button>"
+        : "") +
+      "</div>"
     : "";
   if ($("#actions").dataset.info !== actions) {
     $("#actions").innerHTML = actions;

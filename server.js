@@ -13,6 +13,7 @@ import {
   act,
   tick,
   startIfReady,
+  towers,
 } from "./public/game.js";
 import { resetWallets, closeWallet } from "./public/economy.js";
 import { clock, STEP } from "./public/net.js";
@@ -318,7 +319,18 @@ ws.on("connection", (c) => {
     }
     const notice = act(s, player, a);
     if (notice) send(c, { notice });
-    else if (
+    else if (a.op === "fundPath" && s.personal) {
+      const b = s.builds.find((t) => t.id === a.id);
+      const owner = room.clients.get(b?.owner);
+      if (owner && b.funding?.id === id)
+        send(owner, {
+          notice:
+            player.name +
+            " funded your " +
+            towers[b.type].name +
+            ". Choose a level 3 path.",
+        });
+    } else if (
       a.op === "giveGold" &&
       s.personal &&
       ["Build", "Battle"].includes(s.phase)
