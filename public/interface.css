@@ -2258,3 +2258,19 @@ button .emblem {
   border-color: #eec879;
   color: #ffe099;
 }
+
+.reportOption {
+  border-top: 1px solid #54678285;
+  padding-top: 12px;
+}
+.reportOption p,
+.reportOption small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.reportOption small:empty {
+  display: none;
+}

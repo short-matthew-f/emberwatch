@@ -9,3 +9,6 @@
 !scripts/
 scripts/*
 !scripts/precompress.js
+!docker-entry.js
+!reports.js
+!report-store.js

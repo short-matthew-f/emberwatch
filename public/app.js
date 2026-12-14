@@ -1,3 +1,9 @@
+import {
+  startReport,
+  stopReport,
+  finishReport,
+  buildIssue,
+} from "./playtest.js";
 import { waveCount, bossWave, waveTheme } from "./waves.js";
 import { musicDeck, mood, moods, songs } from "./music.js";
 import { mountWorks, infusionMenu, elementButton } from "./works-ui.js";
@@ -331,6 +337,46 @@ $("#full").onclick = async () => {
   }
 };
 
+const sharing = () => localStorage.emberReports === "yes";
+let reportingAvailable = false;
+function checkReporting() {
+  return fetch("/api/reporting", {
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+  })
+    .then((r) => r.json())
+    .then((r) => (reportingAvailable = r.available === true))
+    .catch(() => (reportingAvailable = false));
+}
+if (sharing()) checkReporting();
+function syncSharing() {
+  if (!sharing()) stopReport(s);
+  if (ws?.readyState === 1)
+    ws.send(JSON.stringify({ op: "reports", enabled: sharing() }));
+  if ($("#shareReports")) $("#shareReports").checked = sharing();
+}
+window.addEventListener("storage", (e) => {
+  if (e.key === "emberReports" || e.key === null) syncSharing();
+});
+function beginSoloReport() {
+  if (!sharing() || !reportingAvailable) return;
+  startReport(s, (match) => {
+    if (!sharing()) return;
+    fetch("/api/solo-report", {
+      method: "POST",
+      keepalive: true,
+      credentials: "omit",
+      referrerPolicy: "no-referrer",
+      headers: { "Content-Type": "application/json", "X-Playtest": "opted-in" },
+      body: JSON.stringify(match),
+    }).catch(() => {});
+  });
+}
+function placementIssue(type, kind) {
+  if (!sharing() || type < 0) return;
+  if (ws) send({ op: "buildIssue", type, kind });
+  else buildIssue(s, type, kind);
+}
 function settings() {
   modal(
     "Settings",
@@ -603,6 +649,32 @@ function settings() {
     view?.preferences();
   };
   playOptions.append($(".coachOption"), $("#guide"));
+  playOptions.insertAdjacentHTML(
+    "beforeend",
+    `
+    <div class="reportOption">
+    <label class="coachOption"><input type="checkbox" id="shareReports" aria-describedby="reportInfo">Share match reports</label>
+    <p id="reportInfo">Help balance Emberwatch. Starting next match, share wave times, base damage, hero and tower stats, gold, build attempts, connection quality and how the match ended. Online parties must all opt in.</p>
+    <p>Reports exclude names, room codes, IP addresses and raw inputs. Reports cover the last 30 days. Turning this off discards the current report.</p>
+    <small role="status"></small></div>`,
+  );
+  const reports = $("#shareReports"),
+    status = $(".reportOption small");
+  reports.checked = sharing();
+  reports.disabled = !reports.checked;
+  checkReporting().then((available) => {
+    reports.disabled = !available && !sharing();
+    status.textContent = available
+      ? ""
+      : "Reporting unavailable on this server.";
+  });
+  reports.onchange = () => {
+    localStorage.emberReports = reports.checked ? "yes" : "no";
+    syncSharing();
+    status.textContent = reports.checked
+      ? "Enabled for new matches on this browser."
+      : "Sharing off.";
+  };
   if (!s) playOptions.append($("#backup").parentElement);
   if (s) panel.insertBefore(panel.querySelector(":scope > p"), $("#return"));
   if (s) {
@@ -857,7 +929,10 @@ window.addEventListener("storage", (e) => {
   if (!s && !ws && (e.key === "emberSoloRun" || e.key === "emberCampaign"))
     showResume();
 });
-window.addEventListener("pagehide", saveRun);
+window.addEventListener("pagehide", (e) => {
+  saveRun();
+  if (s && !ws && !e.persisted) finishReport(s, "left");
+});
 function openCamp(multi = false, invite = "") {
   progress = readRecord();
   nightChoice = false;
@@ -979,6 +1054,7 @@ function camp(multi = false, invite = "") {
       id = 1;
       lastClaim = 0;
       join(s, id, heroes[selected].name, kit(selected, save));
+      beginSoloReport();
       saveRun();
       begin();
     };
@@ -1206,6 +1282,7 @@ function connect(room, resuming = false) {
     c.send(
       JSON.stringify({
         op: "join",
+        reports: sharing() || undefined,
         goldMode: room ? undefined : goldMode,
         code: room,
         name: localStorage.ranger || heroes[selected].name,
@@ -1318,6 +1395,7 @@ function connect(room, resuming = false) {
 }
 function leave() {
   saveRun();
+  if (s && !ws) finishReport(s, "left");
   clearInterval(reconnectTimer);
   victoryPrize = null;
   $("#lootBanner")?.remove();
@@ -1559,7 +1637,12 @@ function send(a) {
     return;
   }
   if (a.op === "ready") saveRun();
+  const prior = s.phase;
   const reason = act(s, me(), a);
+  if ((prior === "Victory" || prior === "Defeat") && s.phase === "Build")
+    beginSoloReport();
+  if (reason && (a.op === "place" || a.op === "move"))
+    placementIssue(a.type, "failed");
   if (!reason && a.op === "reset" && s.wave === 1) mountCoach();
   if (
     !reason &&
@@ -1589,6 +1672,7 @@ function send(a) {
   s.fx = [];
 }
 function choose(type) {
+  placementIssue(choice, "canceled");
   endAim();
   relocating = null;
   type = heroes[me().hero].kit[type];
@@ -1596,7 +1680,8 @@ function choose(type) {
   chosen = null;
   fire = false;
 }
-function cancel() {
+function cancel(manual = false) {
+  if (manual) placementIssue(choice, "canceled");
   endAim();
   relocating = null;
   choice = -1;
@@ -2475,7 +2560,7 @@ window.onkeydown = (e) => {
   if (k === "escape") {
     if (!shade.hidden) {
       if ($(".close")) $(".close").click();
-    } else if (choice >= 0 || chosen) cancel();
+    } else if (choice >= 0 || chosen) cancel(true);
     else if (s && view) settings();
     return;
   }
@@ -2569,6 +2654,7 @@ function endAim() {
 }
 function placeAt(point, repeat) {
   if (!spot(s, point, relocating)) {
+    placementIssue(choice, "failed");
     toast("Choose open ground");
     return;
   }
@@ -2587,7 +2673,7 @@ game.addEventListener("lostpointercapture", (e) => {
 });
 game.oncontextmenu = (e) => {
   e.preventDefault();
-  if (e.button === 2) cancel();
+  if (e.button === 2) cancel(true);
 };
 window.onpointermove = (e) => {
   if (panDrag?.pointerId === e.pointerId) {
@@ -2606,7 +2692,7 @@ window.onpointermove = (e) => {
 game.onpointerdown = (e) => {
   $("#lootBanner")?.remove();
   if (e.button === 2) {
-    cancel();
+    cancel(true);
     return;
   }
   if (e.target !== view?.canvas || paused || !s || aimDrag || disconnected)

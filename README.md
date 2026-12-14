@@ -16,6 +16,38 @@ Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated
 
 Run `npm run balance:pacing` for simulated Adventure matches on all eight maps with six solo heroes and two four-player lineups per map. Use `npm run balance:pacing -- keep` to compare intermittent hero fire with unattended defenses across four seeds. The report counts all wins and uses winning matches for wave times, waves with breaches, and the defense share of damage. Times run from the first spawn to the last enemy. These scripts run locally and collect no player data. Use `npm run test:aim` with the local server and Playwright to check mouse placement.
 
+## Optional playtest reports
+
+**Settings → Game options → Share match reports** is off by default. Each browser chooses separately. Turn it on before starting a new map. Online reporting requires every seat, including guests who join late. If anyone declines or turns it off, the whole map’s pending report is discarded. Opting back in takes effect on the next map. Previously submitted reports cannot be linked back to a player.
+
+- A report covers one map from the first build through victory, defeat or leaving after combat starts. A Game Night stage counts as one map. Restored solo checkpoints skip that map. Closing a tab, a server restart or a network failure can lose a report. A room is considered abandoned after the final seat leaves, including the reconnect grace period.
+- Wave times run from the first spawn. The dashboard averages cleared waves and separates Rush. Breaches count different enemies that damaged a base by lane. HP loss counts all their hits. Left counts exits during a wave or in the following build phase. Endless retains the last 64 waves and whole-run totals.
+- Damage, ability casts, placements, failed or canceled builds, gross defense costs and earned gold are totals. Starting budgets, transfers and refunds do not count as earnings. Network figures cover unexpected disconnects and average server ping in online rooms. Party size is the largest roster during the map.
+- Reports have a UTC day, a build fingerprint, a source and game settings. They contain no names, room codes, IPs, player IDs, chat, saves, cursor coordinates or raw inputs. Normal network infrastructure can still see connection metadata. Solo reports come from a browser and can be inaccurate. Online combat comes from the server. Cancellations and blocked placement previews come from the client.
+- The database keeps the latest 5,000 reports within 30 UTC days. Expired entries are excluded from queries and removed on startup, hourly while running and after inserts. Automatic Fly volume snapshots are disabled for this configuration. There is no backup or failover for this playtest data.
+
+### Local setup
+
+Use Node 24 for reporting. Plain `npm start` keeps reports unavailable unless both `REPORT_TOKEN` and `REPORT_DB` are configured. The database worker uses Node’s built-in SQLite. It runs separately from gameplay.
+
+```sh
+npm run reports:setup
+npm run reports:local
+```
+
+Open the game at `http://127.0.0.1:3000`. From a second terminal use `npm run reports:dashboard -- --local` and open the loopback URL it prints. Close the dashboard with Ctrl+C. Only use it on a trusted computer. Other processes on that computer can reach its local port. The key and local test database live outside the checkout in `~/.config/emberwatch/`. Keep `reports.key` private and out of chat, git, screenshots, shell history and URLs.
+
+### Enable reporting on the Emberwatch Fly app
+
+1. Use an authenticated Fly CLI in the checkout on the machine holding the reader key. Run `npm run reports:setup -- --fly` once. This uses the existing key or generates a new one if absent, then [stages the secret over standard input](https://docs.fly.io/flyctl/cmd/fly_secrets_import). Staging leaves active games running. The command and reader target the **emberwatch** app specifically.
+2. Check `fly volumes list --app emberwatch`. The supplied [Fly mount](https://fly.io/docs/reference/configuration/#the-mounts-section) uses one 1 GB volume named `emberwatch_reports` in the Machine’s region. [Fly charges for volume storage](https://fly.io/volumes/). For an existing app without this volume, create it once with `fly volumes create emberwatch_reports --region iad --size 1 --app emberwatch` if the Machine is in iad. Avoid creating a second volume.
+3. Deploy between games using the usual manual process, or `fly deploy --app emberwatch --ha=false`. Check that one Machine has the mount. The configuration stores reports at `/data/reports/matches.sqlite`. A deploy can end active rooms.
+4. Check `npm run reports` for a JSON summary, then `npm run reports:dashboard` for the private dashboard. An empty result before the first opt-in match is expected. These commands read aggregates on demand. No service automatically sends them to anyone.
+
+The dashboard and CLI authenticate with a read-only bearer key. The dashboard is served only from loopback and keeps the key on the Node side. Use the same key in a separate analysis environment via a secure file transfer to `~/.config/emberwatch/reports.key` with owner-only permissions or a secret environment variable named `REPORT_TOKEN`. A fresh key on a second computer will not match the server. To rotate, stage a new 32-byte random hex key and redeploy. To disable server reporting, remove the Fly secret and restart between games.
+
+For example, `npm run --silent reports -- days=7 source=online map=0 party=4` summarizes four-player rooms on Emberfall Keep. Other filters include `game=campaign`, `mode=0`, `personal=true` and `build=<fingerprint>`. Run `npm run test:reports` with Chromium and Playwright for a temporary local opt-in, restart and dashboard check.
+
 ## Multiplayer gold
 
 New rooms default to **Personal Gold** in Campaign, Free Play and Game Night. Choose **Shared Gold** when creating a room to use the original team purse and let anyone manage any defense. Guests follow the host’s choice. Solo play is unchanged.
@@ -427,7 +459,7 @@ Deploy the project to **one** persistent Node.js web service that supports WebSo
 
 ### Fly.io
 
-Install the Fly CLI. Pick a unique app name in place of `your-emberwatch-name` and set `primary_region` in fly.toml to a region close to your group. The default is Northern Virginia (`iad`). Run these commands in the extracted project folder.
+The supplied Fly configuration requests a persistent volume. Review **Optional playtest reports** before deploying. If you do not want storage, omit the mounts section and REPORT_DB setting. Install the Fly CLI. Pick a unique app name in place of `your-emberwatch-name` and set `primary_region` in fly.toml to a region close to your group. The default is Northern Virginia (`iad`). Run these commands in the extracted project folder.
 
 ```sh
 fly auth login

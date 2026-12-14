@@ -2,11 +2,10 @@ FROM node:24-alpine
 WORKDIR /game
 COPY package*.json ./
 RUN npm ci --omit=dev
-COPY server.js room-stream.js ./
+COPY server.js room-stream.js reports.js report-store.js docker-entry.js ./
 COPY public ./public
 COPY scripts/precompress.js ./scripts/precompress.js
 RUN node scripts/precompress.js
-RUN chmod -R a+rX public server.js room-stream.js package.json
-USER node
+RUN chmod -R a+rX public server.js room-stream.js reports.js report-store.js docker-entry.js package.json
 EXPOSE 3000
-CMD ["node","server.js"]
+CMD ["node","docker-entry.js"]

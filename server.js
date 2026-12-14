@@ -19,6 +19,15 @@ import { resetWallets, closeWallet } from "./public/economy.js";
 import { clock, STEP } from "./public/net.js";
 import { readInput } from "./public/wire.js";
 import { publish } from "./room-stream.js";
+import { reporting } from "./reports.js";
+import {
+  startReport,
+  stopReport,
+  stats,
+  buildIssue,
+  finishReport,
+} from "./public/playtest.js";
+const reports = reporting(process.env);
 const files = {
   "three.module.js": "three/build/three.module.js",
   "three.core.js": "three/build/three.core.js",
@@ -61,6 +70,7 @@ function serveAudio(req, res, url, size) {
   pipeline(createReadStream(url, { start, end }), res, () => {});
 }
 const server = http.createServer(async (req, res) => {
+  if (req.url.startsWith("/api/")) return reports.handle(req, res);
   if (req.url === "/healthz") {
     res.writeHead(200, { "Content-Type": "text/plain" });
     res.end("ok");
@@ -119,6 +129,25 @@ const server = http.createServer(async (req, res) => {
 const claims = new WeakMap();
 const rooms = new Map(),
   ws = new WebSocketServer({ server, maxPayload: 1024 });
+// Consent is per seat, including disconnected seats in the grace period.
+// One opt-out discards the entire map, even if that player leaves.
+function allowReports(room, id, enabled, creating = false) {
+  if (enabled === true) room.consent.add(id);
+  else {
+    room.consent.delete(id);
+    stopReport(room.state);
+  }
+  if (creating) beginReport(room);
+  const r = stats(room.state);
+  if (r) r.party = Math.max(r.party, room.state.players.length);
+}
+function beginReport(room) {
+  if (
+    reports.available() &&
+    room.state.players.every((p) => room.consent.has(p.id))
+  )
+    startReport(room.state, reports.save);
+}
 let uid = 0;
 function send(c, payload) {
   if (c.readyState === 1 && c.bufferedAmount < 150000)
@@ -150,6 +179,11 @@ ws.on("connection", (c) => {
     const rtt = Math.round(performance.now() - pending);
     pending = null;
     if (room) {
+      const r = stats(room.state);
+      if (r) {
+        r.ping += rtt;
+        r.samples++;
+      }
       send(c, { rtt, simulationMs: Math.round((c.peakStep || 0) * 100) / 100 });
       c.peakStep = 0;
     }
@@ -186,6 +220,7 @@ ws.on("connection", (c) => {
         r.clients.set(id, c);
         const p = r.state.players.find((v) => v.id === id);
         p.offline = false;
+        allowReports(room, id, a.reports);
         send(c, {
           id,
           code,
@@ -220,6 +255,7 @@ ws.on("connection", (c) => {
           state,
           tokens: new Map(),
           clients: new Map(),
+          consent: new Set(),
           inputs: {},
         });
       }
@@ -240,6 +276,7 @@ ws.on("connection", (c) => {
         a.load,
         r.state.players.length ? (a.cleared ?? 0) : undefined,
       );
+      allowReports(r, id, a.reports, r.state.players.length === 1);
       if (a.reconnect === true) {
         c.token = randomUUID();
         room.tokens.set(c.token, { id });
@@ -252,6 +289,12 @@ ws.on("connection", (c) => {
         region: process.env.FLY_REGION || "local",
       });
       probe();
+      return;
+    }
+    if (a.op === "reports") return allowReports(room, id, a.enabled);
+    if (a.op === "buildIssue") {
+      if (Number.isInteger(a.type) && towers[a.type])
+        buildIssue(room.state, a.type, a.kind);
       return;
     }
     if (a.op === "leave") {
@@ -317,7 +360,17 @@ ws.on("connection", (c) => {
       });
       return send(c, { notice: "Gold request sent" });
     }
+    const prior = s.phase;
     const notice = act(s, player, a);
+    if ((prior === "Defeat" || prior === "Victory") && s.phase === "Build")
+      beginReport(room);
+    if (
+      notice &&
+      (a.op === "place" || a.op === "move") &&
+      Number.isInteger(a.type) &&
+      towers[a.type]
+    )
+      buildIssue(s, a.type, "failed");
     if (notice) send(c, { notice });
     else if (a.op === "fundPath" && s.personal) {
       const b = s.builds.find((t) => t.id === a.id);
@@ -346,10 +399,13 @@ ws.on("connection", (c) => {
   c.on("close", () => {
     clearInterval(pulse);
     if (!room || room.clients.get(id) !== c) return;
+    const report = stats(room.state);
+    if (report && !c.exit) report.drops++;
     room.clients.delete(id);
     delete room.inputs[id];
     const remove = () => {
       room.tokens.delete(c.token);
+      room.consent.delete(id);
       const departing = room.state.players.find((p) => p.id === id);
       const slot = departing.slot;
       room.state.marks = room.state.marks.filter(
@@ -357,8 +413,10 @@ ws.on("connection", (c) => {
       );
       room.state.players = room.state.players.filter((p) => p.id !== id);
       closeWallet(room.state, departing);
-      if (!room.state.players.length) rooms.delete(room.code);
-      else startIfReady(room.state);
+      if (!room.state.players.length) {
+        finishReport(room.state, "left");
+        rooms.delete(room.code);
+      } else startIfReady(room.state);
     };
     if (c.token && !c.exit) {
       const p = room.state.players.find((p) => p.id === id);
@@ -414,6 +472,6 @@ function simulate() {
   }
 }
 simulate();
-server.listen(process.env.PORT || 3000, "0.0.0.0", () =>
+server.listen(process.env.PORT || 3000, process.env.HOST || "0.0.0.0", () =>
   console.log(server.address().port),
 );

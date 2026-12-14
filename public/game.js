@@ -6,7 +6,7 @@ import {
   themedSpawn,
 } from "./waves.js";
 import {
-  earn,
+  earn as credit,
   spend,
   giveGold,
   invest,
@@ -17,6 +17,16 @@ import {
   openWallet,
   slotsLeft,
 } from "./economy.js";
+import {
+  stats,
+  towerStats,
+  heroStats,
+  investment,
+  breach,
+  firstArrival,
+  recordWave,
+  finishReport,
+} from "./playtest.js";
 import { chooseWorks, ventBlocked, lavaHot, operate } from "./works.js";
 import { eligible as divertible } from "./diversions.js";
 import { pulse as infusionPulse, infuse } from "./infusion.js";
@@ -601,6 +611,12 @@ function effect(s, a, color, r, b) {
   }
   s.fx.push(f);
 }
+// Gameplay rewards exclude wallet transfers, refunds and starting budgets.
+function earn(s, amount) {
+  const r = stats(s);
+  if (r) r.earned += amount;
+  credit(s, amount);
+}
 function collect(s, d) {
   earn(s, d.value);
   effect(s, d, 0xffdb51, 0.7);
@@ -884,6 +900,7 @@ export function act(s, p, a) {
     if (goldOf(s, p) < t.price) return "Need more gold";
     if (p.mana < 10) return "Mana recharging";
     spend(s, p, t.price);
+    investment(s, a.type, t.price, true);
     p.mana -= 10;
     const heading = Number.isFinite(a.heading) ? a.heading : Math.PI;
     s.builds.push({
@@ -953,6 +970,7 @@ export function act(s, p, a) {
       const cost = retrainCost(b);
       if (goldOf(s, p) < cost) return "Need more gold";
       spend(s, p, cost);
+      investment(s, b.type, cost);
       b.branch = a.branch;
       // Keep damage proportional. The switch fee never increases resale value.
       const max = defenseLife(b);
@@ -978,6 +996,7 @@ export function act(s, p, a) {
       }
       p.mana -= 5;
       invest(s, b, p, cost);
+      investment(s, b.type, cost);
       b.level++;
       b.hp = b.max = defenseLife(b);
       effect(s, b, 0xffdd55, 1.5);
@@ -986,6 +1005,7 @@ export function act(s, p, a) {
       const cost = repair(b);
       if (cost > goldOf(s, p)) return "Need more gold";
       spend(s, p, cost);
+      investment(s, b.type, cost);
       b.hp = b.max;
       effect(s, b, 0x72ff90, 1);
     }
@@ -1016,6 +1036,8 @@ export function act(s, p, a) {
     return castArt(s, p);
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
     p.skill = skillLength(p);
+    const report = stats(s);
+    if (report) heroStats(report, p.hero).burst++;
     if (p.sets[2]) {
       const damaged = s.builds
         .filter((b) => b.owner === p.id && b.hp > 0 && b.hp < b.max)
@@ -1575,6 +1597,11 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
   // applying that player's on-hit bonuses a second time.
   const contributor =
     p ?? s.players.find((u) => u.id === (source?.owner ?? e.burnOwner));
+  const report = stats(s);
+  if (report) {
+    if (source) towerStats(report, source.type).damage += dealt;
+    else if (contributor) heroStats(report, contributor.hero).damage += dealt;
+  }
   if (contributor) {
     contributor.damage += dealt;
     if (e.hp <= dmg) contributor.kills++;
@@ -1597,7 +1624,10 @@ function hurt(s, t, dmg, attacker) {
     const key = site.key;
     const loss = Math.min(s[key], dmg);
     s[key] -= loss;
-    if (s.round && attacker) s.round.breaches[attacker.lane] += loss;
+    if (s.round && attacker) {
+      s.round.breaches[attacker.lane] += loss;
+      if (loss) breach(s, attacker);
+    }
     // Losing the bounty never slows the remaining spawns.
     if (loss && s.rush) s.rush = -1;
     return;
@@ -1930,6 +1960,8 @@ function castArt(s, p) {
   }
   p.mana -= artCost;
   p.artTime = artCooldown;
+  const r = stats(s);
+  if (r) heroStats(r, p.hero).art++;
   effect(s, p, color, 2.3);
   if (p.rune === 1) p.dash = 0;
   if (p.rune === 2)
@@ -3257,7 +3289,10 @@ export function tick(s, inputs, dt) {
     if (!clear)
       for (const p of s.players) if (!p.offline && !p.dead) warn(s, p, 2.1);
   }
-  if (s.left && (s.next -= dt) <= 0) spawn(s);
+  if (s.left && (s.next -= dt) <= 0) {
+    firstArrival(s);
+    spawn(s);
+  }
   // The twins reach different fronts. One hero can visit each in turn.
   if (s.map === 7)
     for (const boss of s.enemies) {
@@ -3354,6 +3389,7 @@ export function tick(s, inputs, dt) {
   const defeated = maps[s.map].sites.some((site) => s[site.key] === 0);
   if (defeated || (!s.left && !s.enemies.length)) {
     if (s.round) {
+      recordWave(s, !defeated);
       s.lastWave = {
         wave: s.wave,
         rush: s.rush,
@@ -3368,6 +3404,7 @@ export function tick(s, inputs, dt) {
     s.rush = 0;
     if (defeated) {
       s.phase = "Defeat";
+      finishReport(s, "defeat");
       return;
     }
     for (const d of s.drops) collect(s, d);
@@ -3424,8 +3461,10 @@ export function tick(s, inputs, dt) {
       p.skill = 0;
       p.ready = false;
     }
-    if (won) s.phase = "Victory";
-    else {
+    if (won) {
+      s.phase = "Victory";
+      finishReport(s, "victory");
+    } else {
       s.wave++;
       s.phase = "Build";
       if (s.night) for (const p of s.players) applyDraft(s, p);

@@ -6,6 +6,11 @@
   "scripts": {
     "test": "node --test",
     "start": "node server.js",
+    "reports:setup": "node scripts/reports.js setup",
+    "reports:local": "node scripts/reports.js local",
+    "reports:dashboard": "node scripts/reports.js dashboard",
+    "reports": "node scripts/reports.js read",
+    "test:reports": "node scripts/reports-browser.js",
     "difficulty:balance": "node scripts/difficulty-balance.js",
     "test:difficulty": "node scripts/difficulty-browser.js",
     "test:sets": "node scripts/sets-browser.js",
