@@ -605,11 +605,14 @@ export const upgrade = (b) => Math.ceil(towers[b.type].price * b.level * 0.8),
   repair = (b) => Math.ceil((1 - b.hp / b.max) * 20);
 function effect(s, a, color, r, b) {
   const f = { x: a.x, z: a.z, color, r, tx: b?.x, tz: b?.z };
+  if (b?.lane != null && b.id != null) f.targetId = b.id;
+  if (color === 0xff4555) f.attacker = a.id;
   if (maps[s.map].bridge) {
     if (onDeck(maps[s.map], a)) f.upper = true;
     if (b && onDeck(maps[s.map], b)) f.targetUpper = true;
   }
   s.fx.push(f);
+  return f;
 }
 // Gameplay rewards exclude wallet transfers, refunds and starting budgets.
 function earn(s, amount) {
@@ -2961,7 +2964,7 @@ function march(s, e, dt, near, banners) {
     if (e.cd <= 0) {
       e.cd = k === 3 && e.stage === 3 ? 0.65 : 1;
       if (k === 8 || k === 4) effect(s, e, 0xff4555, 0, target);
-      effect(s, target, 0xff4834, 0.8);
+      effect(s, target, 0xff4834, 0.8).attacker = e.id;
       if (target.type === 3 || target.type === 6 || target.type === 22) {
         breakPlate(s, e);
         const owner = s.players.find((v) => v.id === target.owner);

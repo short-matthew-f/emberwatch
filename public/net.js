@@ -199,12 +199,15 @@ export function snapshot(s, inputs) {
       d.deck ? [d.id, q(d.x), q(d.z), 1] : [d.id, q(d.x), q(d.z)],
     ),
     s.fx.map((f) => {
+      // A line has no radius. Reuse that slot for the moving target,
+      // and keep the occasional enemy attacker above the two deck flags.
       const row =
         f.tx == null
           ? [q(f.x), q(f.z), f.color, q(f.r), null, null, f.num]
-          : [q(f.x), q(f.z), f.color, 0, q(f.tx), q(f.tz)];
-      if (f.upper || f.targetUpper)
-        row[7] = (f.upper ? 1 : 0) | (f.targetUpper ? 2 : 0);
+          : [q(f.x), q(f.z), f.color, f.targetId || 0, q(f.tx), q(f.tz)];
+      if (f.upper || f.targetUpper || f.attacker)
+        row[7] =
+          (f.upper ? 1 : 0) + (f.targetUpper ? 2 : 0) + 4 * (f.attacker || 0);
       return row;
     }),
     s.map,
@@ -218,7 +221,7 @@ export function snapshot(s, inputs) {
       q(m.warning),
       m.kind,
       m.slot,
-      ...(m.call ? [m.call] : []),
+      ...(m.source ? [m.call, m.source] : m.call ? [m.call] : []),
     ]),
     ...(s.night
       ? [
@@ -344,7 +347,7 @@ export function unpack([
     defenseDamage,
     heroDamage,
     time: time / 100,
-    marks: marks.map(([x, z, r, w, kind, slot, call]) => ({
+    marks: marks.map(([x, z, r, w, kind, slot, call, source]) => ({
       x: x / 100,
       z: z / 100,
       r: r / 100,
@@ -352,6 +355,7 @@ export function unpack([
       kind,
       slot,
       ...(call ? { call } : {}),
+      ...(source ? { source } : {}),
     })),
     wave,
     hp,
@@ -571,7 +575,9 @@ export function unpack([
       x: x / 100,
       z: z / 100,
       color,
-      r: r / 100,
+      r: tx == null ? r / 100 : 0,
+      ...(tx != null && r ? { targetId: r } : {}),
+      ...(deck >= 4 ? { attacker: Math.floor(deck / 4) } : {}),
       tx: tx == null ? undefined : tx / 100,
       tz: tz == null ? undefined : tz / 100,
     })),

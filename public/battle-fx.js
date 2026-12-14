@@ -1,3 +1,4 @@
+import { flightTime } from "./contact.js";
 import { uploadInstances } from "./instances.js";
 import * as T from "./three.module.js";
 
@@ -146,12 +147,7 @@ export function battleFX(scene) {
     const beam = f.tx != null && (kind === "beam" || kind === "lightning");
     const shot = f.tx != null && kind !== "sweep";
     const distance = shot ? Math.hypot(f.x - f.tx, f.z - f.tz) : 0;
-    const flight =
-      kind === "lob"
-        ? 300
-        : kind === "volley"
-          ? 150
-          : Math.min(185, 68 + distance * 12);
+    const flight = flightTime(kind, distance);
     const duration = boss
       ? 900
       : kind === "ultimate"
@@ -165,16 +161,6 @@ export function battleFX(scene) {
               : kind === "critical"
                 ? 235
                 : 370;
-    // Damage and its explosion share a simulation tick. Let the visible shot arrive first.
-    const prior = events.at(-1);
-    if (
-      kind === "blast" &&
-      prior?.shot &&
-      prior.f.tx === f.x &&
-      prior.f.tz === f.z &&
-      now - prior.now < 20
-    )
-      now = prior.now + prior.flight;
     events.push({
       kind,
       f,
@@ -221,6 +207,13 @@ export function battleFX(scene) {
     const { kind: k, tint: c, f, flight, boss } = e;
     const t = age / e.duration,
       u = 1 - t;
+    // Stop tracking at contact so the burst stays where the shot landed.
+    if (f.follow) {
+      f.tx = f.follow.x;
+      f.tz = f.follow.z;
+      f.ty = f.follow.y;
+      if (age >= flight) f.follow = null;
+    }
     const { x, z, tx, tz } = f;
     const y = (e.tower ? 2 : 1.3) + (f.y || 0),
       ty = 1 + (f.ty || 0);
@@ -307,7 +300,7 @@ export function battleFX(scene) {
         const w = lob ? 0.65 : fire ? 0.46 : k === "spirit" ? 0.33 : 0.19;
         piece(
           shard,
-          lob ? 0x523e39 : 0xfff6cf,
+          lob ? (f.flask ? 0xbeff46 : 0x523e39) : 0xfff6cf,
           X,
           Y,
           Z,
@@ -317,6 +310,18 @@ export function battleFX(scene) {
           age * 0.02,
           age * 0.01,
         );
+        if (f.flask)
+          piece(
+            shard,
+            0xffd765,
+            X,
+            Y + 0.34 * Math.cos(age * 0.024),
+            Z + 0.34 * Math.sin(age * 0.024),
+            0.23,
+            0.32,
+            0.23,
+            age * 0.024,
+          );
         glow(c, X, Y, Z, lob ? 1.4 : fire ? 2.4 : 1.6, 1.6);
         let px = X,
           py = Y,
@@ -353,7 +358,7 @@ export function battleFX(scene) {
       return;
     }
     if (k === "sweep") {
-      const a = e.angle + 1.4 - t * 2.9,
+      const a = e.angle + 1.15 - Math.min(1, age / 120) * 2.3,
         r = (f.r || 3.2) * (0.69 + 0.23 * Math.sin(Math.PI * t));
       piece(crescent, c, x, 1, z, r, r, 1, -Math.PI / 2, 0, a - Math.PI / 2);
       piece(
@@ -370,6 +375,13 @@ export function battleFX(scene) {
         a - Math.PI / 2 + 0.17,
       );
       glow(c, x + r * Math.sin(a), 1, z + r * Math.cos(a), 2 * u, 1.6);
+      return;
+    }
+    if (k === "clash") {
+      const v = Math.min(1, age / 180);
+      if (v >= 1) return;
+      glow(0xffeca5, x, 1, z, 3.7 * (1 - v) ** 2, 2);
+      sparks(x, 1, z, v, 0xffc359, low ? 3 : 8, 1.65, 0.94);
       return;
     }
     if (k === "critical" || k === "hurt" || k === "vanish") {

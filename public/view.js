@@ -13,7 +13,8 @@ import {
   perchRadius,
   separateLevels,
 } from "./elevation.js";
-import { walk, fall } from "./motion.js";
+import { attackPlan, pose, health } from "./contact.js";
+import { walk, fall, strike, recoil, enemyPose } from "./motion.js";
 import {
   coast,
   inland,
@@ -1515,14 +1516,28 @@ export function createView(root, mapId = 0, sound = () => {}) {
           -0.74 - n * 0.21,
           0.54,
         );
-      ball(gear, "#baff37", 0.77, 1.14, 0.61, 0.65, 0.7, 0.65);
-      cyl(gear, gold, 0.77, 1.57, 0.61, 0.27, 0.22);
-      ball(gear, "#fffaba", 0.91, 1.31, 0.84, 0.12);
+      const bottle = (g.userData.bottle = group(gear));
+      box(g, wood, 0, 0.97, -0.65, 1.03, 0.89, 0.46);
+      for (const side of [-1, 1])
+        cyl(
+          g,
+          side === 1 ? 0xafed42 : 0xa680f3,
+          0.42 * side,
+          1.34,
+          -0.68,
+          0.28,
+          0.67,
+        );
+      ball(bottle, "#baff37", 0.77, 1.14, 0.61, 0.65, 0.7, 0.65);
+      cyl(bottle, gold, 0.77, 1.57, 0.61, 0.27, 0.22);
+      ball(bottle, "#fffaba", 0.91, 1.31, 0.84, 0.12);
     }
     box(g, 0x223448, 0, 0.84, 0, 0.79, 0.84, 0.64);
     box(g, gold, 0, 0.67, 0, 0.84, 0.13, 0.68);
     box(g, c, 0, 1.23, 0, 0.97, 0.23, 0.86);
-    box(g, c, 0, 0.87, -0.6, 0.84, 1.03, 0.15).rotation.x = 0.42;
+    const cape = (g.userData.cape = group(g, 0, 1.32, -0.38));
+    box(cape, c, 0, -0.52, 0, p.hero === 1 ? 1.25 : 0.92, 1.09, 0.16);
+    box(cape, gold, 0, -0.97, 0, p.hero === 1 ? 1.26 : 0.93, 0.09, 0.17);
     ball(g, fur, 0, 1.72, 0, 1.42, 1.18, 1.32);
     ball(g, cream, 0, 1.55, 0.45, 1.06, 0.61, 0.83);
     ball(g, iron, 0, 1.67, 0.81, 0.24);
@@ -1568,25 +1583,69 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const arm = joint(k * 0.49, 1.15, 0, -k);
       arm.userData.arm = true;
       ball(arm, wood, 0, -0.15, 0.16, 0.38, 0.56, 0.4);
-      if (!p.hero)
-        box(
-          gear,
-          gold,
-          0.69,
-          0.99,
-          0.39 + k * 0.43,
-          0.1,
-          0.13,
-          0.98,
-        ).rotation.y = k * 0.58;
+      if (!p.hero) {
+        const limb = group(gear, 0.62, 1.18, 0.89);
+        limb.userData.side = k;
+        (g.userData.limbs ??= []).push(limb);
+        box(limb, wood, 0, k * 0.44, -0.19, 0.13, 0.97, 0.15).rotation.x =
+          -k * 0.41;
+        box(limb, gold, 0, k * 0.88, -0.38, 0.15, 0.18, 0.17);
+        limb.userData.string = box(
+          limb,
+          "#ffedac",
+          0,
+          k * 0.44,
+          -0.38,
+          0.033,
+          0.88,
+          0.033,
+        );
+      }
     }
+    if (p.hero === 2) {
+      cyl(g, 0x42235f, 0, 2.19, -0.08, 2.02, 0.14);
+      cyl(g, c, 0, 2.61, -0.22, 1.38, 0.96, 0, 6).rotation.x = -0.32;
+      cyl(g, gold, 0, 2.32, -0.12, 1.24, 0.13, 0.86);
+    }
+    if (p.hero === 3)
+      for (const side of [-1, 1]) {
+        mesh(
+          gear,
+          gem,
+          0x3bae74,
+          0.63 + side * 0.26,
+          2.18,
+          0.15,
+          0.26,
+          0.75,
+          0.23,
+        ).rotation.z = -side * 0.71;
+        mesh(
+          g,
+          gem,
+          0x65cf79,
+          side * 0.73,
+          1.25,
+          -0.07,
+          0.51,
+          0.94,
+          0.48,
+        ).rotation.z = side * 0.95;
+      }
     if (p.hero === 1) {
       box(g, 0x344776, -0.55, 0.96, 0.52, 0.79, 1, 0.23);
       box(g, gold, -0.55, 0.96, 0.65, 0.2, 0.8, 0.07);
-      cyl(gear, wood, 0.69, 1, 0.55, 0.14, 1.24);
-      box(gear, stone, 0.69, 1.54, 0.55, 0.48, 0.56, 1);
+      mesh(g, gem, gold, -0.55, 0.96, 0.73, 0.58, 0.51, 0.23);
+      cyl(gear, wood, 0.79, 1.16, 0.62, 0.18, 1.62);
+      box(gear, iron, 0.79, 1.87, 0.62, 0.65, 0.64, 1.06);
+      for (const side of [-1, 1])
+        box(gear, gold, 0.79, 1.87, 0.62 + side * 0.47, 0.74, 0.75, 0.15);
+      mesh(gear, gem, "#83faff", 1.13, 1.87, 0.62, 0.14, 0.51, 0.43);
     }
     if (p.hero) return;
+    const arrow = (g.userData.arrow = group(gear, 0.62, 1.18, 1.04));
+    box(arrow, cream, 0, 0, 0, 0.068, 0.068, 1.58);
+    mesh(arrow, gem, gold, 0, 0, 0.82, 0.18, 0.21, 0.38);
     ball(g, 0xe7671d, 0.15, 0.65, -0.94, 0.62, 0.59, 1.34).rotation.x = 0.4;
     ball(g, cream, 0.16, 0.9, -1.46, 0.48, 0.49, 0.63);
   }
@@ -1661,17 +1720,22 @@ export function createView(root, mapId = 0, sound = () => {}) {
     for (const k of [-1, 1]) {
       box(g, light, 0.26 * k, 1.08, 0.831, 0.31, 0.14, 0.09).rotation.z =
         k * 0.31;
-      ball(g, iron, 0.4 * k, 0.23, 0.14, 0.53);
+      const foot = ball(g, iron, 0.4 * k, 0.18, 0.14, 0.53);
+      foot.userData = { side: k, rest: 0.14 };
+      (g.userData.feet ??= []).push(foot);
+      const fist = group(g, 0, 0, 0.25);
+      fist.userData.side = k;
+      (g.userData.hands ??= []).push(fist);
       switch (mapId) {
         case 0:
           ball(g, gold, k * 0.82, 0.85, 0, 0.65, 0.62, 0.8);
-          ball(g, iron, k * 0.89, 0.56, 0.44, 0.61);
-          jewel(k * 0.92, 0.79, 0.68, 0.19, 0.26);
+          ball(fist, iron, k * 0.89, 0.56, 0.19, 0.72);
+          mesh(fist, gem, light, k * 0.92, 0.73, 0.51, 0.23, 0.28, 0.2);
           break;
         case 1:
           ball(g, body, k * 0.91, 1, -0.29, 1.09, 1.1, 1.14);
-          box(g, trim, k * 1.05, 0.75, 0.33, 0.88, 0.81, 0.68);
-          ball(g, body, k * 1.05, 0.64, 0.62, 1.12, 1.14, 1.05);
+          box(fist, trim, k * 1.05, 0.75, 0.08, 0.88, 0.81, 0.68);
+          ball(fist, body, k * 1.05, 0.64, 0.37, 1.12, 1.14, 1.05);
           for (let j = 0; j < 3; j++) {
             jewel(
               k * (0.38 + j * 0.39),
@@ -1875,7 +1939,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
         0,
         4,
       ).rotation.z = -k * 0.53;
-      const hand = ball(g, c, k * 0.51, 0.53, 0.25, 0.39);
+      const hand = group(g, k * (e.type === 2 ? 0.63 : 0.51), 0, 0.25);
+      if (e.type === 2) {
+        box(hand, iron, 0, 0.49, 0.08, 0.58, 0.68, 0.71);
+        box(hand, gold, 0, 0.65, 0.09, 0.62, 0.12, 0.74);
+        cyl(g, cream, k * 0.26, 0.55, 0.65, 0.18, 0.45, 0, 4).rotation.x = 0.36;
+      } else ball(hand, c, 0, 0.53, 0, 0.39);
+      if (e.type === 1) {
+        mesh(g, gem, c, k * 0.28, 1.14, -0.52, 0.35, 0.39, 1.39).rotation.x =
+          0.42;
+        mesh(hand, gem, cream, 0, 0.55, 0.35, 0.1, 0.22, 0.68);
+      }
+      if (e.type === 6)
+        mesh(g, gem, c, k * 0.27, 0.26, -0.45, 0.36, 0.39, 1.4).rotation.x =
+          -0.32;
       hand.userData.side = k;
       (g.userData.hands ??= []).push(hand);
       if (e.type !== 6) {
@@ -2122,7 +2199,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const thrower = (g.userData.thrower = group(g, 0, 1.41, 0));
       box(thrower, wood, 0, 0, 0, 0.4, 2.18, 0.38).rotation.x = -0.64;
       cyl(thrower, gold, 0, 0.75, -0.57, 0.68, 0.35, 1.5);
-      ball(thrower, accent, 0, 1.08, -0.58, 0.79);
+      g.userData.stone = ball(thrower, accent, 0, 1.08, -0.58, 0.79);
     } else if (k === 17) {
       ball(g, 0x241044, 0, 1.05, 0, 1.3);
       const vortex = (g.userData.rotor = group(g, 0, 1.05, 0));
@@ -2279,9 +2356,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const crown = (g.userData.crown = group(g));
       mesh(crown, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
       if ([0, 4].includes(b.type))
-        for (let k of [-1, 1])
-          box(crown, wood, k * 0.5, 1.69, 0.22, 0.93, 0.23, 0.24).rotation.y =
-            k * 0.57;
+        for (let k of [-1, 1]) {
+          const limb = group(crown, 0, 1.69, 0.56);
+          limb.userData.side = k;
+          (g.userData.limbs ??= []).push(limb);
+          box(limb, wood, k * 0.55, 0, 0, 1.22, 0.23, 0.24);
+          box(limb, gold, k * 1.11, 0, 0, 0.15, 0.28, 0.28);
+        }
       if ([1, 8].includes(b.type))
         cyl(crown, iron, 0, 1.86, 0.51, 0.78, 1.22, 1.15).rotation.x = 1.19;
       if ([2, 9, 12].includes(b.type))
@@ -2409,6 +2490,43 @@ export function createView(root, mapId = 0, sound = () => {}) {
     shake(3);
   }
   const lastReaction = new Map();
+  // A snapshot can contain several ticks. Pair each shot with the splash,
+  // damage numbers and follow-through immediately after it in the FX stream.
+  const pending = [],
+    areas = [];
+  // Radius attacks share one event. Only test actors that actually lost
+  // health or disappeared during this frame, including secondary victims.
+  function areaContact(m) {
+    const { x, z } = m.g.position;
+    for (let i = areas.length - 1; i >= 0; i--) {
+      const a = areas[i];
+      if (Math.hypot(x - a.x, z - a.z) <= a.r + 0.18)
+        return { at: a.at, angle: Math.atan2(x - a.x, z - a.z) };
+    }
+  }
+  let shot;
+  function schedule(at, kind, f, cue) {
+    if (pending.length < 160) pending.push({ at, kind, f, cue });
+  }
+  function flush(time) {
+    shot = null;
+    let kept = 0;
+    for (const entry of pending) {
+      const { at, kind, f, cue } = entry;
+      if (time < at && !settings.reduced) pending[kept++] = entry;
+      else if (time - at < 400) {
+        if (f.follow && f.tx == null) {
+          f.x = f.follow.x;
+          f.z = f.follow.z;
+          f.y = f.follow.y;
+          f.follow = null;
+        }
+        // Keep the original release timestamp even when this frame is late.
+        present(kind, f, cue, settings.reduced ? time : at);
+      }
+    }
+    pending.length = kept;
+  }
   function fx(f, s) {
     f = {
       ...f,
@@ -2423,12 +2541,108 @@ export function createView(root, mapId = 0, sound = () => {}) {
     const cue = combatCue(f, s),
       time = performance.now();
     const { source, kind } = cue,
-      m = models.get(source);
-    if (m) {
-      if (kind === "ultimate") m.cast = time;
-      else m.fired = time;
+      m = models.get(f.attacker ? "o" + f.attacker : source);
+    const line = f.tx != null;
+    f.angle = line
+      ? Math.atan2(f.tx - f.x, f.tz - f.z)
+      : (s.players.find((p) => "p" + p.id === source)?.angle ?? 0);
+    const sweep = kind === "sweep" && cue.hero === 1;
+    if (sweep && !line && shot?.sweep && source === shot.source) {
+      shot.f.r = f.r;
+      shot.radius = f.r;
+      areas.push({ x: f.x, z: f.z, r: f.r, at: shot.at });
+      return;
     }
+    if (settings.reduced && sweep && line && s.phase === "Battle") return;
+    if (!settings.reduced) {
+      if (!line && m && cue.tower >= 0 && !f.num) {
+        const plan = attackPlan(kind, 0);
+        m.fired = time;
+        m.plan = plan;
+        const at = time + plan.wind;
+        areas.push({ x: f.x, z: f.z, r: f.r, at });
+        shot = null;
+        schedule(at, kind, f, cue);
+        return;
+      }
+      if (!line && shot) {
+        const primary = shot.f.tx === f.x && shot.f.tz === f.z;
+        const origin = shot.sweep ? shot.f : null;
+        const nearby =
+          shot.radius &&
+          Math.hypot(
+            f.x - (origin?.x ?? shot.f.tx),
+            f.z - (origin?.z ?? shot.f.tz),
+          ) <=
+            shot.radius + 0.05;
+        if (
+          (primary &&
+            (f.num ||
+              kind === "blast" ||
+              (kind === "hurt" && f.attacker === shot.f.attacker) ||
+              kind === "exposed" ||
+              kind === "impact" ||
+              shot.f.flask)) ||
+          (nearby && f.num)
+        ) {
+          if (!f.num && (kind === "blast" || shot.f.flask)) {
+            shot.radius = f.r;
+            areas.push({ x: f.x, z: f.z, r: f.r, at: shot.at });
+          }
+          if (primary) f.follow = shot.target?.g.position;
+          schedule(shot.at, kind, f, cue);
+          return;
+        }
+      }
+      if ((line && (m || f.targetId)) || (m && kind === "hurt")) {
+        const target = f.targetId ? models.get("o" + f.targetId) : undefined;
+        const plan = attackPlan(
+          kind,
+          line ? Math.hypot(f.tx - f.x, f.tz - f.z) : 0,
+          m?.mob ? m.type : undefined,
+        );
+        if (m) {
+          m.fired = time;
+          m.plan = plan;
+        }
+        const at = time + plan.contact;
+        if (!line) {
+          schedule(at, kind, f, cue);
+          return;
+        }
+        shot = { f, at, source, sweep, target };
+        if (target?.mob) {
+          target.contact = { at, angle: f.angle };
+          f.follow = target.g.position;
+          const impact = { x: f.tx, z: f.tz, y: f.ty, follow: f.follow };
+          if (
+            sweep ||
+            cue.hero === 5 ||
+            kind === "arrow" ||
+            kind === "bolt" ||
+            kind === "pierce"
+          )
+            schedule(
+              at,
+              sweep ? "crush" : cue.hero === 5 ? "shatter" : "thud",
+              impact,
+              cue,
+            );
+        }
+        f.flask = cue.hero === 5;
+        schedule(time + plan.wind, kind, f, cue);
+        return;
+      }
+    }
+    if (m && kind === "ultimate") m.cast = time;
+    present(kind, f, cue, time);
+  }
+  function present(kind, f, cue, time) {
     if (kind !== "damage") sound(kind, { ...cue, x: f.x, z: f.z });
+    if (kind === "crush" || kind === "shatter" || kind === "thud") {
+      if (kind === "crush") particles.emit("clash", f, time);
+      return;
+    }
     if (f.num) {
       const reaction = reactions.get(f.color);
       const announceCombo =
@@ -2458,17 +2672,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
     if (kind === "ultimate" || kind === "impact")
       shake(kind === "impact" ? 2 : 2.5);
-    // A Warden swing supplies a targeting line and a sweep in the same tick.
-    if (kind === "sweep" && f.tx != null && s.phase === "Battle") return;
-    const angle =
-      f.tx != null
-        ? Math.atan2(f.tx - f.x, f.tz - f.z)
-        : (s.players.find((p) => "p" + p.id === source)?.angle ?? 0);
-    particles.emit(kind, f, time, angle, cue.tower >= 0);
+    particles.emit(kind, f, time, f.angle, cue.tower >= 0);
   }
   let warned = false;
   function clearCombat() {
     warned = false;
+    pending.length = 0;
+    areas.length = 0;
+    shot = null;
     lastReaction.clear();
     particles.clear();
     actors.root.clear();
@@ -2478,37 +2689,6 @@ export function createView(root, mapId = 0, sound = () => {}) {
     banner.hidden = true;
     labels.replaceChildren(banner);
     shakeEffect?.cancel();
-  }
-  function strike(body, o, attack, cast, currentTime) {
-    const grip = body.userData.grip;
-    const windup = Math.sin(attack * Math.PI);
-    const lift = cast * 1.15;
-    const pose = [
-      [-0.65 * attack, 0.32 * windup, 0.23 * attack],
-      [0.78 * windup, -1.85 * attack + 0.7 * windup, -0.67 * windup],
-      [0.87 * attack, -0.2 * attack, -0.42 * windup],
-      [-0.32 * attack, 0.4 * attack, 0.65 * windup],
-      [0.69 * attack, -0.33 * windup, 0.45 * windup],
-      [-1.3 * attack + 0.86 * windup, 0.34 * attack, -0.26 * windup],
-    ][o.hero];
-    grip.rotation.set(pose[0] - lift, pose[1], pose[2] - lift * 0.36);
-    for (const joint of body.userData.joints) {
-      const stride = o.moving
-        ? 0.67 * joint.userData.sign * Math.sin(currentTime * 0.016)
-        : 0;
-      if (!joint.userData.arm) {
-        joint.rotation.x = stride;
-        continue;
-      }
-      const right = joint.userData.sign === -1;
-      joint.rotation.x =
-        stride * (1 - attack) + (right ? pose[0] : -0.7 * windup) - lift;
-      joint.rotation.y = right ? pose[1] : 0;
-      joint.rotation.z = right ? pose[2] - lift * 0.36 : lift * 0.45;
-    }
-    body.rotation.y +=
-      o.hero === 1 ? -0.68 * attack + 0.38 * windup : 0.19 * windup;
-    body.position.y += cast * 0.21;
   }
   let guide = group(scene),
     preview,
@@ -2885,6 +3065,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     else if (previousFrame && budget.sample(time - previousFrame)) resize();
     const dt = Math.min(0.12, Math.max(0.001, (time - previousFrame) / 1000));
     previousFrame = time;
+    flush(time);
     drawFields(s, time);
     for (const update of motion) update(settings.reduced ? 0 : time, s);
     const nextGateKey = [
@@ -3115,7 +3296,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             g,
             0,
             player
-              ? o.hero >= 4
+              ? o.hero >= 2
                 ? 3.75
                 : 2.92
               : tower
@@ -3149,6 +3330,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             side: o.id % 2 ? 1 : -1,
             upgradeAt: upgraded ? time : -Infinity,
             hp: o.hp,
+            shownHp: o.hp,
             fired: -Infinity,
             cast: -Infinity,
             hurt: -Infinity,
@@ -3219,18 +3401,29 @@ export function createView(root, mapId = 0, sound = () => {}) {
             m.acid = ring(g, "#a9ff3d", 0, 0.13, 0, 0.83, 0.05);
           if (o.oil > 0 && !m.oil)
             m.oil = ring(g, "#d799ff", 0, 0.15, 0, 1.01, 0.055);
-          if (m.acid) m.acid.visible = o.acid > 0;
-          if (m.oil) m.oil.visible = o.oil > 0;
+          if (o.hp < m.hp) m.contact ??= areaContact(m);
+          if (m.contact) {
+            if (o.acid > 0 && !m.acid.visible) m.acidAt = m.contact.at;
+            if (o.oil > 0 && !m.oil.visible) m.oilAt = m.contact.at;
+            if (!o.plated && body.userData.shell?.visible)
+              m.plateAt = m.contact.at;
+          }
+          if (m.acid)
+            m.acid.visible =
+              o.acid > 0 && (settings.reduced || time >= (m.acidAt ?? 0));
+          if (m.oil)
+            m.oil.visible =
+              o.oil > 0 && (settings.reduced || time >= (m.oilAt ?? 0));
         }
-        if (mob && o.hp < m.hp) m.hurt = time;
-        m.hp = o.hp;
-        const action = settings.reduced
-          ? 0
-          : Math.max(0, 1 - (time - m.fired) / (player ? 275 : 230));
+        if (mob) health(m, o.hp, time, settings.reduced);
+        const motionPose = pose(m.plan, time - m.fired, settings.reduced);
+        const action = motionPose.strike;
         if (body.userData.huntBadge) body.userData.huntBadge.visible = !s.hunt;
         if (body.userData.guardRing)
           body.userData.guardRing.visible = !o.broken;
-        if (body.userData.shell) body.userData.shell.visible = !!o.plated;
+        if (body.userData.shell)
+          body.userData.shell.visible =
+            !!o.plated || (!settings.reduced && time < m.plateAt);
         if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
           if (m.guard) {
@@ -3296,11 +3489,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
           const cast = settings.reduced
             ? 0
             : Math.max(0, 1 - (time - m.cast) / 510);
-          strike(body, o, action, cast, time);
-          body.rotation.x =
-            !settings.reduced && dashing(o)
-              ? Math.PI * 10 * (dashLength(o) - o.dash)
-              : -0.12 * action;
+          strike(body, o, motionPose, cast, time, settings.reduced);
+          if (!settings.reduced && dashing(o))
+            body.rotation.x = Math.PI * 10 * (dashLength(o) - o.dash);
           if (o.dead) body.position.y = 0.1;
         }
         if (tower) {
@@ -3312,15 +3503,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             1 + 0.055 * (o.level - 1) + 0.29 * surge * Math.sin(surge * 8);
           body.position.y += surge * 0.36 * Math.sin(surge * Math.PI);
           bar.position.y = 2.91 + 0.12 * (o.level - 1);
-          const kick = Math.sin(action * Math.PI) * action;
-          const { crown, thrower } = body.userData;
-          if (crown) {
-            crown.position.y = kick * 0.34;
-            crown.position.z = -kick * 0.42;
-            crown.rotation.y = [0, 1, 4, 8].includes(o.type) ? 0 : kick * 1.8;
-          } else if (thrower) thrower.rotation.x = kick * 1.88;
-          else if (o.type === 13) body.scale.y *= 1 + kick * 0.85;
-          else if (!o.delay) body.scale.y *= 1 + kick * 0.2;
+          recoil(body, o, motionPose);
           const pet = body.userData.pet;
           if (pet && o.pet) {
             const dx = o.pet.x - o.x - pet.position.x,
@@ -3346,16 +3529,21 @@ export function createView(root, mapId = 0, sound = () => {}) {
             body.userData.rotor.rotation.y = time * 0.007 - action * 2.7;
         }
         if (mob) {
-          const hit = settings.reduced
-            ? 0
-            : Math.max(0, 1 - (time - m.hurt) / 180);
           const entry = settings.reduced
             ? 0
             : Math.max(0, 1 - (time - m.arrived) / 560);
-          body.rotation.x = -0.38 * hit;
-          body.rotation.z = hit * 0.22 * (o.id % 2 ? 1 : -1);
-          body.position.y += hit * 0.21 + entry * entry * 3.4;
+          body.rotation.x = 0;
+          body.position.y += entry * entry * 3.4;
+          const lastStep = Math.floor(m.stride / Math.PI);
           walk(m, o, dt, time, travel, settings.reduced);
+          let warning = 0;
+          if (o.type === 3 && !settings.reduced) {
+            warning =
+              s.marks.find((mark) => mark.source === o.id)?.warning ?? 0;
+            if (m.weight > 0.45 && lastStep < Math.floor(m.stride / Math.PI))
+              sound("tread", { x: gx, z: gz });
+          }
+          enemyPose(m, o, motionPose, warning, time, settings.reduced);
           if (o.stun > 0) body.rotation.z += 0.15;
         }
         if (mob && body.userData.wings) {
@@ -3372,8 +3560,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
           }
         }
         if (mob && o.type === HEXER) bar.position.y = 3;
-        bar.visible = player || o.hp < o.max;
-        let ratio = coin ? 1 : o.hp / o.max;
+        const visibleHp = mob ? Math.min(o.max, m.shownHp) : o.hp;
+        bar.visible = player || visibleHp < o.max;
+        let ratio = coin ? 1 : visibleHp / o.max;
         fill.scale.x = 1.4 * ratio;
         fill.position.x = -0.7 * (1 - ratio);
       }
@@ -3381,10 +3570,11 @@ export function createView(root, mapId = 0, sound = () => {}) {
     for (let [key, m] of models)
       if (!active.has(key)) {
         if (m.mob && !settings.reduced && dying.length < 14) {
-          m.bar.visible = false;
           if (m.tether) m.tether.visible = false;
           if (m.rush) m.rush.visible = false;
-          m.death = time;
+          m.contact ??= areaContact(m);
+          m.death = Math.max(time, m.contact?.at ?? time);
+          m.direction = m.contact?.angle ?? m.direction;
           particles.emit(
             "scatter",
             {
@@ -3394,7 +3584,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
               color: m.type === 3 ? 0xffbf52 : 0xca9aff,
               r: m.type === 3 ? 2.4 : 1,
             },
-            time,
+            m.death,
           );
           m.x = m.g.position.x;
           m.z = m.g.position.z;
@@ -3407,6 +3597,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         } else m.g.removeFromParent();
         models.delete(key);
       }
+    areas.length = 0;
     for (let i = dying.length - 1; i >= 0; i--) {
       const m = dying[i],
         t = (time - m.death) / (m.type === 3 ? 720 : m.type === 2 ? 520 : 420);
@@ -3414,7 +3605,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
         m.g.removeFromParent();
         dying.splice(i, 1);
       } else {
-        fall(m, t);
+        if (t >= 0) {
+          m.bar.visible = false;
+          fall(m, t);
+        }
       }
     }
     particles.draw(time);
