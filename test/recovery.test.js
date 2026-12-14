@@ -228,3 +228,23 @@ test("Older Keep checkpoints move a stranded tower off the new northwest shelf",
   assert.ok(spot(restored, moved, moved.id));
   assert.deepEqual([kept.x, kept.z], [-2, 1]);
 });
+
+test("Moonrift saves keep existing defenses when new rifts cut through old land", () => {
+  const s = run(0, 7);
+  for (const x of [-18, 18])
+    assert.equal(
+      act(s, s.players[0], { op: "place", x, z: 7, type: 0 }),
+      undefined,
+    );
+  const data = JSON.parse(checkpoint(s));
+  data.landscape = 6;
+  data.x = data.builds[0].x = 34;
+  data.z = data.builds[0].z = 28;
+  const restored = restoreCheckpoint(JSON.stringify(data), cleared, saves);
+  assert.equal(restored.gold, s.gold);
+  assert.equal(restored.builds.length, 2);
+  const [moved, kept] = restored.builds;
+  assert.ok(spot(restored, moved, moved.id));
+  assert.deepEqual([kept.x, kept.z], [18, 7]);
+  assert.ok(restored.players[0].x > 37);
+});

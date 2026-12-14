@@ -130,6 +130,8 @@ export function mountGates(hud, inspect) {
     lastFrame = "",
     size = "",
     roster,
+    hint,
+    heroLeft,
     waveBottom,
     trayTop;
   const team = hud.querySelector("#team");
@@ -160,10 +162,9 @@ export function mountGates(hud, inspect) {
       gateForecast(s).gates.forEach((g, i) => {
         const button = buttons[i];
         button.dataset.rear = i >= 3 ? gates[i] : "";
-        button.classList.toggle(
-          "lowerRight",
-          i === 2 && maps[s.map].paths[i][0][1] > 0,
-        );
+        const south = maps[s.map].entrances[i].start[1] > 0;
+        button.classList.toggle("lowerLeft", i === 0 && south);
+        button.classList.toggle("lowerRight", i === 2 && south);
         button.disabled = !g.count;
         if (!g.count) return;
         const info = kinds(g)
@@ -195,28 +196,37 @@ export function mountGates(hud, inspect) {
     if (sizeKey !== size) {
       size = sizeKey;
       roster = team.getBoundingClientRect();
+      hint = hud.querySelector("#hint").getBoundingClientRect();
+      heroLeft = hud.querySelector("#heroHud").getBoundingClientRect().left;
       waveBottom = hud.querySelector(".wave").getBoundingClientRect().bottom;
       trayTop = hud.querySelector("#tray").getBoundingClientRect().top;
     }
     buttons.forEach((button, i) => {
-      const [x, z] = maps[s.map].paths[i][0];
+      const [x, z] = maps[s.map].entrances[i].start;
       const u = (1 + (x - frame.x) / frame.halfWidth) / 2;
       const v = (1 + (z - frame.z) / frame.halfDepth) / 2;
       button.hidden = button.disabled || u < 0 || u > 1 || v < 0 || v > 1;
       if (button.hidden) return;
-      const above = i >= 3 || (i === 2 && z > 0);
-      const xPos = u * innerWidth,
+      const above = z > 0 && i !== 1;
+      let xPos = u * innerWidth,
         yPos = v * innerHeight + (above ? -9 : 9);
+      // The north-east gate sits beside the hero card in short landscapes.
+      if (button.dataset.rear === "NE" && innerHeight < 560 && heroLeft)
+        xPos = Math.min(xPos, heroLeft - 6);
       const blocked =
-        i === 0 && xPos < roster.right && yPos < roster.bottom + 6;
+        i === 0 &&
+        xPos < roster.right &&
+        yPos < roster.bottom + (above ? 58 : 6);
       // In short landscape layouts the roster can fill the entire left
       // edge. Move beside it if there is room before the center marker.
       const beside =
         blocked &&
-        roster.bottom - yPos > 64 &&
+        (above || roster.bottom - yPos > 64) &&
         roster.right + 180 < innerWidth / 2;
       button.style.left = `${beside ? roster.right + 6 : xPos}px`;
-      let top = blocked && !beside ? roster.bottom + 6 : yPos;
+      let top = blocked && !beside ? roster.bottom + (above ? 58 : 6) : yPos;
+      if (button.dataset.rear === "SW" && xPos < hint.right && hint.top > 0)
+        top = Math.min(top, hint.top - 6);
       if (i === 1) top = Math.max(top, waveBottom + 5);
       if (above && trayTop > 0) top = Math.min(top, trayTop - 6);
       button.style.top = `${top}px`;

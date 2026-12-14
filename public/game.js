@@ -1230,14 +1230,7 @@ export function siegeRune(s) {
 // Route whole packs together, including the two named escort formations.
 function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
   const entry = formationSlot(s, n, plan);
-  if (
-    !maps[s.map].gateNames ||
-    s.wave < 4 ||
-    entry.type === 3 ||
-    entry.siege ||
-    s.night ||
-    s.mode === 3
-  )
+  if (s.wave < 4 || entry.type === 3 || entry.siege || s.night || s.mode === 3)
     return entry;
   const { lane, formation } = entry;
   const column =
@@ -1248,7 +1241,9 @@ function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
   // usual choke. A siege Invoker must still reach its forecast rune.
   const flanks = maps[s.map].rearFronts;
   if (flanks) {
-    const side = flanks.indexOf(lane);
+    // Keep the west fork (route 3) on its way to the Ward, even when
+    // the other half of the center column swings south to the Crystal.
+    const side = flanks.indexOf(entry.route);
     if (side < 0 || !s.campaign) return entry;
     const switched = formation ? formation === "convoy" : turn % 2 === 0;
     const divert =
@@ -1261,7 +1256,7 @@ function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
             : s.wave === 7
               ? true
               : !switched;
-    if (divert) entry.route = 3 + side;
+    if (divert) entry.route = maps[s.map].entrances[3 + side].routes[0];
     return entry;
   }
   let rear = false;

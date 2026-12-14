@@ -125,7 +125,7 @@ try {
   // Check the actual clickable centers, including both mine shafts
   // next to the right gate and the bridge map's southern entrance.
   s.wave = 8;
-  for (const map of [1, 2, 3, 4, 5]) {
+  for (const map of [1, 2, 3, 4, 5, 6, 7]) {
     s.map = map;
     frame();
     await page.waitForFunction(
@@ -159,7 +159,7 @@ try {
     await page.waitForSelector(".gateQueue");
     assert.equal(
       await page.locator(".gateQueue li").count(),
-      forecast(s).routes[3],
+      forecast(s).routes[maps[map].entrances[3].routes[0]],
     );
     await page.click(".close");
   }

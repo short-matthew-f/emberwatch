@@ -271,11 +271,15 @@
     font-size: 19px;
   }
 }
+#hud #gateMarkers .lowerLeft,
 #hud #gateMarkers [data-rear="SW"] {
   translate: 0 -100%;
 }
 #hud #gateMarkers [data-rear="South"] {
   translate: -50% -100%;
+}
+#hud #gateMarkers [data-rear="NE"] {
+  translate: -100% 0;
 }
 #hud #gateMarkers .lowerRight,
 #hud #gateMarkers [data-rear="SE"] {
@@ -317,5 +321,13 @@
   }
   #hud #gateMarkers [data-rear="SE"] {
     translate: -100% 10px;
+  }
+}
+@media (max-height: 560px) {
+  #hud.frontier #gateMarkers .gateMix {
+    display: none;
+  }
+  #hud.frontier #gateMarkers button {
+    padding: 6px 8px;
   }
 }

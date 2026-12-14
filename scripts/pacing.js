@@ -13,9 +13,9 @@ const mean = (values) =>
   values.length
     ? Math.round(values.reduce((n, x) => n + x, 0) / values.length)
     : null;
-function trial(map, teams, style, rolls) {
+function trial(map, teams, style, rolls, skills = true) {
   const matches = rolls.flatMap((seed) =>
-    teams.map((team) => night(team, map, seed, style, true)),
+    teams.map((team) => night(team, map, seed, style, skills)),
   );
   const wins = matches.filter((m) => m.win);
   const reports = wins.flatMap((m) => m.reports);
@@ -41,7 +41,15 @@ function trial(map, teams, style, rolls) {
     }),
   );
 }
-if (process.argv[2] === "keep") {
+if (process.argv[2] === "flanks") {
+  for (const map of [6, 7])
+    for (const teams of [solo, parties])
+      for (const style of [
+        "Six fixed, personal gold",
+        "Six mobile, personal gold",
+      ])
+        trial(map, teams, style, seeds, false);
+} else if (process.argv[2] === "keep") {
   for (const style of ["Six, intermittent fire", "Six unattended"])
     trial(0, solo, style, seeds);
 } else

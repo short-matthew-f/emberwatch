@@ -24,8 +24,8 @@ function room(map = 7, n = 1) {
 test("Every road is assigned to the base it actually reaches, with distinct travel times", () => {
   for (const [id, expected] of [
     [3, ["ward", "hp", "hp", "hp"]],
-    [6, ["ward", "hp", "hp", "ward"]],
-    [7, ["ward", "hp", "spire", "ward"]],
+    [6, ["ward", "hp", "hp", "ward", "ward", "hp"]],
+    [7, ["ward", "hp", "spire", "ward", "ward", "hp", "spire"]],
   ]) {
     const m = maps[id],
       s = room(id);
@@ -43,7 +43,11 @@ test("Every road is assigned to the base it actually reaches, with distinct trav
       for (const entry of gate.queue) {
         const site = m.sites.find((a) => a.key === expected[entry.route]);
         assert.equal(objectiveFor(s, { lane, route: entry.route }), site.point);
-        assert.ok(gateDetail(s, lane).includes("<em>" + site.name + "</em>"));
+        assert.ok(
+          gateDetail(s, m.gateForRoute[entry.route]).includes(
+            "<em>" + site.name + "</em>",
+          ),
+        );
       }
     s.wave = 8;
     assert.equal(
@@ -84,7 +88,7 @@ test("Spire jumps, healing, rally pings and enemy destinations survive four-play
     max: 50,
     type: 7,
     route,
-    lane: route === 3 ? 1 : route,
+    lane: [0, 1, 2, 1, 0, 1, 2][route],
     angle: 0,
     stage: 1,
   }));

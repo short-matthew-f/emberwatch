@@ -477,9 +477,11 @@ maps[5].ward = { x: -5, z: 5 };
 maps.push(
   {
     name: "Sunfall Vale",
+    gateNames: ["Left", "Center", "Right", "SW", "SE"],
+    rearFronts: [0, 2],
     marchPace: 1.6,
     ward: { x: -9, z: 8 },
-    desc: "The orchard Ward and the lakeside Crystal each face a shortcut and a long road. Beacon capture is optional.",
+    desc: "North forks between the Ward and Crystal. Watch the orchard trail from the southwest and the lakeshore from the southeast.",
     boss: "The Gilded Hart",
     tint: "#efb950",
     base: 0xb6a652,
@@ -534,6 +536,26 @@ maps.push(
         [-8, 2],
         [-9, 8],
       ],
+      [
+        [-44, 27],
+        [-36, 27],
+        [-28, 31],
+        [-20, 26],
+        [-15, 22],
+        [-15, 14],
+        [-8, 12],
+        [-9, 8],
+      ],
+      [
+        [48, 28],
+        [38, 28],
+        [30, 32],
+        [22, 26],
+        [14, 24],
+        [4, 24],
+        [1, 20],
+        [0, 15],
+      ],
     ],
     beacons: true,
     jumps: [
@@ -544,10 +566,12 @@ maps.push(
   },
   {
     name: "Moonrift Bastion",
+    gateNames: ["Left", "Center", "Right", "SW", "SE", "NE"],
+    rearFronts: [0, 1, 2],
     marchPace: 1.6,
     spire: { x: 18, z: -5 },
     twins: true,
-    desc: "Defend three sites. North splits toward Ward and Crystal. The east column attacks the Spire. Jump with Z, E and J.",
+    desc: "Three bases, six gates. Jump to the Ward, Crystal or Spire with Z, E or J.",
     boss: "The Starless Twins",
     tint: "#a694ff",
     base: 0x53658a,
@@ -604,6 +628,35 @@ maps.push(
         [-16, 6],
         [-16, 14],
       ],
+      [
+        [-48, 29],
+        [-40, 29],
+        [-34, 34],
+        [-27, 31],
+        [-31, 25],
+        [-31, 18],
+        [-24, 16],
+        [-16, 14],
+      ],
+      [
+        [53, 30],
+        [44, 30],
+        [36, 35],
+        [26, 34],
+        [24, 29],
+        [28, 24],
+        [26, 20],
+        [21, 17],
+      ],
+      [
+        [50, -28],
+        [41, -28],
+        [34, -24],
+        [34, -19],
+        [27, -15],
+        [25, -8],
+        [18, -5],
+      ],
     ],
     ward: { x: -16, z: 14 },
     jumps: [
@@ -617,9 +670,23 @@ maps.push(
 // The end of the center road is the same objective in the simulation and renderer.
 for (const [id, map] of maps.entries()) {
   landscape(map, id);
-  map.paths = map.paths.map((path) =>
-    bendRoad(path, map.jumps ? 3 : 1, path.length - (id === 0 ? 2 : 1)),
+  map.paths = map.paths.map((path, route) =>
+    bendRoad(
+      path,
+      map.jumps && route < 4 ? 3 : 1,
+      path.length - (id === 0 ? 2 : 1),
+    ),
   );
+  // Roads sharing a start use one portal, marker and chronological queue.
+  map.entrances = [];
+  map.gateForRoute = map.paths.map(([start], route) => {
+    let gate = map.entrances.findIndex(
+      ({ start: [x, z] }) => start[0] === x && start[1] === z,
+    );
+    if (gate < 0) gate = map.entrances.push({ start, routes: [] }) - 1;
+    map.entrances[gate].routes.push(route);
+    return gate;
+  });
   addDiversion(map, id);
   map.roads = map.diversion ? [...map.paths, map.diversion.path] : map.paths;
   // The same remaining distance drives targeting, outer-road pace and scouting.

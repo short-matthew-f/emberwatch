@@ -80,6 +80,39 @@ const moon = [
   [-16, 5, 0],
   [16, 5, 0],
 ];
+// Build site index and new position, keyed by the wave about to start.
+const moves = {
+  0: {
+    5: [
+      [0, -3, 11],
+      [1, 3, 11],
+      [5, 0, 13],
+    ],
+    7: [
+      [2, 0, 15],
+      [3, -2, 8],
+      [4, 2, 8],
+    ],
+    8: [
+      [2, 0, 3],
+      [3, -4, 6],
+      [4, 4, 6],
+    ],
+  },
+  6: {
+    4: [
+      [0, -10, 11],
+      [1, 3, 17],
+    ],
+  },
+  7: {
+    4: [
+      [0, -20, 13],
+      [2, 23, 16],
+      [3, -17, 12.5],
+    ],
+  },
+};
 function defendFront(s, p) {
   const m = maps[s.map];
   if (s.players.length >= 3) return [m.core, m.ward, m.spire, m.ward][p.slot];
@@ -193,6 +226,7 @@ export function simulate(
     specs = [],
     sites = Infinity,
     layout,
+    reposition = true,
     upgrades = true,
     fight = true,
     guardRadius = 11,
@@ -264,52 +298,44 @@ export function simulate(
     let downs = 0,
       time = 0,
       lost = 0;
+    const adapt =
+      reposition &&
+      !layout &&
+      !newOpening &&
+      (map === 0 || (s.campaign && !s.night && mode !== 3));
     for (let w = 1; w <= waveCount(s); w++) {
       onBuild?.(s);
-      // Cover the rear approaches when they open. Use normal move orders
-      // so the same six sites, gold and upgrades fund the entire defense.
-      const keepBattle = map === 0 && !layout && !newOpening;
+      // Spend the same slots and use the real owner's free move command.
       const headingAt = (x, z) =>
-        z >= 11 ? Math.sign(x) * 1.65 : w === 7 ? 0 : Math.PI;
-      if (keepBattle && w >= 5) {
-        const changes =
-          w === 5
-            ? [
-                [0, -3, 11],
-                [1, 3, 11],
-                [5, 0, 13],
-              ]
+        map !== 0
+          ? Math.sign(x) * 1.2
+          : z >= 11
+            ? Math.sign(x) * 1.65
             : w === 7
-              ? [
-                  [2, 0, 15],
-                  [3, -2, 8],
-                  [4, 2, 8],
-                ]
-              : w === 8
-                ? [
-                    [2, 0, 3],
-                    [3, -4, 6],
-                    [4, 4, 6],
-                  ]
-                : [];
-        for (const [j, x, z] of changes) {
-          if (!plan[j]) continue;
-          const [ox, oz, slot] = plan[j];
-          const b = s.builds.find((b) => b.x === ox && b.z === oz);
-          if (b)
-            act(
-              s,
-              s.players.find((p) => p.id === b.owner),
-              { op: "move", id: b.id, x, z, heading: headingAt(x, z) },
-            );
-          plan[j] = [x, z, slot];
+              ? 0
+              : Math.PI;
+      for (const [j, x, z] of adapt ? (moves[map]?.[w] ?? []) : []) {
+        if (!plan[j]) continue;
+        const [ox, oz, slot] = plan[j];
+        const b = s.builds.find((b) => b.x === ox && b.z === oz);
+        if (b) {
+          const owner = s.players.find((p) => p.id === b.owner);
+          const error = act(s, owner, {
+            op: "move",
+            id: b.id,
+            x,
+            z,
+            heading: headingAt(x, z),
+          });
+          if (error) throw Error(error);
         }
+        plan[j] = [x, z, slot];
       }
       for (const [j, [x, z, slot]] of plan.entries()) {
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
         // Aim ballistas into the canal or at the western bend on the Citadel.
         const heading =
-          keepBattle && w >= 5
+          adapt && map === 0 && w >= 5
             ? headingAt(x, z)
             : map === 3 && (x < -8 || x > 0)
               ? x < -8

@@ -71,7 +71,10 @@ try {
     await checkHud();
     await press("n");
     await page.waitForSelector("#plan");
-    assert.equal(await page.locator("#plan .route").count(), 4);
+    assert.equal(
+      await page.locator("#plan .route").count(),
+      biome.paths.length,
+    );
     await shot(id + "-forecast");
     await press("Escape");
     const frame = cameraFrame(1280, 800, 1, biome);

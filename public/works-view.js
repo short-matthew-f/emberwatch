@@ -55,7 +55,13 @@ export function worksView(
       ).rotation.z = a - Math.PI / 2;
     }
   } else if (id === 7) {
-    for (let i = 0; i < 4; i++) {
+    // One entry and one exit per road to the selected base.
+    const pairs = Math.max(
+      ...map.sites.map(
+        ({ point }) => map.goals.filter((goal) => goal === point).length,
+      ),
+    );
+    for (let i = 0; i < pairs * 2; i++) {
       const g = group(root),
         color = i % 2 ? "#77f9ed" : glow;
       ring(g, color, 0, 0.14, 0, 1.68, 0.08);

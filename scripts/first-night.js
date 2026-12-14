@@ -1,3 +1,4 @@
+import { resetWallets } from "../public/economy.js";
 import { standardWaves } from "../public/waves.js";
 // Compare play styles with matched parties, gear rolls and build sites.
 // Roll the rewards of earlier chapters independently so a loss on the Keep
@@ -17,6 +18,13 @@ const styles = {
   "One tower each": { sites: 4, upgrades: false },
   "Four, intermittent fire": { sites: 4, intermittent: true, upgrades: false },
   "Six, intermittent fire": { sites: 6, intermittent: true },
+  "Six fixed, personal gold": {
+    sites: 6,
+    intermittent: true,
+    personal: true,
+    reposition: false,
+  },
+  "Six mobile, personal gold": { sites: 6, intermittent: true, personal: true },
   "Nine, intermittent fire": { sites: 9, intermittent: true },
   "Six signatures": { sites: 6, branchPlan: 3 },
   "Six reach": { sites: 6, branchPlan: 2 },
@@ -118,6 +126,7 @@ export function night(
       if (s.phase === "Build" && s.players[0].reward?.bounty) hunts++;
     },
   };
+  if (team.length > 1 && options.personal) resetWallets(options.initial);
   const result = simulate(team, map, mode, seed, options);
   return { ...result, health, style, hunts, reports };
 }

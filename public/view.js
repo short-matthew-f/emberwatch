@@ -146,16 +146,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
   camera.lookAt(0, 0, 0);
   camera.updateMatrixWorld();
   quality();
-  const ray = new T.Raycaster(),
-    ground = new T.Plane(new T.Vector3(0, 1, 0));
   function pick(x, z) {
-    ray.setFromCamera(
-      new T.Vector2((x / width) * 2 - 1, 1 - (z / height) * 2),
-      camera,
-    );
+    // In a tall overview the ground below the HUD can be behind the
+    // camera. Invert the orthographic frame even there so aim stays finite.
     return pickBuildSite(
       biome,
-      ray.ray.intersectPlane(ground, new T.Vector3()),
+      new T.Vector3(
+        camera.position.x + ((2 * x) / width - 1) * frame.halfWidth,
+        0,
+        camera.position.z - 39 + ((2 * z) / height - 1) * frame.halfDepth,
+      ),
     );
   }
   const sun = new T.DirectionalLight(0xffecd0, 2.36);
@@ -1132,7 +1132,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
         }
       }
     }
-    if (route >= 3 && !biome.gateNames) continue;
+    if (biome.entrances[biome.gateForRoute[route]].routes[0] !== route)
+      continue;
     let [x, z] = path[0],
       g = group(scene, x, 0.1, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
@@ -2695,7 +2696,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
     previewType,
     blind = ring(guide, "#ff886a", 0, 0.12, 0, CATAPULT_MIN_RANGE, 0.035),
     range = ring(guide, "#fcf5aa", 0, 0.1, 0, 1, 0.009);
-  let arrows = paths.slice(0, portals.length).map((path) => {
+  let arrows = biome.entrances.map(({ routes }) => {
+    const path = paths[routes[0]];
     let [x, z] = path[0],
       g = group(scene, x, 0, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
@@ -3095,8 +3097,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (countdown.visible)
         countdown.scale.setScalar(0.3 + (1.2 * invoker.channel) / siegeTime);
     }
-    for (const arrow of forkGuides)
-      arrow.visible = s.phase === "Build" && gatePlan.gates[1].count > 0;
+    for (const [index, arrow] of forkGuides.entries())
+      arrow.visible = s.phase === "Build" && gatePlan.routes[index ? 3 : 1] > 0;
     if (!settings.reduced) {
       for (let i = 1; i < dust.length; i += 3) {
         const wind = mapId === 2 || mapId === 6 || mapId === 4;
@@ -3190,9 +3192,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     crystal.rotation.y = time * 0.001;
     crystal.position.y = 2.55 + 0.16 * Math.sin(time * 0.003);
     portals.forEach((m, i) => {
-      const on = biome.gateNames
-        ? gatePlan.routes[i] > 0
-        : gatePlan.gates[i].count > 0;
+      const on = biome.entrances[i].routes.some((r) => gatePlan.routes[r]);
       const build = s.phase === "Build";
       const active = on && (build || (s.phase === "Battle" && s.left > 0));
       const target = active ? (build ? 0.66 : 1) : 0;
@@ -3274,7 +3274,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
           if (mob) {
             enemy(body, o);
             for (let i = 0; i < portals.length; i++) {
-              const [x, z] = paths[i][0];
+              const [x, z] = biome.entrances[i].start;
               if (Math.hypot(o.x - x, o.z - z) < 1.6) portals[i].last = time;
             }
           }

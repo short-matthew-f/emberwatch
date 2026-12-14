@@ -50,22 +50,23 @@ export function targeting(b) {
 }
 export const gates = ["Left", "Center", "Right"];
 export function gateNames(s) {
-  return maps[s.map].gateNames ?? gates;
+  return maps[s.map].gateNames;
 }
 // The simulation tracks three fronts for damage reports. Split their queues
 // by actual entrance here, leaving the existing shared-gate forks intact.
 export function gateForecast(s) {
   const plan = forecast(s);
-  if (!maps[s.map].gateNames) return plan;
-  const entrances = plan.routes.map((count) => ({
-    count,
+  const map = maps[s.map];
+  const entrances = map.entrances.map(() => ({
+    count: 0,
     queue: [],
     types: Array(HEXER + 1).fill(0),
     elites: [0, 0, 0, 0],
   }));
   for (const front of plan.gates)
     for (const e of front.queue) {
-      const gate = entrances[e.route];
+      const gate = entrances[map.gateForRoute[e.route]];
+      gate.count++;
       gate.queue.push(e);
       gate.types[e.type]++;
       if (e.elite) gate.elites[e.elite]++;
@@ -73,29 +74,35 @@ export function gateForecast(s) {
   return { ...plan, gates: entrances };
 }
 export function huntGate(s, hunt) {
-  return gateNames(s)[maps[s.map].gateNames ? hunt.route : hunt.lane];
+  return gateNames(s)[maps[s.map].gateForRoute[hunt.route]];
 }
 function buildAdvice(s, lanes) {
   const map = maps[s.map];
-  if (
-    !map.gateNames ||
-    (map.rearFronts && !s.campaign) ||
-    s.mode === 3 ||
-    s.night
-  )
-    return "";
+  if ((map.rearFronts && !s.campaign) || s.mode === 3 || s.night) return "";
   const rear = lanes.slice(3).reduce((n, g) => n + g.count, 0);
   const next =
-    s.wave < waveCount(s) ? forecast({ ...s, wave: s.wave + 1 }).routes : null;
-  const opening = next?.flatMap((n, i) =>
-    n && !lanes[i].count ? [map.gateNames[i]] : [],
+    s.wave < waveCount(s)
+      ? gateForecast({ ...s, wave: s.wave + 1 }).gates
+      : null;
+  const opening = next?.flatMap(({ count }, i) =>
+    count && !lanes[i].count ? [map.gateNames[i]] : [],
   );
   const notice = opening?.length
     ? `Next wave opens ${opening.join(", ")}. `
     : "";
-  const warning = rear
-    ? `<b>${rear} from the rear</b> · ${map.rearFronts ? map.desc : "These roads bypass the crossroads."} `
-    : "";
+  const warning = map.jumps
+    ? lanes
+        .slice(3)
+        .flatMap(({ count }, i) => {
+          if (!count) return [];
+          const route = map.entrances[i + 3].routes[0];
+          const site = map.sites.find((a) => a.point === map.goals[route]);
+          return [`<b>${map.gateNames[i + 3]} → ${site.name} · ${count}</b> `];
+        })
+        .join(" ")
+    : rear
+      ? `<b>${rear} from the rear</b> · ${map.rearFronts ? map.desc : "These roads bypass the crossroads."} `
+      : "";
   return `<div class="rotationTip">${warning}${notice}<span>${Math.max(0, limit(s) - s.builds.length)} of ${limit(s)} tower slots free · Move for free or sell for 80% between waves.</span></div>`;
 }
 export const enemies = [
@@ -170,11 +177,7 @@ export const enemies = [
 function chart(s, lanes, routes) {
   const gates = gateNames(s);
   const map = maps[s.map];
-  const scale = Math.min(
-    7,
-    135 / map.halfX,
-    (map.gateNames ? 84 : 90) / map.halfZ,
-  );
+  const scale = Math.min(7, 135 / map.halfX, 84 / map.halfZ);
   const pt = ([x, z]) => [164 + x * scale, (map.jumps ? 112 : 118) + z * scale];
   const gem = ({ x, z }, label, color) =>
     `<g transform="translate(${pt([x, z])})" fill="${color}"><path stroke="#082337" stroke-width="2" d="M0-12L9 0 0 12-9 0Z"/><path fill="#ffffffa0" d="M0-9L0 4-5-1Z"/><text x="${s.map !== 5 ? 0 : label === "Ward" ? -12 : 13}" y="24">${label}</text></g>`;
@@ -222,17 +225,30 @@ function chart(s, lanes, routes) {
   const boundary = target
     ? `<circle cx="${pt([target.goal.x, target.goal.z])[0]}" cy="${pt([target.goal.x, target.goal.z])[1]}" r="${scale * huntRadius}" stroke="#ffd668" stroke-width="1.6" stroke-dasharray="3 5"/>`
     : "";
+  // Reports store damage by front. Highlight the entrances that supplied
+  // that front, without attributing the loss to a particular road.
+  const previous =
+    s.lastWave?.wave >= 4 && s.lastWave.breaches.some(Boolean)
+      ? forecast({ ...s, wave: s.lastWave.wave }).routes
+      : null;
   const portals = lanes.map((g, i) => {
-    const [x, y] = pt(map.paths[i][0]);
+    const [x, y] = pt(map.entrances[i].start);
     // Separate the two close eastern markers at the Mines.
     const dy = s.map === 1 && i === 2 ? -12 : 0;
     const center = i === 1 || gates[i] === "South";
-    const labelY = center ? 5 : i >= 3 && map.rearFronts ? 29 : -22;
-    const marked = (map.gateNames ? target?.route : target?.lane) === i;
-    const breach =
-      (!map.gateNames || s.lastWave?.wave < 4) && s.lastWave?.breaches[i];
+    const labelY = center
+      ? 5
+      : i >= 3 && map.rearFronts && gates[i] !== "NE"
+        ? 29
+        : -22;
+    const marked = map.gateForRoute[target?.route] === i;
+    const front = i < 3 ? i : (map.rearFronts?.[i - 3] ?? i - 3);
+    const active = previous
+      ? map.entrances[i].routes.some((r) => previous[r])
+      : i < 3;
+    const breach = active && s.lastWave?.breaches[front];
     return `<g transform="translate(${x},${y + dy})" opacity="${g.count ? 1 : 0.4}">
-      ${breach ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${breach} HP last wave</title></circle>` : ""}
+      ${breach ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[front]} front lost ${breach} HP last wave</title></circle>` : ""}
       <circle r="16" stroke="${marked ? "#ffd668" : "#bda0ff"}" stroke-width="${marked ? 4 : 2}" fill="#432866"/>
       <text y="5" fill="#fff">${g.count}</text>
       <text x="${center ? 44 : 0}" y="${labelY}" fill="#dfceff">${gates[i]}</text></g>`;
@@ -257,9 +273,7 @@ export function waveRecap(s) {
   const total = r.hero + r.defense;
   const damage = r.breaches
     .map((loss, i) =>
-      loss
-        ? `<span class="breach">${gates[i]}${maps[s.map]?.gateNames ? " front" : ""} −${loss} HP</span>`
-        : "",
+      loss ? `<span class="breach">${gates[i]} front −${loss} HP</span>` : "",
     )
     .join("");
   const result =
@@ -314,6 +328,19 @@ function rushOffer(s, id) {
 export function battlePlan(s, id) {
   const { total, gates: lanes, routes } = gateForecast(s);
   const gates = gateNames(s);
+  const map = maps[s.map];
+  const targets =
+    map.sites.length > 1
+      ? map.sites
+          .map(({ point, name }) => {
+            const count = routes.reduce(
+              (sum, n, r) => sum + (map.goals[r] === point ? n : 0),
+              0,
+            );
+            return `${name} · ${count}`;
+          })
+          .join("  ◆  ")
+      : "";
   const split = lanes.length > 3 && lanes.slice(3).some((g) => g.count);
   const columns = split ? lanes : lanes.slice(0, 3);
   const rows = [3, HEXER, CHARGER, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
@@ -360,7 +387,7 @@ export function battlePlan(s, id) {
         : s.map === 6
           ? `Hold each gold beacon for 1.5s to stun nearby foes and earn ${beaconReward} gold. Both are optional.`
           : s.map === 7
-            ? `Ward · ${routes[0] + routes[3]} enemies   ◆   Crystal · ${routes[1]}   ◆   Spire · ${routes[2]}. Jump with Z, E and J.`
+            ? "Jump to the Ward with Z, Crystal with E or Spire with J."
             : lanes.some((g) => g.types[HERALD])
               ? "Stun or defeat the flag bearer to stop its allies speeding up."
               : lanes.some((g) => g.types[7])
@@ -371,12 +398,13 @@ export function battlePlan(s, id) {
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
+ ${targets ? `<div class="reportIntro">${targets}</div>` : ""}
  ${rushOffer(s, id)}${orders}${buildAdvice(s, lanes)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates
    .slice(0, columns.length)
    .map(
      (t, i) =>
-       `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${split ? (t === "SW" || t === "SE" ? t : t[0]) : t} ›</button>` : split ? "–" : t}</th>`,
+       `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${split ? (t.length <= 2 ? t : t[0]) : t} ›</button>` : split ? "–" : t}</th>`,
    )
    .join(
      "",

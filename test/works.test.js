@@ -124,13 +124,14 @@ test("Sun shrine covers the chosen front with a capped four-second pulse", () =>
     [72, 72, 72, 100, 100],
   );
 });
-test("The twin Ward rifts share a timer, ignore bosses and cannot loop troops", () => {
+test("All three Ward rifts share a timer, ignore bosses and cannot loop troops", () => {
   const s = room(7);
   battle(s);
-  const [a, b] = landmarks(s, maps[7]);
-  assert.deepEqual([a.route, b.route], [0, 3]);
+  const [a, b, c] = landmarks(s, maps[7]);
+  assert.deepEqual([a.route, b.route, c.route], [0, 3, 4]);
   const first = troop(a),
     second = troop(b),
+    third = troop(c),
     boss = { ...troop(a), type: 3 };
   s.enemies = [first, boss];
   operateAt(s, 5);
@@ -138,10 +139,11 @@ test("The twin Ward rifts share a timer, ignore bosses and cannot loop troops", 
   assert.equal(first.x, a.end.x);
   assert.equal(boss.x, a.x);
   Object.assign(first, a);
-  s.enemies.push(second);
+  s.enemies.push(second, third);
   operateAt(s, 14);
   assert.equal(first.x, a.x);
   assert.equal(second.x, b.end.x);
+  assert.equal(third.x, c.end.x);
   assert.equal(wire(s).engine.until, 15);
   const late = troop(a);
   s.enemies.push(late);

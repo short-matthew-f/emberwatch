@@ -36,7 +36,8 @@ test("Distinct road forks share a gate and actually deliver the forecast to thei
     assert.notDeepEqual(map.paths[1][2], map.paths[3][2]);
     assert.ok(map.halfX * map.halfZ > 2 * 19 * 13);
     const { routes, total } = forecast(s);
-    assert.deepEqual(routes, [0, total / 2, 0, total / 2]);
+    assert.deepEqual(routes.slice(0, 4), [0, total / 2, 0, total / 2]);
+    assert.ok(routes.slice(4).every((n) => !n));
     start(s);
     s.players[0].x = 27;
     // Observe the first twelve arrivals before they reach either objective.

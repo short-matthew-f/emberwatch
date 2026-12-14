@@ -15,7 +15,7 @@ export function checkpoint(s) {
   const { hero, x, z, damage, shots } = s.players[0];
   return JSON.stringify({
     version: 1,
-    landscape: 6,
+    landscape: 7,
     ...(s.works ? { works: s.works } : {}),
     ...(s.diversion?.auto ? { autoDivert: true } : {}),
     spire: s.spire,
@@ -141,7 +141,8 @@ export function restoreCheckpoint(text, progress, saves) {
       data.landscape === 2 ||
       data.landscape === 3 ||
       (data.landscape === 4 && !!maps[map].diversion) ||
-      (map === 0 && data.landscape <= 5);
+      (map === 0 && data.landscape <= 5) ||
+      (maps[map].jumps && data.landscape <= 6);
     if (migrate) migrateSites(s, builds, legacy);
     // Replay placement and upgrades using the game's validation and costs.
     // Restore the actual purse afterwards, including sales and repairs.

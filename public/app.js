@@ -1921,13 +1921,13 @@ function scoutWave(lane = -1) {
       const map = maps[s.map];
       close();
       setZoom(battleZoom(map));
-      view.pan(...map.paths[+scout.dataset.scout][0]);
+      view.pan(...map.entrances[+scout.dataset.scout].start);
       autoFollow = true;
       return;
     }
     const gate = e.target.closest("[data-gate]");
     if (!gate) return;
-    const [x, z] = maps[s.map].paths[+gate.dataset.gate][0];
+    const [x, z] = maps[s.map].entrances[+gate.dataset.gate].start;
     close();
     send({ op: "pingMap", x, z });
   };
@@ -2400,7 +2400,9 @@ function updateUI(b, point) {
             s.campaign &&
             s.mode !== 3 &&
             (s.wave === 4 || s.wave === 7) &&
-            "Rear attack · Scout gates with N and move defenses for free") ||
+            (maps[s.map].jumps
+              ? "Flank attack · Check targets with N and move defenses for free"
+              : "Rear attack · Scout gates with N and move defenses for free")) ||
           (!battle &&
             !b &&
             siegeRune(s) &&

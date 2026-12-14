@@ -18,7 +18,7 @@ Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforceme
 
 **Emberfall Keep** has six entrances. In Campaign and regular Free Play, the first three waves teach the northern crossroads. Wave four adds a back road. Wave five opens the opposite flank, and wave six opens the south gate. Wave seven comes entirely from behind the crystal. The last wave uses all six gates. Watch the gate counts in **Scout wave** before spending your last slots. Move towers for free between waves, keeping their upgrades. Selling returns 80% of the investment. Game Night and Endless keep their three original entrances.
 
-**Campaign flanks** start on wave four. Hollow Mines and Frostspire Pass open one southern road and then the other. The southeast causeway at Sunken Citadel targets the Crystal. The southwest entrances at Skyreach Temple and The Ashen Crown threaten the Crystal and Ward respectively. Check Scout for next wave’s openings. The siege Invoker still follows the orange rune. In Sunfall Vale and Moonrift Bastion, back-to-back Royal Guard groups concentrate on one approach before changing targets.
+**Campaign flanks** start on wave four. Hollow Mines and Frostspire Pass open one southern road and then the other. The southeast causeway at Sunken Citadel targets the Crystal. The southwest entrances at Skyreach Temple and The Ashen Crown threaten the Crystal and Ward respectively. Check Scout for next wave’s openings. The siege Invoker still follows the orange rune. In Sunfall Vale and Moonrift Bastion, the southwest gate leads to the Ward and the southeast gate leads to the Crystal. Moonrift also has a northeast gate to the Spire. One new entrance opens on wave four, and the others join on wave five. The Royal Guard concentrates on one approach before changing targets.
 
 **Campaign tower limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 each add 52% solo or 28% in co-op. Their durability and range gains are unchanged. From wave 5, enemies that normally drop eight gold drop six in Adventure.
 
@@ -147,11 +147,11 @@ Look for gold double chevrons in Hollow Mines, Sunken Citadel, Skyreach Temple a
 
 [Browse all eight maps](https://github.com/short-matthew-f/emberwatch/blob/campaign-atlas/docs/maps/README.md). Each base has its own health. Losing any one ends the run. Open **N** to inspect the spawn order and destinations. Tap a health bar to ping the party or press **M** to check threats at every base.
 
-| Map | Ward roads | Crystal roads | Spire road |
+| Map | Ward roads | Crystal roads | Spire roads |
 | --- | ---: | ---: | ---: |
-| Sunken Citadel | 59 | 39 and 99 | — |
-| Sunfall Vale | 45 and 80 | 59 and 88 | — |
-| Moonrift Bastion | 64 and 106 | 82 | 64 |
+| Sunken Citadel | 59 | 39, 41 and 99 | — |
+| Sunfall Vale | 45, 51 and 86 | 57, 59 and 94 | — |
+| Moonrift Bastion | 51, 64 and 112 | 49 and 82 | 44 and 70 |
 
 Distances follow the bends in world units. Sunken Citadel and Sunfall Vale each retain one boss. Moonrift has three bases and two bosses. The east column can threaten the Spire while you fight the twins elsewhere. Old solo checkpoints keep their previous health and start newly added bases at full health.
 
@@ -286,7 +286,7 @@ On waves **2 and 4** open **Scout** with **N** during the build phase. Select Ru
 - Spawn gaps shrink by 40% and enemies move 20% faster. Some regular enemies become shielded Bastions. Counts, routes and ordinary kill rewards stay the same.
 - Bastions take half damage until a living hero gets within five units. Move up to break the orange shield and let towers finish the job. Any class can do it.
 - Clear wave 2 for **35 extra team gold** or wave 4 for **55** if the crystal and ward take no damage that wave. Past damage does not count. A breach costs only the bonus. Enemies keep their speed and normal wave rewards still apply.
-- Open Scout or Party camp after combat for the last wave’s defense share, lost defenses and HP lost by gate. Coral rings mark breached gates on the next forecast. The defeat screen shows the same breakdown. Solo saves keep the report, and a resumed game always starts with Rush off.
+- Open Scout or Party camp after combat for the last wave’s defense share, lost defenses and HP lost by gate. Coral rings mark the entrances that fed a breached front on the previous wave. The damage total covers the whole front. The defeat screen shows the same breakdown. Solo saves keep the report, and a resumed game always starts with Rush off.
 
 ### Verify Rush
 
@@ -701,19 +701,21 @@ Online parties use personal wallets by default and can choose Shared Gold. Campa
 
 ### Large expeditions
 
-Both large maps have three gates and four ground routes. The center road forks after the gate and the two branches carry separate groups. During construction press N for the projected split. Numbers beside the fork show how the center gate's enemies divide. Wyverns still take direct flights. The minimap, camera, build zone and movement limits fit each map.
+Run `npm run balance:pacing -- flanks` to compare six fixed towers with the same opening and free moves before wave four. Each Adventure trial uses the same gear progression, intermittent fire and seed for both strategies. The run covers six solo heroes and two four-player parties with personal gold across four seeds. Wave durations and breach counts cover successful runs only.
+
+Sunfall Vale has five gates and six roads. Moonrift Bastion has six gates and seven roads. Both start with three entrances in Campaign. Free Play, Game Night and Endless use only the original three. The center road forks after the gate and the two branches carry separate groups. During construction press **N** to see incoming totals by base, how the center column splits, and where each flank leads. Wyverns fly directly to their destination.
 
 Use **Z** to jump to the west pad or **E** for the east pad from anywhere. Moonrift also has **J** for the Spire. These actions are available to every hero. Jumps are free during construction. In battle they share one cooldown per hero of three seconds solo or six seconds with friends. Choose V for an overview and X to resume following your hero when zoomed in.
 
-#### Sunfall Vale · 92 × 58
+#### Sunfall Vale · 104 × 72
 
-The orchard loop and west fork end at the Ward. The mill road and east fork end at the Crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 team gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
+The orchard loop, west fork and southwest trail end at the Ward. The mill road, east fork and southeast lakeshore lead to the Crystal. A tower north of the fork can miss both southern approaches. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 team gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
 
 Solo, put a defense near each base. Aim Ballistas out along the incoming roads. You can ignore the pads while learning the map. In co-op, send a hero to each beacon as enemies arrive and use their combined gold to reinforce whichever approach needs help.
 
-#### Moonrift Bastion · 104 × 66
+#### Moonrift Bastion · 116 × 78
 
-Use **Z** for the gold Ward in the southwest, **E** for the blue Crystal in the southeast and **J** for the pink Spire in the northeast. The two center branches attack the Ward and Crystal. The Spire is on a separate road from the east gate. Try a ranged tower west of the Spire where it can hit troops heading south as well. Solo, cover both branches before the outer gates open. Jump to the Spire when the first east column arrives.
+Use **Z** for the gold Ward in the southwest, **E** for the blue Crystal in the southeast and **J** for the pink Spire in the northeast. The two center branches attack the Ward and Crystal. The two eastern roads converge near the Spire. Keep an eye on the southeast road to the Crystal when moving a defense back from the northern fork. Solo, cover both branches before the outer gates open. Jump to the Spire when the first east column arrives.
 
 A boss approaches the Ward first, followed by another at the Crystal. Each shield reduces incoming damage by 65% until a living hero comes within 10 units of its boss. Each break lasts for the rest of that fight. In solo, break the west shield before jumping east. Violet rings target nearby heroes and a successful dodge creates an opening. Watch the boss meters for shield and exposure status.
 
