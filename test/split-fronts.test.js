@@ -23,7 +23,7 @@ function room(map = 7, n = 1) {
 }
 test("Every road is assigned to the base it actually reaches, with distinct travel times", () => {
   for (const [id, expected] of [
-    [3, ["ward", "hp", "hp"]],
+    [3, ["ward", "hp", "hp", "hp"]],
     [6, ["ward", "hp", "hp", "ward"]],
     [7, ["ward", "hp", "spire", "ward"]],
   ]) {

@@ -2,6 +2,7 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { fresh, join, act, forecast } from "../public/game.js";
+import { maps } from "../public/campaign.js";
 import { pack, binaryFrame } from "../public/net.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -121,6 +122,49 @@ try {
   await page.click(".gateActions [data-inspect]");
   await page.waitForSelector(".agreed");
   await page.keyboard.press("n");
+  // Check the actual clickable centers, including both mine shafts
+  // next to the right gate and the bridge map's southern entrance.
+  s.wave = 8;
+  for (const map of [1, 2, 3, 4, 5]) {
+    s.map = map;
+    frame();
+    await page.waitForFunction(
+      (name) => document.querySelector("#remaining").textContent.includes(name),
+      maps[map].name,
+    );
+    for (const [width, height] of [
+      [1280, 800],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(500);
+      const visible = await page
+        .locator("[data-portal]:visible")
+        .evaluateAll((buttons) =>
+          buttons.map((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(
+              document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+            );
+          }),
+        );
+      assert.deepEqual(
+        visible,
+        maps[map].gateNames.map(() => true),
+        maps[map].name + " at " + width,
+      );
+    }
+    await portal(3).click({ timeout: 5000 });
+    await page.waitForSelector(".gateQueue");
+    assert.equal(
+      await page.locator(".gateQueue li").count(),
+      forecast(s).routes[3],
+    );
+    await page.click(".close");
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  s.map = 0;
   s.wave = 1;
   frame();
   await portal(0).waitFor({ state: "hidden" });

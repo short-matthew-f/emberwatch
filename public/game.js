@@ -438,7 +438,7 @@ for (const [type, t] of towers.entries())
   if (isTrap(type))
     t.desc += " · Untargetable · " + trapWear + " HP per trigger";
 export const capacity = 18;
-export const BALLISTA_CONE_COS = 0.35;
+export const BALLISTA_CONE_COS = 0.15;
 export const CATAPULT_MIN_RANGE = 3.25;
 const groundOnly = new Set([5, 6, 13, 15, 16, 19, 20, 22, 24, 29]);
 export const isBarrier = (type) => type === 3 || type === 6;
@@ -598,8 +598,15 @@ export const defenseLife = ({ type, level, branch }) => {
     );
   return max;
 };
-export const defenseHit = (b) =>
-  towers[b.type].damage * (1 + 0.72 * (b.level - 1));
+// On Adventure, investing past the path choice adds more durability and
+// reach, but less damage per coin than covering a second approach.
+export function defenseHit(b, s) {
+  const high = s?.campaign && s.mode === 0 ? Math.max(0, b.level - 3) : 0;
+  const growth = s?.players.length === 1 ? 0.52 : 0.28;
+  return (
+    towers[b.type].damage * (1 + 0.72 * (b.level - 1 - high) + growth * high)
+  );
+}
 export const retrainCost = (b) => Math.ceil(towers[b.type].price * 0.5);
 export const upgrade = (b) => Math.ceil(towers[b.type].price * b.level * 0.8),
   repair = (b) => Math.ceil((1 - b.hp / b.max) * 20);
@@ -647,14 +654,22 @@ function wavePlan(s) {
     wave === 1
       ? firstGateSeconds[s.map]
       : (waveTheme(s)?.gateSeconds ?? gateSeconds[s.map]);
-  let tail = 0;
-  for (let left = 1; left < finale; left++) tail += assaultGap(s, left, false);
+  // Twelve is a whole number of volleys at every party size. Measure it
+  // once so a pair of six-troop pushes fits the existing wave budget.
+  let tail = 0,
+    pairSeconds = 0;
+  for (let left = 1; left < finale; left++) {
+    tail += assaultGap(s, left, false);
+    if (left === 12 && s.campaign && s.mode === 0 && s.wave >= 6)
+      pairSeconds = tail;
+  }
   const duration = Math.max(0, seconds - tail);
   // Precede the original assault with groups of six. Rising density
   // adds pressure without making the boss a timer or delaying victory.
   const ranks = 6 * Math.round(duration / ((1.34 - 0.12 * wave) * 6));
   return {
     total: finale + ranks,
+    pairSeconds,
     finale,
     interval: ranks ? duration / ranks : 0,
   };
@@ -1132,6 +1147,7 @@ export function act(s, p, a) {
           if (support && e.type !== 3) e.root = Math.max(e.root || 0, 1.5);
         }
         if (p.hero === 1 && e.type !== 3) {
+          breakPlate(s, e);
           const angle = aim(p, e);
           e.x += Math.sin(angle) * 0.64;
           e.z += Math.cos(angle) * 0.64;
@@ -1191,11 +1207,14 @@ const openingHealth = [0.22, 0.34, 0.43, 0.36];
 export const siegeSlot = 13,
   siegeTime = 3,
   siegeLoss = 110;
+const lateSiege = (s) =>
+  s.map !== 0 && s.campaign && s.mode === 0 && s.wave >= 6;
+export const siegeDamage = (s) => siegeLoss * (lateSiege(s) ? 2 : 1);
 export function siegeRune(s) {
-  if (s.map < 1 || s.map > 4 || s.wave < 3) return null;
+  if (s.map < 1 || (s.map > 4 && !lateSiege(s)) || s.wave < 3) return null;
   const lane = (s.map + s.wave + (s.night?.seed ?? s.roll ?? 0)) % 3;
   const path = maps[s.map].paths[lane];
-  let left = s.map === 4 ? 16 : 12;
+  let left = lateSiege(s) ? 18 : s.map === 4 ? 16 : 12;
   for (let i = path.length - 1; i > 0; i--) {
     const [x, z] = path[i],
       [a, b] = path[i - 1],
@@ -1215,13 +1234,36 @@ function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
     !maps[s.map].gateNames ||
     s.wave < 4 ||
     entry.type === 3 ||
+    entry.siege ||
     s.night ||
     s.mode === 3
   )
     return entry;
   const { lane, formation } = entry;
-  const pack = Math.floor((n - 1) / 6);
+  const column =
+    s.map !== 0 && s.wave === 8 && plan.pairSeconds && n > plan.finale;
+  const pack = Math.floor((n - 1 - (column ? plan.finale : 0)) / 6);
   const turn = s.roll + pack;
+  // Side roads on the later islands take whole groups away from the
+  // usual choke. A siege Invoker must still reach its forecast rune.
+  const flanks = maps[s.map].rearFronts;
+  if (flanks) {
+    const side = flanks.indexOf(lane);
+    if (side < 0 || !s.campaign) return entry;
+    const switched = formation ? formation === "convoy" : turn % 2 === 0;
+    const divert =
+      s.wave === 4
+        ? !formation && side === s.roll % flanks.length && pack % 3 === 0
+        : s.wave === 5
+          ? switched
+          : s.wave === 6
+            ? Math.floor(pack / 2) % 2 === 1
+            : s.wave === 7
+              ? true
+              : !switched;
+    if (divert) entry.route = 3 + side;
+    return entry;
+  }
   let rear = false;
   switch (s.wave) {
     case 4:
@@ -1295,6 +1337,21 @@ function formationSlot(s, n, plan) {
       : lane;
   // Advance groups introduce the day's threats before the final formations.
   if (plan.finale != null && n > plan.finale) {
+    // The boss's advance guard harasses the outer defenses before the
+    // final escorts arrive. Use existing slots, with ordinary march pay.
+    if (s.campaign && s.mode === 0 && w === 8) {
+      const index = n - plan.finale - 1;
+      const rank = index % 6;
+      const escort = s.map === 0 && s.players.length === 1 ? 0 : HEXER;
+      const type = [1, 6, 4, escort, HERALD, 2][rank];
+      if (s.map === 0) return { lane, route, type };
+      // On long approaches send a coherent column down each road.
+      // Rotate the fork independently so the Ward gets its own escort.
+      const group = Math.floor(index / 6);
+      const front = (s.roll + s.map + group) % 3;
+      const west = maps[s.map].jumps && front === 1 && group % 2;
+      return { lane: front, route: west ? 3 : front, type };
+    }
     const type =
       w >= 3 && n % (s.map === 0 ? 6 : 12) === 0
         ? 2
@@ -1494,8 +1551,18 @@ function spawn(s, add) {
 function spawnGap(s, left, rush, plan = s.round.plan) {
   if (plan.finale != null && left >= plan.finale) {
     const interval = plan.interval * (rush ? rushInterval : 1);
+    if (plan.pairSeconds)
+      return interval * ((left - plan.finale) % 6 ? 0.36 : 4.2);
     return interval * ((left - plan.finale) % 6 ? 0.68 : 2.6);
   }
+  // Eleven close arrivals, then a recovery gap. Leave incomplete
+  // groups on their normal schedule.
+  if (
+    plan.pairSeconds &&
+    left > 0 &&
+    left <= Math.floor((plan.finale - 1) / 12) * 12
+  )
+    return plan.pairSeconds * (left % 12 === 1 ? 0.45 : 0.05);
   return assaultGap(s, left, rush);
 }
 function assaultGap(s, left, rush) {
@@ -2066,7 +2133,7 @@ function hero(s, p, i, dt) {
   if (p.overdrive > 0) p.overdrive = Math.max(0, p.overdrive - dt);
   if (p.legion) commandLegion(s, p, dt);
   const h = heroes[p.hero];
-  const reach = p.hero === 1 && p.path === 1 ? 5.2 : h.reach;
+  const reach = p.hero === 1 && p.path === 1 ? 5.7 : h.reach;
   p.artTime = Math.max(0, p.artTime - dt);
   p.skill -= dt;
   p.cd -= dt;
@@ -2488,7 +2555,7 @@ function fire(s, b, dt) {
   )
     ? 1.12
     : 1;
-  let dmg = defenseHit(b) * (1 + (p?.bonus[1] || 0) / 100) * buff;
+  let dmg = defenseHit(b, s) * (1 + (p?.bonus[1] || 0) / 100) * buff;
   if (p && !p.dead && !p.offline) {
     if (p.hero === 0 && p.spec === 6 && distance(p, b) >= 6) dmg *= 1.1;
     if (
@@ -2933,7 +3000,7 @@ function march(s, e, dt, near, banners) {
     e.angle = aim(e, goal);
     e.channel = (e.channel ?? siegeTime) - dt;
     if (e.channel <= 1e-7) {
-      hurt(s, goal, siegeLoss, e);
+      hurt(s, goal, siegeDamage(s), e);
       effect(s, e, 0xff4555, 0, goal);
       effect(s, goal, 0xff562d, 1.5);
       delete e.rune;
@@ -3412,7 +3479,9 @@ export function tick(s, inputs, dt) {
             : e.type >= 2 &&
                 e.type < CHARGER &&
                 !(opening(s) && s.wave <= 2 && e.type === 2)
-              ? 8
+              ? s.campaign && s.mode === 0 && s.wave >= 5
+                ? 6
+                : 8
               : s.map === 0 && s.wave >= 2
                 ? 3
                 : 4,

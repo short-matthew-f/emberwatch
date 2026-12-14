@@ -87,14 +87,14 @@ export function upgradeButtons(b, battle, helperId) {
 }
 
 const format = (n) => String(+n.toFixed(2));
-function stats(b, party, map) {
-  const power = defensePower(party);
+function stats(b, s) {
+  const power = defensePower(s.players.length);
   const life = defenseLife(b);
   const result = [];
   if (b.type !== 3) {
-    result.push(["Base hit", Math.round(defenseHit(b) * power)]);
+    result.push(["Base hit", Math.round(defenseHit(b, s) * power)]);
     result.push(["Interval", format(defenseInterval(b)) + "s"]);
-    result.push(["Range", format(rangeOf(b, map))]);
+    result.push(["Range", format(rangeOf(b, maps[s.map]))]);
   }
   if (isBarrier(b.type))
     result.push([
@@ -117,8 +117,7 @@ export function pathPanel(s, b, player) {
       ? retrainCost(b)
       : upgrade({ ...b, level: 2 });
   const price = b.funding ? "Funded" : "● " + cost;
-  const party = s.players.length;
-  const base = stats(next, party, maps[s.map]);
+  const base = stats(next, s);
   const reason = preview
     ? "Upgrade to level 2 first"
     : goldOf(s, player) < cost
@@ -139,7 +138,7 @@ export function pathPanel(s, b, player) {
     .map(({ name, text }, i) => {
       const branch = i + 1;
       const active = b.branch === branch;
-      const numbers = stats({ ...next, branch }, party, maps[s.map])
+      const numbers = stats({ ...next, branch }, s)
         .map(
           ([label, value], j) =>
             `<div${value !== base[j][1] ? ' class="improved"' : ""}><dt>${label}</dt><dd>${value}</dd></div>`,
@@ -157,5 +156,5 @@ export function pathPanel(s, b, player) {
     .join("");
   return `<header class="pathLead">${emblem(b.type)}<div><strong>${towers[b.type].name} · ${change ? "Level " + level : "Level 3 paths"}</strong><p>${description}</p></div><b>● ${goldOf(s, player)}</b></header>
   <div class="pathGrid">${cards}</div>
-  <div class="pathNote" role="status">${reason && !preview ? `<b>${reason}</b> · ` : ""}Level ${level} base stats for ${party === 1 ? "solo play" : party + " players"} before gear, buffs and special effects.</div>`;
+  <div class="pathNote" role="status">${reason && !preview ? `<b>${reason}</b> · ` : ""}Level ${level} base stats for ${s.players.length === 1 ? "solo play" : s.players.length + " players"} before gear, buffs and special effects.</div>`;
 }

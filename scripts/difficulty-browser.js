@@ -39,7 +39,7 @@ try {
   await page.click("#solo");
   await page.selectOption("#map", "7");
   await page.selectOption("#mode", "2");
-  assert.match(await page.textContent("#mapTitle"), /230 gold · 14 defenses/);
+  assert.match(await page.textContent("#mapTitle"), /230 gold · 11 defenses/);
   assert.match(await page.textContent("#status"), /explode/);
   await page.click(".close");
   await page.click("#resumeSolo");

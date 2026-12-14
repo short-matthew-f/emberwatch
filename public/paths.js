@@ -33,7 +33,7 @@ export const paths = [
     {
       name: "Vanguard",
       sigil: "blade",
-      text: "Your melee sweep reaches 5.2 units instead of 4.4.",
+      text: "Your melee sweep reaches 5.7 units instead of 4.9.",
       forks: [
         ["Blood Oath", "Heal 3 HP per landed swing, once per attack."],
         ["Hammerfall", "Swings against stunned targets deal 25% more damage."],

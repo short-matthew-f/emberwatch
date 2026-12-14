@@ -45,7 +45,8 @@ for (const id of [2, 3]) {
       " has a longer inland route and never adds a gate or a new objective",
     () => {
       const s = room(id);
-      assert.equal(map.paths.length, 3);
+      assert.equal(map.paths.length, id === 2 ? 5 : 4);
+      assert.equal(d.route, map.paths.length);
       assert.deepEqual(
         d.path.slice(0, d.fork + 1),
         map.paths[1].slice(0, d.fork + 1),

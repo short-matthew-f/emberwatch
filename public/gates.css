@@ -271,13 +271,14 @@
     font-size: 19px;
   }
 }
-#hud #gateMarkers [data-portal="3"] {
+#hud #gateMarkers [data-rear="SW"] {
   translate: 0 -100%;
 }
-#hud #gateMarkers [data-portal="4"] {
+#hud #gateMarkers [data-rear="South"] {
   translate: -50% -100%;
 }
-#hud #gateMarkers [data-portal="5"] {
+#hud #gateMarkers .lowerRight,
+#hud #gateMarkers [data-rear="SE"] {
   translate: -100% -100%;
 }
 .rotationTip {
@@ -311,10 +312,10 @@
   }
 }
 @media (max-width: 610px) and (orientation: portrait) {
-  #hud #gateMarkers [data-portal="3"] {
+  #hud #gateMarkers [data-rear="SW"] {
     translate: 0 10px;
   }
-  #hud #gateMarkers [data-portal="5"] {
+  #hud #gateMarkers [data-rear="SE"] {
     translate: -100% 10px;
   }
 }

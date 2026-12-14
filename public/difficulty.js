@@ -1,13 +1,13 @@
 // Stable map IDs, independent of the order in which chapters unlock.
 export const budgets = [
   { gold: 170, cap: 9 }, // Keep
-  { gold: 175, cap: 10 }, // Mines
-  { gold: 180, cap: 11 }, // Pass
-  { gold: 190, cap: 11 }, // Citadel
-  { gold: 185, cap: 10 }, // Sky
-  { gold: 210, cap: 12 }, // Crown
-  { gold: 200, cap: 12 }, // Vale
-  { gold: 230, cap: 14 }, // Moonrift
+  { gold: 175, cap: 9 }, // Mines
+  { gold: 180, cap: 9 }, // Pass
+  { gold: 190, cap: 9 }, // Citadel
+  { gold: 185, cap: 9 }, // Sky
+  { gold: 210, cap: 10 }, // Crown
+  { gold: 200, cap: 10 }, // Vale
+  { gold: 230, cap: 11 }, // Moonrift
 ];
 export const variants = [
   null,

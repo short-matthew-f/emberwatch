@@ -17,7 +17,7 @@ import {
 } from "./difficulty.js";
 import {
   siegeRune,
-  siegeLoss,
+  siegeDamage,
   huntTarget,
   forecast,
   limit,
@@ -77,7 +77,13 @@ export function huntGate(s, hunt) {
 }
 function buildAdvice(s, lanes) {
   const map = maps[s.map];
-  if (!map.gateNames || s.mode === 3 || s.night) return "";
+  if (
+    !map.gateNames ||
+    (map.rearFronts && !s.campaign) ||
+    s.mode === 3 ||
+    s.night
+  )
+    return "";
   const rear = lanes.slice(3).reduce((n, g) => n + g.count, 0);
   const next =
     s.wave < waveCount(s) ? forecast({ ...s, wave: s.wave + 1 }).routes : null;
@@ -88,7 +94,7 @@ function buildAdvice(s, lanes) {
     ? `Next wave opens ${opening.join(", ")}. `
     : "";
   const warning = rear
-    ? `<b>${rear} from the rear</b> · These roads bypass the crossroads. `
+    ? `<b>${rear} from the rear</b> · ${map.rearFronts ? map.desc : "These roads bypass the crossroads."} `
     : "";
   return `<div class="rotationTip">${warning}${notice}<span>${Math.max(0, limit(s) - s.builds.length)} of ${limit(s)} tower slots free · Move for free or sell for 80% between waves.</span></div>`;
 }
@@ -216,10 +222,21 @@ function chart(s, lanes, routes) {
   const boundary = target
     ? `<circle cx="${pt([target.goal.x, target.goal.z])[0]}" cy="${pt([target.goal.x, target.goal.z])[1]}" r="${scale * huntRadius}" stroke="#ffd668" stroke-width="1.6" stroke-dasharray="3 5"/>`
     : "";
-  const portals = lanes.map(
-    (g, i) =>
-      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}">${(!map.gateNames || s.lastWave?.wave < 4) && s.lastWave?.breaches[i] ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${s.lastWave.breaches[i]} HP last wave</title></circle>` : ""}<circle r="16" stroke="${(map.gateNames ? target?.route : target?.lane) === i ? "#ffd668" : "#bda0ff"}" stroke-width="${(map.gateNames ? target?.route : target?.lane) === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 || i === 4 ? 44 : 0}" y="${i === 1 || i === 4 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
-  );
+  const portals = lanes.map((g, i) => {
+    const [x, y] = pt(map.paths[i][0]);
+    // Separate the two close eastern markers at the Mines.
+    const dy = s.map === 1 && i === 2 ? -12 : 0;
+    const center = i === 1 || gates[i] === "South";
+    const labelY = center ? 5 : i >= 3 && map.rearFronts ? 29 : -22;
+    const marked = (map.gateNames ? target?.route : target?.lane) === i;
+    const breach =
+      (!map.gateNames || s.lastWave?.wave < 4) && s.lastWave?.breaches[i];
+    return `<g transform="translate(${x},${y + dy})" opacity="${g.count ? 1 : 0.4}">
+      ${breach ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${breach} HP last wave</title></circle>` : ""}
+      <circle r="16" stroke="${marked ? "#ffd668" : "#bda0ff"}" stroke-width="${marked ? 4 : 2}" fill="#432866"/>
+      <text y="5" fill="#fff">${g.count}</text>
+      <text x="${center ? 44 : 0}" y="${labelY}" fill="#dfceff">${gates[i]}</text></g>`;
+  });
   const dots = s.builds.map(
     (b) =>
       `<circle cx="${pt([b.x, b.z])[0]}" cy="${pt([b.x, b.z])[1]}" r="3.8" fill="#ffd07d" stroke="#4c3524" stroke-width="1.4"><title>${towers[b.type].name}</title></circle>`,
@@ -359,10 +376,10 @@ export function battlePlan(s, id) {
    .slice(0, columns.length)
    .map(
      (t, i) =>
-       `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${split ? ["L", "C", "R", "SW", "S", "SE"][i] : t} ›</button>` : split ? "–" : t}</th>`,
+       `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${split ? (t === "SW" || t === "SE" ? t : t[0]) : t} ›</button>` : split ? "–" : t}</th>`,
    )
    .join(
      "",
    )}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${columns.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
- <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeLoss} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
+ <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeDamage(s)} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
 }

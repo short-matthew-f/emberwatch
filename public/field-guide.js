@@ -11,7 +11,7 @@ const pages = [
       [
         "2",
         "Build",
-        "Move your towers for free between waves. Selling returns 80% of the investment. Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
+        "Move your towers for free between waves. On Adventure, damage gains taper after level 3. Cover new roads before maxing out a tower. Selling returns 80% of the investment. Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
       ],
       [
         "3",
@@ -36,12 +36,12 @@ const pages = [
       [
         "!",
         "Siege rune",
-        "From wave 3 in the Mines, Pass, Citadel and Temple, watch for an orange rune. The siege Invoker can deal 110 damage to its target base from there. Land a defense hit on the approach or during its 3s cast. Disrupt gives it priority.",
+        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Land a defense hit on the approach or during its 3s cast. Disrupt gives it priority.",
       ],
       [
         "◆",
         "Armored Brutes",
-        "Expect blue armor from the first wave in the opening Adventure chapters. A tower hit or a clash with a wall breaks it. Until then, Brutes push past heroes and resist most hero damage.",
+        "Expect blue armor from the first wave in the opening Adventure chapters. A tower hit, a clash with a wall or the Warden’s Earthshatter breaks it. Until then, Brutes push past heroes and resist most hero damage.",
       ],
       [
         "»",

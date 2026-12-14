@@ -1,5 +1,5 @@
 import { HERALD } from "./encounters.js";
-import { HEXER } from "./threats.js";
+import { CHARGER, HEXER } from "./threats.js";
 // Game Night's draft milestones and Endless boss cycle stay six waves long.
 export const standardWaves = 8;
 export const waveCount = (s) => (s.night || s.mode === 3 ? 6 : standardWaves);
@@ -19,7 +19,7 @@ const themes = {
   7: {
     name: "Royal Guard",
     health: 0.76,
-    tip: "Brutes lead a procession from one gate at a time. Healers and Hexers follow. Use Disrupt and move with the procession.",
+    tip: "Brutes lead groups with Healers or Hexers. Watch the gate order for back-to-back attacks. Use Disrupt and move with the procession.",
   },
 };
 export const waveTheme = (s) =>
@@ -33,12 +33,28 @@ export function themedSpawn(s, n, fork) {
   const turn = group + s.map + s.roll;
   const flank = turn % 2 ? 2 : 0;
   const sky = s.wave === 6;
-  const lane = sky ? (slot % 2 ? flank : 1) : turn % 3;
-  const route = fork && lane === 1 && group % 2 ? 3 : lane;
+  const reinforced = s.campaign && s.mode === 0 && n > 12;
+  // On split maps pin one objective with two successive escorts, then
+  // switch. The center column alternates branches between pushes.
+  const paired = reinforced && fork && !sky;
+  const push = paired ? Math.floor(group / 2) : group;
+  const lane = sky ? (slot % 2 ? flank : 1) : (push + s.map + s.roll) % 3;
+  const route = fork && lane === 1 && push % 2 ? 3 : lane;
   // Alternate a Wyvern with a center runner or escort. Royal Guard
   // opens with a Brute, then brings a Healer or Hexer behind it.
   const type = sky
     ? [1, 7, group % 3 === 0 ? HERALD : 0, 7, 1, 7][slot]
     : [1, 0, 0, group % 2 ? HEXER : 5, 0, 2][slot];
+  if (reinforced) {
+    // Force a response on the ground during each flight. Then send a
+    // wall-breaking party behind the guard on the following wave.
+    if (sky && slot === 2 && type === 0 && (s.players.length > 1 || fork))
+      return { lane, route, type: 2 };
+    if (sky && slot === 4) return { lane, route, type: CHARGER };
+    if (!sky && slot === 2 && (s.players.length > 1 || fork))
+      return { lane, route, type: 2 };
+    if (!sky && slot === 4) return { lane, route, type: 4 };
+    if (!sky && slot === 1) return { lane, route, type: 6 };
+  }
   return { lane, route, type };
 }

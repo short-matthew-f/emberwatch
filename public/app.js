@@ -2396,6 +2396,13 @@ function updateUI(b, point) {
             "Take the ramps · Build on the teal + marks") ||
           (!battle &&
             !b &&
+            maps[s.map].rearFronts &&
+            s.campaign &&
+            s.mode !== 3 &&
+            (s.wave === 4 || s.wave === 7) &&
+            "Rear attack · Scout gates with N and move defenses for free") ||
+          (!battle &&
+            !b &&
             siegeRune(s) &&
             "Siege · Land a tower hit before the orange rune finishes") ||
           (!battle &&

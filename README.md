@@ -18,6 +18,12 @@ Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforceme
 
 **Emberfall Keep** has six entrances. In Campaign and regular Free Play, the first three waves teach the northern crossroads. Wave four adds a back road. Wave five opens the opposite flank, and wave six opens the south gate. Wave seven comes entirely from behind the crystal. The last wave uses all six gates. Watch the gate counts in **Scout wave** before spending your last slots. Move towers for free between waves, keeping their upgrades. Selling returns 80% of the investment. Game Night and Endless keep their three original entrances.
 
+**Campaign flanks** start on wave four. Hollow Mines and Frostspire Pass open one southern road and then the other. The southeast causeway at Sunken Citadel targets the Crystal. The southwest entrances at Skyreach Temple and The Ashen Crown threaten the Crystal and Ward respectively. Check Scout for next wave’s openings. The siege Invoker still follows the orange rune. In Sunfall Vale and Moonrift Bastion, back-to-back Royal Guard groups concentrate on one approach before changing targets.
+
+**Campaign tower limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 each add 52% solo or 28% in co-op. Their durability and range gains are unchanged. From wave 5, enemies that normally drop eight gold drop six in Adventure.
+
+**Adventure waves 6–8** arrive in tighter groups with longer gaps to recover. Expect Chargers under the Wyverns, Saboteurs and Wraiths among the Royal Guard, and armored columns ahead of the boss. The columns use existing spawn slots.
+
 Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Ballista, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed Ballista to turn it. Right-click or Escape cancels. The wheel still zooms.
 
 ### Checking the pacing
@@ -196,7 +202,7 @@ In the ten matched network cases, acknowledgements reduced the 95th-percentile p
 
 Try a Bolt tower on the inside of the western bend in Hollow Mines. Slide it along the bend before building. **Mint dashes** mark the road it can hit. **Red crosses** mark ground targets inside its reach that a raised shelf hides. A single step can open a second firing lane. Shelves also block movement and construction. Lobbed shots can clear them, and flyers can be targeted above them.
 
-Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops at the orange rune to cast for three seconds. One damaging defense hit anywhere on its approach or during the cast cancels the spell for good. An early trap, a tower set to Disrupt or a shot across the bend can save 110 HP at the targeted base. Killing the Invoker also works. Check the gate again next wave because the rune moves.
+Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops at the orange rune to cast for three seconds. One damaging defense hit anywhere on its approach or during the cast cancels the spell for good. An early trap, a tower set to Disrupt or a shot across the bend can save 110 HP at the targeted base. Killing the Invoker also works. Check the gate again next wave because the rune moves. On Adventure, waves 6–8 bring siege to every map after the Keep. The Invoker casts farther up the road and a completed cast costs 220 HP. Move a tower toward the orange rune during the build phase and set it to Disrupt.
 
 Gates open for incoming groups. Enemies round corners in staggered files, and their strides follow the distance they travel. Watch for colored reaction names when attacks combine and for changes to a tower's silhouette as it ranks up.
 
@@ -563,7 +569,7 @@ Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Ke
 | Hero     | Combat                                           | Q skill                                             | Class defenses and gold prices                            |
 | -------- | ------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------- |
 | Ranger   | High crit chance, every third hit pierces a line | Arrow storm hits nearby enemies                     | Bolt 50, Blaze 75, Frost 60, Spikes 25, Roost 145         |
-| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter pushes and stuns, then grants armor    | Ballista 55, Rotor 65, Bulwark 45, Decoy 25, Catapult 145 |
+| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter breaks plates, pushes, stuns and grants armor    | Ballista 55, Rotor 65, Bulwark 45, Decoy 25, Catapult 145 |
 | Arcanist | Chain to two more foes or focus lightning on one | Meteor shower burns enemies                         | Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
 | Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit 50, Grove 65, Chill 55, Bramble 30, Guardian 140   |
 | Summoner | Collect souls and fire ranged bolts | Raise legion summons three skeletons for six seconds | Crypt 50, Golem 70, Wisp 65, Bones 30, Lich 140 |
@@ -574,7 +580,7 @@ All six are available from level one with no required picks. Solo players get th
 All heroes can build Walls and recover health beside either crystal. Duplicate heroes are welcome. To cover a missing role, try these tactics.
 
 - **Ranger** can clear a crowd by aiming down a long approach. Every third hit continues past the target for 85% damage. Pair Frost and Blaze to catch groups.
-- **Warden** can defend a lane alone. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Rotor and Bulwark only affect ground enemies.
+- **Warden** can defend a lane alone. His sweep reaches 4.9 units, or 5.7 with Vanguard. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Rotor and Bulwark only affect ground enemies.
 - **Arcanist** can finish a lone boss. If lightning finds no second enemy, part of the jump damage hits the first target instead. This also works for Arc towers.
 - **Mystic** can set up its own bonus damage with Chill or Time freeze. Chill adds 12% damage to nearby defenses, once regardless of overlap. Spirit towers hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
 
@@ -600,7 +606,7 @@ Companions share their home tower's slot and upgrades and return home between wa
 
 Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
 
-Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. The Warden can also break armor with Earthshatter. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
 Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
 
@@ -691,7 +697,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Ready                 | G. All players must be ready                                                 |
 | Settings              | Escape with nothing selected. Solo pauses. Online play continues             |
 
-All modes share team gold. Campaign and Game Night set budgets per map. Free Play allows 18 defenses. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
+Online parties use personal wallets by default and can choose Shared Gold. Campaign and Game Night set budgets per map. Free Play allows 18 defenses. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
 
 ### Large expeditions
 

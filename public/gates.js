@@ -1,5 +1,5 @@
 import { eligible, windowSeconds } from "./diversions.js";
-import { objectiveFor, siegeLoss, roadTime } from "./game.js";
+import { objectiveFor, siegeDamage, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
 import { gateForecast, gateNames, enemies } from "./tactics.js";
 import { variants, rushAgreed } from "./difficulty.js";
@@ -76,7 +76,7 @@ export function gateDetail(s, i) {
   const diverted = d && i === 1 && g.queue.filter(eligible).length;
   const terrain = diverted
     ? `<b>${d.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> ${diverted} troops can turn ${d.direction} during the ${windowSeconds}s window. A Grunt takes about ${Math.round(roadTime(s, d.route) - roadTime(s, 1))}s longer. ${d.detail} Bosses, flyers and siege Invokers stay on course.`
-    : map.bridge
+    : map.bridge && i < 3
       ? i === 1
         ? "<b>Underpass</b> Traps beneath the bridge only catch the north column."
         : "<b>High bridge</b> Walk up either ramp. Build on the teal + marks to meet both side columns."
@@ -88,7 +88,7 @@ export function gateDetail(s, i) {
   const summon = g.types[3] && [1, 4].includes(s.map);
   const note =
     (g.queue.some((e) => e.siege)
-      ? `<b>Siege</b> Land a defense hit on the Invoker before it finishes its 3s cast at the orange rune. A hit saves ${siegeLoss} base HP. `
+      ? `<b>Siege</b> Land a defense hit on the Invoker before it finishes its 3s cast at the orange rune. A hit saves ${siegeDamage(s)} base HP. `
       : "") + formationNote(g);
   return `<div class="gateTabs" role="group" aria-label="Choose a gate">${tabs}</div>
    <div class="gateHeading"><span>${maps[s.map].name} &nbsp; ◆ &nbsp; ${gates[i]} gate</span><b>${rushAgreed(s) ? "Rush · " : ""}${g.count} incoming</b></div>
@@ -130,6 +130,7 @@ export function mountGates(hud, inspect) {
     lastFrame = "",
     size = "",
     roster,
+    waveBottom,
     trayTop;
   const team = hud.querySelector("#team");
   return (s, frame, busy) => {
@@ -158,6 +159,11 @@ export function mountGates(hud, inspect) {
       while (buttons.length > gates.length) buttons.pop().remove();
       gateForecast(s).gates.forEach((g, i) => {
         const button = buttons[i];
+        button.dataset.rear = i >= 3 ? gates[i] : "";
+        button.classList.toggle(
+          "lowerRight",
+          i === 2 && maps[s.map].paths[i][0][1] > 0,
+        );
         button.disabled = !g.count;
         if (!g.count) return;
         const info = kinds(g)
@@ -189,6 +195,7 @@ export function mountGates(hud, inspect) {
     if (sizeKey !== size) {
       size = sizeKey;
       roster = team.getBoundingClientRect();
+      waveBottom = hud.querySelector(".wave").getBoundingClientRect().bottom;
       trayTop = hud.querySelector("#tray").getBoundingClientRect().top;
     }
     buttons.forEach((button, i) => {
@@ -197,8 +204,9 @@ export function mountGates(hud, inspect) {
       const v = (1 + (z - frame.z) / frame.halfDepth) / 2;
       button.hidden = button.disabled || u < 0 || u > 1 || v < 0 || v > 1;
       if (button.hidden) return;
+      const above = i >= 3 || (i === 2 && z > 0);
       const xPos = u * innerWidth,
-        yPos = v * innerHeight + (i >= 3 ? -9 : 9);
+        yPos = v * innerHeight + (above ? -9 : 9);
       const blocked =
         i === 0 && xPos < roster.right && yPos < roster.bottom + 6;
       // In short landscape layouts the roster can fill the entire left
@@ -208,8 +216,10 @@ export function mountGates(hud, inspect) {
         roster.bottom - yPos > 64 &&
         roster.right + 180 < innerWidth / 2;
       button.style.left = `${beside ? roster.right + 6 : xPos}px`;
-      const top = blocked && !beside ? roster.bottom + 6 : yPos;
-      button.style.top = `${i === 4 && trayTop > 0 ? Math.min(top, trayTop - 6) : top}px`;
+      let top = blocked && !beside ? roster.bottom + 6 : yPos;
+      if (i === 1) top = Math.max(top, waveBottom + 5);
+      if (above && trayTop > 0) top = Math.min(top, trayTop - 6);
+      button.style.top = `${top}px`;
     });
   };
 }
