@@ -198,7 +198,7 @@ test("One enemy striking the base repeatedly counts once per wave", () => {
   assert.ok(match.waves[0].losses[1] > 15);
 });
 
-test("Startup removes expired reports and enforces the report cap", async (t) => {
+test("Repeated dashboard reads and new writes survive pruning at the report cap", async (t) => {
   const { DatabaseSync } = await import("node:sqlite");
   const { mkdtempSync } = await import("node:fs");
   const { tmpdir } = await import("node:os");
@@ -210,16 +210,36 @@ test("Startup removes expired reports and enforces the report cap", async (t) =>
     `CREATE TABLE matches(id INTEGER PRIMARY KEY,day INTEGER,build TEXT,source TEXT,data TEXT)`,
   );
   const today = Math.floor(Date.now() / 86400000);
+  const report = run();
+  report.waves = Array.from({ length: 8 }, (_, i) => ({
+    ...report.waves[0],
+    wave: i + 1,
+    cleared: true,
+  }));
+  report.result = "victory";
   db.prepare(
     `WITH RECURSIVE n(v) AS (SELECT 1 UNION ALL SELECT v+1 FROM n WHERE v<5001)
-   INSERT INTO matches SELECT v, ?, 'test','solo','{}' FROM n`,
-  ).run(today);
+   INSERT INTO matches SELECT v, ?, 'test','solo',? FROM n`,
+  ).run(today, JSON.stringify(report));
   db.prepare("INSERT INTO matches(day) VALUES(?)").run(today - 30);
-  await server(t, true, path);
+  const url = await server(t, true, path);
   const row = db
     .prepare(
       "SELECT min(id) AS earliest,max(id) AS latest, count(*) AS n FROM matches",
     )
     .get();
   assert.deepEqual({ ...row }, { earliest: 3, latest: 5001, n: 4999 });
+  for (let i = 0; i < 5; i++) {
+    const summary = await read(url);
+    assert.equal(summary.totals.matches, row.n);
+    assert.equal(summary.waves.length, 8);
+    assert.equal(summary.waves[7].clears, row.n);
+  }
+  const response = await fetch(url + "/api/solo-report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Playtest": "opted-in" },
+    body: JSON.stringify(report),
+  });
+  assert.equal(response.status, 204);
+  assert.equal((await read(url)).totals.matches, 5000);
 });

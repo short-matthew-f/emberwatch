@@ -15,6 +15,9 @@ for (const name of ["game", "waves", "campaign", "app", "playtest"])
 const build = digest.digest("hex").slice(0, 10);
 const day = () => Math.floor(Date.now() / 86400000);
 const db = new DatabaseSync(workerData);
+// Keep the connection reachable for the whole worker lifetime. In some
+// Node versions a prepared statement alone doesn't retain its database.
+parentPort.once("close", () => db.close());
 db.exec(`PRAGMA secure_delete=ON;
 CREATE TABLE IF NOT EXISTS matches (
  id INTEGER PRIMARY KEY, day INTEGER, build TEXT, source TEXT, data TEXT
@@ -25,6 +28,20 @@ const insert = db.prepare(
 const prune = db.prepare(
   "DELETE FROM matches WHERE day <= ? OR id <= (SELECT max(id) FROM matches)-5000",
 );
+// Read bounded batches so a slow summary never holds an open SQLite
+// iterator across garbage collections or loads every report into memory.
+const batch = db.prepare(
+  "SELECT id,build,source,data FROM matches WHERE id > ? AND day > ? ORDER BY id LIMIT 128",
+);
+function* recentRows(since) {
+  let after = 0;
+  for (;;) {
+    const rows = batch.all(after, since);
+    if (!rows.length) return;
+    yield* rows;
+    after = rows.at(-1).id;
+  }
+}
 function expire() {
   prune.run(day() - 30);
 }
@@ -154,10 +171,7 @@ function summarize(filters) {
     towerRows = new Map(),
     heroRows = new Map();
   const days = [1, 7, 14, 30].includes(+filters.days) ? +filters.days : 30;
-  const rows = db.prepare(
-    "SELECT build,source,data FROM matches WHERE day > ? ORDER BY id DESC",
-  );
-  for (const row of rows.iterate(day() - days)) {
+  for (const row of recentRows(day() - days)) {
     builds.add(row.build);
     if (
       (filters.build && filters.build !== row.build) ||
