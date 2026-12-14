@@ -287,7 +287,10 @@ export function openTactical(
     find(".mapStatus span").textContent =
       state.phase === "Battle"
         ? foes + " on field · " + state.left + " incoming"
-        : state.builds.length + " defenses · " + state.gold + " gold";
+        : state.builds.length +
+          " defenses · " +
+          state.gold +
+          (state.personal ? " team gold" : " gold");
     units.innerHTML = drawUnits(state, id);
     sites(state).forEach((site, i) => {
       const b = targets[i];

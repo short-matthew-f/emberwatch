@@ -14,6 +14,7 @@ import {
   tick,
   startIfReady,
 } from "./public/game.js";
+import { resetWallets, closeWallet } from "./public/economy.js";
 import { clock, STEP } from "./public/net.js";
 import { readInput } from "./public/wire.js";
 import { publish } from "./room-stream.js";
@@ -208,12 +209,14 @@ ws.on("connection", (c) => {
             () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[randomInt(32)],
           ).join("");
         } while (rooms.has(code));
+        const state =
+          a.night === true
+            ? nightRun()
+            : fresh(a.map ?? 0, a.mode ?? 0, record);
+        if (a.goldMode !== "shared") resetWallets(state);
         rooms.set(code, {
           code,
-          state:
-            a.night === true
-              ? nightRun()
-              : fresh(a.map ?? 0, a.mode ?? 0, record),
+          state,
           tokens: new Map(),
           clients: new Map(),
           inputs: {},
@@ -293,13 +296,40 @@ ws.on("connection", (c) => {
       return;
     }
     if (a.op === "place" && !Number.isInteger(a.type)) return;
-    const s = room.state,
-      notice = act(
-        s,
-        s.players.find((p) => p.id === id),
-        a,
-      );
+    const s = room.state;
+    const player = s.players.find((p) => p.id === id);
+    if (a.op === "requestGold") {
+      const target = room.clients.get(a.to);
+      if (
+        !s.personal ||
+        !target ||
+        a.to === id ||
+        !["Build", "Battle"].includes(s.phase)
+      )
+        return send(c, { notice: "Request unavailable" });
+      const now = performance.now();
+      if (now < player.nextRequest)
+        return send(c, { notice: "Wait before asking again" });
+      player.nextRequest = now + 10000;
+      send(target, {
+        notice: player.name + " asks for gold. Select their portrait to give.",
+      });
+      return send(c, { notice: "Gold request sent" });
+    }
+    const notice = act(s, player, a);
     if (notice) send(c, { notice });
+    else if (
+      a.op === "giveGold" &&
+      s.personal &&
+      ["Build", "Battle"].includes(s.phase)
+    ) {
+      const target = room.clients.get(a.to);
+      if (target)
+        send(target, {
+          notice: player.name + " gave you " + a.amount + " gold",
+        });
+      send(c, { notice: "Sent " + a.amount + " gold" });
+    }
   });
   c.on("close", () => {
     clearInterval(pulse);
@@ -308,11 +338,13 @@ ws.on("connection", (c) => {
     delete room.inputs[id];
     const remove = () => {
       room.tokens.delete(c.token);
-      const slot = room.state.players.find((p) => p.id === id)?.slot;
+      const departing = room.state.players.find((p) => p.id === id);
+      const slot = departing.slot;
       room.state.marks = room.state.marks.filter(
         (m) => m.kind !== 2 || m.slot !== slot,
       );
       room.state.players = room.state.players.filter((p) => p.id !== id);
+      closeWallet(room.state, departing);
       if (!room.state.players.length) rooms.delete(room.code);
       else startIfReady(room.state);
     };

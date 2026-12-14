@@ -1,3 +1,12 @@
+import {
+  earn,
+  spend,
+  giveGold,
+  goldOf,
+  resetWallets,
+  openWallet,
+  slotsLeft,
+} from "./economy.js";
 import { chooseWorks, ventBlocked, lavaHot, operate } from "./works.js";
 import { eligible as divertible } from "./diversions.js";
 import { pulse as infusionPulse, infuse } from "./infusion.js";
@@ -541,6 +550,7 @@ export function join(
     p.picks = [];
     applyDraft(s, p);
   } else outfit(s.players.at(-1), load);
+  if (s.personal) openWallet(s, s.players.at(-1));
 }
 export function spot(s, b) {
   return (
@@ -589,7 +599,7 @@ function effect(s, a, color, r, b) {
   s.fx.push(f);
 }
 function collect(s, d) {
-  s.gold += d.value;
+  earn(s, d.value);
   effect(s, d, 0xffdb51, 0.7);
   d.value = 0;
 }
@@ -611,6 +621,7 @@ export function startIfReady(s) {
   )
     return;
   s.phase = "Battle";
+  if (s.personal) s.bank.locked = true;
   if (s.works) s.engine = { next: 0 };
   for (const b of s.builds) {
     delete b.nextPulse;
@@ -652,6 +663,7 @@ export function act(s, p, a) {
         s,
         next ? nightRun(s.night.seed, s.night.stage + 1) : nightRun(),
       );
+      if (s.personal) resetWallets(s);
       for (const u of team) {
         join(s, u.id, u.name, { hero: u.hero });
         const member = s.players.at(-1);
@@ -680,6 +692,7 @@ export function act(s, p, a) {
     if (!canStart(s.campaign, map, mode)) return "Chapter or difficulty locked";
     const team = s.players;
     Object.assign(s, fresh(map, mode, s.campaign));
+    if (s.personal) resetWallets(s);
     for (const u of team) {
       join(
         s,
@@ -726,6 +739,7 @@ export function act(s, p, a) {
     if (a.op === "ready" && pending(s, p))
       return "Choose a Game Night reward first";
   }
+  if (a.op === "giveGold") return giveGold(s, p, a.to, a.amount);
   if (a.op === "works") return chooseWorks(s, p, a);
   if (a.op === "divert") return setDiversion(s, p, a, maps[s.map]);
   if (a.op === "rush") {
@@ -758,7 +772,9 @@ export function act(s, p, a) {
     const map = a.map ?? s.map,
       mode = a.mode ?? s.mode;
     if (!canStart(s.campaign, map, mode)) return "Chapter or difficulty locked";
-    if (s.campaign) s.gold = budgets[map].gold;
+    if (s.campaign && !s.personal) s.gold = budgets[map].gold;
+    if (s.personal && s.map !== map)
+      resetWallets(s, s.campaign ? budgets[map].gold : 170);
     if (s.campaign && (s.map !== map || s.mode !== mode))
       s.roll = Math.floor(Math.random() * 9);
     if (s.map !== map) {
@@ -834,9 +850,11 @@ export function act(s, p, a) {
     const t = towers[a.type];
     if (!spot(s, a)) return "Choose open ground";
     if (s.builds.length >= limit(s)) return "Team defense limit reached";
-    if (s.gold < t.price) return "Need more gold";
+    if (!slotsLeft(s, p, limit(s)))
+      return "Remaining slots reserved for teammates";
+    if (goldOf(s, p) < t.price) return "Need more gold";
     if (p.mana < 10) return "Mana recharging";
-    s.gold -= t.price;
+    spend(s, p, t.price);
     p.mana -= 10;
     const heading = Number.isFinite(a.heading) ? a.heading : Math.PI;
     s.builds.push({
@@ -864,6 +882,8 @@ export function act(s, p, a) {
   }
   const b = s.builds.find((b) => b.id === a.id);
   if (b) {
+    if (s.personal && b.owner !== p.id)
+      return "Only the builder can change this defense";
     if (a.op === "infuse") return infuse(s, p, b, a);
     if (a.op === "priority") {
       if (!priorities(b.type).includes(a.mode))
@@ -887,8 +907,8 @@ export function act(s, p, a) {
       )
         return "Choose another path between waves";
       const cost = retrainCost(b);
-      if (s.gold < cost) return "Need more gold";
-      s.gold -= cost;
+      if (goldOf(s, p) < cost) return "Need more gold";
+      spend(s, p, cost);
       b.branch = a.branch;
       // Keep damage proportional. The switch fee never increases resale value.
       const max = defenseLife(b);
@@ -900,7 +920,7 @@ export function act(s, p, a) {
     }
     if (a.op === "upgrade" && b.level < 5) {
       const cost = upgrade(b);
-      if (cost > s.gold) return "Need more gold";
+      if (cost > goldOf(s, p)) return "Need more gold";
       if (p.mana < 5) return "Mana recharging";
       if (b.level === 2) {
         if (a.branch !== undefined && ![1, 2, 3].includes(a.branch))
@@ -908,7 +928,7 @@ export function act(s, p, a) {
         b.branch = a.branch ?? 1;
       }
       p.mana -= 5;
-      s.gold -= cost;
+      spend(s, p, cost);
       b.spent += cost;
       b.level++;
       b.hp = b.max = defenseLife(b);
@@ -916,8 +936,8 @@ export function act(s, p, a) {
     }
     if (a.op === "repair") {
       const cost = repair(b);
-      if (cost > s.gold) return "Need more gold";
-      s.gold -= cost;
+      if (cost > goldOf(s, p)) return "Need more gold";
+      spend(s, p, cost);
       b.hp = b.max;
       effect(s, b, 0x72ff90, 1);
     }
@@ -931,7 +951,7 @@ export function act(s, p, a) {
       effect(s, b, 0xffdd55, 1);
     }
     if (a.op === "sell" && s.phase === "Build") {
-      s.gold += Math.floor(b.spent * 0.8);
+      spend(s, p, -Math.floor(b.spent * 0.8));
       s.builds.splice(s.builds.indexOf(b), 1);
     }
   }
@@ -3003,7 +3023,7 @@ function chargeBeacons(s, dt) {
     );
     s.beacons[i] = held ? Math.min(beaconTime, s.beacons[i] + dt) : 0;
     if (s.beacons[i] < beaconTime) return;
-    s.gold += beaconReward;
+    earn(s, beaconReward);
     effect(s, pt, 0xffdb60, 10);
     for (const e of s.enemies) if (distance(e, pt) < 10) stagger(e, 3);
   });
@@ -3240,7 +3260,7 @@ export function tick(s, inputs, dt) {
       };
       delete s.round;
     }
-    if (!defeated && s.rush === 1) s.gold += rushGold(s.wave);
+    if (!defeated && s.rush === 1) earn(s, rushGold(s.wave));
     s.rush = 0;
     if (defeated) {
       s.phase = "Defeat";
@@ -3250,7 +3270,7 @@ export function tick(s, inputs, dt) {
     s.drops = [];
     s.marks = [];
     const bounty = s.hunt === 1;
-    s.gold += 70 + (bounty ? huntGold : 0);
+    earn(s, 70 + (bounty ? huntGold : 0));
     s.hunt = 0;
     for (const b of s.builds) {
       delete b.hex;

@@ -109,8 +109,9 @@ async function measure(phase, ms) {
 }
 await wait(300);
 await measure("idle", 4000);
-for (const x of [-2, 2]) send(clients[0], { op: "place", type: 0, x, z: 1 });
-send(clients[0], { op: "place", type: 2, x: 0, z: 3 });
+for (const [i, x] of [-2, 2].entries())
+  send(clients[i], { op: "place", type: 0, x, z: 1 });
+send(clients[2], { op: "place", type: 2, x: 0, z: 3 });
 for (const c of clients) send(c, { op: "ready" });
 input.fire = input.auto = true;
 input.seq++;

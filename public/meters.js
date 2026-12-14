@@ -1,3 +1,4 @@
+import { owned, slotsLeft } from "./economy.js";
 import { sets } from "./sets.js";
 import { artCooldown } from "./arts.js";
 import { heroes } from "./campaign.js";
@@ -57,20 +58,22 @@ export function mountMeters(hud, touch) {
     }
     value(life, Math.ceil(p.hp) + "/" + p.max + " HP");
     value(mana, Math.floor(p.mana) + " mana");
+    const count = s.personal
+      ? owned(s, p) + " built · " + slotsLeft(s, p, limit(s)) + " open"
+      : s.builds.length + "/" + limit(s);
     value(
       slots,
       upgrades?.label
-        ? s.builds.length + "/" + limit(s) + "  ·  ✦ " + upgrades.label + "  →"
+        ? count + "  ·  ✦ " + upgrades.label + "  →"
         : s.phase === "Battle" && p.hero === 4
           ? (p.essence || 0) +
             "/3 souls" +
             (p.field ? " · At lantern" : p.legion ? " · Ping to direct" : "")
           : s.phase === "Battle" && p.hero === 5
             ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
-            : s.builds.length +
-              "/" +
-              limit(s) +
-              (s.night ? " defenses · Picks" : " defenses · Gear") +
+            : count +
+              (s.personal ? "" : " defenses") +
+              (s.night ? " · Picks" : " · Gear") +
               (touch ? "" : " [I]"),
     );
     const cue =

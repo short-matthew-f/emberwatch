@@ -2,6 +2,20 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Multiplayer gold
+
+New rooms default to **Personal Gold** in Campaign, Free Play and Game Night. Choose **Shared Gold** when creating a room to use the original team purse and let anyone manage any defense. Guests follow the host’s choice. Solo play is unchanged.
+
+**Invite everyone before spending.** On Emberfall Keep, each player starts with 170 gold alone, 100 in a pair, 80 in a trio or 70 in a full room. On other chapters, split the extra starting gold above 170 across the party. For example, four players get 85 each on Moonrift Bastion in Campaign.
+
+- Each builder controls their own defenses and gets their own sale refunds. Select a teammate’s defense to see its owner and stats. The game reserves an equal number of slots for each builder. Anyone can use the remainder. With four players and nine slots, each builder has two reserved slots and the party has one flexible slot.
+- Pickups, wave rewards, beacons, hunts and Rush bonuses split evenly, whoever collects the coins or lands the last hit. Leftover coins rotate through the roster.
+- Select a teammate in the party list to give 10, 25 or 50 gold, or request help. A request sends a private notification and never transfers gold on its own.
+- The first purchase, gift or wave start locks existing balances. After that, a new second seat adds 30 gold and a new third or fourth seat adds 40 each. A replacement seat starts at zero and shares all future income. Existing towers stay in place if the roster grows. Players can always gift gold to a late arrival.
+- A reconnect keeps the original wallet and defenses during the 20-second grace period. After a permanent departure, the team splits remaining committed gold and assigns each tower to the player with the fewest defenses. A new chapter resets the starting budget.
+
+Run `npm run test:gold` with a local server for four browser clients. Run `npm run balance:gold` for 32 pairs of scripted Adventure matches across all eight maps.
+
 ## Elements, battlefields and awakened relics · v4.7.0-beta.1
 
 ### Tower combinations
@@ -154,7 +168,7 @@ Every defense now has three level 3 paths. **Armory → Skills** lets you browse
 
 - Take **Haste** for sustained damage or **Reach** to cover a second road. Wall and Bulwark offer **Thorns** for retaliation and **Fortify** for extra health.
 - The third path is unique to each defense. Try Comet upstream of a Rift with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Reactor with Meltdown.
-- At levels 3–5 use **Change path** between waves for half the original build price, rounded up. Any teammate can spend the shared gold. The defense keeps its level, health percentage rounded down to whole HP (minimum 1), owner, targeting, damage and kills. Changing paths adds nothing to resale value.
+- At levels 3–5 use **Change path** between waves for half the original build price, rounded up. In Personal Gold only the owner can change paths. In Shared Gold any teammate can spend the shared gold. The defense keeps its level, health percentage rounded down to whole HP (minimum 1), owner, targeting, damage and kills. Changing paths adds nothing to resale value.
 
 <details>
 <summary>All 31 signature forms</summary>
@@ -363,7 +377,7 @@ Game Night offers both B choices after three waves and a temporary rune after ni
 
 Choose any hero, including duplicates. Everyone begins with just their basic kit. Each wave raises your run level up to 30. Click **Choose reward** or press **G** before readying up when a choice is due. Your first decisions are a path and its perk. A second active skill, a technique, a boss relic, a rune and six temporary boons make up the other ten decisions. Press **I** between waves to review. Late arrivals make their catch-up choices before readying up. The room server owns the draft and ignores persistent stats, gear and campaign unlocks.
 
-A new map refreshes the shared gold and defenses. The party keeps its choices. Defeat ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
+A new map refreshes the starting gold and defenses. The party keeps its choices. Defeat ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
 
 For a repeatable, single-seed sample, run `node scripts/night-balance.js 1867`. Optional arguments after the seed specify allowed sites, party size and continuous fire. For example, `node scripts/night-balance.js 1867 0 4 continuous` tests four heroes without defenses. Each map starts independently with earlier choices reconstructed. Browser checks use `npm run test:night` with the local server running and Chromium installed.
 
@@ -512,7 +526,7 @@ All heroes can build Walls and recover health beside either crystal. Duplicate h
 
 ### Opening choices
 
-Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire starting budget at Emberfall Keep. In co-op, consider splitting that budget across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
+Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire solo or Shared Gold starting budget at Emberfall Keep. In co-op, consider splitting defenses across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
 
 | Hero     | Key 5                                                                                  | Key 6                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -527,7 +541,7 @@ Companions share their home tower's slot and upgrades and return home between wa
 
 ### First night in v2.8
 
-Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend the shared gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
+Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
 
 Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
@@ -630,7 +644,7 @@ Use **Z** to jump to the west pad or **E** for the east pad from anywhere. Moonr
 
 #### Sunfall Vale · 92 × 58
 
-The orchard loop and west fork end at the Ward. The mill road and east fork end at the Crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 shared gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
+The orchard loop and west fork end at the Ward. The mill road and east fork end at the Crystal. During battle, stand in either gold circle for 1.5 continuous seconds to earn 20 team gold and stun enemies within 10 units for three seconds. Bosses resist most of the stun. Both pads recharge between waves. Each pays once per wave, even if the whole team stands together. The two captures can happen at different times.
 
 Solo, put a defense near each base. Aim Ballistas out along the incoming roads. You can ignore the pads while learning the map. In co-op, send a hero to each beacon as enemies arrive and use their combined gold to reinforce whichever approach needs help.
 

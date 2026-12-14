@@ -2170,3 +2170,79 @@ button .emblem {
 #actions [data-attuned="0"] {
   color: #ffda72;
 }
+
+.goldSetup {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  padding: 10px 14px;
+  border: 1px solid #ac89586b;
+  border-radius: 10px;
+  background: #101d30;
+  color: var(--gold);
+  text-align: left;
+}
+.goldSetup select {
+  font: inherit;
+  color: #ffdf96;
+  background: #071524;
+  border: 1px solid #ac8958;
+  border-radius: 6px;
+  margin-left: 6px;
+  padding: 7px;
+}
+#goldHelp {
+  flex: 1 1 250px;
+  font-size: 0.88em;
+  color: #dae4f3;
+}
+#hud #team button.member {
+  font: inherit;
+  font-size: 0.89em;
+  padding: 0.3em 0.65em;
+  border-radius: 9px;
+  text-transform: none;
+  letter-spacing: normal;
+  text-align: left;
+}
+#hud #team button.member:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}
+#team .coins {
+  color: var(--gold);
+  white-space: nowrap;
+}
+#giftPanel header,
+.giveRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  flex-wrap: wrap;
+}
+#giftPanel .portrait {
+  width: 4em;
+  height: 4em;
+}
+#giftPanel > p {
+  text-align: center;
+  margin: 1em auto;
+}
+#giftPanel #balances {
+  color: var(--gold);
+  margin: 0.35em 0;
+}
+#giftPanel .giveRow button {
+  color: var(--gold);
+  flex: 1 0 auto;
+}
+#giftPanel #askGold {
+  margin: 1.2em 0 0.5em;
+  width: 100%;
+}
+#giftPanel small {
+  display: block;
+  color: #c0d3eb;
+}

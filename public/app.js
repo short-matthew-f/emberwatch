@@ -17,6 +17,8 @@ import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
 import { fieldGuide } from "./field-guide.js";
+import { goldOf, slotsLeft } from "./economy.js";
+import { setupGold, openGift, refreshGift } from "./wallet-ui.js";
 import { mountMeters } from "./meters.js";
 import { emblem, crystal } from "./insignia.js";
 import {
@@ -105,6 +107,7 @@ import {
   tick,
   act,
   towers,
+  limit,
   defensePower,
   heightBonus,
   rangeOf,
@@ -184,6 +187,7 @@ let voices,
   id,
   ws,
   code = "",
+  goldMode = "personal",
   choice = -1,
   chosen,
   keys = {},
@@ -742,7 +746,9 @@ function reward(item, h, claimId) {
         : lv > priorLevel && lv === fullLevel
           ? " · Full sets active"
           : "") +
-    (item.bounty ? ` · Hunt +${huntGold} gold · +${item.bounty} shards` : "") +
+    (item.bounty
+      ? ` · Hunt +${huntGold} ${s?.personal ? "team " : ""}gold · +${item.bounty} shards`
+      : "") +
     unlocked;
   const details =
     progression +
@@ -888,6 +894,8 @@ function camp(multi = false, invite = "") {
  ${journey(record, mapId, mode, multi ? "create" : "enter", joining, nightChoice)}`,
   );
   panel.classList.add("wide", "routePanel");
+  const refreshGold =
+    multi && setupGold(panel, goldMode, (v) => (goldMode = v), record);
   panel.querySelectorAll(".kitItem").forEach(
     (btn) =>
       (btn.onclick = () => {
@@ -925,10 +933,15 @@ function camp(multi = false, invite = "") {
     armory(selected, () => camp(multi, c));
   };
   if (!nightChoice)
-    bindJourney(record, (map, difficulty) => {
-      mapId = map;
-      mode = difficulty;
-    });
+    bindJourney(
+      record,
+      (map, difficulty) => {
+        mapId = map;
+        mode = difficulty;
+        if (refreshGold) refreshGold();
+      },
+      multi,
+    );
   function switchPlay(free) {
     if (free === freePlay && !nightChoice) return;
     nightChoice = false;
@@ -1064,7 +1077,7 @@ function council() {
   );
   panel.classList.add("wide", "routePanel", "partyPanel");
   $("#partyBoard").dataset.controls = campControls();
-  if (initial && host) bindJourney(s.campaign, refreshBoard);
+  if (initial && host) bindJourney(s.campaign, refreshBoard, !!s.personal);
   else refreshBoard();
   $("#partyBoard").onclick = (event) => {
     const pick = event.target.closest("#suggestion");
@@ -1202,6 +1215,7 @@ function connect(room, resuming = false) {
     c.send(
       JSON.stringify({
         op: "join",
+        goldMode: room ? undefined : goldMode,
         code: room,
         name: localStorage.ranger || heroes[selected].name,
         load:
@@ -1493,7 +1507,15 @@ async function begin() {
       if (b.dataset.op === "sell") chosen = null;
     }
   };
-  $("#team").onclick = async () => {
+  $("#team").onclick = async (event) => {
+    const member = event.target.closest("[data-gift]");
+    if (member) {
+      const target = s.players.find((u) => u.id === +member.dataset.gift);
+      if (!target || target.offline) return;
+      openGift(target, { modal, close, send });
+      refreshGift($("#giftPanel"), s, me(), close);
+      return;
+    }
     try {
       await navigator.clipboard.writeText(
         location.origin + location.pathname + "?room=" + code,
@@ -1703,7 +1725,9 @@ function refreshPaths(root, tower) {
     return;
   }
   const p = me();
-  const stamp = [s.players.length, s.gold, p.mana < 5, !!p.dead].join("/");
+  const stamp = [s.players.length, goldOf(s, p), p.mana < 5, !!p.dead].join(
+    "/",
+  );
   if (root.dataset.stamp === stamp) return;
   root.dataset.stamp = stamp;
   const focused = document.activeElement?.dataset.branch;
@@ -1784,6 +1808,8 @@ function updateUI(b, point) {
   updateDiversion?.(s, p);
   $("#camp").hidden = $("#forecast").hidden = s.phase !== "Build";
   if (!shade.hidden && !battle) updatePlan();
+  if (!shade.hidden && $("#giftPanel"))
+    refreshGift($("#giftPanel"), s, p, close);
   if (!shade.hidden && $("#towerPaths")) refreshPaths($("#towerPaths"), b);
   const resultStamp = ["Victory", "Defeat"].includes(s.phase)
     ? s.players.map((u) => u.id).join("/")
@@ -1848,7 +1874,7 @@ function updateUI(b, point) {
       .closest(".stats")
       .classList.toggle("critical", s.hp <= 300);
   }
-  label("#gold", "● " + s.gold);
+  label("#gold", "● " + goldOf(s, p));
   label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
   const hero = heroes[p.hero],
     branch = specialty(p.hero, p.spec);
@@ -1931,11 +1957,14 @@ function updateUI(b, point) {
       region.toUpperCase() +
       " · " +
       (latency === null ? "…" : Math.round(latency) + " ms") +
+      (s.personal ? " · Personal Gold" : " · Shared Gold") +
       "</span>" +
       s.players
-        .map(
-          (u) =>
-            `<span class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
+        .map((u) => {
+          const gift = s.personal && u.id !== p.id && !u.offline;
+          const tag = gift ? "button" : "span";
+          return (
+            `<${tag} ${gift ? 'data-gift="' + u.id + '" title="Give gold or request assistance"' : ""} class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
             (u.offline ? "Offline · " : u.ready ? "✓ " : !battle ? "○ " : "") +
             u.name +
             " · " +
@@ -1945,8 +1974,14 @@ function updateUI(b, point) {
             " · " +
             (u.dead ? "Down" : Math.ceil(u.hp) + " HP") +
             (u.skill > 0 ? " · Q " + Math.ceil(u.skill) + "s" : " · Q ✓") +
-            "</span>",
-        )
+            (s.personal
+              ? '<b class="coins">● ' + u.gold + (gift ? " ⇄" : "") + "</b>"
+              : "") +
+            "</" +
+            tag +
+            ">"
+          );
+        })
         .join("");
     if ($("#team").dataset.info !== team) {
       $("#team").innerHTML = team;
@@ -1962,7 +1997,7 @@ function updateUI(b, point) {
         ? `Rush ${votes}/${s.players.length}`
         : "Rush"
       : s.lastWave?.rush === 1
-        ? `+${rushGold(s.lastWave.wave)} gold`
+        ? `+${rushGold(s.lastWave.wave)} ${s.personal ? "team " : ""}gold`
         : s.lastWave?.rush === -1
           ? "Rush missed"
           : "";
@@ -2049,23 +2084,27 @@ function updateUI(b, point) {
       el.classList.toggle("active", selected);
       el.setAttribute("aria-pressed", selected);
     }
-    el.classList.toggle("short", towers[type].price > s.gold);
+    el.classList.toggle("short", towers[type].price > goldOf(s, p));
   }
+  const readOnly = b && s.personal && b.owner !== id;
   let actions = b
-    ? `<div class="towerReport"><strong>${towers[b.type].name}${b.branch ? " · " + towerPaths(b.type)[b.branch - 1].name : ""} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>${targeting(b)}<div class="maintain">` +
-      upgradeButtons(b, battle) +
-      elementButton(b, battle) +
-      (b.type === 4 ? '<button data-op="rotate">Rotate</button>' : "") +
-      (!battle ? '<button data-op="move">Move</button>' : "") +
-      (b.hp < b.max
-        ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
-        : "") +
-      (!battle
-        ? '<button data-op="sell">Sell +' +
-          Math.floor(0.8 * b.spent) +
-          "</button>"
-        : "") +
-      "</div>"
+    ? `<div class="towerReport"><strong>${towers[b.type].name}${b.branch ? " · " + towerPaths(b.type)[b.branch - 1].name : ""} · Lv ${b.level}</strong><span id="towerHP"></span><span id="towerRecord"></span></div>` +
+      (readOnly
+        ? `<span>Built by ${s.players.find((u) => u.id === b.owner)?.name ?? "teammate"} · View only</span>`
+        : `${targeting(b)}<div class="maintain">` +
+          upgradeButtons(b, battle) +
+          elementButton(b, battle) +
+          (b.type === 4 ? '<button data-op="rotate">Rotate</button>' : "") +
+          (!battle ? '<button data-op="move">Move</button>' : "") +
+          (b.hp < b.max
+            ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
+            : "") +
+          (!battle
+            ? '<button data-op="sell">Sell +' +
+              Math.floor(0.8 * b.spent) +
+              "</button>"
+            : "") +
+          "</div>")
     : "";
   if ($("#actions").dataset.info !== actions) {
     $("#actions").innerHTML = actions;
@@ -2131,11 +2170,17 @@ function updateUI(b, point) {
                   : !battle && directFire(choice)
                     ? "Mint dashes · clear shot    Red × · blocked"
                     : towers[choice].desc) +
-          (!relocating && towers[choice].price > s.gold
-            ? " · Need " + (towers[choice].price - s.gold) + " more gold"
-            : touch
-              ? " · Tap to place"
-              : " · Click to place")
+          (!relocating && s.personal && !slotsLeft(s, p, limit(s))
+            ? s.builds.length >= limit(s)
+              ? " · Team slots full"
+              : " · Slots reserved for teammates"
+            : !relocating && towers[choice].price > goldOf(s, p)
+              ? " · Need " +
+                (towers[choice].price - goldOf(s, p)) +
+                " more gold"
+              : touch
+                ? " · Tap to place"
+                : " · Click to place")
         : danger ||
           (!b && p.deck && "High bridge · Leave by either ramp") ||
           (!b &&
@@ -2411,7 +2456,7 @@ window.onkeydown = (e) => {
     const b = s.builds.find((t) => t.id === chosen);
     if (b) {
       const modes = priorities(b.type);
-      if (modes.length)
+      if (modes.length && (!s.personal || b.owner === id))
         send({
           op: "priority",
           id: b.id,

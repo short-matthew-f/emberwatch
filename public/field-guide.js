@@ -116,6 +116,11 @@ const pages = [
         "Create a room, then click its code to copy the invitation. Friends can also enter the five-character code in Multiplayer.",
       ],
       [
+        "●",
+        "Personal Gold",
+        "Invite everyone before spending. The team splits earnings evenly and each builder controls their own defenses. Select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
+      ],
+      [
         "C",
         "Party camp",
         "Check your party’s progress and swap heroes before building. Everyone can choose the same hero.",

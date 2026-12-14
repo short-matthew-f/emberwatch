@@ -70,6 +70,7 @@ try {
   await host.click(".nextEntry [data-mode='0']");
   assert.equal(await host.inputValue("#map"), "6");
   assert.equal(await host.inputValue("#mode"), "0");
+  await host.selectOption("#goldMode", "shared");
   await host.click("#create");
   await host.waitForSelector("#team button");
   const code = (await host.textContent("#team button")).split(" ")[1];

@@ -88,6 +88,7 @@ try {
     "Solo guide, tower placement, priority, upgrades, interruption, checkpoint and one reward passed.",
   );
   await p.click("#multi");
+  await p.selectOption("#goldMode", "shared");
   await p.click("#create");
   await p.waitForSelector("#team button");
   assert.equal(await p.locator("#firstWave").count(), 0);

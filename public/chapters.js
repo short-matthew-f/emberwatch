@@ -54,7 +54,7 @@ export function journey(
   if (night)
     return `<section class="expeditionSetup nightSetup">
   <div class="routeHead">${header}<strong>Five maps · 70–90 min target</strong></div>
-  <div class="nightRoad">${itinerary.map(({ map, gold, cap }, i) => `<div style="--region:${maps[map].tint}">${glyph(landmarks[map])}<b>${i + 1} · ${maps[map].name}</b><small>${gold} gold · ${cap} defenses</small></div>`).join("")}</div>
+  <div class="nightRoad">${itinerary.map(({ map, gold, cap }, i) => `<div style="--region:${maps[map].tint}">${glyph(landmarks[map])}<b>${i + 1} · ${maps[map].name}</b><small>${gold} ${action === "create" ? "base " : ""}gold · ${cap} defenses</small></div>`).join("")}</div>
   <p id="status" aria-live="polite">Start at level 1. Choose a path, a dash technique and a relic as you play. Defeat ends the run. No carryover or solo autosave. Your campaign stays safe.</p>
   <button class="primary" id="${action}">${action === "enter" ? "Start Game Night" : "Create Game Night room"}</button></section>`;
   const route = record
@@ -88,10 +88,10 @@ export function journey(
  <label>Difficulty<select id="mode">${modes.map((m, i) => `<option value="${i}" ${i === mode ? "selected" : ""}>${m}</option>`).join("")}</select></label>
  <button class="primary" id="${action}">${action === "enter" ? "Start Expedition" : action === "travel" ? "Travel" : "Create Room"}</button></div>
  ${choosing ? "" : '<p id="status" aria-live="polite"></p>'}
- ${action === "create" ? `<p class="joinHint">${invite ? "Join the invited room with your chosen hero. " : ""}The host chooses the map. Earn campaign clears in your own chapter order.</p>` : ""}
+ ${action === "create" ? `<p class="joinHint">${invite ? "Join the invited room with your chosen hero. " : ""}Joining a room uses the host’s map and gold settings. Earn campaign clears in your own chapter order.</p>` : ""}
  </section>`;
 }
-export function bindJourney(record, change) {
+export function bindJourney(record, change, multiplayer = false) {
   const map = document.querySelector("#map"),
     mode = document.querySelector("#mode"),
     tiles = document.querySelectorAll("[data-chapter]");
@@ -129,11 +129,14 @@ export function bindJourney(record, change) {
       );
       preview.innerHTML = atlas(maps[id]);
       document.querySelector("#mapTitle").innerHTML =
-        `<small>${record ? chapterName(id) : "Free Play"} · ${record ? budgets[id].gold + " gold · " + budgets[id].cap + " defenses" : maps[id].paths.length + " lanes"}</small><strong>${maps[id].name}</strong>`;
+        `<small>${record ? chapterName(id) : "Free Play"} · ${record ? budgets[id].gold + (multiplayer ? " base gold · " : " gold · ") + budgets[id].cap + " defenses" : maps[id].paths.length + " lanes"}</small><strong>${maps[id].name}</strong>`;
     }
     document.querySelector("#status").innerHTML =
       (record && !preview
-        ? budgets[id].gold + " gold · " + budgets[id].cap + " defenses · "
+        ? budgets[id].gold +
+          (multiplayer ? " base gold · " : " gold · ") +
+          budgets[id].cap +
+          " defenses · "
         : "") +
       maps[id].desc +
       (preview

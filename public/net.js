@@ -64,6 +64,10 @@ export function snapshot(s, inputs) {
     while (mapStats.length < 5) mapStats.push(0);
     mapStats[8] = [+auto, +armed, q(until), count];
   }
+  if (s.personal) {
+    while (mapStats.length < 5) mapStats.push(0);
+    mapStats[10] = s.players.map((p) => p.gold);
+  }
   return [
     s.builds.map((b) => {
       const row = [
@@ -292,6 +296,7 @@ export function unpack([
     spire = 850,
     diversion,
     works,
+    wallets,
   ] = [0, 0],
   campaign = null,
   counts = [],
@@ -347,6 +352,7 @@ export function unpack([
     wave,
     hp,
     gold,
+    ...(wallets ? { personal: true } : {}),
     kills,
     left,
     players: players.map(
@@ -411,6 +417,7 @@ export function unpack([
             }
           : {}),
         ...(art ? { art, artTime: artTime / 100, rune } : {}),
+        ...(wallets ? { gold: wallets[index] } : {}),
         ...(night ? { picks: night[2][index] } : {}),
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
         ...(hero === 4

@@ -48,10 +48,34 @@ test(
       origin: 5,
       stats: [75, 75, 95, 40, 35],
     };
+    // Only the creator chooses the economy. A guest cannot opt the room
+    // out of protected spending or modify someone else's tower.
+    {
+      const a = await connect();
+      const b = await connect(a.hello.code, { goldMode: "shared" });
+      const pair = await until(b, (s) => s.players.length === 2);
+      assert.ok(pair.personal);
+      assert.deepEqual(
+        pair.players.map((p) => p.gold),
+        [100, 100],
+      );
+      a.write({ op: "place", type: 0, x: 0, z: 0 });
+      const placed = await until(b, (s) => s.builds.length);
+      b.write({ op: "sell", id: placed.builds[0].id });
+      b.write({ op: "giveGold", to: a.hello.id, amount: 25 });
+      const gift = await until(a, (s) => s.players[1].gold === 75);
+      assert.equal(gift.builds.length, 1);
+      assert.equal(gift.players[0].gold, 75);
+      a.write({ op: "leave" });
+      const remaining = await until(b, (s) => s.players.length === 1);
+      assert.equal(remaining.players[0].gold, 150);
+      assert.equal(remaining.builds[0].owner, b.hello.id);
+      b.write({ op: "leave" });
+    }
     // Both clients inspect the same level-two trap before either receives
     // the other's upgrade. Only one purchase can consume the shared purse.
     {
-      const a = await connect(null, { load: { hero: 0 } });
+      const a = await connect(null, { goldMode: "shared", load: { hero: 0 } });
       const b = await connect(a.hello.code, { load: { hero: 2 } });
       a.write({ op: "place", type: 13, x: 0, z: 0 });
       const { id } = (await until(b, (s) => s.builds.length === 1)).builds[0];
@@ -93,6 +117,10 @@ test(
       );
     const lobbyNight = await until(watch, (s) => s.players.length === 4);
     assert.equal(lobbyNight.night.stage, 0);
+    assert.deepEqual(
+      lobbyNight.players.map((p) => p.gold),
+      [70, 70, 70, 70],
+    );
     assert.equal(lobbyNight.campaign, null);
     assert.equal(lobbyNight.map, 0);
     assert.ok(
@@ -161,7 +189,11 @@ test(
     leader.write({ op: "travel", map: 0, mode: 2 });
     await until(visitor, (s) => s.map === 0 && s.mode === 2);
     for (const peer of [leader, visitor]) peer.write({ op: "leave" });
-    const west = await connect(null, { map: 6, freePlay: true }),
+    const west = await connect(null, {
+        map: 6,
+        freePlay: true,
+        goldMode: "shared",
+      }),
       east = await connect(west.hello.code);
     west.write({ op: "warp", side: 0 });
     east.write({ op: "warp", side: 1 });
@@ -237,7 +269,7 @@ test(
     const solo = await until(captain, (s) => s.players.length === 1);
     assert.equal(solo.phase, "Battle");
     captain.write({ op: "leave" });
-    const host = await connect(),
+    const host = await connect(null, { goldMode: "shared" }),
       code = host.hello.code;
     const peers = await Promise.all([
       connect(code),

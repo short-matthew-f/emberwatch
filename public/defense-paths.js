@@ -1,3 +1,4 @@
+import { goldOf } from "./economy.js";
 import { maps } from "./campaign.js";
 import { forms } from "./arts.js";
 import { emblem } from "./insignia.js";
@@ -107,8 +108,8 @@ export function pathPanel(s, b, player) {
   const base = stats(next, party, maps[s.map]);
   const reason = preview
     ? "Upgrade to level 2 first"
-    : s.gold < cost
-      ? `Need ${cost - s.gold} more gold`
+    : goldOf(s, player) < cost
+      ? `Need ${cost - goldOf(s, player)} more gold`
       : !change && player.mana < 5
         ? "Need 5 mana"
         : player.dead
@@ -139,7 +140,7 @@ export function pathPanel(s, b, player) {
    </article>`;
     })
     .join("");
-  return `<header class="pathLead">${emblem(b.type)}<div><strong>${towers[b.type].name} · ${change ? "Level " + level : "Level 3 paths"}</strong><p>${description}</p></div><b>● ${s.gold}</b></header>
+  return `<header class="pathLead">${emblem(b.type)}<div><strong>${towers[b.type].name} · ${change ? "Level " + level : "Level 3 paths"}</strong><p>${description}</p></div><b>● ${goldOf(s, player)}</b></header>
   <div class="pathGrid">${cards}</div>
   <div class="pathNote" role="status">${reason && !preview ? `<b>${reason}</b> · ` : ""}Level ${level} base stats for ${party === 1 ? "solo play" : party + " players"} before gear, buffs and special effects.</div>`;
 }

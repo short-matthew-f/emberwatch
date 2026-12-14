@@ -56,6 +56,8 @@
     "test:forge": "node scripts/forge-browser.js",
     "relics": "node scripts/relics.js",
     "test:claims": "node scripts/claims.js",
+    "test:gold": "node scripts/gold-browser.js",
+    "balance:gold": "node scripts/gold-balance.js",
     "test:party": "node scripts/party-browser.js",
     "test:advancement": "node scripts/advancement-browser.js",
     "test:rewards": "node scripts/rewards-browser.js",
