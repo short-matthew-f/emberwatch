@@ -1,7 +1,7 @@
 import { eligible, windowSeconds } from "./diversions.js";
-import { forecast, objectiveFor, siegeLoss, roadTime } from "./game.js";
+import { objectiveFor, siegeLoss, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
-import { gates, enemies } from "./tactics.js";
+import { gateForecast, gateNames, enemies } from "./tactics.js";
 import { variants, rushAgreed } from "./difficulty.js";
 
 const priority = [3, 11, 10, 9, 7, 5, 6, 4, 8, 2, 1, 0];
@@ -42,7 +42,8 @@ function arrivals(s, i, g) {
     .join("");
 }
 export function gateDetail(s, i) {
-  const { gates: lanes } = forecast(s),
+  const gates = gateNames(s),
+    { gates: lanes } = gateForecast(s),
     g = lanes[i];
   const tabs = lanes
     .map(
@@ -100,7 +101,7 @@ export function gateDetail(s, i) {
    <div class="gateActions"><button data-inspect="-1">All gates</button><button data-scout="${i}">View gate</button><button class="primary" data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()} gate</button></div>`;
 }
 
-function marker(g, i) {
+function marker(g, i, gates) {
   const types = kinds(g);
   const mix = types
     .slice(0, 3)
@@ -116,18 +117,20 @@ export function mountGates(hud, inspect) {
   const group = document.createElement("div");
   group.id = "gateMarkers";
   group.hidden = true;
-  const buttons = gates.map((name, i) => {
+  const buttons = [];
+  function addGate(i) {
     const button = document.createElement("button");
     button.onclick = () => inspect(i);
     button.dataset.portal = i;
     group.append(button);
-    return button;
-  });
+    buttons.push(button);
+  }
   hud.prepend(group);
   let key = "",
     lastFrame = "",
     size = "",
-    roster;
+    roster,
+    trayTop;
   const team = hud.querySelector("#team");
   return (s, frame, busy) => {
     if (busy || s.phase !== "Build") {
@@ -150,7 +153,10 @@ export function mountGates(hud, inspect) {
       key = next;
       lastFrame = "";
       size = "";
-      forecast(s).gates.forEach((g, i) => {
+      const gates = gateNames(s);
+      while (buttons.length < gates.length) addGate(buttons.length);
+      while (buttons.length > gates.length) buttons.pop().remove();
+      gateForecast(s).gates.forEach((g, i) => {
         const button = buttons[i];
         button.disabled = !g.count;
         if (!g.count) return;
@@ -159,7 +165,7 @@ export function mountGates(hud, inspect) {
           .join(", ");
         button.title = `${gates[i]} gate · ${info}`;
         button.setAttribute("aria-label", `Inspect ${button.title}`);
-        button.innerHTML = marker(g, i);
+        button.innerHTML = marker(g, i, gates);
         button.classList.toggle("danger", !!g.types[3]);
         button.classList.toggle(
           "marked",
@@ -183,6 +189,7 @@ export function mountGates(hud, inspect) {
     if (sizeKey !== size) {
       size = sizeKey;
       roster = team.getBoundingClientRect();
+      trayTop = hud.querySelector("#tray").getBoundingClientRect().top;
     }
     buttons.forEach((button, i) => {
       const [x, z] = maps[s.map].paths[i][0];
@@ -191,7 +198,7 @@ export function mountGates(hud, inspect) {
       button.hidden = button.disabled || u < 0 || u > 1 || v < 0 || v > 1;
       if (button.hidden) return;
       const xPos = u * innerWidth,
-        yPos = v * innerHeight + 9;
+        yPos = v * innerHeight + (i >= 3 ? -9 : 9);
       const blocked =
         i === 0 && xPos < roster.right && yPos < roster.bottom + 6;
       // In short landscape layouts the roster can fill the entire left
@@ -201,7 +208,8 @@ export function mountGates(hud, inspect) {
         roster.bottom - yPos > 64 &&
         roster.right + 180 < innerWidth / 2;
       button.style.left = `${beside ? roster.right + 6 : xPos}px`;
-      button.style.top = `${blocked && !beside ? roster.bottom + 6 : yPos}px`;
+      const top = blocked && !beside ? roster.bottom + 6 : yPos;
+      button.style.top = `${i === 4 && trayTop > 0 ? Math.min(top, trayTop - 6) : top}px`;
     });
   };
 }

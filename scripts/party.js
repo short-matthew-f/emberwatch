@@ -266,22 +266,63 @@ export function simulate(
       lost = 0;
     for (let w = 1; w <= waveCount(s); w++) {
       onBuild?.(s);
+      // Cover the rear approaches when they open. Use normal move orders
+      // so the same six sites, gold and upgrades fund the entire defense.
+      const keepBattle = map === 0 && !layout && !newOpening;
+      const headingAt = (x, z) =>
+        z >= 11 ? Math.sign(x) * 1.65 : w === 7 ? 0 : Math.PI;
+      if (keepBattle && w >= 5) {
+        const changes =
+          w === 5
+            ? [
+                [0, -3, 11],
+                [1, 3, 11],
+                [5, 0, 13],
+              ]
+            : w === 7
+              ? [
+                  [2, 0, 15],
+                  [3, -2, 8],
+                  [4, 2, 8],
+                ]
+              : w === 8
+                ? [
+                    [2, 0, 3],
+                    [3, -4, 6],
+                    [4, 4, 6],
+                  ]
+                : [];
+        for (const [j, x, z] of changes) {
+          if (!plan[j]) continue;
+          const [ox, oz, slot] = plan[j];
+          const b = s.builds.find((b) => b.x === ox && b.z === oz);
+          if (b)
+            act(
+              s,
+              s.players.find((p) => p.id === b.owner),
+              { op: "move", id: b.id, x, z, heading: headingAt(x, z) },
+            );
+          plan[j] = [x, z, slot];
+        }
+      }
       for (const [j, [x, z, slot]] of plan.entries()) {
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
         // Aim ballistas into the canal or at the western bend on the Citadel.
         const heading =
-          map === 3 && (x < -8 || x > 0)
-            ? x < -8
-              ? Math.atan2(-17 - x, 10 - z)
-              : Math.atan2(9 - x, 11 - z)
-            : Math.atan2(
-                map === 7
-                  ? Math.sign(x) * 16 - x
-                  : map === 6
-                    ? x * 0.65
-                    : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
-                -3,
-              );
+          keepBattle && w >= 5
+            ? headingAt(x, z)
+            : map === 3 && (x < -8 || x > 0)
+              ? x < -8
+                ? Math.atan2(-17 - x, 10 - z)
+                : Math.atan2(9 - x, 11 - z)
+              : Math.atan2(
+                  map === 7
+                    ? Math.sign(x) * 16 - x
+                    : map === 6
+                      ? x * 0.65
+                      : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
+                  -3,
+                );
         act(s, p, {
           op: "place",
           x,

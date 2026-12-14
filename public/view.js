@@ -1059,7 +1059,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (wide && paved.has(edge)) continue;
       paved.add(edge);
       // Emberfall's shared last stretch is paved once, below the dirt junction.
-      if (mapId === 0 && i === path.length - 1) continue;
+      if (mapId === 0 && route < 3 && i === path.length - 1) continue;
       let [x, z] = path[i - 1],
         [a, b] = path[i],
         l = Math.hypot(a - x, b - z),
@@ -1132,7 +1132,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         }
       }
     }
-    if (route >= 3) continue;
+    if (route >= 3 && !biome.gateNames) continue;
     let [x, z] = path[0],
       g = group(scene, x, 0.1, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
@@ -2695,7 +2695,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     previewType,
     blind = ring(guide, "#ff886a", 0, 0.12, 0, CATAPULT_MIN_RANGE, 0.035),
     range = ring(guide, "#fcf5aa", 0, 0.1, 0, 1, 0.009);
-  let arrows = paths.slice(0, 3).map((path) => {
+  let arrows = paths.slice(0, portals.length).map((path) => {
     let [x, z] = path[0],
       g = group(scene, x, 0, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
@@ -3190,7 +3190,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
     crystal.rotation.y = time * 0.001;
     crystal.position.y = 2.55 + 0.16 * Math.sin(time * 0.003);
     portals.forEach((m, i) => {
-      const on = gatePlan.gates[i].count > 0;
+      const on = biome.gateNames
+        ? gatePlan.routes[i] > 0
+        : gatePlan.gates[i].count > 0;
       const build = s.phase === "Build";
       const active = on && (build || (s.phase === "Battle" && s.left > 0));
       const target = active ? (build ? 0.66 : 1) : 0;
@@ -3271,7 +3273,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
           }
           if (mob) {
             enemy(body, o);
-            for (let i = 0; i < 3; i++) {
+            for (let i = 0; i < portals.length; i++) {
               const [x, z] = paths[i][0];
               if (Math.hypot(o.x - x, o.z - z) < 1.6) portals[i].last = time;
             }

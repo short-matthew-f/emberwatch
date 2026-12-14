@@ -100,7 +100,7 @@ import {
 import { pending, offers } from "./night.js";
 import { renown, techniques } from "./watch.js";
 import { towerPaths, pathPanel, upgradeButtons } from "./defense-paths.js";
-import { targeting, battlePlan, waveRecap } from "./tactics.js";
+import { targeting, battlePlan, waveRecap, huntGate } from "./tactics.js";
 import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import { compactDecoder, inputPacket } from "./wire.js";
 import {
@@ -498,7 +498,8 @@ function settings() {
   if (!s) {
     $("#return").insertAdjacentHTML(
       "beforebegin",
-      '<div class="row"><button id="backup">Export save</button><button id="import">Import save</button><input type="file" id="saveFile" accept=".json" hidden></div>',
+      `<p class="saveNote">Active save · ${friends ? "Friends" : "Main"}</p>` +
+        '<div class="row"><button id="backup">Export save</button><button id="import">Import save</button><input type="file" id="saveFile" accept=".json" hidden></div>',
     );
     $("#backup").onclick = () => {
       const url = URL.createObjectURL(
@@ -516,7 +517,9 @@ function settings() {
         ),
       );
       const link = document.createElement("a");
-      link.download = "Emberwatch-save.json";
+      link.download = friends
+        ? "Emberwatch-friends.json"
+        : "Emberwatch-save.json";
       link.href = url;
       link.click();
       setTimeout(() => URL.revokeObjectURL(url), 10000);
@@ -693,16 +696,27 @@ function help(fromSettings = false) {
   $("#ok").onclick = $(".close").onclick = fromSettings ? settings : close;
 }
 $("#help").onclick = () => help();
+// Pin each tab to its roster. A room reconnect must never switch saves
+// because a different tab started playing with friends.
+let friends = false;
+try {
+  friends =
+    (sessionStorage.emberRoster ?? localStorage.emberRoster) === "friends";
+  sessionStorage.emberRoster = friends ? "friends" : "main";
+} catch {}
+const saveKey = (key) => (friends ? "friends." + key : key);
 function readRecord() {
   try {
-    return campaignRecord(JSON.parse(localStorage.getItem("emberCampaign")));
+    return campaignRecord(
+      JSON.parse(localStorage.getItem(saveKey("emberCampaign"))),
+    );
   } catch {
     return campaignRecord();
   }
 }
 function saveRecord(record) {
   progress = record;
-  localStorage.setItem("emberCampaign", JSON.stringify(record));
+  localStorage.setItem(saveKey("emberCampaign"), JSON.stringify(record));
 }
 let progress = readRecord(),
   nightChoice = false,
@@ -710,7 +724,7 @@ let progress = readRecord(),
 let selected =
     Math.min(
       heroes.length - 1,
-      Math.max(0, Number(localStorage.champion) || 0),
+      Math.max(0, Number(localStorage.getItem(saveKey("champion"))) || 0),
     ) | 0,
   mapId = nextChapter(progress) ?? chapters.at(-1),
   mode = 0;
@@ -722,16 +736,21 @@ let aimDrag,
   resumeToken,
   disconnected,
   lastClaim = 0;
-const saves = heroes.map((h, i) => {
-  try {
-    return JSON.parse(localStorage.getItem("emberHero" + i)) || profile();
-  } catch {
-    return profile();
-  }
-});
+function readHeroes() {
+  return heroes.map((h, i) => {
+    try {
+      return (
+        JSON.parse(localStorage.getItem(saveKey("emberHero" + i))) || profile()
+      );
+    } catch {
+      return profile();
+    }
+  });
+}
+let saves = readHeroes();
 function persist(h) {
-  localStorage.setItem("emberHero" + h, JSON.stringify(saves[h]));
-  localStorage.champion = selected;
+  localStorage.setItem(saveKey("emberHero" + h), JSON.stringify(saves[h]));
+  localStorage.setItem(saveKey("champion"), selected);
 }
 let victoryPrize;
 function reducedRewards() {
@@ -879,7 +898,7 @@ function selectBox(q, choices, current) {
     "</select>"
   );
 }
-const slot = soloSlot(localStorage);
+let slot = soloSlot(localStorage, saveKey("emberSoloRun"));
 let saving = true;
 function saveRun() {
   if (!s || s.night || ws || !saving || s.phase === "Battle") return;
@@ -902,7 +921,7 @@ function showResume() {
     const p = run.players[0];
     resume.innerHTML =
       portrait(p.hero) +
-      `<span>Resume solo<small>${maps[run.map].name} · Wave ${run.wave}</small></span>`;
+      `<span>Resume solo${friends ? " · Friends" : ""}<small>${maps[run.map].name} · Wave ${run.wave}</small></span>`;
     resume.title =
       heroes[p.hero].name +
       " · " +
@@ -926,7 +945,11 @@ $("#resumeSolo").onclick = () => {
   begin();
 };
 window.addEventListener("storage", (e) => {
-  if (!s && !ws && (e.key === "emberSoloRun" || e.key === "emberCampaign"))
+  if (
+    !s &&
+    !ws &&
+    (e.key === saveKey("emberSoloRun") || e.key === saveKey("emberCampaign"))
+  )
     showResume();
 });
 window.addEventListener("pagehide", (e) => {
@@ -952,7 +975,7 @@ function camp(multi = false, invite = "") {
     `
  <div class="heroes">${heroes.map((v, i) => `<button data-h="${i}" class="classcard ${selected === i ? "current" : ""}" aria-pressed="${selected === i}">${portrait(i)}<span class="rank">Lv ${nightChoice ? 1 : level(saves[i].xp)}</span><b>${v.name}</b><small>${nightChoice ? v.role : (specialty(i, saves[i].spec)?.name ?? v.role)}</small></button>`).join("")}</div>
  <section class="biography"><div class="heroFocus"><p>${h.style}</p><p><strong>${h.skill}</strong> · ${h.ability}</p></div>
- <div class="heroActions" ${nightChoice ? 'style="display:none"' : ""}><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button></div>
+ <div class="heroActions" ${nightChoice ? 'style="display:none"' : ""}><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button><button id="rosters" aria-label="Switch saves or reset hero">Save · ${friends ? "Friends" : "Main"}</button></div>
  ${updates.length ? `<div class="campUpgrades">${updates.map((c) => `<button data-advance="${c.tab}">✦ ${c.label}</button>`).join("")}</div>` : ""}
  <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].name}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
  <div id="kitTip" role="status" hidden></div></section>
@@ -981,10 +1004,60 @@ function camp(multi = false, invite = "") {
     (btn) =>
       (btn.onclick = () => {
         selected = +btn.dataset.h;
-        localStorage.champion = selected;
+        localStorage.setItem(saveKey("champion"), selected);
         camp(multi, currentCode());
       }),
   );
+  $("#rosters").onclick = () => {
+    const invite = currentCode(),
+      back = () => camp(multi, invite);
+    const name = friends ? "Friends" : "Main";
+    modal(
+      "Hero saves",
+      `
+       <p class="saveNote">You’re playing on <strong>${name}</strong>. Each save keeps its own six heroes, gear, campaign and solo checkpoint on this browser.</p>
+       <p>${friends ? "Switch back to your original heroes whenever you like. Your Friends progress stays here." : "Friends starts all six heroes at level 1. You can level up together and return to Main anytime."}</p>
+       <div class="row"><button id="switchRoster" class="primary">Switch to ${friends ? "Main" : "Friends"}</button><button id="resetHero">Reset ${h.name}</button></div>`,
+    );
+    $(".close").onclick = back;
+    $("#switchRoster").onclick = () => {
+      const next = friends ? "main" : "friends";
+      try {
+        sessionStorage.emberRoster = next;
+      } catch {
+        return toast("Allow browser storage to switch saves.");
+      }
+      friends = !friends;
+      try {
+        localStorage.emberRoster = next;
+      } catch {}
+      saves = readHeroes();
+      slot = soloSlot(localStorage, saveKey("emberSoloRun"));
+      showResume();
+      openCamp(multi, invite);
+    };
+    $("#resetHero").onclick = () => {
+      if (
+        !confirm(
+          `Reset ${h.name} in ${name} to level 1? This permanently removes this hero’s XP, gear, paths and shards. Campaign clears, other heroes and your other save stay intact. To keep this hero, cancel and switch saves instead.`,
+        )
+      )
+        return;
+      const reset = profile();
+      try {
+        localStorage.setItem(
+          saveKey("emberHero" + selected),
+          JSON.stringify(reset),
+        );
+      } catch {
+        return toast("Could not save the reset. Check browser storage.");
+      }
+      saves[selected] = reset;
+      showResume();
+      back();
+      toast(h.name + " reset in " + name);
+    };
+  };
   $("#choosePath").onclick = () => {
     const c = currentCode();
     armory(selected, () => camp(multi, c), 4);
@@ -2029,7 +2102,7 @@ function updateUI(b, point) {
           ? "◆ Hunt secured"
           : s.hunt === -1
             ? "Hunt missed"
-            : "◆ Hunt · " + ["Left", "Center", "Right"][hunt.lane]
+            : "◆ Hunt · " + huntGate(s, hunt)
         : "",
   );
   label(
@@ -2216,7 +2289,9 @@ function updateUI(b, point) {
       `<div class="maintain" data-sponsor="${b.funding?.id ?? 0}">` +
       upgradeButtons(b, battle, helping ? id : undefined) +
       (helping ? "" : elementButton(b, battle)) +
-      (!helping && !battle ? '<button data-op="move">Move</button>' : "") +
+      (!helping && !battle
+        ? '<button data-op="move">Move · Free</button>'
+        : "") +
       (b.hp < b.max
         ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
         : "") +
@@ -2323,6 +2398,22 @@ function updateUI(b, point) {
             !b &&
             siegeRune(s) &&
             "Siege · Land a tower hit before the orange rune finishes") ||
+          (!battle &&
+            !b &&
+            s.map === 0 &&
+            !s.night &&
+            s.mode !== 3 &&
+            (s.wave === 4
+              ? "Rear gate opening · Move towers for free"
+              : s.wave === 5
+                ? "Both flanks open · Cover the courtyard"
+                : s.wave === 6
+                  ? "Six gates · Watch for flyers behind you"
+                  : s.wave === 7
+                    ? "Rear gates only · Move your northern defenses"
+                    : s.wave === 8
+                      ? "All six gates · Guard both sides of the crystal"
+                      : "")) ||
           (b
             ? ""
             : p.field

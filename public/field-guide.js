@@ -11,12 +11,17 @@ const pages = [
       [
         "2",
         "Build",
-        "Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
+        "Move your towers for free between waves. Selling returns 80% of the investment. Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
       ],
       [
         "3",
         "Fight",
         "Catch leaks. Heroes deal 75% extra damage to enemies within 4.5 units of their target base. Hold Space for auto-aim, aim with the mouse or hold Fire on touch.",
+      ],
+      [
+        "N",
+        "Six gates at Emberfall Keep",
+        "The first three roads meet north of the crystal. From wave 4 the rear gates open in stages and bypass that junction. Check the forecast before upgrading. On wave 7 all the pressure shifts south, then the King returns through the center.",
       ],
       [
         "E",

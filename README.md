@@ -2,6 +2,12 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, eight-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Playing with friends
+
+In the hero picker, choose **Save · Main → Switch to Friends** to start six level-one heroes. Each save has its own campaign progress, equipment and solo checkpoint on this browser. Switch back from **Save · Friends** to continue your original heroes. Switching keeps both saves. Settings imports and exports apply to the active save.
+
+**Reset** in the same menu permanently resets the selected hero in the active save after confirmation. Campaign clears, the other heroes and the other save are preserved.
+
 ## Eight-wave expeditions
 
 Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforcements arrive in groups with short breaks between them. The wave ends when you clear the last enemy, even if the fight takes longer. Rush shortens the gaps. Game Night keeps its six-wave draft schedule and Endless brings a boss every six waves.
@@ -9,6 +15,8 @@ Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforceme
 - **Wave 6 · Air Raid** sends Wyverns down alternating flanks while Runners push the middle. Give a ranged tower the Flyers priority and keep a slow on the center road.
 - **Wave 7 · Royal Guard** moves from gate to gate. A Brute leads each group with a Healer or Hexer behind it. Use Disrupt to reach the escort.
 - **Wave 8 · Boss** brings the map’s final attack and legendary reward. Press **N** before readying up to scout the gates.
+
+**Emberfall Keep** has six entrances. In Campaign and regular Free Play, the first three waves teach the northern crossroads. Wave four adds a back road. Wave five opens the opposite flank, and wave six opens the south gate. Wave seven comes entirely from behind the crystal. The last wave uses all six gates. Watch the gate counts in **Scout wave** before spending your last slots. Move towers for free between waves, keeping their upgrades. Selling returns 80% of the investment. Game Night and Endless keep their three original entrances.
 
 Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Ballista, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed Ballista to turn it. Right-click or Escape cancels. The wheel still zooms.
 

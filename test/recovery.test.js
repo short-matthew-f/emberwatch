@@ -211,3 +211,20 @@ test("A v4.1 checkpoint keeps valid sites and rescues structures stranded in Sun
   );
   assert.ok(Math.hypot(restored.players[0].x, restored.players[0].z) > 5);
 });
+
+test("Older Keep checkpoints move a stranded tower off the new northwest shelf", () => {
+  const s = run();
+  const p = s.players[0];
+  assert.equal(act(s, p, { op: "place", x: 2, z: 1, type: 0 }), undefined);
+  assert.equal(act(s, p, { op: "place", x: -2, z: 1, type: 0 }), undefined);
+  const data = JSON.parse(checkpoint(s));
+  data.landscape = 5;
+  Object.assign(data.builds[0], { x: -16, z: -12 });
+  assert.equal(spot(s, data.builds[0]), false);
+  const restored = restoreCheckpoint(JSON.stringify(data), cleared, saves);
+  assert.equal(restored.gold, s.gold);
+  assert.equal(restored.builds.length, 2);
+  const [moved, kept] = restored.builds;
+  assert.ok(spot(restored, moved, moved.id));
+  assert.deepEqual([kept.x, kept.z], [-2, 1]);
+});

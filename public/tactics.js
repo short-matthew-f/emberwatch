@@ -1,4 +1,4 @@
-import { waveTheme } from "./waves.js";
+import { waveTheme, waveCount } from "./waves.js";
 import { landmarks, works } from "./works.js";
 import { diversionOpen } from "./diversions.js";
 import { elevationSymbols } from "./atlas.js";
@@ -20,6 +20,7 @@ import {
   siegeLoss,
   huntTarget,
   forecast,
+  limit,
   priorities,
   towers,
   beaconReward,
@@ -48,6 +49,49 @@ export function targeting(b) {
   return `<div class="orders"><div role="group" aria-label="Target priority"><strong>Target <kbd>T</kbd></strong>${choices.map((i) => `<button data-op="priority" data-mode="${i}" aria-pressed="${current === i}">${names[i]}</button>`).join("")}</div><small>${note}</small></div>`;
 }
 export const gates = ["Left", "Center", "Right"];
+export function gateNames(s) {
+  return maps[s.map].gateNames ?? gates;
+}
+// The simulation tracks three fronts for damage reports. Split their queues
+// by actual entrance here, leaving the existing shared-gate forks intact.
+export function gateForecast(s) {
+  const plan = forecast(s);
+  if (!maps[s.map].gateNames) return plan;
+  const entrances = plan.routes.map((count) => ({
+    count,
+    queue: [],
+    types: Array(HEXER + 1).fill(0),
+    elites: [0, 0, 0, 0],
+  }));
+  for (const front of plan.gates)
+    for (const e of front.queue) {
+      const gate = entrances[e.route];
+      gate.queue.push(e);
+      gate.types[e.type]++;
+      if (e.elite) gate.elites[e.elite]++;
+    }
+  return { ...plan, gates: entrances };
+}
+export function huntGate(s, hunt) {
+  return gateNames(s)[maps[s.map].gateNames ? hunt.route : hunt.lane];
+}
+function buildAdvice(s, lanes) {
+  const map = maps[s.map];
+  if (!map.gateNames || s.mode === 3 || s.night) return "";
+  const rear = lanes.slice(3).reduce((n, g) => n + g.count, 0);
+  const next =
+    s.wave < waveCount(s) ? forecast({ ...s, wave: s.wave + 1 }).routes : null;
+  const opening = next?.flatMap((n, i) =>
+    n && !lanes[i].count ? [map.gateNames[i]] : [],
+  );
+  const notice = opening?.length
+    ? `Next wave opens ${opening.join(", ")}. `
+    : "";
+  const warning = rear
+    ? `<b>${rear} from the rear</b> · These roads bypass the crossroads. `
+    : "";
+  return `<div class="rotationTip">${warning}${notice}<span>${Math.max(0, limit(s) - s.builds.length)} of ${limit(s)} tower slots free · Move for free or sell for 80% between waves.</span></div>`;
+}
 export const enemies = [
   [
     "Grunt",
@@ -118,8 +162,13 @@ export const enemies = [
   ],
 ];
 function chart(s, lanes, routes) {
+  const gates = gateNames(s);
   const map = maps[s.map];
-  const scale = Math.min(7, 135 / map.halfX, 90 / map.halfZ);
+  const scale = Math.min(
+    7,
+    135 / map.halfX,
+    (map.gateNames ? 84 : 90) / map.halfZ,
+  );
   const pt = ([x, z]) => [164 + x * scale, (map.jumps ? 112 : 118) + z * scale];
   const gem = ({ x, z }, label, color) =>
     `<g transform="translate(${pt([x, z])})" fill="${color}"><path stroke="#082337" stroke-width="2" d="M0-12L9 0 0 12-9 0Z"/><path fill="#ffffffa0" d="M0-9L0 4-5-1Z"/><text x="${s.map !== 5 ? 0 : label === "Ward" ? -12 : 13}" y="24">${label}</text></g>`;
@@ -169,7 +218,7 @@ function chart(s, lanes, routes) {
     : "";
   const portals = lanes.map(
     (g, i) =>
-      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}">${s.lastWave?.breaches[i] ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${s.lastWave.breaches[i]} HP last wave</title></circle>` : ""}<circle r="16" stroke="${target?.lane === i ? "#ffd668" : "#bda0ff"}" stroke-width="${target?.lane === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 ? 44 : 0}" y="${i === 1 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
+      `<g transform="translate(${pt(map.paths[i][0])})" opacity="${g.count ? 1 : 0.4}">${(!map.gateNames || s.lastWave?.wave < 4) && s.lastWave?.breaches[i] ? `<circle class="breachedGate" r="20" stroke="#ff9176" stroke-width="2.5"><title>${gates[i]} gate cost ${s.lastWave.breaches[i]} HP last wave</title></circle>` : ""}<circle r="16" stroke="${(map.gateNames ? target?.route : target?.lane) === i ? "#ffd668" : "#bda0ff"}" stroke-width="${(map.gateNames ? target?.route : target?.lane) === i ? 4 : 2}" fill="#432866"/><text y="5" fill="#fff">${g.count}</text><text x="${i === 1 || i === 4 ? 44 : 0}" y="${i === 1 || i === 4 ? 5 : -22}" fill="#dfceff">${gates[i]}</text></g>`,
   );
   const dots = s.builds.map(
     (b) =>
@@ -191,7 +240,9 @@ export function waveRecap(s) {
   const total = r.hero + r.defense;
   const damage = r.breaches
     .map((loss, i) =>
-      loss ? `<span class="breach">${gates[i]} −${loss} HP</span>` : "",
+      loss
+        ? `<span class="breach">${gates[i]}${maps[s.map]?.gateNames ? " front" : ""} −${loss} HP</span>`
+        : "",
     )
     .join("");
   const result =
@@ -244,12 +295,15 @@ function rushOffer(s, id) {
   </div>`;
 }
 export function battlePlan(s, id) {
-  const { total, gates: lanes, routes } = forecast(s);
+  const { total, gates: lanes, routes } = gateForecast(s);
+  const gates = gateNames(s);
+  const split = lanes.length > 3 && lanes.slice(3).some((g) => g.count);
+  const columns = split ? lanes : lanes.slice(0, 3);
   const rows = [3, HEXER, CHARGER, HERALD, 7, 4, 5, 6, 8, 2, 1, 0]
     .map((k) => {
       const [name, note, color, path] = enemies[k];
       if (!lanes.some((g) => g.types[k])) return "";
-      return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${lanes.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
+      return `<tr data-kind="${k}"><th scope="row"><div><svg viewBox="0 0 24 24" stroke="${color}" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="${path}"/></svg><span style="color:${color}">${name}<small>${note}</small></span></div></th>${columns.map((g) => `<td>${g.types[k] || "–"}</td>`).join("")}</tr>`;
     })
     .join("");
   const hunt = huntTarget(s);
@@ -261,7 +315,7 @@ export function battlePlan(s, id) {
     })
     .join("");
   const orders = traits
-    ? `<div class="eliteBrief">${hunt ? `<div><b>◆ Optional hunt · ${gates[hunt.lane]} gate</b> Defeat the marked ${enemies[hunt.type][0]} before it enters the gold circle. Clear the wave for +${huntGold} team gold and +${huntShards(s.mode)} shards each.</div>` : ""}${traits}${s.mode === 2 ? "<div><b>Aftershock</b> Fallen elites explode after 1.7s. Dodge red circles and spread out defenses.</div>" : ""}</div>`
+    ? `<div class="eliteBrief">${hunt ? `<div><b>◆ Optional hunt · ${huntGate(s, hunt)} gate</b> Defeat the marked ${enemies[hunt.type][0]} before it enters the gold circle. Clear the wave for +${huntGold} team gold and +${huntShards(s.mode)} shards each.</div>` : ""}${traits}${s.mode === 2 ? "<div><b>Aftershock</b> Fallen elites explode after 1.7s. Dodge red circles and spread out defenses.</div>" : ""}</div>`
     : "";
   const escortTip =
     s.wave === 4 &&
@@ -300,7 +354,15 @@ export function battlePlan(s, id) {
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
- ${rushOffer(s, id)}${orders}<div class="planBody"><section>${chart(s, lanes, routes)}<div class="gatePings">${lanes.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
- <table><thead><tr><th>Enemy</th>${gates.map((t, i) => `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${t} ›</button>` : t}</th>`).join("")}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${lanes.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
+ ${rushOffer(s, id)}${orders}${buildAdvice(s, lanes)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
+ <table><thead><tr><th>Enemy</th>${gates
+   .slice(0, columns.length)
+   .map(
+     (t, i) =>
+       `<th>${lanes[i].count ? `<button class="gateLink" data-inspect="${i}" aria-label="Inspect ${t} gate">${split ? ["L", "C", "R", "SW", "S", "SE"][i] : t} ›</button>` : split ? "–" : t}</th>`,
+   )
+   .join(
+     "",
+   )}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${columns.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
  <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeLoss} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
 }

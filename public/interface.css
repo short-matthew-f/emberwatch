@@ -2274,3 +2274,19 @@ button .emblem {
 .reportOption small:empty {
   display: none;
 }
+.routePanel #rosters {
+  color: var(--aqua);
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .routePanel .heroActions:has(#rosters) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    grid-column: 1/-1;
+  }
+  .routePanel #rosters {
+    padding-inline: 2px;
+    white-space: normal;
+  }
+}

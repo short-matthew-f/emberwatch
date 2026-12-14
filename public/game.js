@@ -1206,7 +1206,45 @@ export function siegeRune(s) {
   }
   return null;
 }
+// Three fronts keep breach reports and party roles stable. At the Keep
+// each front has a second entrance that bypasses the northern junction.
+// Route whole packs together, including the two named escort formations.
 function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
+  const entry = formationSlot(s, n, plan);
+  if (
+    !maps[s.map].gateNames ||
+    s.wave < 4 ||
+    entry.type === 3 ||
+    s.night ||
+    s.mode === 3
+  )
+    return entry;
+  const { lane, formation } = entry;
+  const pack = Math.floor((n - 1) / 6);
+  const turn = s.roll + pack;
+  let rear = false;
+  switch (s.wave) {
+    case 4:
+      // The convoy has its own road. Introduce one unguarded flank.
+      rear = lane === (s.roll % 2 ? 0 : 2) && !formation && pack % 3 === 0;
+      break;
+    case 5:
+      rear = lane !== 1 && (formation === "vanguard" || turn % 2 === 0);
+      break;
+    case 6:
+      // Each pair of air raids changes sides of the courtyard.
+      rear = Math.floor(pack / 2) % 2 === 1;
+      break;
+    case 7:
+      rear = true;
+      break;
+    default:
+      rear = formation ? formation === "convoy" : (turn + lane) % 2 === 0;
+  }
+  if (rear) entry.route = lane + 3;
+  return entry;
+}
+function formationSlot(s, n, plan) {
   const rune = n === siegeSlot && siegeRune(s);
   if (rune) return { lane: rune.lane, route: rune.lane, type: 8, siege: true };
   const w = s.wave;
@@ -1379,10 +1417,10 @@ function spawn(s, add) {
     type = add || plan.type,
     elite = add ? 0 : eliteAt(s, s.left);
   const advance = !add && !s.night && s.left > s.round.plan.finale;
-  const [x, z] = maps[s.map].paths[lane][0];
+  const [x, z] = maps[s.map].paths[plan.route][0];
   const party = (s.players.length - 1) / 3;
   const ramp = Math.min(1, w / 4);
-  // The Keep funnels every lane through one crossing. Split objectives
+  // The Keep starts with three roads sharing a crossing. Split objectives
   // instead need lighter advance groups so heroes can travel between them.
   const strength = advance
     ? maps[s.map].ward

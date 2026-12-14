@@ -1,3 +1,5 @@
+import { gateForecast } from "../public/tactics.js";
+import { pack, unpack } from "../public/net.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { maps } from "../public/campaign.js";
@@ -9,11 +11,13 @@ import {
   followTarget,
 } from "../public/camera.js";
 
-test("Emberfall roads share a junction and a separate approach to the crystal", () => {
+test("Northern roads share a junction while three rear roads bypass it", () => {
   const keep = maps[0];
   const junction = keep.paths[0].at(-2);
-  for (const route of keep.paths) {
-    assert.deepEqual(route.at(-2), junction);
+  assert.equal(new Set(keep.paths.map((route) => route[0].join(","))).size, 6);
+  for (const [i, route] of keep.paths.entries()) {
+    if (i < 3) assert.deepEqual(route.at(-2), junction);
+    else assert.ok(route.every(([, z]) => z > junction[1]));
     assert.deepEqual(route.at(-1), [keep.core.x, keep.core.z]);
   }
   assert.ok(keep.core.z - junction[1] >= 5);
@@ -100,4 +104,58 @@ test("Camera dampens a network nudge, settles for caching and snaps on warps", (
   assert.equal(followTarget(prior, hero, 0.01, false), hero);
   assert.equal(followTarget({ ...prior, x: -15 }, hero, 0.01, true), hero);
   assert.equal(followTarget({ ...prior, dead: 1 }, hero, 0.01, true), hero);
+});
+
+test("The Keep opens six physical gates in stages with the same queue on clients and host", () => {
+  for (const count of [1, 2, 3, 4])
+    for (let roll = 0; roll < 9; roll++) {
+      const s = fresh(0, 0, [], roll);
+      for (let i = 1; i <= count; i++) join(s, i, "Keeper");
+      for (let wave = 1; wave <= 8; wave++) {
+        s.wave = wave;
+        const plan = gateForecast(s);
+        assert.deepEqual(gateForecast(unpack(JSON.parse(pack(s)))), plan);
+        assert.equal(
+          plan.gates.filter((g) => g.count).length,
+          [1, 2, 3, 4, 5, 6, 3, 6][wave - 1],
+        );
+        assert.equal(
+          plan.gates.reduce((n, g) => n + g.count, 0),
+          plan.total,
+        );
+        for (const [i, g] of plan.gates.entries()) {
+          assert.equal(g.queue.length, g.count);
+          assert.ok(g.queue.every((e) => e.route === i));
+        }
+        if (wave === 7)
+          assert.equal(
+            plan.routes.slice(0, 3).reduce((a, b) => a + b),
+            0,
+          );
+      }
+    }
+});
+
+test("Every forecast gate spawns at its own entrance, including flyers, escorts and the boss", () => {
+  for (const wave of [4, 5, 6, 7, 8]) {
+    const s = fresh(0, 0, [], 2);
+    join(s, 1, "Keeper");
+    s.wave = wave;
+    const queue = gateForecast(s)
+      .gates.flatMap((g) => g.queue)
+      .sort((a, b) => b.at - a.at);
+    act(s, s.players[0], { op: "ready" });
+    for (let i = 0; s.left && i < 2500; i++) {
+      s.enemies = [];
+      tick(s, {}, 0.05);
+      if (!s.enemies.length) continue;
+      const e = s.enemies[0],
+        next = queue.pop();
+      assert.equal(e.type, next.type);
+      assert.equal(e.route, next.route);
+      const [x, z] = maps[0].paths[next.route][0];
+      assert.ok(Math.hypot(x - e.x, z - e.z) < 0.4);
+    }
+    assert.equal(queue.length, 0);
+  }
 });

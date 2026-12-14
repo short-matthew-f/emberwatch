@@ -35,8 +35,8 @@ try {
   await page.mouse.move(335, 380, { steps: 3 });
   await page.mouse.up({ button: "middle" });
   assert.equal(await page.textContent("#gold"), "● 170");
-  // The overlook is rock. An invalid click should keep placement active.
-  await page.mouse.click(640, 400);
+  // The northwest shelf is rock. An invalid click should keep placement active.
+  await page.mouse.click(470, 365);
   await page.waitForSelector('#toast:has-text("Choose open ground")');
   assert.equal(await page.textContent("#gold"), "● 170");
   await page.mouse.click(835, 400);

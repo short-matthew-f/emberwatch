@@ -271,3 +271,50 @@
     font-size: 19px;
   }
 }
+#hud #gateMarkers [data-portal="3"] {
+  translate: 0 -100%;
+}
+#hud #gateMarkers [data-portal="4"] {
+  translate: -50% -100%;
+}
+#hud #gateMarkers [data-portal="5"] {
+  translate: -100% -100%;
+}
+.rotationTip {
+  color: #ffdf97;
+  font-size: 0.93em;
+  text-align: center;
+}
+.rotationTip span {
+  color: #c8dce8;
+}
+.splitGates .gatePings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#plan .splitGates th,
+#plan .splitGates td {
+  padding-inline: 0.12em;
+}
+#plan .splitGates button.gateLink {
+  padding-inline: 0.1em;
+}
+@media (max-width: 950px) {
+  #plan .splitGates th small {
+    display: none;
+  }
+  #plan .splitGates th svg {
+    display: none;
+  }
+  #plan .splitGates table {
+    font-size: 0.84em;
+  }
+}
+@media (max-width: 610px) and (orientation: portrait) {
+  #hud #gateMarkers [data-portal="3"] {
+    translate: 0 10px;
+  }
+  #hud #gateMarkers [data-portal="5"] {
+    translate: -100% 10px;
+  }
+}

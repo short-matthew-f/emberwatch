@@ -39,6 +39,7 @@
     "test:crown": "node scripts/crown-browser.js",
     "test:bosses": "node scripts/boss-browser.js",
     "test:keep": "node scripts/keep-browser.js",
+    "test:rosters": "node scripts/rosters-browser.js",
     "test:aim": "node scripts/aim-browser.js",
     "test:towers": "node scripts/towers-browser.js",
     "openings": "node scripts/openings.js",
