@@ -75,8 +75,8 @@ test("Five levels, branch choice, moving, shared capacity and building delay", (
 });
 test("Hero progression, pack size, relic weapon and talents", () => {
   const save = profile();
-  const item = loot(6, 0, 0);
-  grant(save, item, 6);
+  const item = loot(8, 0, 0);
+  grant(save, item, 8);
   assert.equal(item.rarity, 4);
   assert.equal(kit(1, save).relic, true);
   for (let i = 0; i < 70; i++) grant(save, loot(1, 0, 0), 1);
@@ -85,7 +85,7 @@ test("Hero progression, pack size, relic weapon and talents", () => {
   save.tree[0]++;
   assert.equal(kit(1, save).stats[0], base + 4);
   assert.ok(level(save.xp) > 1);
-  assert.equal(save.best, 6);
+  assert.equal(save.best, 8);
 });
 test("All maps and difficulties respect host selection, end conditions and private rewards", () => {
   for (const [map, m] of maps.entries())
@@ -97,7 +97,7 @@ test("All maps and difficulties respect host selection, end conditions and priva
       act(s, s.players[0], { op: "travel", map, mode });
       assert.equal(s.map, map);
       assert.equal(s.mode, mode);
-      s.wave = 6;
+      s.wave = mode === 3 ? 6 : 8;
       for (const p of s.players) act(s, p, { op: "ready" });
       for (let i = 0; i < 2200 && s.phase === "Battle"; i++) {
         for (const e of s.enemies) e.hp = 0;
@@ -157,7 +157,7 @@ test("Binary delta stream reassembles variable-length snapshots and recovers aft
 import { restore } from "../public/campaign.js";
 test("Portable hero saves preserve gear and reject invalid stats", () => {
   const data = { version: 1, heroes: heroes.map(() => profile()) };
-  grant(data.heroes[1], loot(6, 2, 3), 6);
+  grant(data.heroes[1], loot(8, 2, 3), 8);
   const restored = restore(JSON.stringify(data));
   assert.deepEqual(kit(1, restored[1]), kit(1, data.heroes[1]));
   data.heroes[1].gear[0].stat = 100;

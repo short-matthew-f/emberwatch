@@ -1,3 +1,4 @@
+import { waveCount } from "../public/waves.js";
 import { isBoon, FROST, SAFE_EYE } from "../public/encounters.js";
 import {
   fresh,
@@ -263,7 +264,7 @@ export function simulate(
     let downs = 0,
       time = 0,
       lost = 0;
-    for (let w = 1; w <= 6; w++) {
+    for (let w = 1; w <= waveCount(s); w++) {
       onBuild?.(s);
       for (const [j, [x, z, slot]] of plan.entries()) {
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
@@ -313,6 +314,7 @@ export function simulate(
         for (const p of s.players)
           act(s, p, { op: "rush", wave: s.wave, map: s.map, yes: true });
       for (const p of s.players) act(s, p, { op: "ready" });
+      let firstSpawn;
       for (let i = 0; i < 4000 && s.phase === "Battle"; i++) {
         if (fight && i % 5 === 0)
           for (const p of s.players) {
@@ -352,10 +354,11 @@ export function simulate(
         const count = s.builds.length;
         tick(s, inputs, 0.05);
         time++;
+        if (s.enemies.length) firstSpawn ??= time;
         lost += count - s.builds.length;
         for (const p of s.players) if (p.dead === 6) downs++;
       }
-      waveStats?.(s, w);
+      waveStats?.(s, w, (time - (firstSpawn ?? time)) / 20);
       if (s.phase === "Battle") throw Error("Stalled wave");
       if (s.phase !== "Build") break;
     }

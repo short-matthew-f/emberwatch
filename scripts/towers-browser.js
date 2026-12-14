@@ -58,8 +58,11 @@ try {
     join(s, i + 1, h.name, { hero: i });
     for (const slot of [4, 5]) {
       const x = (i - 1.5) * 4.5,
-        z = slot === 4 ? 2 : -2;
-      act(s, s.players[i], { op: "place", type: h.kit[slot], x, z });
+        z = slot === 4 ? 3 : 0;
+      assert.equal(
+        act(s, s.players[i], { op: "place", type: h.kit[slot], x, z }),
+        undefined,
+      );
     }
   }
   assert.equal(s.builds.length, 8);
@@ -112,7 +115,7 @@ try {
     p.z = 3.6;
     for (const [column, slot] of [4, 0, 1, 2, 5].entries()) {
       const x = (index ? 1 : -1) * (2.1 + column * 2.55);
-      const z = [1.6, -1.3, 1.6, -1.3, 1.6][column];
+      const z = [1.6, 0, 1.6, -1.3, 1.6][column];
       assert.equal(
         act(s, p, { op: "place", type: heroes[hero].kit[slot], x, z }),
         undefined,

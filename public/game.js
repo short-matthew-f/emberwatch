@@ -1,4 +1,11 @@
 import {
+  waveCount,
+  bossWave,
+  waveTheme,
+  waveTier,
+  themedSpawn,
+} from "./waves.js";
+import {
   earn,
   spend,
   giveGold,
@@ -160,16 +167,7 @@ export const towers = [
   },
 ];
 for (const [name, price, range, life, rate, damage, desc, icon] of [
-  [
-    "Ballista",
-    55,
-    8.7,
-    200,
-    0.6,
-    39,
-    "Directional piercing bolts · R rotates",
-    "bolt",
-  ],
+  ["Ballista", 55, 8.7, 200, 0.6, 39, "Drag to aim a piercing volley", "bolt"],
   [
     "Rotor",
     65,
@@ -555,7 +553,7 @@ export function join(
   } else outfit(s.players.at(-1), load);
   if (s.personal) openWallet(s, s.players.at(-1));
 }
-export function spot(s, b) {
+export function spot(s, b, movingId) {
   return (
     Number.isFinite(b.x) &&
     Number.isFinite(b.z) &&
@@ -572,7 +570,9 @@ export function spot(s, b) {
     distance(b, maps[s.map].core) > 2.1 &&
     (!maps[s.map].spire || distance(b, maps[s.map].spire) > 1.8) &&
     (!maps[s.map].ward || distance(b, maps[s.map].ward) > 1.8) &&
-    s.builds.every((t) => distance(b, t) > 1.75) &&
+    s.builds.every(
+      (t) => (movingId != null && t.id === movingId) || distance(b, t) > 1.75,
+    ) &&
     !maps[s.map].paths.some(
       (path) => distance({ x: path[0][0], z: path[0][1] }, b) < 3,
     )
@@ -608,13 +608,38 @@ function collect(s, d) {
 }
 const firstSpawn = 0.25;
 const intervalOf = (w) => Math.max(0.39, 1.03 - w * 0.085);
-const waveSize = (s) =>
-  s.night
-    ? Math.round(
+// Allow for travel from the last gate. The wider maps need more time to
+// resolve their flanks. Rush still compresses all intervals by 40%.
+const firstGateSeconds = [57, 49, 54, 47, 56, 47, 46, 44];
+const gateSeconds = [58, 41, 53, 30, 45, 38, 44, 40];
+function wavePlan(s) {
+  if (s.night)
+    return {
+      finale: null,
+      total: Math.round(
         (52 + 6 * s.wave + 3 * s.night.stage + (s.players.length - 1) * 3) /
           intervalOf(s.wave),
-      )
-    : 7 + s.wave * 5 + Math.floor((s.players.length - 1) * s.wave * 1.5);
+      ),
+    };
+  const wave = Math.min(6, s.wave);
+  const tier = waveTier(s);
+  const finale = 7 + tier * 5 + Math.floor((s.players.length - 1) * tier * 1.5);
+  const seconds =
+    wave === 1
+      ? firstGateSeconds[s.map]
+      : (waveTheme(s)?.gateSeconds ?? gateSeconds[s.map]);
+  let tail = 0;
+  for (let left = 1; left < finale; left++) tail += assaultGap(s, left, false);
+  const duration = Math.max(0, seconds - tail);
+  // Precede the original assault with groups of six. Rising density
+  // adds pressure without making the boss a timer or delaying victory.
+  const ranks = 6 * Math.round(duration / ((1.34 - 0.12 * wave) * 6));
+  return {
+    total: finale + ranks,
+    finale,
+    interval: ranks ? duration / ranks : 0,
+  };
+}
 // A party can also become ready when the last unready player leaves.
 export function startIfReady(s) {
   if (
@@ -640,7 +665,8 @@ export function startIfReady(s) {
     breaches: [0, 0, 0],
   };
   s.next = firstSpawn;
-  s.left = waveSize(s);
+  s.round.plan = wavePlan(s);
+  s.left = s.round.plan.total;
   if (s.night) {
     s.night.total = s.left;
     s.night.purse = 0;
@@ -963,10 +989,19 @@ export function act(s, p, a) {
       b.hp = b.max;
       effect(s, b, 0x72ff90, 1);
     }
-    if (a.op === "rotate" && b.type === 4) b.angle = b.heading += Math.PI / 4;
+    if (
+      b.type === 4 &&
+      (a.op === "rotate" || a.op === "move") &&
+      a.heading !== undefined &&
+      !Number.isFinite(a.heading)
+    )
+      return "Choose a valid direction";
+    if (a.op === "rotate" && b.type === 4)
+      b.angle = b.heading = a.heading ?? b.heading + Math.PI / 4;
     if (a.op === "move" && s.phase === "Build") {
-      if (!spot({ ...s, builds: s.builds.filter((t) => t !== b) }, a))
-        return "Choose open ground";
+      if (!spot(s, a, b.id)) return "Choose open ground";
+      if (b.type === 4 && a.heading !== undefined)
+        b.angle = b.heading = a.heading;
       b.x = a.x;
       b.z = a.z;
       if (b.pet) b.pet = { x: b.x, z: b.z };
@@ -1121,7 +1156,7 @@ export function act(s, p, a) {
 // need less additional pressure than the long, converging roads.
 // Added to the mode multiplier at wave four for a full room, indexed by
 // stable map ID. In particular the flooded Citadel slows friendly towers.
-const pressure = [0.14, 0.7, 0.96, 0.52, 0.91, 0, 1.36, 0.35];
+const pressure = [0.14, 0.7, 0.96, 0.52, 0.91, 0, 1.25, 0.35];
 // A few early armored enemies teach the tower counter while the lanes
 // are still simple. Preserve spawn counts, hunt slots and kill income.
 export const opening = (s) => !!s.campaign && s.mode === 0 && s.map <= 3;
@@ -1146,10 +1181,12 @@ export function siegeRune(s) {
   }
   return null;
 }
-function scheduled(s, n) {
+function scheduled(s, n, plan = s.round?.plan ?? wavePlan(s)) {
   const rune = n === siegeSlot && siegeRune(s);
   if (rune) return { lane: rune.lane, route: rune.lane, type: 8, siege: true };
   const w = s.wave;
+  const boss = bossWave(s);
+  if (waveTheme(s)) return themedSpawn(s, n, !!maps[s.map].jumps);
   // Pair existing slots. Move the pair together, even at the central fork.
   // Other gates keep their own escorts, bosses, hunt slots and flying routes.
   const convoy = w >= 4 && (n === 12 || n === 9);
@@ -1160,7 +1197,7 @@ function scheduled(s, n) {
     // central boss instead of stacking both formations on its approach.
     const flank = maps[s.map].ward ? 0 : turn % 2;
     const lane =
-      maps[s.map].ward || w % 6 === 0
+      maps[s.map].ward || boss
         ? flank === Number(vanguard)
           ? 0
           : 2
@@ -1174,14 +1211,13 @@ function scheduled(s, n) {
       s.night && w <= 2 && n > 18
         ? [[0], [1], [2], [0, 2]][Math.floor(n / 18) % 4]
         : lanes(w),
-    leftBoss =
-      maps[s.map].twins && w % 6 === 0 && n === (s.map === 7 ? 27 : 19),
+    leftBoss = maps[s.map].twins && boss && n === (s.map === 7 ? 27 : 19),
     // Brutes arrive every sixth spawn. Reverse the rotation on split maps
     // to send the final pair down opposite outside roads. Bosses have fixed gates.
     rotation = list.length === 3 && n > 0 ? Math.floor((n - 1) / 3) % 3 : 0,
     lane = leftBoss
       ? 0
-      : w % 6 === 0 && n === 7
+      : boss && n === 7
         ? 1
         : list[
             (n + (maps[s.map].ward ? 3 - rotation : rotation)) % list.length
@@ -1191,9 +1227,21 @@ function scheduled(s, n) {
     maps[s.map].jumps &&
     lane === 1 &&
     Math.floor(n / list.length) % 2 === 0 &&
-    !(w % 6 === 0 && n === 7)
+    !(boss && n === 7)
       ? 3
       : lane;
+  // Advance groups introduce the day's threats before the final formations.
+  if (plan.finale != null && n > plan.finale) {
+    const type =
+      w >= 3 && n % (s.map === 0 ? 6 : 12) === 0
+        ? 2
+        : w >= 4 && n % 7 === 0
+          ? 7
+          : w >= 2 && n % 3 === 0
+            ? 1
+            : 0;
+    return { lane, route, type };
+  }
   if (opening(s)) {
     const armored =
       w === 1
@@ -1215,7 +1263,7 @@ function scheduled(s, n) {
   if (s.night && w >= 3 && n >= 46 && n % 46 === 0)
     return { lane, route, type: HERALD };
   const type =
-    w % 6 === 0 && (n === 7 || leftBoss)
+    boss && (n === 7 || leftBoss)
       ? 3
       : w >= 5 && (n === 17 || n === 34)
         ? HERALD
@@ -1235,7 +1283,7 @@ function scheduled(s, n) {
                       ? 1
                       : 0;
   // Two simultaneous bosses already demand coverage at both crystals.
-  const twinBoss = maps[s.map].twins && w % 6 === 0;
+  const twinBoss = maps[s.map].twins && boss;
   return { lane, type: troop(s, n, type, twinBoss), route };
 }
 // The client derives the same planned spawns as the server without sending a schedule.
@@ -1247,7 +1295,8 @@ export function huntTarget(s) {
   return { ...plan, goal: objectiveFor(s, plan) };
 }
 export function forecast(s) {
-  const total = waveSize(s);
+  const plan = wavePlan(s);
+  const { total } = plan;
   const routes = maps[s.map].paths.map(() => 0);
   const gates = Array.from({ length: 3 }, () => ({
     count: 0,
@@ -1265,8 +1314,8 @@ export function forecast(s) {
       ticks++;
       gap -= 0.05;
     } while (gap > 0);
-    const { lane, type, route, formation, siege } = scheduled(s, n);
-    gap = spawnGap(s, n - 1, rush);
+    const { lane, type, route, formation, siege } = scheduled(s, n, plan);
+    gap = spawnGap(s, n - 1, rush, plan);
     routes[route]++;
     gates[lane].count++;
     gates[lane].types[type]++;
@@ -1299,16 +1348,30 @@ export function heroFactor(s, e) {
   return 1;
 }
 function spawn(s, add) {
-  const w = s.wave,
+  const w = waveTier(s),
     plan = scheduled(s, s.left),
     lane = plan.lane,
     type = add || plan.type,
     elite = add ? 0 : eliteAt(s, s.left);
+  const advance = !add && !s.night && s.left > s.round.plan.finale;
   const [x, z] = maps[s.map].paths[lane][0];
   const party = (s.players.length - 1) / 3;
   const ramp = Math.min(1, w / 4);
+  // The Keep funnels every lane through one crossing. Split objectives
+  // instead need lighter advance groups so heroes can travel between them.
+  const strength = advance
+    ? maps[s.map].ward
+      ? 0.65
+      : s.map === 0
+        ? 1.35
+        : 0.87
+    : opening(s) && s.map === 0 && w >= 2 && type !== 3
+      ? 1.3
+      : 1;
   const max = Math.round(
-    (42 + w * 17 + w * w * 2) *
+    (waveTheme(s)?.health ?? 1) *
+      strength *
+      (42 + w * 17 + w * w * 2) *
       (1.75 + 1.5 * party) *
       (elite ? 2.25 : 1) *
       (opening(s)
@@ -1338,6 +1401,7 @@ function spawn(s, add) {
     z,
     lane,
     route: plan.route,
+    ...(advance ? { advance: true } : {}),
     ...(plan.siege && !add ? { siege: true, rune: siegeRune(s) } : {}),
     ...(elite ? { elite, marked: s.left === huntSlot(s) } : {}),
     defenseFactor: defensePower(s.players.length),
@@ -1364,9 +1428,18 @@ function spawn(s, add) {
   s.left--;
   s.next = spawnGap(s, s.left, s.rush);
 }
-function spawnGap(s, left, rush) {
+function spawnGap(s, left, rush, plan = s.round.plan) {
+  if (plan.finale != null && left >= plan.finale) {
+    const interval = plan.interval * (rush ? rushInterval : 1);
+    return interval * ((left - plan.finale) % 6 ? 0.68 : 2.6);
+  }
+  return assaultGap(s, left, rush);
+}
+function assaultGap(s, left, rush) {
   const interval =
-    intervalOf(s.wave) * (opening(s) ? 0.84 : 1) * (rush ? rushInterval : 1);
+    intervalOf(waveTier(s)) *
+    (opening(s) ? (s.map === 0 && s.wave > 1 ? 0.55 : 0.84) : 1) *
+    (rush ? rushInterval : 1);
   if (s.night) {
     // Send alternating bursts and respites without idle build timers.
     const group = 6 + s.players.length;
@@ -2753,7 +2826,8 @@ export function roadTime(s, route) {
     d = m.remaining[route][0];
   const outer = m.marchPace ? Math.max(0, d - approach) : 0;
   const speed =
-    (1.65 + 0.075 * Math.min(18, s.wave)) * (rushAgreed(s) ? rushSpeed : 1);
+    (1.65 + 0.075 * Math.min(18, waveTier(s))) *
+    (rushAgreed(s) ? rushSpeed : 1);
   return (d - outer + outer / (m.marchPace ?? 1)) / speed;
 }
 function march(s, e, dt, near, banners) {
@@ -3249,18 +3323,23 @@ export function tick(s, inputs, dt) {
           });
           s.night.purse = paid;
         }
-      } else
+      } else if (!e.advance || s.map !== 0 || s.kills % 2 === 0)
+        // Pay smaller coins for the extra troops, every other kill at
+        // the Keep, so the longer opening cannot fund a full build.
         s.drops.push({
           id: s.uid++,
           x: e.x,
           z: e.z,
           ...(deckHeight(maps[s.map], e) ? { deck: true } : {}),
-          value:
-            e.type >= 2 &&
-            e.type < CHARGER &&
-            !(opening(s) && s.wave <= 2 && e.type === 2)
+          value: e.advance
+            ? 1
+            : e.type >= 2 &&
+                e.type < CHARGER &&
+                !(opening(s) && s.wave <= 2 && e.type === 2)
               ? 8
-              : 4,
+              : s.map === 0 && s.wave >= 2
+                ? 3
+                : 4,
         });
     }
   }
@@ -3307,7 +3386,7 @@ export function tick(s, inputs, dt) {
     s.time = 0;
     s.beacons = [0, 0];
     s.ash = 5;
-    const won = s.wave === 6 && s.mode !== 3;
+    const won = s.wave === waveCount(s) && s.mode !== 3;
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
       if (!s.night) {

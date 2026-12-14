@@ -20,7 +20,7 @@ try {
   const s = fresh(moon ? 7 : 5);
   for (let i = 0; i < 4; i++)
     join(s, i + 1, ["Nova", "Bran", "Lux", "Mist"][i], { hero: i });
-  s.wave = 6;
+  s.wave = 8;
   s.gold = 124;
   s.ward = 207;
   s.hp = 845;

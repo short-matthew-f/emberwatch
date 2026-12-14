@@ -1,3 +1,4 @@
+import { standardWaves } from "../public/waves.js";
 // Compare play styles with matched parties, gear rolls and build sites.
 // Roll the rewards of earlier chapters independently so a loss on the Keep
 // doesn't remove that party from our sample on the next map.
@@ -77,7 +78,7 @@ export function night(
           for (const id of tier === mode
             ? chapters.slice(0, chapters.indexOf(map))
             : chapters)
-            for (let w = 1; w <= 6; w++)
+            for (let w = 1; w <= standardWaves; w++)
               for (const save of saves)
                 reward(save, { ...loot(w, tier, id), wave: w });
       }
@@ -111,9 +112,9 @@ export function night(
         act(s, p, { op: "loadout", load: kit(p.hero, save) });
       }
     },
-    waveStats(s) {
+    waveStats(s, wave, seconds) {
       health.push(s.hp);
-      reports.push(s.lastWave);
+      reports.push({ ...s.lastWave, seconds });
       if (s.phase === "Build" && s.players[0].reward?.bounty) hunts++;
     },
   };
@@ -146,8 +147,8 @@ if (
         "average crystal %": (mean((g) => g.core) / 10).toFixed(1),
         "avg lost towers": mean((g) => g.lost).toFixed(1),
         "avg downs": mean((g) => g.downs).toFixed(1),
-        "defeats per wave (1–6)": Array.from(
-          { length: 6 },
+        "defeats per wave (1–8)": Array.from(
+          { length: standardWaves },
           (_, i) => losses.filter((g) => g.wave === i + 1).length,
         ).join(" "),
       };

@@ -271,7 +271,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
         .map((id) => {
           const item = bestRelic(id),
             sample = { boss: true, slot: 0, origin: id, rarity: 4 };
-          return `<button data-origin="${id}" ${disabled(!item)}><span style="color:#${relics[id].color.toString(16)}">◆ ${name(sample)}</span><small>${maps[id].name} · ${item ? (item === save.gear[0] ? "Equipped" : "In pack") : "Wave 6"}</small><p>${relics[id].text}</p><small>✦ ${item?.awakened ? "Awakened" : "Veteran / Nightmare"} · ${awakenings[id]}</small></button>`;
+          return `<button data-origin="${id}" ${disabled(!item)}><span style="color:#${relics[id].color.toString(16)}">◆ ${name(sample)}</span><small>${maps[id].name} · ${item ? (item === save.gear[0] ? "Equipped" : "In pack") : "Wave 8"}</small><p>${relics[id].text}</p><small>✦ ${item?.awakened ? "Awakened" : "Veteran / Nightmare"} · ${awakenings[id]}</small></button>`;
         })
         .join("")}</div>`;
     }

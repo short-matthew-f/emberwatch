@@ -56,7 +56,7 @@ const pages = [
       [
         "4",
         "Recover",
-        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. Defeat the boss on wave six.",
+        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. The boss arrives on wave eight in standard play and wave six in Game Night.",
       ],
     ],
   ],
@@ -82,7 +82,7 @@ const pages = [
       [
         "1–6",
         "Build",
-        "Wall is on 4. Your two specialist defenses are on 5 and 6. Rotate a Ballista with R. Right-click to cancel.",
+        "Wall is on 4. Your two specialist defenses are on 5 and 6. Drag from a Ballista’s base to aim, then release. Drag it again to turn it or press R. Right-click to cancel.",
       ],
       [
         "T",
@@ -189,7 +189,7 @@ const pages = [
       [
         "04",
         "Relics",
-        "Earn a unique legendary weapon from each map at wave six. Its effect triggers every fifth hit.",
+        "Earn a unique legendary weapon from each map on wave eight. Its effect triggers every fifth hit.",
       ],
     ],
   ],
@@ -199,7 +199,7 @@ const pages = [
     [
       [
         "N",
-        "Scout wave six",
+        "Scout the boss wave",
         "Check the forecast for your boss’s special attack. Below 68% health, bosses gain armor and mark defenses. At 30% they accelerate.",
       ],
       [

@@ -116,7 +116,7 @@ test("reject corrupt, impossible and locked saves without starting a different m
     { gold: -1 },
     { map: 80 },
     { map: "0" },
-    { wave: 7 },
+    { wave: 9 },
     { ward: 0 },
     { hp: 0 },
     { x: null },

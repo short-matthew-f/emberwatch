@@ -42,7 +42,7 @@ try {
       tick(s, {}, 0.05);
       for (const [i, p] of s.players.entries()) {
         const item =
-          wave === 6
+          wave === 8
             ? { value: 18 + (i % 2) }
             : {
                 slot: i + 1,
@@ -117,7 +117,7 @@ try {
   assert.match(await page.textContent(".damageReport"), /Defenses 76%/);
   await snap("camp");
   await page.click("#back");
-  finish(6);
+  finish(8);
   await page.waitForSelector("#swapPrize");
   assert.match(await page.textContent(".damageReport"), /Heroes 24%/);
   assert.equal(await page.locator("#prize .weaponCard").count(), 2);
@@ -126,7 +126,7 @@ try {
     await page.textContent("#prize"),
     /Replace Storm Bow.*\+9% Hero damage/,
   );
-  assert.equal((await save()).xp, 295);
+  assert.equal((await save()).xp, 305);
   assert.equal((await save()).bag.length, 1);
   await page.waitForTimeout(1100);
   for (const [width, height] of [

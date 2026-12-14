@@ -53,7 +53,7 @@ for (let count of [1, 2, 3, 4])
     let team = Object.fromEntries(
       s.players.map((p) => [p.id, { fire: true, auto: true }]),
     );
-    for (let w = 1; w <= 6; w++) {
+    for (let w = 1; w <= 8; w++) {
       let p = s.players[0];
       for (let [x, z, type] of plan) act(s, p, { op: "place", x, z, type });
       for (let b of s.builds) act(s, p, { op: "upgrade", id: b.id });
@@ -65,6 +65,6 @@ for (let count of [1, 2, 3, 4])
         if (i % 165 === 20) for (let p of s.players) act(s, p, { op: "burst" });
         tick(s, team, 0.05);
       }
-      assert.equal(s.phase, w === 6 ? "Victory" : "Build");
+      assert.equal(s.phase, w === 8 ? "Victory" : "Build");
     }
   });

@@ -1291,7 +1291,7 @@ meter::-webkit-meter-optimum-value {
 }
 #plan td,
 #plan th {
-  padding: 0.3em 0.38em;
+  padding: 0.18em 0.38em;
 }
 #plan tr + tr {
   border-top: 1px solid #92b7d21f;
@@ -1417,6 +1417,9 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 625px) {
+  #plan .routeMap {
+    max-height: 23vh;
+  }
   #plan td,
   #plan th {
     padding: 0.09em 0.21em;
@@ -1438,6 +1441,12 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-height: 470px) and (min-width: 626px) {
+  #panel.forecastPanel {
+    padding-block: 0.55em;
+  }
+  #plan {
+    gap: 0.3em;
+  }
   .planBody {
     grid-template-columns: 0.84fr 1.16fr;
     gap: 1em;

@@ -1,3 +1,4 @@
+import { waveTheme } from "./waves.js";
 import { landmarks, works } from "./works.js";
 import { diversionOpen } from "./diversions.js";
 import { elevationSymbols } from "./atlas.js";
@@ -271,6 +272,7 @@ export function battlePlan(s, id) {
     }[s.map];
   const rune = siegeRune(s);
   const tips =
+    waveTheme(s)?.tip ||
     escortTip ||
     (s.wave === 1 && lanes.some((g) => g.types[2])
       ? "A Brute is coming. Break its blue armor with a tower hit or a wall across the road."

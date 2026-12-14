@@ -21,7 +21,7 @@ function clear(s, wave) {
   s.left = 0;
   tick(s, {}, 0.05);
 }
-const boss = (origin = 0) => ({ ...loot(6, 0, origin), wave: 6, value: 18 });
+const boss = (origin = 0) => ({ ...loot(8, 0, origin), wave: 8, value: 18 });
 const player = { id: 1, hero: 0, name: "Pip" };
 test("wave finds outlive private claims, preserve player order and expire at ready", (t) => {
   const s = fresh(0, 0, [], 0);
@@ -63,7 +63,7 @@ test("common solo rewards use the small toast", (t) => {
 test("Keep, Free Play and Endless boss summaries round-trip without creating gear", () => {
   for (const s of [fresh(0, 0, [], 0), fresh(4, 1), fresh(7, 3)]) {
     join(s, 1, "Pip", { hero: 0 });
-    clear(s, 6);
+    clear(s, s.mode === 3 ? 6 : 8);
     const state = roundTrip(s);
     assert.deepEqual(state.campaign, s.campaign);
     const p = state.players[0],
@@ -122,7 +122,7 @@ test("a fully locked pack salvages only the incoming item, keeping XP and learne
   }));
   const before = structuredClone(save.bag);
   const prize = receive(save, boss(2));
-  assert.equal(save.xp, 120);
+  assert.equal(save.xp, 140);
   assert.equal(save.shards, 8);
   assert.equal(prize.item, null);
   assert.equal(swapPrize(save, prize), false);

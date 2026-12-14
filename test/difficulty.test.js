@@ -78,7 +78,7 @@ test("Campaign forecasts match live elite counts, hunt gates and destinations ac
   for (const map of maps.keys())
     for (const mode of [0, 1, 2])
       for (const size of [1, 2, 3, 4])
-        for (const wave of [1, 2, 3, 4, 5, 6]) {
+        for (const wave of [1, 2, 3, 4, 5, 6, 7, 8]) {
           const s = room(map, mode, size, (size + map + wave) % 9);
           s.wave = wave;
           const client = remote(s),
@@ -226,7 +226,7 @@ test("Boss health scales up per party member, with lighter individual bosses on 
     for (const map of [0, 7]) {
       const health = [1, 2, 3, 4].map((n) => {
         const s = room(map, mode, n);
-        start(s, 6);
+        start(s, 8);
         return spawn(s, 7).max;
       });
       assert.ok(health.every((n, i) => !i || n > health[i - 1]));

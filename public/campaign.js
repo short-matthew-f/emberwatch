@@ -1,3 +1,4 @@
+import { bossWave } from "./waves.js";
 import { addDiversion } from "./diversions.js";
 import { landscape, bendRoad } from "./terrain.js";
 import {
@@ -115,7 +116,9 @@ export const maps = [
     road: 0xd6af76,
     paths: [
       [
-        [-19, -6],
+        [-26, -7],
+        [-21, -7],
+        [-18, -3],
         [-14, -6],
         [-10, -3],
         [-9, 1],
@@ -124,14 +127,16 @@ export const maps = [
         [0, 9.25],
       ],
       [
-        [0, -13],
+        [0, -17],
         [0, -6],
         [0, 0],
         [0, 3.5],
         [0, 9.25],
       ],
       [
-        [19, -6],
+        [26, -7],
+        [22, -7],
+        [19, -3],
         [15, -6],
         [12, -2],
         [7, 0],
@@ -195,22 +200,22 @@ export const maps = [
     road: 0x719ac4,
     paths: [
       [
-        [-21, -6],
+        [-27, -6],
         [-16, -6],
         [-11, -1],
         [0, -1],
         [0, 6],
       ],
       [
-        [0, -17],
+        [0, -20],
         [0, -12],
         [-5, -6],
         [0, -1],
         [0, 6],
       ],
       [
-        [21, -6],
-        [17, -6],
+        [27, -6],
+        [19, -6],
         [12, -9],
         [8, -4],
         [5, -1],
@@ -602,7 +607,7 @@ export const itemName = (item, h) =>
         ? ["Bow", "Hammer", "Staff", "Wand", "Scepter", "Flask"][h]
         : slots[item.slot]);
 export function loot(wave, mode, map) {
-  const boss = wave % 6 === 0,
+  const boss = bossWave({ wave, mode }),
     roll = Math.random() + [0, 0.09, 0.17, 0.06][mode] + map * 0.015;
   const rarity = boss
     ? 4

@@ -1,3 +1,4 @@
+import { standardWaves } from "./waves.js";
 import { armedSwitch } from "./diversions.js";
 import { bridgeHeight, keepOffRamps } from "./elevation.js";
 import { forms } from "./arts.js";
@@ -185,7 +186,11 @@ export function restoreCheckpoint(text, progress, saves) {
     }
     s.campaign = campaignRecord;
     s.fx = [];
-    s.wave = integer(data.wave, 1, mode === 3 ? Number.MAX_SAFE_INTEGER : 6);
+    s.wave = integer(
+      data.wave,
+      1,
+      mode === 3 ? Number.MAX_SAFE_INTEGER : standardWaves,
+    );
     s.gold = integer(data.gold);
     s.hp = integer(data.hp, 1, 1000);
     s.ward = integer(data.ward, 1, 850);

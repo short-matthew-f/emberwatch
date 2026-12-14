@@ -221,10 +221,10 @@ test("Eight awakened weapons survive import, equip, harder replay, and never ent
     save = saves[0];
   for (const map of maps.keys()) {
     assert.ok(awakenings[map]);
-    assert.ok(!loot(6, 0, map).awakened);
+    assert.ok(!loot(8, 0, map).awakened);
     assert.ok(!loot(5, 2, map).awakened);
-    grant(save, loot(6, 0, map), 6);
-    grant(save, loot(6, 1, map), 6);
+    grant(save, loot(8, 0, map), 8);
+    grant(save, loot(8, 1, map), 8);
     assert.ok(save.bag[0].locked && save.bag[0].awakened);
     equip(save, save.bag[0]);
     const item = restore(JSON.stringify({ version: 1, heroes: saves }))[0];

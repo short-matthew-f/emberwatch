@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { fresh, join, act, tick } from "../public/game.js";
+import { fresh, join, act, tick, forecast } from "../public/game.js";
 import { pack, binaryFrame } from "../public/net.js";
 const browser = await chromium.launch({
   executablePath: process.env.CHROME || "/usr/bin/chromium",
@@ -26,13 +26,15 @@ try {
   await page.click("#enter");
   await page.click("#forecast");
   await page.waitForSelector("#plan");
+  const opening = fresh(0, 0, []);
+  join(opening, 1, "Ranger", { hero: 0 });
   assert.equal(
     await page.locator('#plan [data-kind="2"] td').nth(1).textContent(),
     "1",
   );
   assert.equal(
     await page.locator('#plan [data-kind="0"] td').nth(1).textContent(),
-    "11",
+    String(forecast(opening).gates[1].types[0]),
   );
   assert.match(await page.textContent(".planTip"), /blue armor/);
   assert.equal(await page.locator("[data-gate]:enabled").count(), 1);
@@ -74,7 +76,7 @@ try {
   const s = fresh(5);
   for (let i = 0; i < 4; i++)
     join(s, i + 1, ["Nova", "Bran", "Lux", "Mist"][i], { hero: i });
-  s.wave = 6;
+  s.wave = 8;
   s.gold = 630;
   for (const [type, x, z] of [
     [0, -8, 1],

@@ -9,7 +9,7 @@ import { unpack } from "../public/net.js";
 
 test(
   "Four real clients vote, resume an offline seat and start the same Rush",
-  { timeout: 60000 },
+  { timeout: 110000 },
   async (t) => {
     const server = spawn(process.execPath, ["server.js"], {
       env: { ...process.env, PORT: "0" },

@@ -1,4 +1,4 @@
-// Use production simulation and binary frames, skipping the wait for six waves.
+// Use production simulation and binary frames, skipping the wait for eight waves.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -32,7 +32,7 @@ try {
         Buffer.from(binaryFrame(++seq, Buffer.from(pack(room)), 0, null)),
       );
     finish = () => {
-      room.wave = 6;
+      room.wave = 8;
       const player = me();
       for (const member of room.players) act(room, member, { op: "ready" });
       room.left = 0;
@@ -113,9 +113,8 @@ try {
   assert.equal(room.mode, 1);
   finish();
   await page.click("#continue");
-  await page.waitForFunction(() =>
-    document.querySelector("#remaining")?.textContent.includes("Hollow"),
-  );
+  await page.waitForSelector('#divert:has-text("Minecart")');
+  assert.equal(await page.textContent("#gold"), "● 175");
   await page.click("#camp");
   assert.deepEqual(await enabled("map"), [0, 1]);
   assert.deepEqual(await enabled("mode"), [0]);

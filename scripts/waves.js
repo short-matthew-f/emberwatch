@@ -1,3 +1,4 @@
+import { standardWaves } from "../public/waves.js";
 // Same game state across three formats, no network or idle time between waves.
 import { fresh, join, act, tick } from "../public/game.js";
 import { snapshot, binaryFrame, decoder } from "../public/net.js";
@@ -34,7 +35,7 @@ let prev,
   totalNew = 0,
   seconds = 0,
   seq = 0;
-for (let w = 1; w <= 6; w++) {
+for (let w = 1; w <= standardWaves; w++) {
   let old = 0,
     compact = 0,
     current = 0;
@@ -72,7 +73,7 @@ for (let w = 1; w <= 6; w++) {
     s.fx = [];
     i++;
   }
-  assert.equal(s.phase, w === 6 ? "Victory" : "Build");
+  assert.equal(s.phase, w === standardWaves ? "Victory" : "Build");
   totalCompact += compact;
   totalOld += old;
   totalNew += current;

@@ -139,7 +139,7 @@ try {
       }
     });
     finish = () => {
-      room.wave = 6;
+      room.wave = 8;
       for (const p of room.players) act(room, p, { op: "ready" });
       room.left = 0;
       tick(room, {}, 0.05);

@@ -2653,9 +2653,33 @@ export function createView(root, mapId = 0, sound = () => {}) {
   tide.material.opacity = 0.52;
   const marks = [],
     arc = group(guide);
+  // Match the game cone and mark its center so even an empty lane is easy to aim at.
+  const spread = Math.acos(BALLISTA_CONE_COS);
+  const sector = new T.RingGeometry(
+    0.06,
+    1,
+    48,
+    1,
+    -Math.PI / 2 - spread,
+    spread * 2,
+  );
+  const fillMat = new T.MeshBasicMaterial({
+    color: 0xffdc7d,
+    opacity: 0.18,
+    transparent: true,
+    depthWrite: false,
+  });
+  shapes.set("aim", sector);
+  materials.set("aim", fillMat);
+  const fillCone = new T.Mesh(sector, fillMat);
+  fillCone.rotation.x = -Math.PI / 2;
+  fillCone.position.y = 0.098;
+  arc.add(fillCone);
   for (let k of [-1, 1]) {
+    box(arc, "#fff6c9", k * 0.045, 0.16, 0.78, 0.022, 0.02, 0.16).rotation.y =
+      -k * 0.66;
     const beam = group(arc);
-    beam.rotation.y = k * Math.acos(BALLISTA_CONE_COS);
+    beam.rotation.y = k * spread;
     box(beam, "#ffe592", 0, 0.14, 0.5, 0.012, 0.04, 1);
   }
   const huntLine = ring(scene, "#ffd668", 0, 0.115, 0, huntRadius, 0.016);
@@ -3233,7 +3257,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
         g.position.y = mob
           ? roadHeight(biome, o, gx, gz)
           : deckHeight(biome, o) || floorHeight(biome, gx, gz);
-        if (!mob) body.rotation.y = coin ? time * 0.004 : o.angle;
+        if (!mob)
+          body.rotation.y = coin
+            ? time * 0.004
+            : tower && o.type === 4 && selected?.id === o.id
+              ? selected.angle
+              : o.angle;
         body.position.y =
           !settings.reduced && o.moving
             ? 0.13 * Math.abs(Math.sin(time * 0.011 + o.id))
@@ -3422,15 +3451,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (overlay.visible)
         showCoverage(target, inspected, radius, arc.rotation.y);
       range.material.color.set(
-        type >= 0 &&
-          !spot(
-            relocating
-              ? { ...s, builds: s.builds.filter((b) => b.id !== relocating) }
-              : s,
-            point,
-          )
-          ? 0xff3939
-          : 0xfff6ae,
+        type >= 0 && !spot(s, point, relocating) ? 0xff3939 : 0xfff6ae,
       );
       if (type !== previewType) {
         if (preview) guide.remove(preview);

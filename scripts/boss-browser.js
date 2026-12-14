@@ -62,7 +62,7 @@ try {
         );
         const s = fresh(i);
         join(s, 1, "Keeper", { hero: 0 });
-        s.wave = 6;
+        s.wave = 8;
         act(s, s.players[0], { op: "ready" });
         Object.assign(s.players[0], { x: 11, z: 10 });
         const enemy = {
@@ -136,7 +136,7 @@ try {
   await p.setViewportSize({ width: 1280, height: 800 });
   const s = fresh(2);
   join(s, 1, "Nova", { hero: 1 });
-  s.wave = 6;
+  s.wave = 8;
   act(s, s.players[0], { op: "ready" });
   Object.assign(s.players[0], { x: 1, z: 1 });
   s.enemies = [

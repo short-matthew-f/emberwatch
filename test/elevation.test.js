@@ -41,7 +41,7 @@ test("Each terrace is buildable, boosts ranged defenses only and projects back t
       for (let z = map.trench.north; z <= map.trench.south; z += 0.1)
         checkPick(map, map.trench.x, z);
   }
-  assert.equal(n, 12);
+  assert.equal(n, 16);
 });
 function checkPick(map, x, z) {
   const p = unprojectFloor(map, { x, z: z - 0.75 * floorHeight(map, x, z) });

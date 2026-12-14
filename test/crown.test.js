@@ -10,7 +10,7 @@ function encounter() {
   join(s, 2, "B", { hero: 3 });
   for (const x of [1, -8, -3])
     act(s, s.players[0], { op: "place", type: 3, x, z: 1 });
-  s.wave = 6;
+  s.wave = 8;
   for (const p of s.players) act(s, p, { op: "ready" });
   s.next = 100;
   s.enemies = [0, 1].map((lane) => ({

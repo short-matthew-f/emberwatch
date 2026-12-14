@@ -18,7 +18,7 @@ function party(record = [], map = 0, mode = 0) {
   join(s, 2, "B", { hero: 3 });
   return s;
 }
-function finish(s, win = true, wave = 6) {
+function finish(s, win = true, wave = s.mode === 3 ? 6 : 8) {
   s.wave = wave;
   for (const p of s.players) act(s, p, { op: "ready" });
   s.left = 0;

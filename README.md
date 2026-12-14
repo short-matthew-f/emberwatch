@@ -1,6 +1,20 @@
 # Emberwatch
 
-A real-time, one-to-four-player tower defense game. Six heroes, eight maps, six-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+A real-time, one-to-four-player tower defense game. Six heroes, eight maps, eight-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+
+## Eight-wave expeditions
+
+Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforcements arrive in groups with short breaks between them. The wave ends when you clear the last enemy, even if the fight takes longer. Rush shortens the gaps. Game Night keeps its six-wave draft schedule and Endless brings a boss every six waves.
+
+- **Wave 6 · Air Raid** sends Wyverns down alternating flanks while Runners push the middle. Give a ranged tower the Flyers priority and keep a slow on the center road.
+- **Wave 7 · Royal Guard** moves from gate to gate. A Brute leads each group with a Healer or Hexer behind it. Use Disrupt to reach the escort.
+- **Wave 8 · Boss** brings the map’s final attack and legendary reward. Press **N** before readying up to scout the gates.
+
+Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Ballista, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed Ballista to turn it. Right-click or Escape cancels. The wheel still zooms.
+
+### Checking the pacing
+
+Run `npm run balance:pacing` for simulated Adventure matches on all eight maps with six solo heroes and two four-player lineups per map. Use `npm run balance:pacing -- keep` to compare intermittent hero fire with unattended defenses across four seeds. The report counts all wins and uses winning matches for wave times, waves with breaches, and the defense share of damage. Times run from the first spawn to the last enemy. These scripts run locally and collect no player data. Use `npm run test:aim` with the local server and Playwright to check mouse placement.
 
 ## Multiplayer gold
 
@@ -120,7 +134,7 @@ The server acknowledges the sequence and first simulation tick of the controls i
 
 ### Reproducing the performance checks
 
-- `npm run stress` runs four local clients through wave six on Emberfall Keep, Frostspire Pass, Sunken Citadel, Skyreach Temple and Moonrift Bastion. On Frostspire and Citadel each client must see approaching enemies, diverted troops and timer expiry. On Skyreach each client must see both heroes crossing on separate levels and receive enemy traffic on both roads. Each pair uses the same seed, a 60 Hz virtual display, a 20 Hz simulation, either 100 or 150 ms round trips, variable delay and periodic 125 ms stalls in both directions. The harness compares acknowledgement replay with the same build's clock fallback. When acknowledgements are unavailable, replay across recent turns is limited to one round trip, with a floor of one tick and a cap of 300 ms. It uses real control scheduling, binary deltas, decoding and movement prediction. This is an accelerated simulation. It does not render or contact Fly.io.
+- `npm run stress` runs four local clients through the eighth-wave boss fight on Emberfall Keep, Frostspire Pass, Sunken Citadel, Skyreach Temple and Moonrift Bastion. On Frostspire and Citadel each client must see approaching enemies, diverted troops and timer expiry. On Skyreach each client must see both heroes crossing on separate levels and receive enemy traffic on both roads. Each pair uses the same seed, a 60 Hz virtual display, a 20 Hz simulation, either 100 or 150 ms round trips, variable delay and periodic 125 ms stalls in both directions. The harness compares acknowledgement replay with the same build's clock fallback. When acknowledgements are unavailable, replay across recent turns is limited to one round trip, with a floor of one tick and a cap of 300 ms. It uses real control scheduling, binary deltas, decoding and movement prediction. This is an accelerated simulation. It does not render or contact Fly.io.
 - `errorP95` measures the 95th percentile of the distance between local movement and the replay target before smoothing. `correctionMax` is the largest adjustment after smoothing. The two quantities can differ substantially during a stall. The reported server cost includes simulation, packing and binary encoding. Download estimates exclude transport overhead.
 - With the server running and Chromium installed, run `npm run test:performance` for nine camera positions and a 24-frame pan at 2× zoom with four heroes. The test compares a translated terrain image with a fresh render at the same position. Run `npm run test:combat` for a 180-frame four-hero boss fight and `npm run test:overlay` to verify F2, settings and a compact screen.
 
@@ -447,12 +461,12 @@ For a group of four, start with **one shared vCPU, 512 MB RAM, one Machine**. Th
 
 **Measure after deploying.** Check `fly status --app YOUR_NAME` for one Machine and `fly checks list --app YOUR_NAME` for passing checks. In Fly's Grafana, watch CPU Quota Balance and Throttling, memory, and restarts while testing later waves. A shared vCPU gets 5 ms per 80 ms at baseline plus accumulated burst time. If throttling repeatedly coincides with hitching, try a second shared vCPU on the same Machine or a performance CPU. Restart between matches. Adding replicas requires room-aware routing first.
 
-**Reproduce the benchmarks** with `npm run waves`. It encodes the same seeded six-wave battle three ways, verifying the decoded data against JSON on each step. Four stationary Rangers use automatic fire and a fixed build plan.
+**Reproduce the benchmarks** with `npm run waves`. It encodes the same seeded eight-wave battle three ways, verifying the decoded data against JSON on each step. Four stationary Rangers use automatic fire and a fixed build plan.
 
 | Per player | Full JSON | Byte delta | Compact |
 | --- | ---: | ---: | ---: |
-| Six waves (180.3 seconds of combat) | 4.55 MB | 1.56 MB | 0.46 MB |
-| Wave six average | 32.2 KB/s | 13.1 KB/s | 3.2 KB/s |
+| Eight waves (562.9 seconds of combat) | 16.67 MB | 6.04 MB | 1.71 MB |
+| Wave eight average | 36.0 KB/s | 14.2 KB/s | 3.6 KB/s |
 
 Use `npm run bench` for localhost, `npm run bench:fly` for the live Emberwatch app at `emberwatch.fly.dev`, or `npm run bench -- wss://YOUR_NAME.fly.dev/` for another deployment you control. The benchmark creates its own four-client room, idles for four seconds, plays 15.5 seconds of wave one and disconnects. It can wake a stopped Machine. Run it from the same location before and after a release. Check the reported region and look for `compact: true` after deploying the updated server. Use `BYTE_DELTA=1 npm run bench:fly` to compare the previous format on that same deployment.
 
@@ -480,7 +494,7 @@ Campaign is the default in solo and multiplayer. Finish all six Adventure waves 
 7. Moonrift Bastion
 8. The Ashen Crown
 
-Each Adventure victory also opens **Veteran** (+40% enemy health), **Nightmare** (+95%) and **Endless** on that map. Both harder six-wave modes offer better loot. The difficulty menu marks each victory with a check. Endless has no final wave or completion mark. On the victory screen, **Continue** starts the first unfinished chapter on Adventure, even after replaying an earlier map. The host can also start a harder replay with the same party and room code.
+Each Adventure victory also opens **Veteran** (+40% enemy health), **Nightmare** (+95%) and **Endless** on that map. Both harder eight-wave modes offer better loot. The difficulty menu marks each victory with a check. Endless has no final wave or completion mark. On the victory screen, **Continue** starts the first unfinished chapter on Adventure, even after replaying an earlier map. The host can also start a harder replay with the same party and room code.
 
 Open **Journal** from solo or multiplayer setup to see all 24 campaign victories. Gold stars mark completed difficulties. Choose a star to replay that challenge or a green triangle to attempt an open one. Selecting a cell returns to setup with that map and difficulty selected. Hero, name and room code are preserved.
 
@@ -554,7 +568,7 @@ Ground enemies march 60% faster in Sunfall Vale and Moonrift Bastion and 35% fas
 
 ### Boss encounters in v2.5
 
-Scout wave six with **N** for a map-specific tip. During battle the shrinking gold ring shows when an attack lands. Mint plus signs mark places to stand. Watch for overlapping red strikes even inside these zones. Every hero can use the counters below.
+Scout the boss wave with **N** for a map-specific tip. During battle the shrinking gold ring shows when an attack lands. Mint plus signs mark places to stand. Watch for overlapping red strikes even inside these zones. Every hero can use the counters below.
 
 | Map | How to respond |
 | --- | --- |
@@ -623,7 +637,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Second skill          | B after unlocking or drafting a second skill |
 | Dash and evade        | Shift while moving                                                           |
 | Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
-| Turn a Ballista       | R before placement or Rotate after selecting it                              |
+| Turn a Ballista       | Drag while placing it or drag the built tower. R turns it in 45° steps       |
 | Scout wave            | N during a build phase. Click an active gate button to ping it               |
 | Target priority       | T while inspecting a defense that aims at individual enemies                 |
 | Inspect               | Click a defense to upgrade or repair. Move and sell between waves            |
@@ -699,7 +713,7 @@ Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can spli
 
 ### Saves and rewards
 
-Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. Each sixth wave awards a legendary weapon tied to the map. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
+Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. The boss on wave eight awards a legendary weapon tied to the map. In Endless, you earn one every six waves. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
 
 Open **Armory** in hero selection or press **I** between waves. Select gear in your pack to see exactly which bonuses change after the stat caps. Compare the relic effects as well as the numbers. Your loadout applies to the next wave when you leave the armory.
 

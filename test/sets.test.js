@@ -66,10 +66,10 @@ test("Fine and better nonweapon drops teach regional patterns without changing r
     for (let i = 0; i < 6; i++) distribution[dropPattern(map, (i + 0.5) / 6)]++;
     assert.equal(distribution[patternMaps[map]], 4);
     assert.deepEqual(distribution.slice(1).sort(), [1, 1, 4]);
-    for (let wave = 1; wave <= 6; wave++) {
+    for (let wave = 1; wave <= 8; wave++) {
       const item = loot(wave, 2, map);
       assert.equal(!!patternOf(item), !!item.slot && item.rarity > 0);
-      if (wave === 6) assert.equal(item.origin, map);
+      if (wave === 8) assert.equal(item.origin, map);
     }
   }
   const save = dressed([1]);
@@ -237,7 +237,7 @@ test("Equipment persists across campaign transitions, respects build locks and n
   act(s, p, { op: "loadout", load: { ...load, setCode: 255 } });
   assert.equal(p.setCode, load.setCode);
   act(s, p, { op: "dash" });
-  s.wave = 6;
+  s.wave = 8;
   s.left = 0;
   tick(s, {}, 0.05);
   assert.equal(p.volley, 0);

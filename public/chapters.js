@@ -32,7 +32,7 @@ const book = glyph("M12 6Q8 2 2 4v15q6-2 10 1 4-3 10-1V4Q16 2 12 6Zm0 0v14");
 const star = glyph("m12 2 3 6.5 7 1-5 5 1.2 7L12 18l-6.2 3.5 1.2-7-5-5 7-1Z");
 const play = glyph("M8 5v14l11-7Z");
 const hints = [
-  "Six waves",
+  "Eight waves",
   "40% more enemy health · Awakened relic",
   "95% more enemy health · Awakened relic",
   "Survive as long as possible · Boss every six waves",

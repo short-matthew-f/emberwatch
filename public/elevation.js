@@ -1,5 +1,17 @@
 // Dimensions in world units. Skyreach has two distinct routes at the crossing.
 const features = {
+  0: {
+    perches: [
+      [-18, 0.8],
+      [18, 0.8],
+    ],
+  },
+  2: {
+    perches: [
+      [-19, -10],
+      [19, -10],
+    ],
+  },
   1: {
     trench: { x: 25, half: 1.92, north: -4, south: 9, depth: 1.75, ramp: 3 },
     perches: [

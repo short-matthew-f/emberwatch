@@ -1,3 +1,4 @@
+import { waveCount, bossWave, waveTheme } from "./waves.js";
 import { musicDeck, mood, moods, songs } from "./music.js";
 import { mountWorks, infusionMenu, elementButton } from "./works-ui.js";
 import { mountDiversion } from "./diversion-ui.js";
@@ -98,6 +99,7 @@ import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import { compactDecoder, inputPacket } from "./wire.js";
 import {
   huntTarget,
+  spot,
   priorities,
   beaconTime,
   beaconReward,
@@ -252,6 +254,7 @@ function endPan() {
   game.classList.remove("panning");
 }
 function clear() {
+  endAim();
   endPan();
   keys = {};
   fire = false;
@@ -639,7 +642,8 @@ let selected =
     ) | 0,
   mapId = nextChapter(progress) ?? chapters.at(-1),
   mode = 0;
-let relocating,
+let aimDrag,
+  relocating,
   heading = Math.PI,
   decode,
   retry,
@@ -1467,14 +1471,16 @@ async function begin() {
         send({ op: "priority", id: chosen, mode: +b.dataset.mode });
         return;
       }
+      const tower = s.builds.find((t) => t.id === chosen);
+      if (!tower) return;
       if (b.dataset.op === "move") {
-        relocating = chosen;
-        choice = s.builds.find((v) => v.id === chosen).type;
+        endAim();
+        relocating = tower.id;
+        choice = tower.type;
+        if (choice === 4) heading = tower.heading ?? tower.angle;
         chosen = null;
         return;
       }
-      const tower = s.builds.find((t) => t.id === chosen);
-      if (!tower) return;
       if (b.dataset.op === "infuse")
         return infusionMenu(tower, modal, close, send);
       if (b.dataset.op === "paths") return openTowerPaths(tower);
@@ -1583,6 +1589,7 @@ function send(a) {
   s.fx = [];
 }
 function choose(type) {
+  endAim();
   relocating = null;
   type = heroes[me().hero].kit[type];
   choice = choice === type ? -1 : type;
@@ -1590,6 +1597,7 @@ function choose(type) {
   fire = false;
 }
 function cancel() {
+  endAim();
   relocating = null;
   choice = -1;
   chosen = null;
@@ -1872,7 +1880,10 @@ function updateUI(b, point) {
       .classList.toggle("critical", s.hp <= 300);
   }
   label("#gold", "● " + goldOf(s, p));
-  label("#phase", "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / 6"));
+  label(
+    "#phase",
+    "Wave " + s.wave + (s.mode === 3 ? " / ∞" : " / " + waveCount(s)),
+  );
   const hero = heroes[p.hero],
     branch = specialty(p.hero, p.spec);
   updateMeters(
@@ -1940,11 +1951,12 @@ function updateUI(b, point) {
     "#remaining",
     battle
       ? s.left + s.enemies.length + " enemies"
-      : elite
-        ? elite.name + (s.mode === 2 ? " + Aftershock" : " elite")
-        : s.wave === 3 || (opening(s) && s.wave < 3)
-          ? "Towers break armor"
-          : maps[s.map].name,
+      : (waveTheme(s)?.name ??
+          (elite
+            ? elite.name + (s.mode === 2 ? " + Aftershock" : " elite")
+            : s.wave === 3 || (opening(s) && s.wave < 3)
+              ? "Towers break armor"
+              : maps[s.map].name)),
   );
   if (code) {
     let team =
@@ -2086,6 +2098,7 @@ function updateUI(b, point) {
   const helping = b && s.personal && b.owner !== id;
   const shares = b && !battle && b.contributions ? saleShares(s, b) : null;
   const notes = [];
+  if (b?.type === 4 && !helping) notes.push("Drag the tower to aim");
   if (helping)
     notes.push(
       "Built by " +
@@ -2118,9 +2131,6 @@ function updateUI(b, point) {
       `<div class="maintain" data-sponsor="${b.funding?.id ?? 0}">` +
       upgradeButtons(b, battle, helping ? id : undefined) +
       (helping ? "" : elementButton(b, battle)) +
-      (!helping && b.type === 4
-        ? '<button data-op="rotate">Rotate</button>'
-        : "") +
       (!helping && !battle ? '<button data-op="move">Move</button>' : "") +
       (b.hp < b.max
         ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
@@ -2196,17 +2206,23 @@ function updateUI(b, point) {
                   : !battle && directFire(choice)
                     ? "Mint dashes · clear shot    Red × · blocked"
                     : towers[choice].desc) +
-          (!relocating && s.personal && !slotsLeft(s, p, limit(s))
-            ? s.builds.length >= limit(s)
-              ? " · Team slots full"
-              : " · Slots reserved for teammates"
-            : !relocating && towers[choice].price > goldOf(s, p)
-              ? " · Need " +
-                (towers[choice].price - goldOf(s, p)) +
-                " more gold"
-              : touch
-                ? " · Tap to place"
-                : " · Click to place")
+          (!spot(s, point, relocating)
+            ? " · Blocked · Choose open ground"
+            : !relocating && s.personal && !slotsLeft(s, p, limit(s))
+              ? s.builds.length >= limit(s)
+                ? " · Team slots full"
+                : " · Slots reserved for teammates"
+              : !relocating && towers[choice].price > goldOf(s, p)
+                ? " · Need " +
+                  (towers[choice].price - goldOf(s, p)) +
+                  " more gold"
+                : choice === 4
+                  ? aimDrag
+                    ? " · Release to place"
+                    : " · Drag to aim"
+                  : touch
+                    ? " · Tap to place"
+                    : " · Click to place")
         : danger ||
           (!b && p.deck && "High bridge · Leave by either ramp") ||
           (!b &&
@@ -2250,10 +2266,10 @@ function updateUI(b, point) {
                         : maps[s.map].jumps && !battle
                           ? s.map === 6
                             ? "Guard Ward and Crystal · Optional beacons +20 gold"
-                            : s.wave % 6 === 0
+                            : bossWave(s)
                               ? "Approach each boss to break its shield · Ward first"
                               : "Ward Z · Crystal E · Spire J"
-                          : s.map === 5 && !battle && s.wave % 6 === 0
+                          : s.map === 5 && !battle && bossWave(s)
                             ? "Two bosses · Dodge violet rings together"
                             : s.map === 5 && !battle && s.wave === 1
                               ? "Guard both crystals · Tap a health bar to ping"
@@ -2341,8 +2357,10 @@ function loop(time) {
     begin();
     return;
   }
-  const point = view.pick(mx, my),
-    i = input(point);
+  const cursor = view.pick(mx, my);
+  if (aimDrag) updateAim(cursor);
+  const point = aimDrag && !aimDrag.towerId ? aimDrag.anchor : cursor;
+  const i = input(cursor);
   updatePerf(time);
   acc += Math.min(0.2, (time - last) / 1000);
   last = time;
@@ -2381,9 +2399,11 @@ function loop(time) {
     id,
     choice,
     point,
-    b,
+    b && aimDrag?.towerId === b.id
+      ? { ...b, angle: aimDrag.angle, heading: aimDrag.angle }
+      : b,
     !!ws,
-    heading,
+    aimDrag?.angle ?? heading,
     relocating,
   );
   drawScout(s, id, zoom, time);
@@ -2497,7 +2517,12 @@ window.onkeydown = (e) => {
       armory(me().hero);
     } else $("#heroHud").click();
   }
-  if (k === "r") heading += Math.PI / 4;
+  if (k === "r" && !aimDrag) {
+    const b = s.builds.find((t) => t.id === chosen);
+    if (b?.type === 4 && (!s.personal || b.owner === id))
+      send({ op: "rotate", id: b.id });
+    else if (choice === 4) heading += Math.PI / 4;
+  }
   if (k === "f") {
     const { x, z } = view.pick(mx, my);
     send({ op: "pingMap", x, z });
@@ -2512,7 +2537,58 @@ window.onkeyup = (e) => {
   keys[key] = false;
   if (movementKeys.includes(key)) keyInput();
 };
-game.oncontextmenu = (e) => e.preventDefault();
+// Only the release sends a command. The preview never touches the simulation
+// or the online snapshot. Keep the world anchor fixed even if the camera moves.
+function startAim(e, anchor, tower) {
+  fire = false;
+  aimDrag = {
+    pointerId: e.pointerId,
+    startX: mx,
+    startY: my,
+    anchor: { x: anchor.x, z: anchor.z },
+    towerId: tower?.id,
+    angle: tower?.heading ?? tower?.angle ?? heading,
+    repeated: e.shiftKey,
+    dragged: false,
+  };
+  view.canvas.setPointerCapture(e.pointerId);
+}
+function updateAim(cursor) {
+  const d = aimDrag;
+  if (!d.dragged && Math.hypot(mx - d.startX, my - d.startY) < 6) return;
+  d.dragged = true;
+  if (distance(d.anchor, cursor) > 0.15)
+    d.angle = Math.atan2(cursor.x - d.anchor.x, cursor.z - d.anchor.z);
+}
+function endAim() {
+  if (!aimDrag) return;
+  const { pointerId } = aimDrag;
+  aimDrag = null;
+  if (view?.canvas.hasPointerCapture(pointerId))
+    view.canvas.releasePointerCapture(pointerId);
+}
+function placeAt(point, repeat) {
+  if (!spot(s, point, relocating)) {
+    toast("Choose open ground");
+    return;
+  }
+  send({
+    op: relocating ? "move" : "place",
+    id: relocating,
+    type: choice,
+    x: point.x,
+    z: point.z,
+    heading,
+  });
+  if (!repeat || relocating) cancel();
+}
+game.addEventListener("lostpointercapture", (e) => {
+  if (e.pointerId === aimDrag?.pointerId) endAim();
+});
+game.oncontextmenu = (e) => {
+  e.preventDefault();
+  if (e.button === 2) cancel();
+};
 window.onpointermove = (e) => {
   if (panDrag?.pointerId === e.pointerId) {
     const pos = dragPosition(
@@ -2533,7 +2609,8 @@ game.onpointerdown = (e) => {
     cancel();
     return;
   }
-  if (e.target !== view?.canvas || paused || !s) return;
+  if (e.target !== view?.canvas || paused || !s || aimDrag || disconnected)
+    return;
   if (e.button === 1 || (e.button === 0 && e.altKey)) {
     e.preventDefault();
     if (zoom === 1) setZoom(lastZoom);
@@ -2551,28 +2628,48 @@ game.onpointerdown = (e) => {
   if (e.button !== 0 || panDrag) return;
   mx = e.clientX;
   my = e.clientY;
-  let { x, z } = view.pick(mx, my);
+  const point = view.pick(mx, my);
   if (choice >= 0) {
-    send({
-      op: relocating ? "move" : "place",
-      id: relocating,
-      type: choice,
-      x,
-      z,
-      heading,
-    });
-    if (!e.shiftKey || relocating) cancel();
+    if (choice === 4) startAim(e, point);
+    else placeAt(point, e.shiftKey);
     return;
   }
-  chosen = s.builds.find(
+  const tower = s.builds.find(
     (t) =>
-      distance(t, { x, z }) < 1.02 || distance({ x, z: z + 0.95 }, t) < 0.86,
-  )?.id;
+      distance(t, point) < 1.02 ||
+      distance({ x: point.x, z: point.z + 0.95 }, t) < 0.86,
+  );
+  chosen = tower?.id;
+  if (tower?.type === 4 && (!s.personal || tower.owner === id))
+    startAim(e, tower, tower);
   fire = !chosen;
 };
 window.onpointerup = window.onpointercancel = (e) => {
   if (e.pointerId === panDrag?.pointerId) endPan();
   fire = false;
+  if (e.pointerId !== aimDrag?.pointerId) return;
+  if (
+    e.type === "pointercancel" ||
+    e.button !== 0 ||
+    !s ||
+    paused ||
+    disconnected ||
+    game.hidden
+  ) {
+    endAim();
+    return;
+  }
+  mx = e.clientX;
+  my = e.clientY;
+  updateAim(view.pick(mx, my));
+  const d = aimDrag;
+  endAim();
+  if (d.towerId) {
+    if (d.dragged) send({ op: "rotate", id: d.towerId, heading: d.angle });
+  } else {
+    heading = d.angle;
+    placeAt(d.anchor, d.repeated);
+  }
 };
 
 function renderTray(refresh = false) {

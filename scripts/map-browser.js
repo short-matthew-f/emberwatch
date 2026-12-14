@@ -20,7 +20,7 @@ try {
   for (let i = 0; i < 4; i++)
     join(s, i + 1, ["Nova", "Bran", "Lux", "Mist"][i], { hero: i });
   s.gold = 2000;
-  s.wave = 6;
+  s.wave = 8;
   s.hp = 864;
   s.ward = 329;
   for (const [x, z] of [

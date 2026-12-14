@@ -112,8 +112,8 @@ try {
   await p.evaluate(async () => {
     const { profile, loot } = await import("./campaign.js");
     const save = profile();
-    save.gear[0] = loot(6, 0, 1);
-    save.bag.push(loot(6, 2, 1), loot(1, 0, 1));
+    save.gear[0] = loot(8, 0, 1);
+    save.bag.push(loot(8, 2, 1), loot(1, 0, 1));
     localStorage.emberHero0 = JSON.stringify(save);
   });
   await p.reload();

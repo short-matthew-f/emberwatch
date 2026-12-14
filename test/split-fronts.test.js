@@ -45,7 +45,7 @@ test("Every road is assigned to the base it actually reaches, with distinct trav
         assert.equal(objectiveFor(s, { lane, route: entry.route }), site.point);
         assert.ok(gateDetail(s, lane).includes("<em>" + site.name + "</em>"));
       }
-    s.wave = 6;
+    s.wave = 8;
     assert.equal(
       forecast(s).gates.reduce((n, g) => n + g.types[3], 0),
       id === 7 ? 2 : 1,

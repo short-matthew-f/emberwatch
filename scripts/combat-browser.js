@@ -63,7 +63,7 @@ try {
       const reason = act(s, s.players[owner], { op: "place", type, x, z });
       if (reason) throw Error(reason);
     }
-    s.wave = 6;
+    s.wave = 8;
     for (const u of s.players) act(s, u, { op: "ready" });
     s.next = 100;
     s.fx = [];

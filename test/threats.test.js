@@ -41,7 +41,7 @@ const remote = (s) => unpack(JSON.parse(pack(s)));
 test("Scout shows the right introductions, no extra troops and no rushes with twin bosses", () => {
   for (const s of [fresh(), nightRun(1867), fresh(5), fresh(7)]) {
     join(s, 1, "A");
-    for (const wave of [1, 2, 3, 4, 5, 6]) {
+    for (const wave of s.night ? [1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 8]) {
       s.wave = wave;
       const { gates, total } = forecast(s);
       const count = (type) => gates.reduce((n, g) => n + g.types[type], 0);
@@ -51,7 +51,7 @@ test("Scout shows the right introductions, no extra troops and no rushes with tw
       );
       assert.equal(
         count(CHARGER) > 0,
-        wave >= 2 && !(wave === 6 && [5, 7].includes(s.map)),
+        wave >= 2 && !(wave === 8 && [5, 7].includes(s.map)),
       );
       assert.equal(count(HEXER) > 0, wave >= 4);
       assert.equal(battlePlan(s).includes("Hexer"), wave >= 4);
@@ -64,7 +64,7 @@ test("Free Play twin bosses bring one Hexer, campaign progression brings two", (
     for (const record of [null, Array(8).fill(7)]) {
       const s = fresh(map, 1, record, 0);
       join(s, 1, "A");
-      s.wave = 6;
+      s.wave = 8;
       const count = forecast(s).gates.reduce(
         (total, g) => total + g.types[HEXER],
         0,

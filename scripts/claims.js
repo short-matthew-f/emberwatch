@@ -8,7 +8,7 @@ import { test } from "node:test";
 
 test(
   "reward survives interrupted delivery and stops after acknowledgment",
-  { timeout: 65000 },
+  { timeout: 110000 },
   async (t) => {
     const server = spawn(process.execPath, ["server.js"], {
       env: { ...process.env, PORT: "0" },

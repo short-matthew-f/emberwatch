@@ -1,3 +1,4 @@
+import { waveCount } from "./waves.js";
 import { owned, slotsLeft } from "./economy.js";
 import { sets } from "./sets.js";
 import { artCooldown } from "./arts.js";
@@ -97,8 +98,8 @@ export function mountMeters(hud, touch) {
     if (round !== stamp) {
       round = stamp;
       hud.classList.toggle("fighting", s.phase === "Battle");
-      steps.innerHTML = Array.from({ length: 6 }, (_, i) => {
-        const current = (s.wave - 1) % 6;
+      steps.innerHTML = Array.from({ length: waveCount(s) }, (_, i) => {
+        const current = (s.wave - 1) % waveCount(s);
         return `<i class="${i === current ? "now" : i < current ? "cleared" : ""}"></i>`;
       }).join("");
     }

@@ -14,7 +14,9 @@ test("Gate queues match real spawn ticks, routes, elites and hunts over the wire
     [fresh(3, 1, cleared, 7), 3, 3, false],
     [fresh(7, 2, cleared, 8), 4, 4, true],
     [fresh(6, 2, cleared, 1), 5, 2, false],
-    [fresh(5), 6, 1, false],
+    [fresh(5), 8, 1, false],
+    [fresh(7), 6, 2, false],
+    [fresh(3), 7, 3, false],
     [fresh(4, 3), 12, 3, false],
     [nightRun(4294967295, 3), 4, 2, true],
     [nightRun(123), 1, 1, false],
@@ -59,9 +61,9 @@ test("Gate queues match real spawn ticks, routes, elites and hunts over the wire
 });
 test("Coordinated groups take one road per pair, flank bosses and divide the two objectives", () => {
   for (let map = 0; map < maps.length; map++)
-    for (const wave of [4, 5, 6, 12])
+    for (const wave of [4, 5, 8, 12])
       for (let roll = 0; roll < 9; roll++) {
-        const s = fresh(map, 0, cleared, roll);
+        const s = fresh(map, wave === 12 ? 3 : 0, cleared, roll);
         s.wave = wave;
         join(s, 1, "Guest");
         const { gates } = forecast(s);
@@ -78,12 +80,13 @@ test("Coordinated groups take one road per pair, flank bosses and divide the two
             group === "convoy" ? [2, 5] : [9, 6],
           );
           assert.equal(pair[0].route, pair[1].route);
-          if (maps[map].ward || wave % 6 === 0) assert.notEqual(lane, 1);
+          if (maps[map].ward || wave === 8 || wave === 12)
+            assert.notEqual(lane, 1);
         }
       }
   const s = fresh(7, 2, cleared, 2);
   join(s, 1, "Guest");
-  s.wave = 6;
+  s.wave = 8;
   const html = gateDetail(s, 1);
   assert.match(html, />Ward</);
   assert.match(html, />Crystal</);

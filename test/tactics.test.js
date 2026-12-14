@@ -24,10 +24,10 @@ function room(map = 0, n = 1, hero = 0) {
 test("lane forecast equals scheduled spawns across every map, party size and wave, including Endless", () => {
   for (let map = 0; map < maps.length; map++)
     for (let n = 1; n <= 4; n++)
-      for (const wave of [1, 2, 3, 4, 5, 6, 12, 15]) {
+      for (const wave of [1, 2, 3, 4, 5, 6, 7, 8, 12, 15]) {
         const s = room(map, n);
         s.wave = wave;
-        if (wave > 6) s.mode = 3;
+        if (wave > 8) s.mode = 3;
         const prior = pack(s),
           { total, gates } = forecast(s);
         assert.equal(pack(s), prior);
@@ -46,7 +46,7 @@ test("lane forecast equals scheduled spawns across every map, party size and wav
           observed,
           gates.map((g) => g.types),
         );
-        if (map === 5 && wave % 6 === 0)
+        if (map === 5 && (wave === 8 || wave === 12))
           assert.deepEqual(
             gates.map((g) => g.types[3]),
             [1, 1, 0],

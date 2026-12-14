@@ -1,7 +1,8 @@
-// Deterministic wave-six load. Run four real snapshot decoders and prediction
+// Deterministic boss wave load. Run four real snapshot decoders and prediction
 // timelines against an ordered WebSocket-like link with latency and stalls.
 import assert from "node:assert/strict";
 import { maps } from "../public/campaign.js";
+import { standardWaves } from "../public/waves.js";
 import { diversionOpen, approachingFork } from "../public/diversions.js";
 import { fresh, join, tick, act } from "../public/game.js";
 import {
@@ -26,7 +27,7 @@ function run(map, rtt, acks) {
   let seed = 461;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const state = fresh(map, 0, null, 1);
-  state.wave = 6;
+  state.wave = standardWaves;
   state.gold = 5000;
   const players = Array.from({ length: 4 }, (_, i) => {
     join(state, i + 1, "Player " + i, { hero: i, level: 6, spec: 3 });
@@ -129,7 +130,7 @@ function run(map, rtt, acks) {
     assert.equal(
       act(state, state.players[0], {
         op: "works",
-        wave: 6,
+        wave: state.wave,
         map,
         from: 0,
         choice: 1,
@@ -184,7 +185,7 @@ function run(map, rtt, acks) {
     queue.push({ time: Math.max(queue.at(-1)?.time ?? 0, now + delay), item });
   };
   // Integer substeps at 60 renders per second. Only the server advances time.
-  for (let f = 0; f < 60 * 90 && state.phase === "Battle"; f++) {
+  for (let f = 0; f < 60 * 180 && state.phase === "Battle"; f++) {
     const now = (f * 1000) / 60;
     for (const c of players) {
       const direction = Math.floor(f / 41 + c.id) % 4;

@@ -85,13 +85,13 @@ test("overflow respects locks, protects a new relic and recycles one item exactl
     locked: true,
   }));
   save.bag[2].locked = false;
-  const drop = loot(6, 0, 2);
+  const drop = loot(8, 0, 2);
   assert.deepEqual(grant(save, drop, 6), { shards: 2, stored: true });
   assert.equal(save.bag.length, packSize);
   assert.equal(save.bag[0].origin, 2);
   assert.ok(save.bag[0].locked);
   const prev = save.bag.slice();
-  assert.deepEqual(grant(save, loot(6, 0, 4), 6), { shards: 8, stored: false });
+  assert.deepEqual(grant(save, loot(8, 0, 4), 8), { shards: 8, stored: false });
   assert.deepEqual(save.bag, prev);
   save.shards = 20;
   assert.equal(craft(save, 0, 2), null);
@@ -122,7 +122,7 @@ test("older saves keep their Keep relic, new saves preserve the forge and reject
   s.shards = 30;
   const item = craft(s, 3, 2);
   temper(s, item);
-  grant(s, loot(6, 0, 7), 6);
+  grant(s, loot(8, 0, 7), 8);
   const round = restore(JSON.stringify(data))[0];
   assert.deepEqual(round.gear[3], item);
   assert.equal(round.shards, 15);
@@ -144,7 +144,7 @@ test("all eight boss drops work on every hero, through retries and solo checkpoi
     for (const map of maps.keys()) {
       const saves = heroes.map(() => profile());
       const save = saves[hero];
-      grant(save, loot(6, 1, map), 6);
+      grant(save, loot(8, 1, map), 8);
       const load = kit(hero, save);
       assert.equal(load.origin, map);
       const s = fresh(map, 1);
