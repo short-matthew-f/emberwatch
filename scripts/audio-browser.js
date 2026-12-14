@@ -56,6 +56,9 @@ try {
     test.mix.play("arrival");
     const arrival = test.mix.stats();
     test.mix.clear();
+    for (let i = 0; i < 100; i++) test.mix.play("armor");
+    const armor = test.mix.stats();
+    test.mix.clear();
     test.mix.visibility(true);
     test.mix.play("arrow");
     const hidden = test.mix.stats();
@@ -66,7 +69,7 @@ try {
     const local = test.mix.stats();
     test.mix.clear();
     const cleared = test.mix.stats();
-    const summary = { audio, arrival, hidden, spam, local, cleared };
+    const summary = { audio, arrival, armor, hidden, spam, local, cleared };
     if (!cues) return summary;
     const film = create(9);
     await film.mix.ready;
@@ -96,6 +99,7 @@ try {
   assert.ok(ll > 2 * rl && rr > 2 * lr && rl > 0 && lr > 0);
   assert.ok(common < 0.0001 && legendary > 0.002);
   assert.equal(result.arrival.voices, 2);
+  assert.equal(result.armor.voices, 2);
   assert.equal(result.hidden.voices, 0);
   assert.equal(result.spam.voices, 1);
   assert.equal(result.local.voices, 2);

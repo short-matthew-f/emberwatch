@@ -6,16 +6,18 @@ export function walk(m, o, dt, time, travel, reduced) {
   const hovering = o.type === 6 || o.type === 11;
   const heavy = o.type === 2 || o.type === 3;
   const runner = o.type === 1 || o.type === 10;
+  const held = !reduced && time < m.holdUntil;
   const delta = Math.atan2(
     Math.sin(o.angle - body.rotation.y),
     Math.cos(o.angle - body.rotation.y),
   );
-  const ease = 1 - Math.exp(-dt * 17);
+  const ease = held ? 0 : 1 - Math.exp(-dt * 17);
   body.rotation.y +=
-    delta * (reduced || !m.pose ? 1 : heavy ? 1 - Math.exp(-dt * 7) : ease);
+    delta *
+    (reduced || !m.pose ? 1 : held ? 0 : heavy ? 1 - Math.exp(-dt * 7) : ease);
   m.pose = true;
   const frozen = reduced || o.stun > 0;
-  const step = frozen || travel > 2 ? 0 : travel;
+  const step = frozen || held || travel > 2 ? 0 : travel;
   m.stride =
     (m.stride ?? o.id * 2.4) + step * (runner ? 4.8 : heavy ? 2.65 : 3.95);
   m.weight = frozen
@@ -24,7 +26,7 @@ export function walk(m, o, dt, time, travel, reduced) {
       (Math.min(1, step / (dt * 1.35 || 1)) - (m.weight ?? 0)) * ease;
   const weight = m.weight;
   const gait = Math.sin(m.stride) * weight;
-  const lift = frozen ? 0 : Math.sin(time * 0.0044 + o.id);
+  const lift = frozen ? 0 : Math.sin((held ? m.hurt : time) * 0.0044 + o.id);
   body.rotation.z +=
     gait * (heavy ? 0.075 : 0.048) -
     Math.max(-0.28, Math.min(0.28, delta)) * 0.57 * weight;
@@ -54,8 +56,17 @@ export function fall(m, t) {
   const ghost = m.type === 6 || m.type === 11;
   const flying = m.type === 7;
   const heavy = m.type === 2 || m.type === 3;
-  const ease = 1 - (1 - t) ** 2;
-  const drift = ghost ? 0 : heavy ? 0.27 : flying ? 1.12 : 0.53;
+  const flight = Math.min(1, t / 0.64);
+  const ease = 1 - (1 - flight) ** 2;
+  const drift = ghost
+    ? 0
+    : heavy
+      ? 0.34
+      : flying
+        ? 1.12
+        : m.contact?.critical
+          ? 1.23
+          : 0.78;
   const angle = m.direction ?? m.yaw;
   s.position.x = m.x + Math.sin(angle) * drift * ease;
   s.position.z = m.z + Math.cos(angle) * drift * ease;
@@ -65,13 +76,22 @@ export function fall(m, t) {
     body.rotation.y = m.yaw + 3 * t;
     s.scale.set(1 - t, 1 + t * 0.4 - 1.4 * t ** 3, 1 - t);
   } else {
-    const shrink = 1 - Math.max(0, (t - 0.55) / 0.45) ** 2;
+    const shrink = 1 - Math.max(0, (t - 0.7) / 0.3) ** 2;
     s.scale.setScalar(shrink);
+    const bounce = Math.max(0, 1 - ((t - 0.72) / 0.08) ** 2);
     body.position.y =
-      Math.max(0, m.height - (flying ? 1.65 : 0.5) * t * t * 2) +
-      (heavy ? 0.13 : 0.42) * 4 * t * (1 - t);
-    body.rotation.x = (heavy ? 1.45 : 0.88) * ease;
-    body.rotation.z = (flying ? 3.1 : heavy ? 0.5 : 1.56) * turn;
+      m.height * (1 - flight ** 2) +
+      (heavy ? 0.09 : 0.45) * 4 * flight * (1 - flight) +
+      bounce * (heavy ? 0.04 : 0.12);
+    // Tip around an axis perpendicular to the blow. Large enemies buckle
+    // first, then topple quickly once their weight passes their feet.
+    const tilt = (heavy ? flight ** 2 : ease) * 1.47 - bounce * 0.12;
+    body.rotation.order = "YXZ";
+    body.rotation.x = m.pitch * (1 - ease) + Math.cos(angle - m.yaw) * tilt;
+    body.rotation.z =
+      m.roll * (1 - ease) -
+      Math.sin(angle - m.yaw) * tilt +
+      (flying ? turn * 3.1 : 0);
   }
 }
 
@@ -166,19 +186,34 @@ export function strike(
 }
 
 export function recoil(body, o, { load, strike, spent }) {
-  const { crown, thrower, limbs, stone } = body.userData;
+  const { crown, thrower, limbs, bolt, flame, forks, stone } = body.userData;
   if (crown) {
     const mechanical = limbs || o.type === 1 || o.type === 8;
     crown.position.y = mechanical ? 0.04 * load : 0.36 * load - 0.12 * strike;
     crown.position.z = mechanical ? -0.44 * strike : 0;
     crown.rotation.x = mechanical ? -0.12 * strike : 0;
     crown.rotation.y = mechanical ? 0 : load * 1.18 - strike * 0.58;
-    if (limbs)
-      for (const limb of limbs)
-        limb.rotation.y =
-          limb.userData.side * (0.57 + 0.44 * load - 0.38 * strike);
-    else if (!mechanical)
+    if (limbs) {
+      const nock = -0.21 - 0.82 * load + 0.47 * strike;
+      bolt.visible = !spent;
+      bolt.position.z = nock;
+      for (const limb of limbs) {
+        const { side, reach, cord } = limb.userData;
+        const bend = 0.46 + 0.41 * load - 0.28 * strike;
+        limb.rotation.y = side * bend;
+        const dx = side * Math.cos(bend) * reach;
+        const dz = limb.position.z - Math.sin(bend) * reach - nock;
+        cord.position.x = dx / 2;
+        cord.position.z = nock + dz / 2;
+        cord.rotation.y = -Math.atan2(dz, dx);
+        cord.scale.x = Math.hypot(dx, dz);
+      }
+    } else if (flame) {
+      flame.scale.y = 0.23 + load * 0.91 + strike * 1.32;
+      flame.scale.x = flame.scale.z = 0.68 + load * 0.23;
+    } else if (!mechanical)
       crown.scale.setScalar(1 + 0.14 * load - 0.09 * strike);
+    if (forks) forks.scale.x = 1 - 0.24 * load + 0.3 * strike;
   } else if (thrower) {
     thrower.rotation.x = -0.58 * load + 1.6 * strike;
     stone.visible = !spent;
@@ -213,13 +248,19 @@ export function enemyPose(m, o, attack, warning, time, reduced) {
     }
   // Resist small hits, buckle under large ones. Project world-space
   // momentum onto the target's pitch and roll axes.
-  const age = time - m.hurt;
+  const age = Math.max(0, time - (m.holdUntil ?? m.hurt));
   const power = heavy
     ? Math.min(boss ? 0.39 : 0.87, 0.08 + m.force / (boss ? 270 : 90))
     : 1;
-  if (!reduced && age >= 0 && age < 230) {
-    const kick = power * (1 - age / 230) ** 2;
+  body.position.x = body.position.z = 0;
+  if (!reduced && time >= m.hurt && age < 230) {
+    const kick = power * (m.critical ? 1.48 : 1) * (1 - age / 230) ** 2;
     const angle = (m.direction ?? body.rotation.y + Math.PI) - body.rotation.y;
+    if (m.direction != null) {
+      const distance = kick * (heavy ? 0.1 : m.critical ? 0.25 : 0.1);
+      body.position.x = Math.sin(m.direction) * distance;
+      body.position.z = Math.cos(m.direction) * distance;
+    }
     body.rotation.x += 0.42 * kick * Math.cos(angle);
     body.rotation.z -= 0.39 * kick * Math.sin(angle);
     body.position.y += kick * (heavy ? -0.19 : 0.19);

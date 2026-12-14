@@ -148,19 +148,22 @@ export function battleFX(scene) {
     const shot = f.tx != null && kind !== "sweep";
     const distance = shot ? Math.hypot(f.x - f.tx, f.z - f.tz) : 0;
     const flight = flightTime(kind, distance);
-    const duration = boss
-      ? 900
-      : kind === "ultimate"
-        ? 570
-        : beam
-          ? 205
-          : shot
-            ? flight + 148
-            : kind === "sweep"
-              ? 265
-              : kind === "critical"
-                ? 235
-                : 370;
+    const duration =
+      kind === "charge"
+        ? f.wind + 100
+        : boss
+          ? 900
+          : kind === "ultimate"
+            ? 570
+            : beam
+              ? 205
+              : shot
+                ? flight + 148
+                : kind === "sweep"
+                  ? 265
+                  : kind === "critical"
+                    ? 235
+                    : 370;
     events.push({
       kind,
       f,
@@ -207,6 +210,44 @@ export function battleFX(scene) {
     const { kind: k, tint: c, f, flight, boss } = e;
     const t = age / e.duration,
       u = 1 - t;
+    if (k === "charge") {
+      if (reduced) return;
+      const { x, y, z, arc, wind, angle, height } = f;
+      const load = Math.min(1, age / wind);
+      const energy = age < wind ? load : 1 - (age - wind) / 100;
+      const Y = y + height * (arc ? 2.5 : 2.1);
+      const dx = Math.sin(angle),
+        dz = Math.cos(angle);
+      if (arc) {
+        glow(0xc983ff, x, Y, z, 3.5 * energy, 1.7);
+        if (!low && age < wind) {
+          const spread = 0.85 - load * 0.2;
+          const lift = 0.39 * Math.sin(age * 0.11);
+          for (const s of [-1, 1]) {
+            const X = x + s * dz * spread,
+              Z = z - s * dx * spread;
+            const mx = (x + X) / 2,
+              mz = (z + Z) / 2;
+            segment(0xf5ddff, X, Y, Z, mx, Y + s * lift, mz, 0.08);
+            segment(
+              0xcc87ff,
+              mx,
+              Y + s * lift,
+              mz,
+              x,
+              Y + load * 0.32,
+              z,
+              0.07,
+            );
+          }
+        }
+      } else {
+        const reach = age < wind ? 1 : 1.45;
+        glow(0xff6018, x, Y, z, 3.6 * energy, 1.7);
+        glow(0xffdb61, x + reach * dx, Y, z + reach * dz, 2.6 * energy, 2.1);
+      }
+      return;
+    }
     // Stop tracking at contact so the burst stays where the shot landed.
     if (f.follow) {
       f.tx = f.follow.x;
@@ -377,11 +418,12 @@ export function battleFX(scene) {
       glow(c, x + r * Math.sin(a), 1, z + r * Math.cos(a), 2 * u, 1.6);
       return;
     }
-    if (k === "clash") {
+    if (k === "clash" || k === "armor") {
       const v = Math.min(1, age / 180);
       if (v >= 1) return;
-      glow(0xffeca5, x, 1, z, 3.7 * (1 - v) ** 2, 2);
-      sparks(x, 1, z, v, 0xffc359, low ? 3 : 8, 1.65, 0.94);
+      const h = (f.y || 0) + 1;
+      glow(k === "armor" ? 0xc3eaff : 0xffeca5, x, h, z, 3.7 * (1 - v) ** 2, 2);
+      sparks(x, h, z, v, 0xffc359, low ? 3 : 8, 1.65, 0.94);
       return;
     }
     if (k === "critical" || k === "hurt" || k === "vanish") {
@@ -459,13 +501,36 @@ export function battleFX(scene) {
         if (boss || cast) glow(c, X, 0.24 + height, Z, 1.55 * u, 0.85);
       }
   }
-  function draw(now) {
+  function draw(now, marks) {
     for (const m of batches) m.count = 0;
     for (let i = events.length - 1; i >= 0; i--) {
       const e = events[i],
         age = now - e.now;
       if (age >= e.duration) events.splice(i, 1);
       else if (age >= 0) render(e, age);
+    }
+    // Spend only spare particle capacity on cooling embers.
+    if (!reduced && !low && marks) {
+      for (const m of marks) {
+        const t = (now - m.heat) / 3700;
+        if (t < 0 || t >= 1) continue;
+        glow(0xff5c16, m.x, m.y + 0.19, m.z, 1.85 * m.radius, (1 - t) ** 2);
+        for (let i = 0; i < 3; i++) {
+          const a = m.x + i * 2.4;
+          const lift = (t * 3 + i / 3) % 1;
+          const w = 0.12 * (1 - t) * (1 - lift);
+          piece(
+            shard,
+            0xffac39,
+            m.x + 0.48 * Math.cos(a),
+            m.y + 0.12 + lift * lift,
+            m.z + 0.48 * Math.sin(a),
+            w,
+            w * 1.7,
+            w,
+          );
+        }
+      }
     }
     for (const m of batches) uploadInstances(m);
   }

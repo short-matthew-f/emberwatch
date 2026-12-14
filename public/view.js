@@ -49,6 +49,7 @@ import {
 } from "./encounters.js";
 import { variants, huntRadius } from "./difficulty.js";
 import { battleFX } from "./battle-fx.js";
+import { battleScars } from "./scars.js";
 import {
   reactions,
   combatCue,
@@ -1053,6 +1054,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
 
   const portals = [];
   const paved = new Set();
+  // The road lies flush with the ground. Keep the decagonal footprint and
+  // both paving heights without submitting the sides and underside of each tile.
+  const paving = new T.CircleGeometry(0.5, 10, Math.PI / 2).rotateX(
+    -Math.PI / 2,
+  );
+  shapes.set("paving", paving);
   for (const [route, path] of paths.entries()) {
     for (let i = 1; i < path.length; i++) {
       const edge = path[i - 1].join(",") + ";" + path[i].join(",");
@@ -1081,18 +1088,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
           roadZ < 4.6
         )
           continue;
-        cyl(
+        const rimWidth = 3.5 + rand() * 0.35,
+          width = 3.13 + rand() * 0.3;
+        mesh(
           g,
+          paving,
           palette(biome.road, 0.63),
           0,
-          0.016,
+          0.026,
           j,
-          3.5 + rand() * 0.35,
+          rimWidth,
           0.02,
-          1,
-          10,
+          rimWidth,
         );
-        cyl(g, biome.road, 0, 0.031, j, 3.13 + rand() * 0.3, 0.02, 1, 10);
+        mesh(g, paving, biome.road, 0, 0.041, j, width, 0.02, width);
         for (let k of [-1, 1]) {
           if (rand() < 0.6) {
             // Keep loose stones off the approach and out of the junction.
@@ -2355,17 +2364,91 @@ export function createView(root, mapId = 0, sound = () => {}) {
       cyl(g, iron, 0, 1.21, 0, 1.68, 0.36);
       cyl(g, gold, 0, 1.42, 0, 1.56, 0.11);
       const crown = (g.userData.crown = group(g));
-      mesh(crown, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
-      if ([0, 4].includes(b.type))
+      const core = mesh(crown, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
+      if ([0, 4].includes(b.type)) {
+        // Keep the rail and the limbs above the socket so the draw reads
+        // from the steep play camera, including when aiming down-screen.
+        core.scale.set(0.9, 0.8, 0.9);
+        core.position.y = 1.62;
+        const reach = b.type === 4 ? 1.42 : 1.12;
+        box(crown, iron, 0, 1.95, 0.12, 0.42, 0.22, 2.18);
+        if (b.type === 4)
+          for (const side of [-1, 1])
+            box(crown, gold, side * 0.24, 2.03, -0.48, 0.12, 0.19, 1.21);
+        const bolt = (g.userData.bolt = group(crown, 0, 2.18, 0));
+        box(bolt, "#ffedba", 0, 0, 0.59, 0.095, 0.095, 1.25);
+        mesh(bolt, gem, "#ffbd42", 0, 0, 1.32, 0.33, 0.26, 0.61);
         for (let k of [-1, 1]) {
-          const limb = group(crown, 0, 1.69, 0.56);
-          limb.userData.side = k;
+          const limb = group(crown, 0, 2.09, 0.61);
+          const cord = box(crown, "#fff0bd", 0, 2.15, 0, 1, 0.052, 0.052);
+          limb.userData = { side: k, reach, cord };
           (g.userData.limbs ??= []).push(limb);
-          box(limb, wood, k * 0.55, 0, 0, 1.22, 0.23, 0.24);
-          box(limb, gold, k * 1.11, 0, 0, 0.15, 0.28, 0.28);
+          box(limb, wood, (k * reach) / 2, 0, 0, reach, 0.23, 0.24);
+          box(limb, gold, k * reach, 0, 0, 0.18, 0.28, 0.32);
+          if (b.level >= 3)
+            box(
+              limb,
+              b.level === 5 ? gold : stone,
+              k * reach * 0.44,
+              0.04,
+              0.19,
+              reach * 0.81,
+              0.26,
+              0.17,
+            );
         }
-      if ([1, 8].includes(b.type))
-        cyl(crown, iron, 0, 1.86, 0.51, 0.78, 1.22, 1.15).rotation.x = 1.19;
+        recoil(g, b, pose(null));
+      }
+      if ([1, 8].includes(b.type)) {
+        const pipe = group(crown, 0, 1.86, 0.51);
+        pipe.rotation.x = 1.19;
+        if (b.type === 8) {
+          // A forked tail distinguishes Comet from the shorter Blaze.
+          for (const side of [-1, 1]) {
+            const fin = mesh(
+              crown,
+              gem,
+              "#ff985c",
+              side * 0.54,
+              2.12,
+              -0.42,
+              0.38,
+              0.53,
+              1.49,
+            );
+            fin.rotation.y = -side * 0.44;
+            fin.rotation.x = 0.39;
+          }
+        }
+        cyl(pipe, iron, 0, 0, 0, 0.78, 1.22, 1.15);
+        cyl(pipe, b.level >= 3 ? gold : stone, 0, 0.56, 0, 1.02, 0.23);
+        g.userData.flame = mesh(
+          pipe,
+          gem,
+          "#ff8239",
+          0,
+          0.68,
+          0,
+          0.68,
+          0.23,
+          0.68,
+        );
+        if (b.level >= 3)
+          for (const side of [-1, 1])
+            box(pipe, gold, side * 0.48, 0, 0, 0.18, 0.99, 0.45);
+      }
+      if (b.type === 7) {
+        const forks = (g.userData.forks = group(g, 0, 1.48, 0));
+        for (const side of [-1, 1]) {
+          const prong = group(forks, 0.53 * side, 0, 0);
+          prong.rotation.z = -0.32 * side;
+          box(prong, iron, 0, 0.43, 0, 0.24, 1.03, 0.27);
+          mesh(prong, gem, "#e5bdff", 0, 1, 0, 0.37, 0.54, 0.37);
+          if (b.level >= 3)
+            for (const y of [0.4, 0.66])
+              box(prong, gold, 0, y, 0, 0.44, 0.12, 0.44);
+        }
+      }
       if ([2, 9, 12].includes(b.type))
         ring(crown, "#cfffff", 0, 1.9, 0, 0.85, 0.09);
     }
@@ -2405,10 +2488,15 @@ export function createView(root, mapId = 0, sound = () => {}) {
   const actors = batchActors(scene, materials);
   const models = new Map(),
     dying = [],
+    scars = battleScars(scene, biome),
     particles = battleFX(scene);
   const systemMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let settings,
+    localHero,
+    lastPhase,
+    lastWave,
     shakeEffect,
+    lastCritical = -Infinity,
     lastShake = -Infinity,
     bannerTimer;
   const banner = document.createElement("div");
@@ -2436,9 +2524,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
     shakeEffect = canvas.animate(
       [
         { transform: "translate(0,0)" },
-        { transform: "translate(" + force + "px,-2px)" },
-        { transform: "translate(" + -force * 0.8 + "px,1px)" },
-        { transform: "translate(1px,0)" },
+        { transform: `translate(${force}px,${-force * 0.72}px)` },
+        { transform: `translate(${-force * 0.8}px,${force * 0.4}px)` },
+        { transform: `translate(${force * 0.3}px,0)` },
         { transform: "none" },
       ],
       { duration: 160 },
@@ -2590,7 +2678,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
             shot.radius = f.r;
             areas.push({ x: f.x, z: f.z, r: f.r, at: shot.at });
           }
-          if (primary) f.follow = shot.target?.g.position;
+          if (primary) {
+            f.follow = shot.target?.g.position;
+            if (kind === "critical" && shot.target?.contact) {
+              shot.target.contact.critical = true;
+              f.local = shot.source === localHero;
+            }
+          }
           schedule(shot.at, kind, f, cue);
           return;
         }
@@ -2605,6 +2699,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
         if (m) {
           m.fired = time;
           m.plan = plan;
+          if (m.body.userData.flame || m.body.userData.forks)
+            particles.emit(
+              "charge",
+              {
+                x: f.x,
+                z: f.z,
+                y: f.y,
+                angle: f.angle,
+                height: m.body.scale.y,
+                wind: plan.wind,
+                arc: !!m.body.userData.forks,
+              },
+              time,
+            );
         }
         const at = time + plan.contact;
         if (!line) {
@@ -2616,7 +2724,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
           target.contact = { at, angle: f.angle };
           f.follow = target.g.position;
           const impact = { x: f.tx, z: f.tz, y: f.ty, follow: f.follow };
-          if (
+          if (target.body.userData.shell?.visible || target.type === 3)
+            schedule(at, "armor", impact, cue);
+          else if (
             sweep ||
             cue.hero === 5 ||
             kind === "arrow" ||
@@ -2652,7 +2762,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
         lastReaction.set(f.color, time);
         particles.emit("reaction", { ...f, r: 1.42 }, time);
       }
-      if (kind === "critical") particles.emit(kind, f, time);
+      if (kind === "critical") {
+        particles.emit(kind, f, time);
+        if (f.local && time - lastCritical > 800) {
+          lastCritical = time;
+          shake(Math.min(1.9, 0.85 + f.num / 130));
+        }
+      }
       if (labels.childElementCount >= (settings.reduced ? 10 : 28)) return;
       const at = new T.Vector3(f.x, 1.72 + f.y, f.z).project(camera);
       const el = document.createElement("b");
@@ -2673,11 +2789,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
     }
     if (kind === "ultimate" || kind === "impact")
       shake(kind === "impact" ? 2 : 2.5);
+    if (kind === "blast" || kind === "impact" || kind === "meteor")
+      scars.stamp(f.x, f.z, f.y, Math.min(1.85, 0.7 + f.r * 0.34), true, time);
     particles.emit(kind, f, time, f.angle, cue.tower >= 0);
   }
   let warned = false;
   function clearCombat() {
     warned = false;
+    lastWave = lastPhase = undefined;
+    lastShake = lastCritical = -Infinity;
+    scars.clear();
     pending.length = 0;
     areas.length = 0;
     shot = null;
@@ -3060,6 +3181,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
     seal;
   function draw(s, id, type, point, selected, online, heading, relocating) {
     renderer.info.reset();
+    if (
+      s.wave < lastWave ||
+      ((lastPhase === "Victory" || lastPhase === "Defeat") &&
+        (s.phase === "Build" || s.phase === "Battle"))
+    )
+      clearCombat();
+    const fought = lastPhase === "Battle";
+    lastPhase = s.phase;
+    lastWave = s.wave;
+    localHero = "p" + id;
     const time = performance.now(),
       active = new Set(),
       me = s.players.find((p) => p.id === id);
@@ -3328,6 +3459,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
             element: o.element,
             kind: listKind(o),
             mob,
+            tower,
             type: o.type,
             side: o.id % 2 ? 1 : -1,
             upgradeAt: upgraded ? time : -Infinity,
@@ -3497,6 +3629,40 @@ export function createView(root, mapId = 0, sound = () => {}) {
           if (o.dead) body.position.y = 0.1;
         }
         if (tower) {
+          // Attach chipped masonry to the base so it stays on the visible
+          // side when the turret turns. Repairs clear the lean and chips.
+          const wear = isTrap(o.type)
+            ? 0
+            : Math.max(0, 1 - (1.6 * o.hp) / o.max);
+          body.rotation.z = m.side * wear * 0.19;
+          if (wear && !m.fracture) {
+            const damage = (m.fracture = group(g));
+            for (const side of [-1, 1]) {
+              const chip = box(
+                damage,
+                "#281e28",
+                side * 0.37,
+                0.56,
+                0.73,
+                0.15,
+                0.92,
+                0.27,
+              );
+              chip.rotation.z = side * 0.53;
+              mesh(
+                damage,
+                gem,
+                "#ff7534",
+                side * 0.6,
+                0.28,
+                0.8,
+                0.24,
+                0.33,
+                0.24,
+              );
+            }
+          }
+          if (m.fracture) m.fracture.visible = wear > 0;
           body.scale.y = o.delay > 0 ? Math.max(0.1, 1 - o.delay / 1.5) : 1;
           const surge = settings.reduced
             ? 0
@@ -3504,7 +3670,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
           body.scale.y *=
             1 + 0.055 * (o.level - 1) + 0.29 * surge * Math.sin(surge * 8);
           body.position.y += surge * 0.36 * Math.sin(surge * Math.PI);
-          bar.position.y = 2.91 + 0.12 * (o.level - 1);
+          // Keep the health bar against the near edge of the foundation.
+          // The moving crown can otherwise cover it or point at another tower.
+          if (body.userData.crown) bar.position.set(0, 0.48, 1.57);
+          else bar.position.y = 2.91 + 0.12 * (o.level - 1);
           recoil(body, o, motionPose);
           const pet = body.userData.pet;
           if (pet && o.pet) {
@@ -3571,11 +3740,23 @@ export function createView(root, mapId = 0, sound = () => {}) {
     if (notices.length) announce(notices);
     for (let [key, m] of models)
       if (!active.has(key)) {
+        if (m.tower && fought && !isTrap(m.type)) {
+          const { x, y, z } = m.g.position;
+          scars.stamp(x, z, y, 1.36, false, time);
+          if (!settings.reduced)
+            particles.emit(
+              "scatter",
+              { x, y, z, r: 1.15, color: 0xc59c72 },
+              time,
+            );
+        }
         if (m.mob && !settings.reduced && dying.length < 14) {
           if (m.tether) m.tether.visible = false;
           if (m.rush) m.rush.visible = false;
           m.contact ??= areaContact(m);
           m.death = Math.max(time, m.contact?.at ?? time);
+          m.collapse =
+            m.death + (m.type === 3 ? 95 : m.contact?.critical ? 74 : 42);
           m.direction = m.contact?.angle ?? m.direction;
           particles.emit(
             "scatter",
@@ -3592,6 +3773,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
           m.z = m.g.position.z;
           m.height = m.body.position.y;
           m.yaw = m.body.rotation.y;
+          m.pitch = m.body.rotation.x;
+          m.roll = m.body.rotation.z;
           if (m.banner) m.banner.visible = false;
           if (m.guard) m.guard.visible = false;
           if (m.opening) m.opening.visible = false;
@@ -3602,18 +3785,29 @@ export function createView(root, mapId = 0, sound = () => {}) {
     areas.length = 0;
     for (let i = dying.length - 1; i >= 0; i--) {
       const m = dying[i],
-        t = (time - m.death) / (m.type === 3 ? 720 : m.type === 2 ? 520 : 420);
+        t =
+          (time - m.collapse) / (m.type === 3 ? 720 : m.type === 2 ? 520 : 420);
+      if (time >= m.death) m.bar.visible = false;
+      if (t >= 0.64 && !m.landed && (m.type === 3 || m.type === 2)) {
+        m.landed = true;
+        const boss = m.type === 3;
+        const { x, y, z } = m.g.position;
+        scars.stamp(x, z, y, boss ? 2.35 : 1, false, time);
+        if (t < 1 && !settings.reduced) {
+          sound(boss ? "crush" : "tread", { x, z });
+          if (boss) shake(3.4);
+        }
+      }
       if (t >= 1 || settings.reduced) {
         m.g.removeFromParent();
         dying.splice(i, 1);
       } else {
         if (t >= 0) {
-          m.bar.visible = false;
           fall(m, t);
         }
       }
     }
-    particles.draw(time);
+    particles.draw(time, scars.marks);
     const marked =
       selected?.target && s.enemies.find((e) => e.id === selected.target);
     lockOn.visible = !!marked;
@@ -3697,6 +3891,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     effectStats: () => ({
       ...particles.stats(),
       dying: dying.length,
+      scars: scars.marks.length,
       reduced: settings.reduced,
       shake: settings.shake,
     }),
@@ -3704,6 +3899,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       systemMotion.removeEventListener("change", preferences);
       clearCombat();
       particles.dispose();
+      scars.dispose();
       scene.traverse((m) => {
         if (m.isInstancedMesh) m.dispose();
       });

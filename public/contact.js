@@ -63,7 +63,12 @@ export function health(m, hp, time, reduced) {
   }
   if (delta > 0) {
     const due = hit?.at ?? time;
-    (m.hits ??= []).push({ due, delta, angle: hit?.angle });
+    (m.hits ??= []).push({
+      due,
+      delta,
+      angle: hit?.angle,
+      critical: hit?.critical,
+    });
   }
   if (delta < 0) m.shownHp += -delta;
   if (!m.hits?.length) return;
@@ -71,9 +76,18 @@ export function health(m, hp, time, reduced) {
     const h = m.hits[i];
     if (time < h.due) continue;
     m.shownHp -= h.delta;
-    m.hurt = h.due;
-    m.force = h.delta;
-    m.direction = h.angle;
+    // Several attacks can arrive on the same render frame. Keep the latest
+    // reaction, and let a critical keep its short contact pose through chip hits.
+    if (
+      h.due >= (m.hurt ?? -Infinity) &&
+      (h.critical || h.due >= (m.holdUntil ?? -Infinity))
+    ) {
+      m.hurt = h.due;
+      m.holdUntil = h.due + (h.critical ? 58 : 0);
+      m.force = h.delta;
+      m.direction = h.angle;
+      m.critical = !!h.critical;
+    }
     m.hits.splice(i, 1);
   }
   if (!m.hits.length) m.shownHp = hp;

@@ -24,6 +24,7 @@ export function spatialMix(event, listener) {
 const voices = {
   arrow: ["bow", 0.28, 0.16],
   thud: ["hit", 0.23, 0.13, 1.12],
+  armor: ["hit", 0.54, 0.24, 0.65],
   tread: ["hit", 0.31, 0.36, 0.48],
   crush: ["hit", 0.74, 0.22, 0.63],
   shatter: ["frost", 0.59, 0.28, 1.55],
@@ -279,6 +280,7 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
       if (kind === "cart" || kind === "impact")
         layer("blade", 0.22, 0.68, 0.06);
       if (kind === "crush") layer("blade", 0.29, 0.78, 0.012);
+      if (kind === "armor") layer("blade", 0.28, 1.26, 0.016);
       if (kind === "shatter") layer("bell", 0.18, 1.68);
       if (kind === "steam") layer("burst", 0.28, 1.32, 0.05);
       layer(

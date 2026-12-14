@@ -160,9 +160,37 @@ try {
       draw(s);
       const economy = view.effectStats();
       const consumed = window.cues.length;
+      // Start a clean match on the same map. Repeated blasts should reuse
+      // a patch, with no live particles left once the ground cools.
       view.clearCombat();
+      localStorage.graphics = "2";
+      view.preferences();
+      const arena = fresh();
+      join(arena, 1, "Player", { hero: 0 });
+      arena.phase = "Battle";
+      draw(arena);
+      const blast = (x, z) => view.fx({ x, z, r: 2.4, color: 0xff6526 }, arena);
+      for (let i = 0; i < 20; i++) blast(1, 1);
+      now += 5000;
+      arena.phase = "Build";
+      arena.wave++;
+      draw(arena);
+      const cooled = view.effectStats();
+      for (let x = -15; x <= 15; x += 3)
+        for (let z = -12; z <= 12; z += 3) blast(x, z);
+      now += 5000;
+      draw(arena);
+      const full = view.effectStats();
+      arena.phase = "Defeat";
+      draw(arena);
+      arena.phase = "Build";
+      draw(arena);
+      const reset = view.effectStats();
       view.dispose();
       return {
+        cooled,
+        full,
+        reset,
         crowded,
         expired,
         quiet,
@@ -219,6 +247,7 @@ try {
     "beam",
     "ultimate",
     "vanish",
+    "armor",
   ])
     assert.ok(
       cues.some((c) => c[1] === kind),
@@ -235,6 +264,10 @@ try {
   assert.ok(check.quiet.reduced && !check.quiet.shake && !check.noShake.shake);
   assert.equal(check.quiet.events, 32);
   assert.equal(check.economy.events, 54);
+  assert.equal(check.cooled.scars, 1);
+  assert.ok(check.cooled.instances.every((n) => n === 0));
+  assert.equal(check.full.scars, 48);
+  assert.equal(check.reset.scars, 0);
   assert.equal(check.remaining, 0);
   assert.deepEqual(errors, []);
   console.log(
