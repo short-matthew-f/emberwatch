@@ -38,7 +38,7 @@ try {
   await shot("title");
   await click("#settings");
   await shot("settings");
-  await p.fill("#ambience", "0.17");
+  assert.equal(await p.locator("#ambience").count(), 0);
   await p.fill("#volume", "0.25");
   for (const next of [
     "Warden",
@@ -63,7 +63,6 @@ try {
   await click("#sound");
   await click("#settings");
   assert.equal(await p.inputValue("#volume"), "0.25");
-  assert.equal(await p.inputValue("#ambience"), "0.17");
   assert.equal(await p.inputValue("#gain"), "0.23");
   await p.selectOption("#motionMode", "reduced");
   assert.ok(await p.isDisabled("#shake"));

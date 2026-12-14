@@ -10,8 +10,21 @@ try {
     viewport: { width: 1280, height: 800 },
   });
   const errors = [];
+  const ambientRequests = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/landscapes.mp3"))
+      ambientRequests.push(request.url());
+  });
   page.on("pageerror", (e) => errors.push(e.message));
   await page.addInitScript(() => {
+    // Old ambience preferences must never bring the wind back.
+    localStorage.emberAmbience = "1";
+    window.ambientLoops = 0;
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.loop) window.ambientLoops++;
+      return start.apply(this, args);
+    };
     window.tracks = [];
     window.Audio = class extends Audio {
       constructor() {
@@ -62,8 +75,10 @@ try {
   assert.equal(await page.evaluate(() => tracks.length), 1);
   await page.click("#ready");
   await playing("circus");
+  assert.deepEqual(ambientRequests, []);
+  assert.equal(await page.evaluate(() => window.ambientLoops), 0);
   console.log(
-    "Saved selections, pause, lazy loading and the first wave passed",
+    "Saved selections, pause and first wave music without ambient loops passed",
   );
 
   await page.reload();

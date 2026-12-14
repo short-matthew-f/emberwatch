@@ -27,7 +27,7 @@ try {
     }
     const { ctx, mix } = create(9);
     const loaded = await mix.ready;
-    if (!loaded.sounds || !loaded.landscapes)
+    if (!loaded.sounds)
       throw Error("Failed decoding " + JSON.stringify(loaded));
     const audio = [];
     function energy(data, t, d) {
@@ -52,13 +52,10 @@ try {
       ]);
     }
     const test = create(1);
-    test.mix.soundscape(0);
     await test.mix.ready;
-    const maps = [];
-    for (let i = 0; i < 8; i++) {
-      test.mix.soundscape(i);
-      maps.push(test.mix.stats());
-    }
+    test.mix.play("arrival");
+    const arrival = test.mix.stats();
+    test.mix.clear();
     test.mix.visibility(true);
     test.mix.play("arrow");
     const hidden = test.mix.stats();
@@ -69,11 +66,10 @@ try {
     const local = test.mix.stats();
     test.mix.clear();
     const cleared = test.mix.stats();
-    const summary = { audio, maps, hidden, spam, local, cleared };
+    const summary = { audio, arrival, hidden, spam, local, cleared };
     if (!cues) return summary;
     const film = create(9);
     await film.mix.ready;
-    film.mix.soundscape(0);
     let peakVoices = 0;
     for (const [time, kind, event] of cues) {
       film.mix.play(kind, event || {}, hero, time / 1000);
@@ -99,11 +95,11 @@ try {
   console.log("RMS", result.audio);
   assert.ok(ll > 2 * rl && rr > 2 * lr && rl > 0 && lr > 0);
   assert.ok(common < 0.0001 && legendary > 0.002);
-  assert.ok(result.maps.every((m, i) => m.map === i && m.loop));
+  assert.equal(result.arrival.voices, 2);
   assert.equal(result.hidden.voices, 0);
   assert.equal(result.spam.voices, 1);
   assert.equal(result.local.voices, 2);
-  assert.deepEqual(result.cleared, { map: null, voices: 0, loop: false });
+  assert.deepEqual(result.cleared, { voices: 0 });
   if (cues) {
     console.log("Combat peak", result.peak, "peak voices", result.peakVoices);
     assert.ok(result.peak > 0.08 && result.peak < 1);
@@ -125,16 +121,12 @@ try {
     const loaded = await mix.ready;
     mix.play("warning");
     const data = (await ctx.startRendering()).getChannelData(0);
-    return (
-      !loaded.sounds &&
-      !loaded.landscapes &&
-      data.some((v) => Math.abs(v) > 0.01)
-    );
+    return !loaded.sounds && data.some((v) => Math.abs(v) > 0.01);
   });
   assert.ok(fallback);
   assert.deepEqual(errors, []);
   console.log(
-    "Stereo direction, loot tiers, map loops, mute, local priority, cleanup and fallback passed.",
+    "Stereo direction, loot tiers, mute, local priority, cleanup and fallback passed.",
   );
 } finally {
   await browser.close();

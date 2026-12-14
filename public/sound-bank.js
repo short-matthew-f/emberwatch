@@ -1,4 +1,4 @@
-// [offset in seconds, duration in seconds] in sounds.mp3 or landscapes.mp3 (map loops).
+// [offset in seconds, duration in seconds] in sounds.mp3.
 export const clips = {
   bow0: [0.065, 0.37],
   blade0: [0.5, 0.58],
@@ -40,12 +40,4 @@ export const clips = {
   bolt2: [26.8, 0.34],
   pierce2: [27.205, 0.41],
   volley2: [27.68, 0.36],
-  map0: [0.065, 7.2],
-  map1: [7.33, 7.2],
-  map2: [14.595, 7.2],
-  map3: [21.86, 7.2],
-  map4: [29.125, 7.2],
-  map5: [36.39, 7.2],
-  map6: [43.655, 7.2],
-  map7: [50.92, 7.2],
 };

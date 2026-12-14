@@ -92,7 +92,7 @@ try {
       }
     };
     const deck = musicDeck(console.error);
-    const file = await (await fetch("./landscapes.mp3")).blob();
+    const file = await (await fetch("./sounds.mp3")).blob();
     deck.add(0, file);
     deck.add(3, file);
     await new Promise((r) => setTimeout(r, 780));
@@ -105,8 +105,8 @@ try {
     window.Audio = original;
   });
   await p.selectOption("#trackMood", "3");
-  await p.setInputFiles("#song", "public/landscapes.mp3");
-  assert.match(await p.innerText("#trackName"), /landscapes/);
+  await p.setInputFiles("#song", "public/sounds.mp3");
+  assert.match(await p.innerText("#trackName"), /sounds/);
   await p.click("#original");
   await p.click("#return");
   await p.evaluate(async () => {

@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { spatialMix } from "../public/combat-audio.js";
 import { clips } from "../public/sound-bank.js";
-import { maps } from "../public/campaign.js";
 
 test("Lane sounds pan from the listening hero and fade with distance", () => {
   const listener = { x: 8, z: -3 };
@@ -16,8 +15,7 @@ test("Lane sounds pan from the listening hero and fade with distance", () => {
   assert.ok(at(0).gain > at(-32).gain && at(-32).gain > 0);
   assert.deepEqual(spatialMix({}, listener), { pan: 0, gain: 1 });
 });
-test("Every map and hero has indexed audio and both banks stay below 800 KiB together", () => {
-  for (const index of maps.keys()) assert.ok(clips["map" + index]);
+test("The combat bank indexes hero sounds and stays below 400 KiB", () => {
   for (const family of [
     "bow",
     "bolt",
@@ -29,22 +27,11 @@ test("Every map and hero has indexed audio and both banks stay below 800 KiB tog
   ])
     for (let i = 0; i < (family === "bow" ? 5 : 3); i++)
       assert.ok(clips[family + i]);
-  let total = 0;
-  for (const [file, ambient] of [
-    ["sounds", false],
-    ["landscapes", true],
-  ]) {
-    const bytes = readFileSync(
-      new URL("../public/" + file + ".mp3", import.meta.url),
-    );
-    total += bytes.length;
-    assert.ok(bytes.length > 0);
-    let end = 0;
-    for (const [key, [start, duration]] of Object.entries(clips)) {
-      if (key.startsWith("map") !== ambient) continue;
-      assert.ok(start >= end && duration > 0, key);
-      end = start + duration;
-    }
+  const bytes = readFileSync(new URL("../public/sounds.mp3", import.meta.url));
+  assert.ok(bytes.length > 0 && bytes.length < 400 * 1024);
+  let end = 0;
+  for (const [key, [start, duration]] of Object.entries(clips)) {
+    assert.ok(start >= end && duration > 0, key);
+    end = start + duration;
   }
-  assert.ok(total < 800 * 1024);
 });

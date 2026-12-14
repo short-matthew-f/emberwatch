@@ -1,7 +1,7 @@
 import { clips } from "./sound-bank.js";
 import { synthFallback } from "./synth-fallback.js";
 
-// One MP3 per bank. Decode once on the client after the first user gesture.
+// Decode the combat effects once after the first user gesture.
 async function bank(ctx, file) {
   const response = await fetch(new URL(file, import.meta.url));
   if (!response.ok) throw Error(file);
@@ -83,9 +83,8 @@ const featured = new Set([
   "exposed",
 ]);
 
-export function combatAudio(ctx, volume, ambience = () => 0.48) {
+export function combatAudio(ctx, volume, currentMap = () => undefined) {
   const master = ctx.createGain(),
-    background = ctx.createGain(),
     effects = ctx.createGain();
   const compressor = ctx.createDynamicsCompressor();
   compressor.threshold.value = -10;
@@ -94,18 +93,12 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
   compressor.attack.value = 0.003;
   compressor.release.value = 0.18;
   master.gain.value = 1;
-  background.gain.value = 0.27 * ambience();
   effects.gain.value = volume();
-  background.connect(compressor);
   effects.connect(compressor);
   compressor.connect(master).connect(ctx.destination);
 
   let buffer,
-    beds,
-    loop,
-    mapId = null,
     hidden = false,
-    nextAmbient = 0,
     quietUntil = 0;
   let fallback;
   const active = new Map(),
@@ -117,93 +110,21 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   }
-  // A distant, spatial accent over the map loop. Route it through the
-  // ambience fader, outside the combat voice budget.
-  let accent;
-  function landscape(now = ctx.currentTime) {
-    if (
-      hidden ||
-      !buffer ||
-      !loop ||
-      !ambience() ||
-      now < nextAmbient ||
-      now < quietUntil ||
-      accent
-    )
-      return;
-    const [clip, rate] = [
-      ["bell", 0.78],
-      ["blade", 0.54],
-      ["frost", 0.65],
-      ["soul", 0.63],
-      ["horn", 0.73],
-      ["burst", 0.55],
-      ["shimmer", 1.3],
-      ["arc", 0.54],
-    ][mapId];
-    const [start, len] = clips[take(clip)];
-    const src = ctx.createBufferSource(),
-      gain = ctx.createGain(),
-      pan = ctx.createStereoPanner();
-    src.buffer = buffer;
-    src.playbackRate.value = rate;
-    gain.gain.value = 0.22;
-    pan.pan.value = random() > 0.5 ? 0.64 : -0.64;
-    src.connect(gain).connect(pan).connect(background);
-    accent = src;
-    src.onended = () => {
-      if (accent === src) accent = null;
-    };
-    src.start(now, start);
-    src.stop(now + len / rate);
-    nextAmbient = now + 9 + random() * 12;
-  }
   function refresh() {
     master.gain.setTargetAtTime(hidden ? 0 : 1, ctx.currentTime, 0.009);
     effects.gain.setTargetAtTime(volume(), ctx.currentTime, 0.009);
-    background.gain.setTargetAtTime(0.27 * ambience(), ctx.currentTime, 0.08);
-  }
-  function soundscape(map) {
-    if (map === mapId && (loop || map == null || !beds)) return;
-    if (accent) {
-      accent.stop();
-      accent = null;
-    }
-    nextAmbient = ctx.currentTime + 4;
-    mapId = map;
-    if (loop) {
-      loop.stop();
-      loop = null;
-    }
-    if (map == null || !beds) return;
-    const [start, duration] = clips["map" + map];
-    loop = ctx.createBufferSource();
-    loop.buffer = beds;
-    loop.loop = true;
-    loop.loopStart = start;
-    loop.loopEnd = start + duration;
-    loop.connect(background);
-    loop.start(ctx.currentTime, start);
   }
   refresh();
-  const ready = Promise.all([
-    bank(ctx, "sounds.mp3")
-      .then((b) => {
-        buffer = b;
-      })
-      .catch(() => {
-        fallback = synthFallback(ctx, effects);
-      }),
-    bank(ctx, "landscapes.mp3")
-      .then((b) => {
-        beds = b;
-        soundscape(mapId);
-      })
-      .catch(() => {}),
-  ]).then(() => ({ sounds: !!buffer, landscapes: !!beds }));
+  const ready = bank(ctx, "sounds.mp3")
+    .then((b) => {
+      buffer = b;
+    })
+    .catch(() => {
+      fallback = synthFallback(ctx, effects);
+    })
+    .then(() => ({ sounds: !!buffer }));
 
   function clear() {
-    soundscape(null);
     for (const source of active.keys()) source.stop();
     active.clear();
     last.clear();
@@ -348,7 +269,7 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
         layer(
           "horn",
           0.32,
-          [0.92, 0.72, 1.2, 0.84, 1.32, 0.67, 1.14, 0.78][mapId] || 1,
+          [0.92, 0.72, 1.2, 0.84, 1.32, 0.67, 1.14, 0.78][currentMap()] || 1,
           0.08,
         );
       if (kind === "cart" || kind === "impact")
@@ -368,12 +289,10 @@ export function combatAudio(ctx, volume, ambience = () => 0.48) {
   }
   return {
     play,
-    landscape,
     ready,
-    soundscape,
     refresh,
     visibility,
     clear,
-    stats: () => ({ voices: active.size, map: mapId, loop: !!loop }),
+    stats: () => ({ voices: active.size }),
   };
 }

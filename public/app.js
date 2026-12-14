@@ -205,17 +205,15 @@ let voices,
   previous = "",
   touchX = 0,
   touchZ = 0;
-let atmosphere = Number(localStorage.emberAmbience ?? 0.48);
 function unlockAudio(e) {
   if (!audio && window.AudioContext) {
     audio = new AudioContext();
     voices = combatAudio(
       audio,
       () => volume,
-      () => atmosphere,
+      () => s?.map,
     );
     voices.visibility(document.hidden || muted);
-    if (s && !game.hidden) voices.soundscape(s.map);
     soundtrack(
       audio,
       () =>
@@ -533,17 +531,6 @@ function settings() {
     $("#track").parentElement,
     $("#trackName"),
   );
-  $("#trackVolume").insertAdjacentHTML(
-    "afterend",
-    '<label>Map ambience<input id="ambience" type="range" min="0" max="1" step=".01"></label>',
-  );
-  $("#ambience").value = atmosphere;
-  $("#ambience").oninput = (e) => {
-    atmosphere = +e.target.value;
-    if (atmosphere && muted) setMuted(false);
-    localStorage.emberAmbience = atmosphere;
-    voices?.refresh();
-  };
   if ($("#original")) mix.append($("#original"));
   const clips = [
     ["Ranger", "arrow"],
@@ -1279,7 +1266,6 @@ function connect(room, resuming = false) {
       if (!net.receive(state, msg.tick, performance.now())) return;
       if (disconnected) {
         disconnected = 0;
-        voices?.soundscape(state.map);
         clearInterval(reconnectTimer);
         close();
         previous = "";
@@ -1412,7 +1398,6 @@ async function begin() {
   if (!s) return;
   view.clearCombat();
   voices?.clear();
-  voices?.soundscape(s.map);
   view.preferences();
   setZoom(1);
   autoFollow = !!maps[s.map].marchPace;
@@ -1810,7 +1795,6 @@ function updatePlan() {
 let updateDiversion;
 function updateUI(b, point) {
   music.switchTo(mood(s), s.map);
-  voices?.landscape();
   const p = me(),
     battle = s.phase === "Battle";
   if (+$("#tray").dataset.hero !== p.hero) {

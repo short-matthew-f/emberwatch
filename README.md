@@ -729,11 +729,11 @@ Open Settings to change graphics, adjust volume or play a local audio file in pl
 
 ## Stereo sound in v2.3
 
-Open **Settings → Sound & music → Hear Ranger**. Each press previews the next hero, the boss and finally a Legendary drop. Sound effects, music and map ambience have independent levels. The speaker button mutes and restores the mix. Audio starts after a user gesture.
+Open **Settings → Sound & music → Hear Ranger**. Each press previews the next hero, the boss and finally a Legendary drop. Sound effects and music have independent levels. The speaker button mutes and restores the mix. Audio starts after a user gesture.
 
 Your own attacks stay centered. Other attacks pan left and right relative to your hero, including when you pan the camera. Distant sounds fade. During heavy action the mixer leaves space for your hero, boss warnings and rewards. A rising double strike announces incoming hazard circles. A lower roar marks a boss arrival or phase change. As gear rarity rises, more notes join the coin sound.
 
-Each arena has a looping soundscape, from the birds at Emberfall Keep to the water at Sunken Citadel. Two locally served MP3 files total about 785 KiB. The browser decodes them once per session and limits concurrent effects to 24. If the combat bank fails to load, a synthesized fallback plays. The WebSocket format and game simulation are unchanged.
+The game plays music and event sounds without a looping background soundscape. The browser decodes the 386 KiB effects bank once per session and limits concurrent effects to 24. If the combat bank fails to load, a synthesized fallback plays. The WebSocket format and game simulation are unchanged.
 
 ## Combat feedback in v2.2
 
@@ -745,7 +745,7 @@ Heroes have separate attack poses and sounds. Look for the Warden’s blue sweep
 
 With the local game server running, use `npm run test:map` to exercise the tactical map at five screen sizes, camera controls, solo pause and a two-browser room exchanging calls in construction and battle. Map screenshots go to `/tmp/map24-*.jpg`.
 
-Run `npm run test:audio` in a development checkout with the local server running. It checks audio decoding, stereo levels, loot, map switching, prioritization, cleanup and fallback playback in Chromium. To hear a scripted encounter, capture it with `npm run test:combat -- /tmp/arena` and then run `npm run test:audio -- /tmp/arena` to write `combat.wav` next to the frames. The recording uses the Ranger's listening position and includes the Keep ambience without music.
+Run `npm run test:audio` in a development checkout with the local server running. It checks audio decoding, stereo levels, loot, prioritization, cleanup and fallback playback in Chromium. To hear a scripted encounter, capture it with `npm run test:combat -- /tmp/arena` and then run `npm run test:audio -- /tmp/arena` to write `combat.wav` next to the frames. The recording captures combat effects from the Ranger’s listening position without music.
 
 Run `npm run test:combat` with the server running for a scripted four-hero battle using the WebSocket snapshot format. The test checks boss cues, particle limits, motion controls and cleanup. Pass a directory with `npm run test:combat -- <directory>` to save a nine-second sequence of 20 fps JPEGs and the audio cue timeline. The capture includes the 3D arena and omits the HTML overlay.
 
@@ -889,4 +889,4 @@ Across all lineups the scripts cleared 828/828 Adventure runs, 1,624/1,656 Veter
 
 ### Credits
 
-The title and portrait illustrations were generated for this game. Models and the synthesized score are original. The eight Metal tracks are credited to archeosans. The effects and soundscapes layer original synthesis with [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings by Kenney, rubberduck and artisticdude. [Audio credits](public/audio-credits.txt) list source packs and recordings. Three.js and ws are MIT licensed. Cinzel and Nunito Sans are supplied by Fontsource under the SIL Open Font License. Dependency licenses are included with the installed packages.
+The title and portrait illustrations were generated for this game. Models and the synthesized score are original. The eight Metal tracks are credited to archeosans. The effects layer original synthesis with [CC0](https://creativecommons.org/publicdomain/zero/1.0/) recordings by Kenney, rubberduck and artisticdude. [Audio credits](public/audio-credits.txt) list source packs and recordings. Three.js and ws are MIT licensed. Cinzel and Nunito Sans are supplied by Fontsource under the SIL Open Font License. Dependency licenses are included with the installed packages.

@@ -4,9 +4,9 @@ Game Music by archeosans
 Metal Lullaby, Metal Calm, Metal Circus, Metal Bluegrass,
 Metal Retro, Metal Fugue, Metal Big and Metal Duet
 
-Sound effects, synthesized score and ambience
+Sound effects and synthesized score
 
-Original sound design, score and soundscapes for Emberwatch.
+Original sound design and score for Emberwatch.
 Source recordings used under CC0 1.0 (public domain dedication).
 https://creativecommons.org/publicdomain/zero/1.0/
 
