@@ -26,7 +26,7 @@ import { combatAudio } from "./combat-audio.js";
 import { fieldGuide } from "./field-guide.js";
 import { goldOf, slotsLeft, saleShares } from "./economy.js";
 import { setupGold, openGift, refreshGift } from "./wallet-ui.js";
-import { mountMeters } from "./meters.js";
+import { mountMeters, mountParty } from "./meters.js";
 import { emblem, crystal } from "./insignia.js";
 import {
   fieldPing,
@@ -287,6 +287,7 @@ function close() {
   trigger = null;
 }
 function modal(title, body, noClose = false) {
+  closeParty();
   $("#lootBanner")?.remove();
   updateTactical = null;
   panel.scrollTop = 0;
@@ -1237,7 +1238,7 @@ function council() {
     ($("#travel").disabled ? $("#back") : $("#travel")).focus();
   };
   $("#back").onclick = close;
-  if ($("#invite")) $("#invite").onclick = () => $("#team").click();
+  if ($("#invite")) $("#invite").onclick = copyInvite;
   if ($("#kit")) $("#kit").onclick = () => armory(hero, council);
   if ($("#travel"))
     $("#travel").onclick = () => {
@@ -1501,7 +1502,7 @@ function leave() {
   main.hidden = false;
   showResume();
   hud.classList.remove("coaching");
-  updateMeters = null;
+  updateMeters = updateParty = null;
   coach = null;
   hud.innerHTML = "";
   clear();
@@ -1532,7 +1533,27 @@ function mountCoach() {
 }
 let updateCrown,
   autoFollow = false;
-let priorSolo;
+let priorSolo, updateParty;
+async function copyInvite() {
+  try {
+    await navigator.clipboard.writeText(
+      location.origin + location.pathname + "?room=" + code,
+    );
+    toast("Invite link copied");
+  } catch {
+    toast("Room code " + code);
+  }
+}
+function closeParty() {
+  const team = $("#team");
+  if (!team || team.hidden) return false;
+  team.hidden = true;
+  const toggle = $("#partyToggle");
+  toggle.setAttribute("aria-expanded", "false");
+  if (team.contains(document.activeElement))
+    toggle.focus({ preventScroll: true });
+  return true;
+}
 let soloSpeed = 1;
 function setSoloSpeed(rate) {
   soloSpeed = rate;
@@ -1581,19 +1602,31 @@ async function begin() {
   acc = 0;
   main.hidden = true;
   game.hidden = false;
-  hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div><span class="money" id="gold"></span></div>
+  hud.innerHTML = `<div class="stats plate">${crystal}<div>Crystal <span id="hp"></span><meter min="0" max="1000" id="health" aria-label="Crystal health"></meter></div></div>
 <div class="wave plate"><button id="tactical" title="Tactical map [M]" aria-label="Tactical map [M]"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6 3V5"/></svg><b id="phase"></b></button><div class="waveTrack" aria-hidden="true"></div>
 <div class="wavePace"><span id="remaining"></span><button id="speed" aria-label="Double wave speed" aria-keyshortcuts="P" hidden></button></div>
 <span id="hunt" role="status"></span><button id="forecast">Scout wave [N]</button></div>
-<div id="heroHud"></div><button id="camp">Party camp [C]</button><div id="boss"></div><div id="team"></div><div id="actions"></div>
-<div id="tray" role="group" aria-label="Build defenses"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div><button id="ready" class="primary"></button><div id="hint"></div>
+<div id="partyBar"><button id="partyToggle" aria-expanded="false" aria-controls="team" hidden><span id="faces"></span>Party ▾</button>
+<div id="team" class="plate" hidden><button id="room" title="Copy invite link"></button><span class="ping"></span><div id="partyRows"></div></div>
+<button id="camp" title="Party camp [C]">Camp [C]</button></div>
+<div id="boss"></div><div id="actions"></div>
+<div id="buildRail"><div id="wallet"><span class="money" id="gold"></span><span id="slots"></span></div><div id="tray" role="group" aria-label="Build defenses"></div></div>
+<div id="dock"><div id="heroHud"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
   hud.classList.remove("coaching");
   if (touchInput.matches) {
-    $("#camp").textContent = "Party camp";
+    $("#camp").textContent = "Camp";
     $("#forecast").textContent = "Scout wave";
   }
   updateMeters = mountMeters(hud, touchInput.matches);
+  updateParty = code ? mountParty(hud, code) : null;
+  $("#room").onclick = copyInvite;
+  $("#partyToggle").onclick = () => {
+    if (closeParty()) return;
+    $("#team").hidden = false;
+    $("#partyToggle").setAttribute("aria-expanded", "true");
+    updateParty(s, me(), region, latency);
+  };
   hud.classList.toggle("keep", s.map === 0);
   hud.classList.remove("crown");
   const map = maps[s.map];
@@ -1616,6 +1649,7 @@ async function begin() {
   drawScout = mountScout(hud, view);
   drawGates = mountGates(hud, (lane) => scoutWave(lane));
   updateSignals = mountSignals(hud);
+  $("#tactical").title = map.name + " · Tactical map [M]";
   $("#tactical").onclick = tactical;
   $("#camera").hidden = false;
   renderTray();
@@ -1676,7 +1710,7 @@ async function begin() {
       if (b.dataset.op === "sell") chosen = null;
     }
   };
-  $("#team").onclick = async (event) => {
+  $("#team").onclick = (event) => {
     const member = event.target.closest("[data-gift]");
     if (member) {
       const target = s.players.find((u) => u.id === +member.dataset.gift);
@@ -1684,14 +1718,6 @@ async function begin() {
       openGift(target, { modal, close, send });
       refreshGift($("#giftPanel"), s, me(), close);
       return;
-    }
-    try {
-      await navigator.clipboard.writeText(
-        location.origin + location.pathname + "?room=" + code,
-      );
-      toast("Invite link copied");
-    } catch {
-      toast("Room code " + code);
     }
   };
   let stick = $("#stick");
@@ -2011,6 +2037,7 @@ function updateUI(b, point) {
     if (previous === "Battle" && s.phase === "Victory") voices?.play("victory");
     if (s.night && previous === "Battle" && s.phase === "Victory")
       voices?.play("reward", { rarity: 4, boss: true });
+    closeParty();
     previous = s.phase;
     $("#speed").hidden = !!ws || !battle;
     if (!battle && soloSpeed !== 1) setSoloSpeed(1);
@@ -2145,46 +2172,10 @@ function updateUI(b, point) {
               ? "Towers break armor"
               : maps[s.map].name)),
   );
-  if (code) {
-    let team =
-      "<button>Room " +
-      code +
-      " ⧉</button><span class=ping>" +
-      region.toUpperCase() +
-      " · " +
-      (latency === null ? "…" : Math.round(latency) + " ms") +
-      (s.personal ? " · Personal Gold" : " · Shared Gold") +
-      "</span>" +
-      s.players
-        .map((u) => {
-          const gift = s.personal && u.id !== p.id && !u.offline;
-          const tag = gift ? "button" : "span";
-          return (
-            `<${tag} ${gift ? 'data-gift="' + u.id + '" title="Give gold or request assistance"' : ""} class="member ${u.offline || u.dead ? "down" : ""}" style="--hp:${Math.ceil((100 * u.hp) / u.max)}%">${portrait(u.hero)}` +
-            (u.offline ? "Offline · " : u.ready ? "✓ " : !battle ? "○ " : "") +
-            u.name +
-            '<em class="memberDetails">· ' +
-            heroes[u.hero].name +
-            " " +
-            (p === u ? " (you)" : "") +
-            " · " +
-            (u.dead ? "Down" : Math.ceil(u.hp) + " HP") +
-            (u.skill > 0 ? " · Q " + Math.ceil(u.skill) + "s" : " · Q ✓") +
-            "</em>" +
-            (s.personal
-              ? '<b class="coins">● ' + u.gold + (gift ? " ⇄" : "") + "</b>"
-              : "") +
-            "</" +
-            tag +
-            ">"
-          );
-        })
-        .join("");
-    if ($("#team").dataset.info !== team) {
-      $("#team").innerHTML = team;
-      $("#team").dataset.info = team;
-    }
-  }
+  const remaining = $("#remaining");
+  const mapLabel = !battle && remaining.textContent === maps[s.map].name;
+  if (remaining.hidden !== mapLabel) remaining.hidden = mapLabel;
+  updateParty?.(s, p, region, latency);
   const touch = touchInput.matches;
   if (s.phase === "Build") {
     const votes = s.players.filter((u) => u.rushVote).length;
@@ -2450,9 +2441,7 @@ function updateUI(b, point) {
                   ? "Six gates · Watch for flyers behind you"
                   : s.wave === 7
                     ? "Rear gates only · Move your northern defenses"
-                    : s.wave === 8
-                      ? "All six gates · Guard both sides of the crystal"
-                      : "")) ||
+                    : "")) ||
           (b
             ? ""
             : p.field
@@ -2500,9 +2489,11 @@ function updateUI(b, point) {
                                       ? "Shift toggles auto-attack · Q for " +
                                         (ultimate?.[0] ?? hero.skill)
                                       : ""
-                                  : touch
-                                    ? "Pick a defense, then tap the ground"
-                                    : "Choose a defense on the left   ·   WASD to move"),
+                                  : s.wave > 1
+                                    ? ""
+                                    : touch
+                                      ? "Pick a defense, then tap the ground"
+                                      : "Choose a defense on the left   ·   WASD to move"),
   );
 }
 const perf = document.createElement("aside");
@@ -2680,7 +2671,8 @@ const movementKeys = [
 // A Shift-click is a build modifier. Only a standalone tap toggles fire.
 window.addEventListener(
   "pointerdown",
-  () => {
+  (e) => {
+    if (!e.target.closest("#partyBar")) closeParty();
     shiftTap = false;
   },
   true,
@@ -2702,6 +2694,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (k === "escape") {
+    if (closeParty()) return;
     if (!shade.hidden) {
       if ($(".close")) $(".close").click();
     } else if (choice >= 0 || chosen) cancel(true);

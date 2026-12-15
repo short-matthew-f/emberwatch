@@ -72,8 +72,8 @@ try {
   assert.equal(await host.inputValue("#mode"), "0");
   await host.selectOption("#goldMode", "shared");
   await host.click("#create");
-  await host.waitForSelector("#team button");
-  const code = (await host.textContent("#team button")).split(" ")[1];
+  await host.waitForSelector("#partyToggle");
+  const code = (await host.textContent("#room")).split(" ")[1];
   await host.click("#camp");
   await host.selectOption("#map", "3");
   const guest = await client("Ash", [1]);

@@ -7,7 +7,7 @@ export function crownDisplay(hud, send, mapId = 5) {
   const stats = hud.querySelector(".stats");
   const bosses = hud.querySelector("#boss");
   hud.classList.add("crown");
-  stats.innerHTML = '<span class="money" id="gold"></span>';
+  stats.replaceChildren();
   if (twins) bosses.hidden = true;
   const cards = sites.map(({ key, name, max, point }) => {
     const meter = document.createElement("button");
@@ -16,7 +16,7 @@ export function crownDisplay(hud, send, mapId = 5) {
     meter.innerHTML =
       "<span>♦ " + name + ' <b id="' + key + '"></b></span><i></i>';
     meter.onclick = () => send({ op: "pingMap", x: point.x, z: point.z });
-    stats.insertBefore(meter, stats.lastElementChild);
+    stats.append(meter);
     const value = meter.querySelector("b");
     const boss = document.createElement("div");
     boss.className = "sovereign " + key;

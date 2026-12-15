@@ -21,7 +21,14 @@ export function cameraFrame(width, height, zoom, map, hud = !!map) {
   // Use spare space on the right in portrait, where equal margins would
   // make the island needlessly small.
   const right = width <= 560 ? 12 : marginX;
-  const marginY = Math.max(43, Math.min(58, height * 0.08));
+  // Leave space for the hero, cooldowns and bottom inset, including at 16:9.
+  const dockFont =
+    width <= 850 || height <= 520
+      ? 10
+      : width <= 1150 || height <= 560
+        ? 11
+        : Math.min(18, Math.max(12, width * 0.0108));
+  const marginY = 5.6 * dockFont + height * 0.017 + 4;
   const base = Math.max(vertical, horizontal / aspect);
   const safe = Math.max(
     base,

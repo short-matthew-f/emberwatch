@@ -101,14 +101,31 @@ export function gateDetail(s, i) {
    <div class="gateActions"><button data-inspect="-1">All gates</button><button data-scout="${i}">View gate</button><button class="primary" data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()} gate</button></div>`;
 }
 
-function marker(g, i, gates) {
+// Name one threat that can change the build. A boss or siege takes
+// precedence over group size. Otherwise flag healer pairs, then the
+// largest specialist group, breaking ties in the scouting list's order.
+export function gateThreat(g) {
   const types = kinds(g);
-  const mix = types
-    .slice(0, 3)
-    .map((k) => `<span>${symbol(k)}${g.types[k]}</span>`)
-    .join("");
+  if (!types.length) return "";
+  if (!g.types[3] && g.queue.some((e) => e.siege)) return "Siege";
+  const specialists = types.filter((k) => k > 1);
+  const k = g.types[3]
+    ? 3
+    : g.types[5] >= 2
+      ? 5
+      : specialists.reduce(
+          (a, b) => (g.types[b] > g.types[a] ? b : a),
+          types[0],
+        );
+  const count = g.types[k];
+  return (
+    count + " " + enemies[k][0] + (count === 1 ? "" : k === 3 ? "es" : "s")
+  );
+}
+
+function marker(g, i, gates) {
   const siege = g.queue.some((e) => e.siege);
-  return `<strong>${siege ? '<span style="color:#ffac68">!</span> ' : ""}${gates[i]} <b>${g.count}</b> <i>›</i></strong><span class="gateMix">${mix}${types.length > 3 ? `<small>+${types.length - 3}</small>` : ""}${types.length > 1 ? `<small class="compactMix">+${types.length - 1}</small>` : ""}</span>`;
+  return `<strong>${g.types[3] ? symbol(3) : siege ? "!" : ""}${gates[i]} <b>${g.count}</b></strong><span class="gateThreat">${gateThreat(g)}</span>`;
 }
 
 // Only recalculate the schedule when the party or wave changes. Position the
@@ -129,13 +146,12 @@ export function mountGates(hud, inspect) {
   let key = "",
     lastFrame = "",
     size = "",
-    roster,
     hint,
-    heroLeft,
+    partyBottom,
     waveBottom,
     trayRight,
     skillsTop;
-  const team = hud.querySelector("#team");
+
   return (s, frame, busy) => {
     if (busy || s.phase !== "Build") {
       if (!group.hidden) group.hidden = true;
@@ -191,17 +207,17 @@ export function mountGates(hud, inspect) {
     ].join("/");
     if (view === lastFrame) return;
     lastFrame = view;
-    // Avoid the room roster on the west side. Measure on roster or
-    // viewport changes only, never in the continuous camera pan.
+    // Measure only on layout changes, never during continuous camera pans.
     const sizeKey = innerWidth + "/" + innerHeight;
     if (sizeKey !== size) {
       size = sizeKey;
-      roster = team.getBoundingClientRect();
       hint = hud.querySelector("#hint").getBoundingClientRect();
-      heroLeft = hud.querySelector("#heroHud").getBoundingClientRect().left;
+      partyBottom = hud
+        .querySelector("#partyBar")
+        .getBoundingClientRect().bottom;
       waveBottom = hud.querySelector(".wave").getBoundingClientRect().bottom;
       trayRight = hud.querySelector("#tray").getBoundingClientRect().right;
-      skillsTop = hud.querySelector("#skills").getBoundingClientRect().top;
+      skillsTop = hud.querySelector("#dock").getBoundingClientRect().top;
     }
     buttons.forEach((button, i) => {
       const [x, z] = maps[s.map].entrances[i].start;
@@ -210,25 +226,12 @@ export function mountGates(hud, inspect) {
       button.hidden = button.disabled || u < 0 || u > 1 || v < 0 || v > 1;
       if (button.hidden) return;
       const above = z > 0 && i !== 1;
-      let xPos = u * innerWidth,
-        yPos = v * innerHeight + (above ? -9 : 9);
-      // The north-east gate sits beside the hero card in short landscapes.
-      if (button.dataset.rear === "NE" && innerHeight < 560 && heroLeft)
-        xPos = Math.min(xPos, heroLeft - 6);
-      const blocked =
-        i === 0 &&
-        xPos < roster.right &&
-        yPos < roster.bottom + (above ? 58 : 6);
-      // In short landscape layouts the roster can fill the entire left
-      // edge. Move beside it if there is room before the center marker.
-      const beside =
-        blocked &&
-        (above || roster.bottom - yPos > 64) &&
-        roster.right + 180 < innerWidth / 2;
-      const west = i === 0 || button.dataset.rear === "SW";
-      if (west) xPos = Math.max(xPos, trayRight + 10);
-      button.style.left = `${beside ? roster.right + 6 : xPos}px`;
-      let top = blocked && !beside ? roster.bottom + (above ? 58 : 6) : yPos;
+      let xPos = u * innerWidth;
+      if (i === 0 || button.dataset.rear === "SW")
+        xPos = Math.max(xPos, trayRight + 10);
+      button.style.left = xPos + "px";
+      let top = v * innerHeight + (above ? -9 : 9);
+      if (button.dataset.rear === "NE") top = Math.max(top, partyBottom + 5);
       if (button.dataset.rear === "SW" && xPos < hint.right && hint.top > 0)
         top = Math.min(top, hint.top - 6);
       if (i === 1) top = Math.max(top, waveBottom + 5);

@@ -385,7 +385,7 @@ canvas {
 .plate,
 #actions:not(:empty),
 #hint:not(:empty),
-#team span {
+#team .member {
   background: var(--blue);
   border: 1px solid #cfab65;
   border-radius: 9px;
@@ -435,13 +435,7 @@ meter::-webkit-meter-optimum-value {
   font: 1.15em Cap;
   color: #ffe3a1;
 }
-#team {
-  top: 14%;
-  left: 2vw;
-  flex-direction: column;
-  align-items: start;
-}
-#team span {
+#team .member {
   padding: 0.3em 0.65em;
 }
 #skills,
@@ -543,17 +537,11 @@ meter::-webkit-meter-optimum-value {
   #skills {
     flex-direction: column;
   }
-  #team {
-    top: 18%;
-  }
 }
 @media (max-width: 560px) {
   .wave {
     top: 14%;
     min-width: auto;
-  }
-  #team {
-    top: 21%;
   }
   #skills,
   #ready {
@@ -696,8 +684,6 @@ meter::-webkit-meter-optimum-value {
   border-radius: 8px;
 }
 #heroHud {
-  right: 2vw;
-  top: 13%;
   text-align: left;
 }
 #heroHud div {
@@ -794,9 +780,6 @@ meter::-webkit-meter-optimum-value {
     width: 100%;
     font-size: 14px;
   }
-  #heroHud {
-    top: 18%;
-  }
   #heroHud i {
     display: none;
   }
@@ -832,15 +815,8 @@ meter::-webkit-meter-optimum-value {
   #panel.wide p {
     font-size: 14px;
   }
-  #heroHud {
-    top: 17%;
-  }
 }
-#hud #camp {
-  right: 2vw;
-  top: calc(13% + 5.7em);
-  padding: 0.5em 1em;
-}
+
 .squad {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(174px, 1fr));
@@ -854,11 +830,6 @@ meter::-webkit-meter-optimum-value {
 .squad small {
   display: block;
   color: #ceddef;
-}
-@media (max-width: 560px), (max-height: 620px) {
-  #hud #camp {
-    top: calc(18% + 5.7em);
-  }
 }
 #shade:not([hidden]) ~ #toast {
   top: 2%;
@@ -987,10 +958,6 @@ meter::-webkit-meter-optimum-value {
   #hud.crown .stats {
     gap: 0.42em;
     padding: 0.55em;
-  }
-  #hud.crown .money {
-    padding-left: 0.46em;
-    font-size: 1.1em;
   }
   #hud.crown .site {
     min-width: 6.3em;
@@ -1631,8 +1598,16 @@ meter::-webkit-meter-optimum-value {
     top: 10%;
   }
   #hud.frontier #jumps {
-    bottom: calc(3.3vh + 13.9em);
-    font-size: 1.06em;
+    bottom: auto;
+    top: calc(3vh + 13em);
+    right: 2vw;
+    left: auto;
+    transform: none;
+    font-size: 1em;
+  }
+  #hud.frontier #jumps button {
+    min-width: 0;
+    padding: 0.6em 0.42em;
   }
   #hud.frontier #actions:not(:empty) {
     bottom: calc(3.3vh + 19em);
@@ -2456,16 +2431,6 @@ nav:has(#resumeSolo:not([hidden])) {
     transform: none;
     top: calc(3vh + 5em);
   }
-  #hud.keep #heroHud {
-    top: calc(3vh + 12.3em);
-  }
-  #hud.keep #camp {
-    top: calc(3vh + 18em);
-  }
-  #hud.keep #team {
-    top: calc(3vh + 5em);
-    max-width: 56vw;
-  }
   #firstWave header {
     font-size: 0.78em;
   }
@@ -2551,12 +2516,6 @@ nav:has(#resumeSolo:not([hidden])) {
   #hud #boss.encounter {
     top: calc(3vh + 119px);
     width: min(306px, 94vw);
-  }
-  #hud:has(#boss.encounter) #heroHud {
-    top: calc(3vh + 175px);
-  }
-  #hud:has(#boss.encounter) #team {
-    top: calc(3vh + 175px);
   }
 }
 

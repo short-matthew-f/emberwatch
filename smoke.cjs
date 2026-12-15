@@ -80,7 +80,7 @@ const assert = require("node:assert/strict");
       p.waitForEvent("websocket"),
       p.click("#create"),
     ]);
-    await p.waitForSelector("#team button");
+    await p.waitForSelector("#partyToggle");
     const direction = (x) =>
       socket.waitForEvent("framesent", {
         predicate: ({ payload }) =>
@@ -91,7 +91,7 @@ const assert = require("node:assert/strict");
       });
     await Promise.all([direction(100), p.keyboard.down("d")]);
     await Promise.all([direction(0), p.keyboard.up("d")]);
-    let code = (await p.textContent("#team button")).split(" ")[1];
+    let code = (await p.textContent("#room")).split(" ")[1];
     console.log("Room", code);
     let guests = await Promise.all([tab(), tab(), tab()]);
     await Promise.all(
@@ -121,7 +121,7 @@ const assert = require("node:assert/strict");
       players.map(async (g) => {
         console.log(await g.locator("#team").textContent());
         await g.waitForFunction(
-          () => document.querySelectorAll("#team .member").length === 4,
+          () => document.querySelectorAll("#faces .portrait").length === 3,
         );
         await g.keyboard.press("g");
       }),

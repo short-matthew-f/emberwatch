@@ -39,14 +39,14 @@ try {
   await a.click("#multi");
   await a.fill("#name", "Nova");
   await a.click("#create");
-  await a.waitForSelector("#team button");
-  const code = (await a.textContent("#team button")).split(" ")[1];
+  await a.waitForSelector("#partyToggle");
+  const code = (await a.textContent("#room")).split(" ")[1];
   const b = await client();
   await b.click("#multi");
   await b.fill("#name", "Fern");
   await b.fill("#code", code);
   await b.click("#join");
-  await b.waitForSelector("#team button");
+  await b.waitForSelector("#partyToggle");
   await a.click("#tactical");
   await a.waitForSelector(".squad button:nth-child(2)");
   await b.keyboard.press("m");

@@ -27,38 +27,29 @@
 #hud #gateMarkers .marked {
   border-color: var(--gold);
 }
-#gateMarkers strong,
-.gateMix,
-.gateMix span {
+#gateMarkers strong {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-}
-#gateMarkers strong {
+  gap: 5px;
+  font: 13px Body;
   color: #f5e8ff;
-  font: 13px Cap;
+}
+#gateMarkers strong svg {
+  width: 1.1em;
+  height: 1.1em;
 }
 #gateMarkers strong b {
   color: var(--gold);
   font: 14px Body;
 }
-#gateMarkers i {
-  color: #d9bbff;
-  font: 17px/12px Body;
+#gateMarkers .gateThreat {
+  color: #d8ccfa;
+  font: 12px Body;
+  white-space: nowrap;
 }
-.gateMix {
-  gap: 7px;
-}
-.compactMix {
-  display: none;
-}
-.gateMix span {
-  gap: 2px;
-  color: #fff;
-}
-.gateMix small {
-  color: #d8cafa;
+#gateMarkers .danger .gateThreat {
+  color: #ffceae;
 }
 #plan button.gateLink {
   padding: 0;
@@ -240,13 +231,6 @@
   #hud #gateMarkers button {
     padding: 4px 7px;
   }
-  #hud #gateMarkers .gateMix span:nth-child(n + 2),
-  #hud #gateMarkers .gateMix small:not(.compactMix) {
-    display: none;
-  }
-  .compactMix {
-    display: inline;
-  }
   .gateColumns {
     grid-template-columns: 1fr;
   }
@@ -316,6 +300,15 @@
   }
 }
 @media (max-width: 610px) and (orientation: portrait) {
+  #hud #gateMarkers [data-rear="NE"] {
+    translate: -100% calc(-100% - 12px);
+  }
+  #hud #gateMarkers .lowerRight {
+    translate: -100% -70%;
+  }
+  #hud #gateMarkers button {
+    padding: 4px 5px;
+  }
   #hud #gateMarkers [data-rear="SW"] {
     translate: 0 10px;
   }
@@ -323,11 +316,8 @@
     translate: -100% 10px;
   }
 }
-@media (max-height: 560px) {
-  #hud.frontier #gateMarkers .gateMix {
-    display: none;
-  }
-  #hud.frontier #gateMarkers button {
-    padding: 6px 8px;
+@media (max-height: 560px), (max-width: 700px) {
+  #gateMarkers .gateThreat {
+    font-size: 10px;
   }
 }

@@ -623,6 +623,7 @@ button .emblem {
 #hud #scout,
 #hud #hint:not(:empty),
 #hud #camp,
+#hud #partyToggle,
 #hud #skills button {
   background: var(--glass);
   border-color: #c6a974;
@@ -670,7 +671,8 @@ button .emblem {
   background: #ff7559;
 }
 #hud .money {
-  padding-left: 0.52em;
+  border: none;
+  padding: 0;
   font-size: 1.24em;
   white-space: nowrap;
 }
@@ -763,12 +765,12 @@ button .emblem {
   color: #9aebdf;
 }
 #hud #heroHud button {
-  padding: 0.65em 0.8em;
+  padding: 0.46em 0.7em;
   gap: 0.65em;
 }
 #heroHud button .portrait {
   position: relative;
-  width: 3.65em;
+  width: 3.3em;
   border: 1px solid #ffdc85ae;
 }
 #autoAim {
@@ -843,7 +845,6 @@ button .emblem {
   font-size: 0.82em;
 }
 #hud #camp {
-  top: calc(13% + 6.4em);
   color: #f7dba5;
 }
 #team .member {
@@ -859,23 +860,42 @@ button .emblem {
 #team .member.down {
   color: #ffb8ab;
 }
-#team .memberDetails {
-  font: inherit;
-}
+
 #team .member .portrait {
   width: 1.85em;
   border-radius: 3px;
 }
 /* The tray width comes from the same layout as the overview camera. */
+#hud #buildRail {
+  top: 51%;
+  left: 1.4vw;
+  width: var(--tray-width);
+  transform: translateY(-50%);
+  flex-direction: column;
+  gap: 0.35em;
+}
 #hud #tray {
+  display: flex;
   flex-direction: column;
   gap: 0.3em;
-  top: 53%;
-  bottom: auto;
-  left: 1.4vw;
-  transform: translateY(-50%);
+  transform: none;
 }
-#tray:before {
+#wallet {
+  display: grid;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+  padding: 0.1em 0;
+}
+#slots {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+#slots:before {
+  content: "♜ ";
+  color: var(--gold);
+}
+#buildRail:before {
   content: "";
   position: absolute;
   inset: -0.36em;
@@ -887,7 +907,7 @@ button .emblem {
 }
 #hud #tray button {
   width: var(--tray-width);
-  height: min(6.3em, 11.8vh);
+  height: min(6em, 10.6vh);
   justify-content: center;
   background: linear-gradient(155deg, #283e55, #0e1c2e 75%);
   border: 1px solid #8498a65e;
@@ -975,15 +995,29 @@ button .emblem {
     display: none;
   }
 }
-#hud #skills {
+#hud #dock {
   left: 50%;
   transform: translateX(-50%);
   bottom: 1.7vh;
-  flex-direction: row;
+  white-space: nowrap;
+  align-items: stretch;
 }
+#hud #skills {
+  display: flex;
+  align-items: stretch;
+  flex-direction: row;
+  gap: 0.4em;
+}
+#heroHud button {
+  height: 100%;
+}
+#heroHud small:empty {
+  display: none;
+}
+
 #hud #skills button {
   position: relative;
-  min-width: 10.4em;
+  min-width: 8em;
   justify-content: center;
   gap: 0.6em;
 }
@@ -1082,12 +1116,6 @@ button .emblem {
   background: #ad5431;
 }
 @media (min-width: 851px) and (min-height: 521px) {
-  #hud #heroHud {
-    top: max(10.8vh, 77px);
-  }
-  #hud #camp {
-    top: calc(max(10.8vh, 77px) + 6.2em);
-  }
   #hud:not(.frontier) .wave {
     min-width: 11.5em;
   }
@@ -1126,9 +1154,6 @@ button .emblem {
   #hud #ready {
     padding: 0.75em 0.8em;
   }
-  #hud #camp {
-    top: calc(17% + 6em);
-  }
   #hud #hint:not(:empty) {
     font-size: 1em;
   }
@@ -1140,13 +1165,6 @@ button .emblem {
   }
 }
 @media (max-width: 560px) {
-  #hud #heroHud {
-    top: calc(3vh + 12.3em);
-  }
-  #hud #camp,
-  #hud.keep #camp {
-    top: calc(3vh + 18.25em);
-  }
   #hud #skills button {
     min-width: 10em;
   }
@@ -1158,14 +1176,6 @@ button .emblem {
     left: auto;
     right: 2vw;
     transform: none;
-  }
-  #hud #team {
-    left: 2vw;
-    top: calc(3vh + 5em);
-    max-width: 52vw;
-  }
-  #team .member .portrait {
-    display: none;
   }
 }
 #gold {
@@ -1837,9 +1847,6 @@ button .emblem {
   }
 }
 @media (max-width: 560px) {
-  #hud.frontier.fighting:has(#art:not([hidden])) #jumps {
-    bottom: calc(3.3vh + 17.5em);
-  }
   #hud.fighting:has(#art:not([hidden])) #actions:not(:empty) {
     bottom: calc(3.3vh + 18em);
   }
@@ -2199,11 +2206,16 @@ button .emblem {
   margin-bottom: 4.8em;
 }
 @media (max-width: 560px) {
-  #hud #divert {
-    bottom: calc(3.3vh + 11.6em);
+  #hud #divert,
+  #hud.fighting #divert {
+    bottom: calc(max(14vh, 116px) + 46px);
+    left: 50%;
+    translate: -50% 0;
+    right: auto;
+    max-width: 46vw;
   }
   #hud.fighting #divert {
-    bottom: calc(3.3vh + 6.6em);
+    bottom: max(14vh, 116px);
   }
   #hud:has(#divert) #scout {
     margin-bottom: 11.5em;
@@ -2371,9 +2383,8 @@ button .emblem {
   }
 }
 
-/* Leave room beside the build controls for the roster, coach and joystick. */
+/* Leave room beside the build controls for the coach and joystick. */
 @media (min-width: 561px) {
-  #hud #team,
   #hud #firstWave,
   #hud.keep #hint,
   #hud.frontier #hint,
@@ -2383,24 +2394,11 @@ button .emblem {
   #hud #firstWave,
   #hud.keep #hint,
   #hud.frontier #hint {
-    bottom: calc(2vh + 4.6em);
+    bottom: calc(2vh + 6.6em);
   }
   #hud #stick,
   #hud #attack {
     bottom: 3vh;
-  }
-  #hud #team {
-    top: calc(2.8vh + 4.9em);
-  }
-  #hud #team .member,
-  #hud #team .ping {
-    padding: 0.17em 0.5em;
-  }
-  #hud #team button:first-child {
-    padding: 0.4em 0.66em;
-  }
-  #hud.triple #team {
-    top: calc(2.8vh + 6.7em);
   }
 }
 @media (pointer: coarse) and (min-width: 561px) {
@@ -2432,26 +2430,19 @@ button .emblem {
   }
 }
 @media (max-height: 420px) {
-  #hud #tray {
-    top: 56%;
+  #hud #buildRail {
+    top: 57%;
   }
-  #hud.triple #tray {
+  #hud.triple #buildRail {
     top: 59%;
+  }
+  #hud.triple #tray button {
+    height: 9.7vh;
   }
   #hud #tray button {
     flex-direction: row;
     gap: 0.32em;
-    height: 11.3vh;
-  }
-  #hud #team {
-    gap: 2px;
-  }
-  #hud #team .member .portrait,
-  #hud #team .memberDetails {
-    display: none;
-  }
-  #hud #team .coins {
-    padding: 0;
+    height: 10.2vh;
   }
   #hud #tray button span {
     display: none;
@@ -2463,10 +2454,9 @@ button .emblem {
   }
 }
 @media (max-width: 560px) {
-  #hud #tray {
+  #hud #buildRail {
     left: 2vw;
     top: 50%;
-    gap: 0.28em;
   }
   #hud #tray button {
     height: min(7.3vh, 6.4em);
@@ -2482,17 +2472,306 @@ button .emblem {
     max-width: 31vw;
     justify-content: center;
   }
-  #hud #skills {
-    bottom: 1.7vh;
-  }
+
   #hud #attack,
   #hud #stick {
-    bottom: 10vh;
+    bottom: max(14vh, 116px);
   }
   #hud #ready {
-    bottom: 10vh;
+    bottom: max(14vh, 116px);
     left: 50%;
     right: auto;
+    translate: -50% 0;
+  }
+}
+
+/* Compact party controls. Room and network details open over the field. */
+#hud #partyBar {
+  top: 2.8vh;
+  right: calc(2.1vw + 184px);
+  gap: 0.35em;
+  z-index: 3;
+}
+#game:not([hidden]) ~ .tools {
+  top: 2.8vh;
+  gap: 5px;
+}
+#game:not([hidden]) ~ .tools button {
+  width: 38px;
+  height: 38px;
+}
+@media (max-width: 1279px) {
+  #hud #partyBar {
+    right: 2.1vw;
+    top: calc(2.8vh + 45px);
+  }
+}
+#hud #partyToggle,
+#hud #camp {
+  min-height: 38px;
+  padding: 0.42em 0.8em;
+  gap: 0.6em;
+  white-space: nowrap;
+}
+#faces {
+  display: flex;
+  gap: 0.45em;
+}
+#faces:empty {
+  display: none;
+}
+#faces .portrait {
+  position: relative;
+  width: 2.1em;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+#faces .portrait:after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: linear-gradient(90deg, #7ee2ad var(--hp), #140918 var(--hp));
+}
+#faces .down {
+  filter: grayscale(1);
+  opacity: 0.64;
+}
+#faces :is(.ready, .down):before {
+  position: absolute;
+  right: -0.3em;
+  top: -0.35em;
+  background: #0b182b;
+  color: var(--aqua);
+  font: 0.85em Body;
+  border-radius: 50%;
+  padding: 0 0.22em;
+  content: "✓";
+}
+#faces .down:before {
+  content: "×";
+  color: #ff8468;
+}
+#partyBar #team {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  display: grid;
+  width: min(26em, 90vw);
+  gap: 0.6em;
+  padding: 0.85em;
+  text-align: center;
+  pointer-events: auto;
+  background: var(--paper);
+}
+#partyRows {
+  display: grid;
+  gap: 0.35em;
+}
+#partyRows:empty {
+  display: none;
+}
+#team .member {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+}
+#team .coins {
+  margin-left: auto;
+}
+#team .member .portrait {
+  flex: none;
+}
+@media (min-width: 851px) and (min-height: 521px) {
+  #hud:not(.frontier) .wave {
+    left: 50%;
     transform: translateX(-50%);
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-items: center;
+    gap: 0.27em 1em;
+    padding: 0.55em 1em;
+  }
+  #hud:not(.frontier) #forecast {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    border-left: 1px solid #adbfce55;
+    padding: 0.5em 0 0.5em 1em;
+  }
+  #hud:not(.frontier) .waveTrack {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  #hud:not(.frontier) .wavePace,
+  #hud:not(.frontier) #hunt {
+    grid-column: 1/-1;
+  }
+  #hud:not(.frontier).fighting .wavePace {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+  #hud:not(.frontier) .wavePace:has(#remaining[hidden]):has(#speed[hidden]) {
+    display: none;
+  }
+}
+@media (max-width: 1150px), (max-height: 560px) {
+  #hud #partyBar {
+    right: 2.1vw;
+    top: calc(2.8vh + 38px);
+  }
+  #game:not([hidden]) ~ .tools button {
+    width: 32px;
+    height: 32px;
+  }
+  #hud #camp,
+  #hud #partyToggle {
+    min-height: 32px;
+    padding: 0.4em 0.65em;
+  }
+  #hud #dock {
+    font-size: 11px;
+  }
+  #hud #skills button {
+    min-width: 7em;
+    padding-inline: 0.65em;
+  }
+  #hud #heroHud button {
+    padding: 0.4em 0.6em;
+  }
+  #hud #heroHud .portrait {
+    width: 3em;
+  }
+}
+#hud.frontier #partyBar {
+  right: 2.1vw;
+  top: calc(2.8vh + 47px);
+}
+@media (max-width: 850px), (max-height: 520px) {
+  #hud.frontier #partyBar {
+    top: calc(2.8vh + 48px);
+  }
+  #hud #dock {
+    font-size: 10px;
+  }
+  #hud #skills button {
+    min-width: 0;
+    gap: 0.35em;
+  }
+  #hud #dock #heroHud button {
+    padding: 0.26em 0.55em;
+  }
+  #hud #skills:has(#art:not([hidden])) button {
+    font-size: 10px;
+    min-width: 0;
+  }
+  #hud #skills:has(#art:not([hidden])) button:before {
+    display: none;
+  }
+  #hud #buildRail {
+    top: 54%;
+  }
+}
+@media (max-width: 700px), (max-height: 420px) {
+  #hud #buildRail {
+    top: 56%;
+  }
+  #hud #skills button:before {
+    display: none;
+  }
+  #hud #dock {
+    gap: 0.35em;
+  }
+  #hud #skills button {
+    padding: 0.4em 0.55em;
+    white-space: normal;
+    max-width: 10em;
+  }
+}
+@media (max-width: 560px) {
+  #hud #buildRail {
+    top: 50%;
+  }
+  #hud #partyBar,
+  #hud.frontier #partyBar {
+    top: calc(3vh + 5em);
+    right: auto;
+    left: 2vw;
+  }
+  #hud.triple #partyBar {
+    top: calc(3vh + 6.2em);
+  }
+  #partyBar #team {
+    right: auto;
+    left: 0;
+  }
+  #hud #partyToggle,
+  #hud #camp {
+    padding: 0.4em 0.58em;
+    gap: 0.4em;
+  }
+  #hud #faces .portrait {
+    width: 1.85em;
+  }
+  #hud #dock {
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45em;
+  }
+  #hud #dock #heroHud button {
+    min-height: 38px;
+  }
+  #hud #skills button {
+    min-height: 32px;
+  }
+  #hud #dock #heroHud .portrait {
+    display: block;
+  }
+  #hud #autoAim {
+    inset: auto 0 0;
+    font-size: 0.78em;
+    padding: 0;
+  }
+  #hud.coaching #partyBar {
+    left: auto;
+    right: 2vw;
+    top: calc(3vh + 13em);
+  }
+}
+@media (min-width: 561px) and (pointer: coarse) {
+  #hud #dock {
+    max-width: calc(100vw - 2 * (var(--tray-width) + 106px));
+  }
+  #hud #skills button {
+    white-space: normal;
+    min-width: 0;
+  }
+  #hud #divert {
+    bottom: calc(3vh + max(132px, 86px + 4.6em));
+  }
+  #hud.fighting #divert {
+    bottom: calc(3vh + 86px);
+  }
+}
+@media (min-width: 561px) and (max-width: 624px) {
+  #hud.frontier #jumps button small {
+    display: none;
+  }
+  #hud.triple .wave {
+    left: calc(2vw + 14.9em);
+  }
+  #hud.frontier #jumps {
+    right: calc(2.1vw + 148px);
+  }
+}
+
+@media (max-width: 560px) and (max-height: 790px) {
+  #hud #buildRail {
+    top: calc(50% - 38px);
+  }
+  #hud #tray button {
+    height: clamp(35px, calc((100vh - 384px) / 6), 7.3vh);
+  }
+  #hud #tray button span {
+    display: none;
   }
 }

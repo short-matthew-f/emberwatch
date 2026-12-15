@@ -108,9 +108,9 @@ try {
   await p.click("#multi");
   await p.selectOption("#goldMode", "shared");
   await p.click("#create");
-  await p.waitForSelector("#team button");
+  await p.waitForSelector("#partyToggle");
   assert.equal(await p.locator("#firstWave").count(), 0);
-  const room = (await p.textContent("#team button")).split(" ")[1];
+  const room = (await p.textContent("#room")).split(" ")[1];
   await p.keyboard.press("1");
   await p.mouse.click(620, 421);
   await p.waitForFunction(() =>
@@ -120,13 +120,24 @@ try {
   await g.goto(url + "?room=" + room);
   await g.click('[data-h="3"]');
   await g.click("#join");
-  await g.waitForSelector("#team button");
+  await g.waitForSelector("#partyToggle");
   const check = async (page) => {
     await page.waitForFunction(
-      () => document.querySelectorAll("#team .member").length === 2,
+      () => document.querySelectorAll("#faces .portrait").length === 1,
     );
-    assert.match(await page.textContent("#team"), /Mystic/);
-    assert.equal(await page.textContent("#team button"), "Room " + room + " ⧉");
+    await page.click("#partyToggle");
+    assert.equal(await page.locator("#team .member").count(), 1);
+    assert.match(
+      await page.innerText("#team"),
+      page === p ? /Mystic/ : /Ranger/,
+    );
+    assert.equal(
+      await page.textContent("#room"),
+      "Room " + room + " · Copy invite",
+    );
+    await page.keyboard.press("Escape");
+    assert.ok(await page.isHidden("#team"));
+    assert.ok(await page.isHidden("#shade"));
     assert.equal(await page.textContent("#gold"), "● 120");
   };
   await check(p);
@@ -158,7 +169,7 @@ try {
   await g.reload();
   await g.waitForSelector("#join");
   await p.waitForFunction(
-    () => document.querySelectorAll("#team .member").length === 1,
+    () => document.querySelectorAll("#faces .portrait").length === 0,
   );
   await p.keyboard.press("Escape");
   await p.click("#exit");
@@ -205,7 +216,7 @@ try {
         "#firstWave",
         "#ready",
         "#skills",
-        "#tray",
+        "#buildRail",
         "#stick",
         "#attack",
         "#buildHere",

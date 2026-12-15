@@ -81,7 +81,7 @@ try {
     }));
     const blocked = await page.evaluate((gates) => {
       const buttons = Array.from(
-        document.querySelectorAll("#tray button,#skills button,#ready"),
+        document.querySelectorAll("#buildRail,#dock,#partyBar,#ready"),
       );
       return buttons.flatMap((button) => {
         const r = button.getBoundingClientRect();
@@ -100,6 +100,18 @@ try {
     assert.deepEqual(blocked, [], map.name + " gate hidden at " + width);
   }
   await portal(0).waitFor();
+  assert.ok(await page.isHidden("#team"));
+  assert.equal(await page.locator("#faces .portrait").count(), 3);
+  assert.equal(await page.textContent("#buildRail #slots"), "5 / 9");
+  assert.ok(await page.isVisible("#dock #heroHud"));
+  assert.ok(await page.isVisible("#dock #skills"));
+  await page.click("#partyToggle");
+  await page.waitForSelector("#team .member");
+  assert.equal(await page.locator("#team .member").count(), 3);
+  assert.match(await page.innerText("#room"), /EMBER/);
+  await shot("party");
+  await page.keyboard.press("Escape");
+  assert.ok(await page.isHidden("#team"));
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(850);
   const lane = forecast(s).gates.findIndex((g) =>
@@ -172,7 +184,14 @@ try {
     ]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(500);
-      if (map === 0) await shot("six-gates-" + width);
+      if (map === 0) {
+        assert.equal(
+          await portal(1).locator(".gateThreat").innerText(),
+          "1 Boss",
+        );
+        await page.mouse.move(1, 1);
+        await shot("six-gates-" + width);
+      }
       await checkEntrances(maps[map], width, height);
       const visible = await page
         .locator("[data-portal]:visible")

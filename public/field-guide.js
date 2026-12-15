@@ -123,12 +123,12 @@ const pages = [
       [
         "01",
         "Multiplayer",
-        "Create a room, then click its code to copy the invitation. Friends can also enter the five-character code in Multiplayer.",
+        "Open Party and select the room code to copy an invitation. Friends can also enter the five-character code in Multiplayer.",
       ],
       [
         "●",
         "Personal Gold",
-        "Invite everyone before spending. Earnings split evenly. Select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
+        "Invite everyone before spending. Earnings split evenly. Open Party and select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
       ],
       [
         "Lv 3",

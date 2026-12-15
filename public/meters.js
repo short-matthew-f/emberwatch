@@ -6,6 +6,100 @@ import { heroes } from "./campaign.js";
 import { limit, dashLength, skillLength } from "./game.js";
 import { pathLabel, specialty } from "./paths.js";
 
+// Only the portrait strip is live when the party menu is closed. Keep the
+// gift buttons mounted while health, cooldowns and wallets change.
+export function mountParty(hud, code) {
+  const find = (q) => hud.querySelector(q);
+  const team = find("#team"),
+    faces = find("#faces"),
+    rows = find("#partyRows");
+  const ping = find(".ping"),
+    toggle = find("#partyToggle");
+  toggle.hidden = false;
+  find("#room").textContent = "Room " + code + " · Copy invite";
+  let members = [];
+  return (s, player, region, latency) => {
+    const others = s.players.filter((u) => u.id !== player.id);
+    if (
+      others.length !== members.length ||
+      others.some((u, i) => members[i].id !== u.id)
+    ) {
+      faces.replaceChildren();
+      rows.replaceChildren();
+      members = others.map((u) => {
+        const face = document.createElement("i");
+        const row = document.createElement(s.personal ? "button" : "div");
+        row.className = "member";
+        if (s.personal) {
+          row.dataset.gift = u.id;
+          row.title = "Give gold or request assistance";
+        }
+        row.innerHTML =
+          '<i class="portrait"></i><div></div><b class="coins"></b>';
+        faces.append(face);
+        rows.append(row);
+        return {
+          id: u.id,
+          face,
+          row,
+          name: row.children[1],
+          coins: row.lastElementChild,
+        };
+      });
+    }
+    for (const [i, u] of others.entries()) {
+      const { face, row, name, coins } = members[i];
+      const status = u.offline
+        ? "Offline"
+        : u.dead
+          ? "Down"
+          : u.ready
+            ? "Ready"
+            : "";
+      const hp = Math.ceil(u.hp);
+      const title =
+        u.name + " · " + heroes[u.hero].name + " · " + (status || hp + " HP");
+      const health = (u.offline ? 0 : Math.ceil((100 * u.hp) / u.max)) + "%";
+      if (face.style.getPropertyValue("--hp") !== health)
+        face.style.setProperty("--hp", health);
+      if (face.title !== title) {
+        face.title = title;
+        face.className =
+          "portrait art" +
+          u.hero +
+          (u.dead || u.offline ? " down" : u.ready ? " ready" : "");
+        face.setAttribute("aria-label", title);
+      }
+      if (team.hidden) continue;
+      if (row.firstElementChild.className !== face.className)
+        row.firstElementChild.className = face.className;
+      if (row.style.getPropertyValue("--hp") !== health)
+        row.style.setProperty("--hp", health);
+      row.classList.toggle("down", !!(u.dead || u.offline));
+      if (s.personal && row.disabled !== !!u.offline)
+        row.disabled = !!u.offline;
+      const text =
+        title +
+        (status === "Ready" ? " · " + hp + " HP" : "") +
+        (u.offline || u.dead
+          ? ""
+          : u.skill > 0
+            ? " · Q " + Math.ceil(u.skill) + "s"
+            : " · Q ✓");
+      if (name.textContent !== text) name.textContent = text;
+      const wallet = s.personal ? "● " + u.gold + (u.offline ? "" : " ⇄") : "";
+      if (coins.textContent !== wallet) coins.textContent = wallet;
+    }
+    if (team.hidden) return;
+    const connection =
+      region.toUpperCase() +
+      " · " +
+      (latency === null ? "…" : Math.round(latency) + " ms") +
+      (s.personal ? " · Personal Gold" : " · Shared Gold");
+    if (ping.textContent !== connection) ping.textContent = connection;
+  };
+}
+
 // Mount once per match. Health and mana can change on every tick without
 // replacing the focused button, its portrait, or its accessible name.
 export function mountMeters(hud, touch) {
@@ -17,7 +111,8 @@ export function mountMeters(hud, touch) {
     title = button.querySelector("b"),
     life = find(".life"),
     mana = find(".mana"),
-    slots = button.querySelector("small"),
+    slots = find("#slots"),
+    note = button.querySelector("small"),
     setCue = button.querySelector(".setCue");
   const steps = find(".waveTrack");
   const burst = find("#burst"),
@@ -60,23 +155,34 @@ export function mountMeters(hud, touch) {
     }
     value(life, Math.ceil(p.hp) + "/" + p.max + " HP");
     value(mana, Math.floor(p.mana) + " mana");
-    const count = s.personal
-      ? owned(s, p) + " built · " + slotsLeft(s, p, limit(s)) + " open"
-      : s.builds.length + "/" + limit(s);
+    const cap = limit(s);
+    const open = slotsLeft(s, p, cap);
+    value(slots, s.personal ? open + " open" : s.builds.length + " / " + cap);
+    const capacity =
+      (s.personal
+        ? owned(s, p) + " built by you · " + open + " available to you · "
+        : "") +
+      s.builds.length +
+      " of " +
+      cap +
+      " team defenses";
+    if (slots.title !== capacity) {
+      slots.title = capacity;
+      slots.setAttribute("aria-label", capacity);
+    }
     value(
-      slots,
+      note,
       upgrades?.label
-        ? count + "  ·  ✦ " + upgrades.label + "  →"
+        ? "✦ " + upgrades.label + "  →"
         : s.phase === "Battle" && p.hero === 4
           ? (p.essence || 0) +
             "/3 souls" +
             (p.field ? " · At lantern" : p.legion ? " · Ping to direct" : "")
           : s.phase === "Battle" && p.hero === 5
             ? "Next flask · " + ["Acid", "Oil", "Fire"][p.shots % 3]
-            : count +
-              (s.personal ? "" : " defenses") +
-              (s.night ? " · Picks" : " · Gear") +
-              (touch ? "" : " [I]"),
+            : s.phase === "Build"
+              ? (s.night ? "Picks" : "Gear") + (touch ? "" : " [I]")
+              : "",
     );
     const cue =
       s.phase !== "Battle" || !p.setCode || p.dead

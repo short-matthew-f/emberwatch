@@ -28,7 +28,7 @@ try {
       await p.screenshot({ path: "/tmp/gold-lobby.jpg" });
       await p.click("#create");
     } else {
-      const code = (await players[0].textContent("#team button")).split(" ")[1];
+      const code = (await players[0].textContent("#room")).split(" ")[1];
       // The guest's lobby setting must never change the host's room.
       await p.selectOption("#goldMode", "shared");
       await p.fill("#code", code);
@@ -38,13 +38,19 @@ try {
     await all((page) => balance(page, expected));
   }
   const [host, guest, helper] = players;
+  assert.equal(await host.innerText("#slots"), "3 open");
   await host.screenshot({ path: "/tmp/gold-team.jpg" });
-  const member = (p, name) =>
-    p.locator("#team [data-gift]").filter({ hasText: name });
-  await member(guest, "Fern").click();
+  const give = async (p, name) => {
+    assert.ok(await p.isHidden("#team"));
+    await p.click("#partyToggle");
+    assert.equal(await p.locator("#team [data-gift]").count(), 3);
+    await p.locator("#team [data-gift]").filter({ hasText: name }).click();
+    assert.ok(await p.isHidden("#team"));
+  };
+  await give(guest, "Fern");
   await guest.click("#askGold");
   await host.waitForSelector('#toast:has-text("Ash asks for gold")');
-  await member(host, "Ash").click();
+  await give(host, "Ash");
   await host.screenshot({ path: "/tmp/gold-transfer.jpg" });
   await host.click('[data-give="10"]');
   await all((p, i) => balance(p, [60, 80, 70, 70][i]));
@@ -52,6 +58,8 @@ try {
   await host.mouse.click(480, 300);
   await balance(host, 10);
   await balance(guest, 80);
+  assert.equal(await host.innerText("#slots"), "2 open");
+  assert.equal(await guest.innerText("#slots"), "3 open");
   await guest.mouse.click(480, 300);
   await guest.waitForSelector('#actions:has-text("Built by Fern")');
   const guestControls = () =>
@@ -67,7 +75,7 @@ try {
   await guest.waitForSelector('#actions [data-op="cancelFunding"]');
   assert.deepEqual(await guestControls(), ["cancelFunding"]);
   await guest.screenshot({ path: "/tmp/gold-sponsor.jpg" });
-  await member(host, "Ash").click();
+  await give(host, "Ash");
   assert.ok(await host.isDisabled('[data-give="25"]'));
   await host.keyboard.press("Escape");
   await guest.reload();

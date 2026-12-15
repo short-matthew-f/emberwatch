@@ -103,8 +103,8 @@ try {
   await a.click("#multi");
   await a.fill("#name", "Rowan");
   await a.click("#create");
-  await a.waitForSelector("#team button");
-  const code = (await a.textContent("#team button")).split(" ")[1];
+  await a.waitForSelector("#partyToggle");
+  const code = (await a.textContent("#room")).split(" ")[1];
   const b = await client(500);
   await b.goto(url + "?room=" + code);
   await b.fill("#name", "Ash");
@@ -113,7 +113,7 @@ try {
   await pick(b, 9);
   await b.click("#done");
   await b.click("#join");
-  await b.waitForSelector("#team button");
+  await b.waitForSelector("#partyToggle");
   await a.click("#camp");
   await a.waitForSelector(".partyCard:nth-child(2) .partyPath");
   const roles = async () => a.locator(".partyPath").allTextContents();
@@ -129,7 +129,7 @@ try {
   assert.deepEqual(await roles(), ["Hawkeye · Finisher", "Falconer · Pinion"]);
   await a.click("#back");
   await b.reload();
-  await b.waitForSelector("#team button");
+  await b.waitForSelector("#partyToggle");
   assert.match(await b.textContent("#burst"), /Hunting Cry/);
   assert.match(await a.textContent("#burst"), /Skyfall/);
   await a.click("#ready");

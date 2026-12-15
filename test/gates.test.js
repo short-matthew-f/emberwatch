@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { fresh, nightRun, forecast, act, join, tick } from "../public/game.js";
 import { pending } from "../public/night.js";
 import { pack, unpack, STEP } from "../public/net.js";
-import { gateDetail } from "../public/gates.js";
+import { gateDetail, gateThreat } from "../public/gates.js";
 import { maps } from "../public/campaign.js";
 const cleared = maps.map(() => 7);
 
@@ -125,4 +125,17 @@ test("Healers keep behind the Brute, hold heals until needed, and resume normal 
   assert.equal(e.pulse, 3);
   lead.hp = 0;
   assert.ok(Math.abs(move() - e.speed * 0.05) < 1e-8);
+});
+
+test("Gate summaries flag one planning threat and use the count for that gate", () => {
+  const show = (types, siege = false) =>
+    gateThreat({ types, queue: [{ siege }] });
+  assert.equal(show({}), "");
+  assert.equal(show({ 0: 14, 1: 2 }), "2 Runners");
+  assert.equal(show({ 0: 14, 2: 2, 6: 4, 11: 3 }), "4 Wraiths");
+  assert.equal(show({ 2: 4, 5: 1 }), "4 Brutes");
+  assert.equal(show({ 2: 4, 5: 2 }), "2 Healers");
+  assert.equal(show({ 8: 1, 5: 2 }, true), "Siege");
+  assert.equal(show({ 3: 1, 8: 1, 5: 2 }, true), "1 Boss");
+  assert.equal(show({ 3: 2 }), "2 Bosses");
 });
