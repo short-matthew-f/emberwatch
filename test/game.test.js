@@ -14,18 +14,18 @@ test("placement, overlap, upgrade, repair, and sell use shared gold", () => {
   act(s, a, { ...order, z: 100 });
   act(s, a, order);
   act(s, b, order);
-  assert.equal(s.gold, 120);
+  assert.equal(s.gold, 135);
   let t = s.builds[0],
     id = t.id;
   act(s, b, { op: "upgrade", id });
   assert.equal(t.level, 2);
-  assert.equal(s.gold, 80);
+  assert.equal(s.gold, 90);
   t.hp = t.max / 2;
   act(s, a, { op: "repair", id });
-  assert.equal(s.gold, 70);
+  assert.equal(s.gold, 80);
   assert.equal(t.hp, t.max);
   act(s, b, { op: "sell", id });
-  assert.equal(s.gold, 142);
+  assert.equal(s.gold, 144);
   assert.equal(s.builds.length, 0);
 });
 test("unprotected crystal falls and host may restart", () => {

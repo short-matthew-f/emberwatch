@@ -84,7 +84,7 @@ try {
     await page.mouse.move(x, y);
     await page.mouse.click(x, y);
     await page.waitForFunction(() =>
-      document.querySelector("#gold").textContent.endsWith("120"),
+      document.querySelector("#gold").textContent.endsWith("135"),
     );
     await page.mouse.click(x, y);
     await page.waitForSelector("#towerHP");
@@ -100,14 +100,14 @@ try {
     await page.waitForSelector("#scout canvas");
     if (id === 6)
       await page.waitForFunction(() =>
-        document.querySelector("#gold").textContent.endsWith("140"),
+        document.querySelector("#gold").textContent.endsWith("155"),
       );
     await shot(id + "-west");
     await page.click("[data-jump='1']");
     await page.waitForSelector("#jumps button:disabled");
     if (id === 6)
       await page.waitForFunction(() =>
-        document.querySelector("#gold").textContent.endsWith("160"),
+        document.querySelector("#gold").textContent.endsWith("175"),
       );
     await shot(id + "-east");
     await page.locator("#scout canvas").click({ position: { x: 20, y: 22 } });

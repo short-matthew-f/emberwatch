@@ -65,10 +65,10 @@ test(
       b.write({ op: "giveGold", to: a.hello.id, amount: 25 });
       const gift = await until(a, (s) => s.players[1].gold === 75);
       assert.equal(gift.builds.length, 1);
-      assert.equal(gift.players[0].gold, 75);
+      assert.equal(gift.players[0].gold, 90);
       a.write({ op: "leave" });
       const remaining = await until(b, (s) => s.players.length === 1);
-      assert.equal(remaining.players[0].gold, 150);
+      assert.equal(remaining.players[0].gold, 165);
       assert.equal(remaining.builds[0].owner, b.hello.id);
       b.write({ op: "leave" });
     }
@@ -101,7 +101,7 @@ test(
       }
       b.write({ op: "retrain", id, fromLevel: 3, fromBranch: 3, branch: 2 });
       const switched = await until(a, (s) => s.builds[0]?.branch === 2);
-      assert.equal(switched.gold, 72);
+      assert.equal(switched.gold, 75);
       assert.equal(switched.builds[0].level, 3);
       a.write({ op: "leave" });
       b.write({ op: "leave" });
@@ -207,7 +207,7 @@ test(
     );
     assert.equal(state.builds[0].x, -25);
     for (const peer of [east, west]) peer.write({ op: "ready" });
-    const both = await until(west, (s) => s.gold === 160);
+    const both = await until(west, (s) => s.gold === 175);
     assert.deepEqual(both.beacons, [1.5, 1.5]);
     west.write({ op: "warp", side: 1 });
     const jumped = await until(east, (s) => s.players[0].x === 16);
@@ -284,7 +284,7 @@ test(
       (s) => s.players.filter((p) => p.ready).length === 3 && s.builds.length,
     );
     assert.equal(s.phase, "Build");
-    assert.equal(s.gold, 25);
+    assert.equal(s.gold, 70);
     assert.deepEqual(s.builds[0].pet, { x: 0, z: -6 });
     peers[1].write({ op: "priority", id: s.builds[0].id, mode: 2 });
     await until(host, (state) => state.builds[0]?.priority === 2);

@@ -41,7 +41,7 @@ try {
   assert.equal(await page.textContent("#gold"), "● 170");
   await page.mouse.click(835, 400);
   await page.waitForFunction(() =>
-    document.querySelector("#gold").textContent.includes("120"),
+    document.querySelector("#gold").textContent.includes("135"),
   );
   await page.mouse.click(835, 400);
   await page.waitForSelector('[data-op="upgrade"]');

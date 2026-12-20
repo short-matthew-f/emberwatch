@@ -26,7 +26,7 @@ test("room frames can recover after skipped updates and preserve combat state", 
     sample = unpack(JSON.parse(wire));
   assert.ok(s.enemies.length);
   assert.equal(sample.enemies.length, s.enemies.length);
-  assert.equal(sample.builds[0].spent, 50);
+  assert.equal(sample.builds[0].spent, 35);
   assert.equal(sample.wave, s.wave);
   assert.equal(sample.gold, s.gold);
   assert.equal(sample.phase, s.phase);

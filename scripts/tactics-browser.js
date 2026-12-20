@@ -44,7 +44,7 @@ try {
   await press("1");
   await page.mouse.click(673, 260);
   await page.waitForFunction(() =>
-    document.querySelector("#gold").textContent.includes("120"),
+    document.querySelector("#gold").textContent.includes("135"),
   );
   await page.mouse.click(673, 260);
   await page.click('[data-mode="2"]');

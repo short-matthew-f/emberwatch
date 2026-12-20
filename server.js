@@ -372,7 +372,12 @@ ws.on("connection", (c) => {
     )
       buildIssue(s, a.type, "failed");
     if (notice) send(c, { notice });
-    else if (a.op === "fundPath" && s.personal) {
+    else if (prior === "Build" && s.personal && a.op === "lendSlot") {
+      for (const client of room.clients.values())
+        send(client, { notice: player.name + " offered a defense slot" });
+    } else if (prior === "Build" && s.personal && a.op === "reclaimSlot") {
+      send(c, { notice: "Slot returned" });
+    } else if (a.op === "fundPath" && s.personal) {
       const b = s.builds.find((t) => t.id === a.id);
       const owner = room.clients.get(b?.owner);
       if (owner && b.funding?.id === id)

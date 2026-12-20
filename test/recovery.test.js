@@ -248,3 +248,21 @@ test("Moonrift saves keep existing defenses when new rifts cut through old land"
   assert.deepEqual([kept.x, kept.z], [18, 7]);
   assert.ok(restored.players[0].x > 37);
 });
+
+test("A pre-discount checkpoint keeps actual tower spending through upgrades and another save", () => {
+  const s = run();
+  act(s, s.players[0], { op: "place", type: 0, x: 0, z: 0 });
+  const data = JSON.parse(checkpoint(s));
+  data.gold = 120;
+  data.builds[0].spent = 9999;
+  assert.equal(restoreCheckpoint(JSON.stringify(data), cleared, saves), null);
+  delete data.builds[0].spent;
+  const old = restoreCheckpoint(JSON.stringify(data), cleared, saves);
+  assert.equal(old.builds[0].spent, 50);
+  act(old, old.players[0], { op: "upgrade", id: old.builds[0].id });
+  const next = restoreCheckpoint(checkpoint(old), cleared, saves);
+  assert.equal(next.gold, 75);
+  assert.equal(next.builds[0].spent, 95);
+  act(next, next.players[0], { op: "sell", id: next.builds[0].id });
+  assert.equal(next.gold, 151);
+});

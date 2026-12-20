@@ -49,10 +49,11 @@ test("five exclusive options each, common Wall, and each new pair fits the share
     assert.equal(h.kit[3], 3);
     for (const type of h.kit) if (type !== 3) unique.add(type);
     const low = place(s, h.kit[4]);
-    assert.ok(low.spent <= 35);
+    assert.ok(low.spent <= 25);
     const high = place(s, h.kit[5], 3);
-    assert.ok(high.spent >= 135);
-    assert.equal(s.gold, i === 4 ? 10 : 0);
+    assert.ok(high.spent >= 95);
+    assert.equal(s.gold, i === 4 ? 55 : 50);
+    s.gold = 19;
     assert.equal(
       act(s, s.players[1], { op: "place", type: 3, x: -3, z: 0 }),
       "Need more gold",

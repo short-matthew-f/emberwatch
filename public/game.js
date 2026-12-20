@@ -17,7 +17,9 @@ import {
   goldOf,
   resetWallets,
   openWallet,
-  slotsLeft,
+  changeLoan,
+  placementSlots,
+  removeDefense,
 } from "./economy.js";
 import {
   stats,
@@ -434,6 +436,21 @@ for (const [name, price, range, life, rate, damage, desc, icon] of [
   ],
 ])
   towers.push({ name, price, range, life, rate, damage, desc, icon });
+// The original prices anchor the total investment through the path choice.
+// Round the first two purchases to fives and put the difference into level 3.
+const five = (n) => 5 * Math.round(n / 5);
+for (const t of towers) {
+  const base = t.price;
+  t.basePrice = base;
+  t.price = five(base * 0.7);
+  const second = five(base * 0.9);
+  t.upgrades = [
+    second,
+    base + Math.ceil(base * 0.8) + Math.ceil(base * 1.6) - t.price - second,
+    five(base * 3.2),
+    five(base * 4.8),
+  ];
+}
 // Match each new defense's cast color to its model and build button.
 for (const [i, tint] of [
   0xffac44, 0xffdc79, 0xff7570, 0xff853d, 0xaf7bff, 0xff72ed, 0xa3e750,
@@ -633,7 +650,7 @@ export function defenseHit(b, s) {
   );
 }
 export const retrainCost = (b) => Math.ceil(towers[b.type].price * 0.5);
-export const upgrade = (b) => Math.ceil(towers[b.type].price * b.level * 0.8),
+export const upgrade = (b) => towers[b.type].upgrades[b.level - 1],
   repair = (b) => Math.ceil((1 - b.hp / b.max) * 20);
 function effect(s, a, color, r, b) {
   const f = { x: a.x, z: a.z, color, r, tx: b?.x, tz: b?.z };
@@ -913,6 +930,8 @@ export function act(s, p, a) {
     if (a.op === "ready" && pending(s, p))
       return "Choose a Game Night reward first";
   }
+  if (a.op === "lendSlot" || a.op === "reclaimSlot")
+    return changeLoan(s, p, limit(s), a);
   if (a.op === "giveGold") return giveGold(s, p, a.to, a.amount);
   if (a.op === "works") return chooseWorks(s, p, a);
   if (a.op === "divert") return setDiversion(s, p, a, maps[s.map]);
@@ -1024,11 +1043,11 @@ export function act(s, p, a) {
     if (!heroes[p.hero].kit.includes(a.type)) return "Choose a class defense";
     const t = towers[a.type];
     if (!spot(s, a)) return placementBlock(s, a);
-    if (s.builds.length >= limit(s)) return "Team defense limit reached";
-    if (!slotsLeft(s, p, limit(s)))
-      return "Remaining slots reserved for teammates";
+    const { error, lender } = placementSlots(s, p, limit(s), a.type);
+    if (error) return error;
     if (goldOf(s, p) < t.price) return "Need more gold";
     if (p.mana < 10) return "Mana recharging";
+    if (lender != null) s.players.find((u) => u.id === lender).offered--;
     spend(s, p, t.price);
     investment(s, a.type, t.price, true);
     p.mana -= 10;
@@ -1043,6 +1062,7 @@ export function act(s, p, a) {
       max: t.life,
       level: 1,
       spent: t.price,
+      ...(lender != null ? { lender } : {}),
       priority: 0,
       damage: 0,
       kills: 0,
@@ -1159,7 +1179,7 @@ export function act(s, p, a) {
     }
     if (a.op === "sell" && s.phase === "Build") {
       sellDefense(s, b);
-      s.builds.splice(s.builds.indexOf(b), 1);
+      removeDefense(s, b);
     }
   }
   if (a.op === "art" && s.phase === "Battle" && !p.offline)
@@ -3923,10 +3943,12 @@ export function tick(s, inputs, dt) {
   }
   s.enemies = s.enemies.filter((e) => e.hp > 0);
   const before = s.builds.length;
-  s.builds = s.builds.filter((b) => {
-    if (b.hp <= 0 && b.funding) returnFunding(s, b);
-    return b.hp > 0;
-  });
+  for (let i = before - 1; i >= 0; i--) {
+    const b = s.builds[i];
+    if (b.hp > 0) continue;
+    if (b.funding) returnFunding(s, b);
+    removeDefense(s, b);
+  }
   if (s.round) s.round.lost += before - s.builds.length;
   s.drops = s.drops.filter((d) => d.value);
   const defeated = maps[s.map].sites.some((site) => s[site.key] === 0);

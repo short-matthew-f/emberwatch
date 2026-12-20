@@ -80,7 +80,7 @@ try {
   await page.keyboard.press("Escape");
   await mouse.up();
   assert.deepEqual(await builds(), [moved]);
-  assert.equal(await page.innerText("#gold"), "● 115");
+  assert.equal(await page.innerText("#gold"), "● 130");
   await page.keyboard.press("4");
   await page.keyboard.down("Shift");
   await mouse.click(640, 400);

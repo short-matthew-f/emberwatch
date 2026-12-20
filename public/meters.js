@@ -1,5 +1,5 @@
 import { waveCount } from "./waves.js";
-import { owned, slotsLeft } from "./economy.js";
+import { slotInfo } from "./economy.js";
 import { sets } from "./sets.js";
 import { artCooldown } from "./arts.js";
 import { heroes } from "./campaign.js";
@@ -156,16 +156,27 @@ export function mountMeters(hud, touch) {
     value(life, Math.ceil(p.hp) + "/" + p.max + " HP");
     value(mana, Math.floor(p.mana) + " mana");
     const cap = limit(s);
-    const open = slotsLeft(s, p, cap);
-    value(slots, s.personal ? open + " open" : s.builds.length + " / " + cap);
+    const { open, used, pairOpen } = slotInfo(s, p, cap);
+    value(
+      slots,
+      s.personal
+        ? !open && pairOpen
+          ? "+1 light"
+          : open + " open"
+        : used + " / " + cap,
+    );
+    slots.parentElement.classList.toggle("pairOpen", !!pairOpen);
     const capacity =
       (s.personal
-        ? owned(s, p) + " built by you · " + open + " available to you · "
+        ? open +
+          " open for you · " +
+          (pairOpen ? "One more light fits your pair · " : "") +
+          "View or lend slots · "
         : "") +
-      s.builds.length +
+      used +
       " of " +
       cap +
-      " team defenses";
+      " team slots used";
     if (slots.title !== capacity) {
       slots.title = capacity;
       slots.setAttribute("aria-label", capacity);

@@ -3,7 +3,7 @@ import { armedSwitch } from "./diversions.js";
 import { bridgeHeight, keepOffRamps } from "./elevation.js";
 import { forms } from "./arts.js";
 import { constrain } from "./terrain.js";
-import { act, capacity, fresh, join, spot } from "./game.js";
+import { act, capacity, fresh, join, spot, towers } from "./game.js";
 import { heroes, kit, maps } from "./campaign.js";
 import { canStart } from "./progression.js";
 
@@ -43,6 +43,7 @@ export function checkpoint(s) {
         x,
         z,
         heading,
+        spent,
         level,
         branch,
         element,
@@ -57,6 +58,7 @@ export function checkpoint(s) {
         x,
         z,
         heading,
+        spent,
         level,
         branch,
         ...(element ? { element } : {}),
@@ -172,6 +174,18 @@ export function restoreCheckpoint(text, progress, saves) {
         if (act(s, p, { op: "upgrade", id: tower.id, branch: b.branch }))
           return null;
       }
+      // Preserve the refund on existing investments, including checkpoints
+      // from before staged prices were introduced.
+      const t = towers[b.type];
+      let cost = tower.spent;
+      // The first k purchases may use the old ladder. Missing amounts
+      // identify saves made entirely before the change.
+      for (let k = 0; k < level && cost !== b.spent; k++) {
+        const oldCost = k ? Math.ceil(t.basePrice * k * 0.8) : t.basePrice;
+        cost += oldCost - (k ? t.upgrades[k - 1] : t.price);
+      }
+      if (b.spent !== undefined && cost !== b.spent) return null;
+      tower.spent = cost;
       if (
         b.priority &&
         act(s, p, { op: "priority", id: tower.id, mode: b.priority })

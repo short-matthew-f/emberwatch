@@ -80,7 +80,7 @@ try {
   await page.keyboard.press("1");
   await page.mouse.click(700, 406);
   await page.waitForFunction(() =>
-    document.querySelector("#gold").textContent.endsWith("445"),
+    document.querySelector("#gold").textContent.endsWith("460"),
   );
   await page.mouse.click(700, 406);
   await page.click('[data-op="upgrade"]');
@@ -128,7 +128,7 @@ try {
     JSON.parse(localStorage.emberSoloRun),
   );
   assert.equal(after.builds[0].branch, 3);
-  assert.equal(after.gold, 500 - 55 - 44 - 88 - 28 - 28);
+  assert.equal(after.gold, 500 - 40 - 50 - 97 - 20 - 20);
   await page.mouse.click(810, 410);
   await page.click("#ready");
   await page.waitForSelector("#art:visible");

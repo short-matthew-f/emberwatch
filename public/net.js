@@ -68,6 +68,8 @@ export function snapshot(s, inputs) {
   if (s.personal) {
     while (mapStats.length < 5) mapStats.push(0);
     mapStats[10] = s.players.map((p) => p.gold);
+    if (s.players.some((p) => p.offered))
+      mapStats[12] = s.players.map((p) => p.offered || 0);
   }
   return [
     s.builds.map((b) => {
@@ -99,6 +101,7 @@ export function snapshot(s, inputs) {
       if (b.contributions)
         row[19] = b.contributions.map(([id, paid]) => [id, paid]);
       if (b.funding) row[20] = [b.funding.id, b.funding.amount];
+      if (b.lender != null) row[21] = b.lender;
       return row;
     }),
     s.phase,
@@ -308,6 +311,7 @@ export function unpack([
     works,
     wallets,
     retryWave,
+    offers,
   ] = [0, 0],
   campaign = null,
   counts = [],
@@ -430,6 +434,7 @@ export function unpack([
             }
           : {}),
         ...(art ? { art, artTime: artTime / 100, rune } : {}),
+        ...(offers?.[index] ? { offered: offers[index] } : {}),
         ...(wallets ? { gold: wallets[index] } : {}),
         ...(night ? { picks: night[2][index] } : {}),
         ...(counts[index] === undefined ? {} : { cleared: counts[index] }),
@@ -546,7 +551,9 @@ export function unpack([
         hex,
         contributions,
         funding,
+        lender,
       ]) => ({
+        ...(lender != null ? { lender } : {}),
         ...(contributions ? { contributions } : {}),
         ...(funding ? { funding: { id: funding[0], amount: funding[1] } } : {}),
         ...(hex ? { hex: hex / 100 } : {}),

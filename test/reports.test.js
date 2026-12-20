@@ -59,8 +59,8 @@ function run() {
   assert.equal(report.waves.length, 1);
   assert.ok(report.waves[0].seconds >= 60);
   assert.equal(report.towers[0].placed, 1);
-  assert.equal(report.towers[0].cost, 50);
-  assert.equal(report.spent, 50);
+  assert.equal(report.towers[0].cost, 35);
+  assert.equal(report.spent, 35);
   assert.ok(report.towers[0].damage > 0);
   assert.ok(report.heroes[0].damage > 0);
   assert.equal(report.heroes[0].burst, 1);
@@ -168,7 +168,7 @@ test(
       );
       if (scenario === "yes") {
         assert.equal(summary.totals.left, 1);
-        assert.equal(summary.totals.spent, 50);
+        assert.equal(summary.totals.spent, 35);
         assert.equal(summary.waves[0].clears, 0);
         assert.equal(
           summary.towers.find((v) => v.name === "Blaze").canceled,

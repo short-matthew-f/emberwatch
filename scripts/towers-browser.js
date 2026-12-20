@@ -22,10 +22,7 @@ try {
   for (const [i, h] of heroes.entries()) {
     await page.click('[data-h="' + i + '"]');
     assert.equal(await page.locator(".kitItem").count(), 6);
-    assert.match(
-      await page.locator(".kitItem").last().textContent(),
-      /1[34]5|140/,
-    );
+    assert.match(await page.locator(".kitItem").last().textContent(), /95|100/);
   }
   await page.click('[data-h="1"]');
   await page.click("#enter");
@@ -37,14 +34,14 @@ try {
   await page.screenshot({ path: "/tmp/tower-range.jpg" });
   await page.mouse.click(700, 406);
   await page.waitForFunction(() =>
-    document.querySelector("#gold").textContent.endsWith(" 25"),
+    document.querySelector("#gold").textContent.endsWith(" 70"),
   );
   await page.click('#tray button[data-type="4"]');
   await page.mouse.click(640, 347);
   await page.waitForFunction(() =>
-    document.querySelector("#gold").textContent.endsWith(" 0"),
+    document.querySelector("#gold").textContent.endsWith(" 50"),
   );
-  assert.equal(await page.locator("#tray .short").count(), 6);
+  assert.equal(await page.locator("#tray .short").count(), 2);
   await page.keyboard.press("Escape");
   await page.click("#exit");
   console.log(

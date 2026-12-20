@@ -71,7 +71,7 @@ try {
   await shot("resume");
   await p.click("#resumeSolo");
   await step("ready");
-  assert.equal(await p.textContent("#gold"), "● 80");
+  assert.equal(await p.textContent("#gold"), "● 90");
   await build();
   await p.waitForSelector('[data-mode="2"][aria-pressed="true"]');
   assert.match(await p.textContent("#actions"), /Lv 2/);
@@ -115,7 +115,7 @@ try {
   await p.keyboard.press("1");
   await p.mouse.click(620, 421);
   await p.waitForFunction(() =>
-    document.querySelector("#gold").textContent.includes("120"),
+    document.querySelector("#gold").textContent.includes("135"),
   );
   const g = await newClient();
   await g.goto(url + "?room=" + room);
@@ -139,7 +139,7 @@ try {
     await page.keyboard.press("Escape");
     assert.ok(await page.isHidden("#team"));
     assert.ok(await page.isHidden("#shade"));
-    assert.equal(await page.textContent("#gold"), "● 120");
+    assert.equal(await page.textContent("#gold"), "● 135");
   };
   await check(p);
   await p.reload();

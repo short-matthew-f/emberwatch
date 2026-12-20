@@ -54,7 +54,7 @@ const assert = require("node:assert/strict");
     await p.keyboard.press("1");
     await p.mouse.click(350, 246);
     await p.waitForFunction(() =>
-      document.querySelector("#gold")?.textContent.includes("120"),
+      document.querySelector("#gold")?.textContent.includes("135"),
     );
     await p.mouse.click(350, 246);
     await p.click('[data-op="upgrade"]');

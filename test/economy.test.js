@@ -1,11 +1,24 @@
+import { heroes } from "../public/campaign.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fresh, nightRun, join, act, tick, limit } from "../public/game.js";
+import {
+  fresh,
+  nightRun,
+  join,
+  act,
+  tick,
+  limit,
+  towers,
+  upgrade,
+} from "../public/game.js";
 import {
   resetWallets,
   closeWallet,
   earn,
   slotsLeft,
+  slotInfo,
+  slotsUsed,
+  isLight,
 } from "../public/economy.js";
 import { snapshot, pack, unpack } from "../public/net.js";
 import { compactDecoder, compactEncoder } from "../public/wire.js";
@@ -51,7 +64,7 @@ test("Only the owner can sell, move, rotate, retarget, infuse or retrain a defen
   const [owner, other] = s.players;
   assert.equal(place(s, 0), undefined);
   const b = s.builds[0];
-  assert.deepEqual(balances(s), [50, 100]);
+  assert.deepEqual(balances(s), [65, 100]);
   for (const op of [
     "retrain",
     "sell",
@@ -68,11 +81,11 @@ test("Only the owner can sell, move, rotate, retarget, infuse or retrain a defen
     assert.deepEqual(s, original);
   }
   act(s, owner, { op: "upgrade", id: b.id });
-  assert.deepEqual(balances(s), [10, 100]);
+  assert.deepEqual(balances(s), [20, 100]);
   assert.match(place(s, 0, 4), /gold/);
   assert.match(act(s, owner, { op: "upgrade", id: b.id }), /gold/);
   act(s, owner, { op: "sell", id: b.id });
-  assert.deepEqual(balances(s), [82, 100]);
+  assert.deepEqual(balances(s), [84, 100]);
 });
 test("Teammates pay for repairs and upgrades, but only investment earns sale gold", () => {
   const s = room(2);
@@ -83,20 +96,21 @@ test("Teammates pay for repairs and upgrades, but only investment earns sale gol
   b.hp = b.max / 2;
   assert.equal(act(s, helper, { op: "repair", id }), undefined);
   assert.equal(b.hp, b.max);
-  assert.deepEqual(balances(s), [50, 90]);
+  assert.deepEqual(balances(s), [65, 90]);
   const mana = helper.mana;
   assert.equal(act(s, helper, { op: "upgrade", id, fromLevel: 1 }), undefined);
   assert.equal(helper.mana, mana - 5);
   assert.equal(b.owner, owner.id);
-  assert.equal(b.spent, 90);
-  assert.deepEqual(balances(s), [50, 50]);
+  assert.equal(b.spent, 80);
+  assert.deepEqual(balances(s), [65, 45]);
   assert.match(act(s, helper, { op: "fundPath", id }), /gold/);
   assert.match(act(s, owner, { op: "upgrade", id, fromLevel: 1 }), /changed/);
   assert.equal(act(s, owner, { op: "sell", id }), undefined);
-  assert.deepEqual(balances(s), [90, 82]);
+  assert.deepEqual(balances(s), [93, 81]);
 });
 test("Only the owner chooses a funded path, and updates preserve every payer", () => {
   const s = room(3);
+  earn(s, 30);
   const [owner, helper, sponsor] = s.players;
   place(s, 0);
   const b = s.builds[0],
@@ -122,7 +136,7 @@ test("Only the owner chooses a funded path, and updates preserve every payer", (
   sync();
   assert.match(act(s, owner, { op: "fundPath", id }), /unavailable/);
   assert.equal(act(s, sponsor, { op: "fundPath", id }), undefined);
-  assert.deepEqual(balances(s), [30, 40, 0]);
+  assert.deepEqual(balances(s), [55, 45, 0]);
   sync();
   assert.match(act(s, helper, { op: "fundPath", id }), /unavailable/);
   assert.match(act(s, owner, { op: "cancelFunding", id }), /sponsor/);
@@ -137,20 +151,20 @@ test("Only the owner chooses a funded path, and updates preserve every payer", (
   };
   owner.mana = 4;
   assert.match(act(s, owner, choice), /Mana/);
-  assert.equal(b.funding.amount, 80);
+  assert.equal(b.funding.amount, 90);
   owner.mana = 5;
   assert.equal(act(s, owner, choice), undefined);
   assert.equal(b.branch, 2);
   assert.equal(owner.mana, 0);
-  assert.deepEqual(balances(s), [30, 40, 0]);
+  assert.deepEqual(balances(s), [55, 45, 0]);
   assert.equal(b.funding, undefined);
   assert.deepEqual(b.contributions, [
-    [owner.id, 50],
-    [helper.id, 40],
-    [sponsor.id, 80],
+    [owner.id, 35],
+    [helper.id, 45],
+    [sponsor.id, 90],
   ]);
   sync();
-  earn(s, 900);
+  earn(s, 1200);
   assert.match(act(s, helper, { op: "upgrade", id, branch: 1 }), /builder/);
   for (const fromLevel of [3, 4]) {
     assert.equal(act(s, helper, { op: "upgrade", id, fromLevel }), undefined);
@@ -158,12 +172,13 @@ test("Only the owner chooses a funded path, and updates preserve every payer", (
   }
   assert.equal(b.level, 5);
   assert.equal(b.branch, 2);
-  assert.deepEqual(balances(s), [330, 60, 300]);
+  assert.deepEqual(balances(s), [455, 45, 400]);
   act(s, owner, { op: "sell", id });
-  assert.deepEqual(balances(s), [370, 316, 364]);
+  assert.deepEqual(balances(s), [483, 401, 472]);
 });
 function fundedRoom() {
   const s = room(3);
+  earn(s, 30);
   place(s, 0);
   const id = s.builds[0].id;
   assert.equal(act(s, s.players[1], { op: "upgrade", id }), undefined);
@@ -182,21 +197,21 @@ test("Withdrawals protect the owner's wallet and unused funding returns in full"
     act(s, owner, { op: "upgrade", id, branch: 3, fromSponsor: sponsor.id }),
     /Funding changed/,
   );
-  assert.deepEqual(balances(s), [130, 140, 180]);
+  assert.deepEqual(balances(s), [155, 145, 190]);
   act(s, sponsor, { op: "fundPath", id });
   act(s, owner, { op: "sell", id });
-  assert.deepEqual(balances(s), [170, 172, 180]);
+  assert.deepEqual(balances(s), [183, 181, 190]);
   const battle = fundedRoom();
   for (const p of battle.players) act(battle, p, { op: "ready" });
   battle.builds[0].hp = 0;
   tick(battle, {}, 0.05);
   assert.equal(battle.builds.length, 0);
-  assert.deepEqual(balances(battle), [30, 40, 80]);
+  assert.deepEqual(balances(battle), [55, 45, 90]);
 });
 test("Permanent departures release pending funds and split departed investors' refunds", () => {
   const s = fundedRoom();
   leave(s, 0);
-  assert.deepEqual(balances(s), [55, 95]);
+  assert.deepEqual(balances(s), [73, 117]);
   const b = s.builds[0];
   assert.equal(b.funding, undefined);
   act(
@@ -204,11 +219,11 @@ test("Permanent departures release pending funds and split departed investors' r
     s.players.find((p) => p.id === b.owner),
     { op: "sell", id: b.id },
   );
-  assert.deepEqual(balances(s), [107, 115]);
+  assert.deepEqual(balances(s), [123, 131]);
   const t = fundedRoom();
   leave(t, 2);
   assert.equal(t.builds[0].funding, undefined);
-  assert.deepEqual(balances(t), [70, 80]);
+  assert.deepEqual(balances(t), [100, 90]);
 });
 test("Gifts validate amount, recipient and funds, and survive compact and JSON updates", () => {
   const s = room(2);
@@ -278,16 +293,16 @@ test("Permanent departures redistribute wallets and towers without farming join 
   const s = room(2);
   place(s, 1);
   leave(s, 1);
-  assert.deepEqual(balances(s), [150]);
+  assert.deepEqual(balances(s), [165]);
   assert.equal(s.builds[0].owner, s.players[0].id);
   for (let i = 0; i < 3; i++) {
     join(s, 10 + i, "Guest", { hero: 2 });
-    assert.deepEqual(balances(s), [150, 0]);
+    assert.deepEqual(balances(s), [165, 0]);
     leave(s, 1);
   }
   join(s, 30, "New", { hero: 1 });
   join(s, 31, "Newer", { hero: 1 });
-  assert.deepEqual(balances(s), [150, 0, 40]);
+  assert.deepEqual(balances(s), [165, 0, 40]);
   s.phase = "Defeat";
   act(s, s.players[0], { op: "reset" });
   assert.deepEqual(balances(s), [80, 80, 80]);
@@ -301,12 +316,167 @@ test("Game Night stages reset balances while solo and shared rooms keep a single
   const shared = fresh();
   join(shared, 1, "Solo", { hero: 0 });
   assert.equal(place(shared, 0), undefined);
-  assert.equal(shared.gold, 120);
+  assert.equal(shared.gold, 135);
   join(shared, 2, "Guest", { hero: 1 });
   assert.ok(
     act(shared, shared.players[1], { op: "giveGold", to: 1, amount: 25 }),
   );
   act(shared, shared.players[1], { op: "sell", id: shared.builds[0].id });
-  assert.equal(shared.gold, 160);
+  assert.equal(shared.gold, 163);
   assert.equal(unpack(JSON.parse(pack(shared))).personal, undefined);
+});
+
+test("All staged prices keep path investment intact and reward early construction", () => {
+  for (const [type, t] of towers.entries()) {
+    const price = t.basePrice;
+    const costs = [
+      t.price,
+      ...[1, 2, 3, 4].map((level) => upgrade({ type, level })),
+    ];
+    assert.equal(costs[0], 5 * Math.round((price * 0.7) / 5));
+    assert.equal(costs[1], 5 * Math.round((price * 0.9) / 5));
+    assert.equal(costs[0] + costs[1] + costs[2], price * 3.4, t.name);
+    assert.equal(costs[3], 5 * Math.round((price * 3.2) / 5));
+    assert.equal(costs[4], 5 * Math.round((price * 4.8) / 5));
+  }
+  assert.deepEqual(
+    [towers[0].price, ...towers[0].upgrades],
+    [35, 45, 90, 160, 240],
+  );
+});
+
+test("Every hero can finish and replace their own light pair on a full field", () => {
+  for (const [hero, { kit }] of heroes.entries()) {
+    const s = room();
+    const owner = s.players[0];
+    owner.hero = hero;
+    earn(s, 2400);
+    const light = kit[4];
+    assert.deepEqual(kit.filter(isLight), [light]);
+    for (const x of [-9, -6]) assert.equal(place(s, 0, x, 0, 3), undefined);
+    assert.equal(place(s, 0, -3, 0, light), undefined);
+    for (const i of [1, 2, 3])
+      for (const z of [0, 3]) assert.equal(place(s, i, 3 * i, z, 3), undefined);
+    assert.equal(slotsUsed(s), 9);
+    assert.match(place(s, 1, 0, 0, 13), /limit/);
+    assert.match(place(s, 0, 0, 0, 3), /limit/);
+    const gold = owner.gold;
+    assert.equal(place(s, 0, 0, 0, light), undefined);
+    assert.equal(owner.gold, gold - towers[light].price);
+    assert.equal(s.builds.length, 10);
+    assert.equal(slotsUsed(s), 9);
+    assert.match(place(s, 0, 0, 3, light), /limit/);
+    act(s, owner, { op: "sell", id: s.builds[2].id });
+    assert.match(place(s, 1, -3, 0, 13), /limit/);
+    assert.equal(place(s, 0, -3, 0, light), undefined);
+    assert.equal(slotsUsed(s), 9);
+  }
+});
+
+const lend = (s, p, from = 0) => act(s, p, { op: "lendSlot", from });
+const reclaim = (s, p, from = 1) => act(s, p, { op: "reclaimSlot", from });
+const info = (s, p) => slotInfo(s, p, limit(s));
+test("Voluntary loans use spare protected slots only and survive compact and JSON frames", () => {
+  const s = room(),
+    [builder, fighter, second, third] = s.players;
+  earn(s, 2000);
+  assert.equal(lend(s, fighter), undefined);
+  assert.match(lend(s, fighter), /changed/);
+  assert.equal(info(s, fighter).open, 2);
+  assert.equal(info(s, builder).open, 4);
+  assert.equal(reclaim(s, fighter), undefined);
+  assert.equal(info(s, builder).open, 3);
+  assert.equal(lend(s, fighter), undefined);
+  assert.equal(lend(s, fighter, 1), undefined);
+  assert.match(lend(s, fighter, 2), /protected/);
+  assert.equal(reclaim(s, fighter, 2), undefined);
+  for (const p of [second, third]) assert.equal(lend(s, p), undefined);
+  assert.equal(info(s, builder).open, 6);
+  const encode = compactEncoder(),
+    decode = compactDecoder();
+  const prev = snapshot(s);
+  const before = unpack(decode(encode(1, prev).buffer).frame);
+  assert.equal(info(before, before.players[0]).open, 6);
+  for (const x of [-9, -6, -3]) assert.equal(place(s, 0, x), undefined);
+  assert.equal(info(s, fighter).offered, 1);
+  builder.mana = 0;
+  assert.match(place(s, 0, 0), /Mana/);
+  assert.equal(info(s, fighter).offered, 1);
+  builder.mana = 100;
+  for (const x of [0, 3, 6]) assert.equal(place(s, 0, x), undefined);
+  assert.match(place(s, 0, 9), /reserved/);
+  assert.ok(reclaim(s, fighter, 0));
+  const after = unpack(decode(encode(2, snapshot(s), 1, prev).buffer).frame);
+  for (const state of [s, after, unpack(JSON.parse(pack(s)))]) {
+    assert.equal(info(state, state.players[0]).borrowed, 3);
+    for (const p of state.players.slice(1)) {
+      assert.equal(info(state, p).lent, 1);
+      assert.equal(info(state, p).open, 1);
+    }
+  }
+  act(s, builder, { op: "sell", id: s.builds[3].id });
+  assert.equal(info(s, fighter).open, 2);
+  assert.equal(info(s, builder).open, 0);
+  assert.equal(info(s, builder).borrowed, 2);
+  leave(s, 3);
+  assert.equal(info(s, builder).borrowed, 0);
+  assert.equal(info(s, second).lent, 0);
+  assert.equal(s.builds.length, 5);
+});
+
+test("Borrowed space follows a surviving light and returns on destruction, including wave retry", () => {
+  const s = room(),
+    [builder, fighter] = s.players;
+  earn(s, 2000);
+  assert.equal(lend(s, fighter), undefined);
+  for (const x of [-9, -6, -3]) assert.equal(place(s, 0, x), undefined);
+  for (const x of [0, 3]) assert.equal(place(s, 0, x, 0, 13), undefined);
+  act(s, builder, { op: "sell", id: s.builds[3].id });
+  assert.equal(info(s, fighter).lent, 1);
+  assert.equal(info(s, builder).pairOpen, true);
+  for (const p of s.players) act(s, p, { op: "ready" });
+  assert.match(lend(s, fighter), /Build/);
+  s.builds.at(-1).hp = 0;
+  tick(s, {}, 0.05);
+  assert.equal(info(s, fighter).lent, 0);
+  assert.equal(info(s, fighter).held, 2);
+  s.phase = "Defeat";
+  assert.equal(act(s, builder, { op: "retryWave" }), undefined);
+  assert.equal(info(s, s.players[1]).lent, 1);
+  assert.equal(info(s, s.players[0]).pairOpen, true);
+});
+
+test("Solo and Shared Gold retain flat capacity and cannot offer slots", () => {
+  const s = fresh(0, 0, Array(8).fill(1));
+  join(s, 1, "One", { hero: 0 });
+  for (let i = 0; i < 2; i++) {
+    assert.equal(place(s, 0, -3 * i, 0, 13), undefined);
+    assert.equal(slotsUsed(s), i + 1);
+    assert.ok(lend(s, s.players[0]));
+    if (!i) join(s, 2, "Two", { hero: 1 });
+  }
+});
+
+test("Regrouping four borrowed lights always releases exactly one loan on a sale", () => {
+  const s = room(3);
+  const [builder, a, b] = s.players;
+  earn(s, 900);
+  for (const p of [builder, a]) {
+    for (let n = 0; n < 3; n++) assert.equal(lend(s, p, n), undefined);
+  }
+  for (const x of [-9, -6, -3, 0])
+    assert.equal(place(s, 0, x, 0, 13), undefined);
+  assert.equal(info(s, a).lent, 3);
+  const sell = (index) =>
+    act(s, builder, { op: "sell", id: s.builds[index].id });
+  sell(1);
+  assert.equal(info(s, a).lent, 2);
+  assert.equal(info(s, builder).canLend, false);
+  assert.equal(info(s, b).available, 3);
+  sell(0);
+  assert.equal(info(s, a).lent, 1);
+  sell(0);
+  assert.equal(info(s, a).lent, 1);
+  sell(0);
+  assert.equal(info(s, a).lent, 0);
 });

@@ -235,6 +235,7 @@ export function simulate(
     crossfire = false,
     reposition = true,
     upgrades = true,
+    prioritizeUpgrades = false,
     fight = true,
     guardRadius = 11,
     rush = false,
@@ -366,8 +367,15 @@ export function simulate(
           heading,
         });
       }
-      if (upgrades)
-        for (const b of s.builds) {
+      if (upgrades) {
+        // With expensive upper levels, shore up damaged defenses first,
+        // then invest in the busiest lanes. Keep build order for comparisons.
+        const order = prioritizeUpgrades
+          ? [...s.builds].sort(
+              (a, b) => a.hp / a.max - b.hp / b.max || b.damage - a.damage,
+            )
+          : s.builds;
+        for (const b of order) {
           const owner = s.players.find((p) => p.id === b.owner);
           // Keep the original six signature choices as a comparison group.
           const original = transform && heroes[owner.hero].kit[0] === b.type;
@@ -377,6 +385,7 @@ export function simulate(
             branch: branchPlan || (original ? 3 : 1),
           });
         }
+      }
       if (targetMode)
         for (const b of s.builds) {
           if (priorities(b.type).includes(targetMode))

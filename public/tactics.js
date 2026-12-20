@@ -1,3 +1,4 @@
+import { slotsUsed } from "./economy.js";
 import { chapterTip } from "./fronts.js";
 import { waveTheme, waveCount } from "./waves.js";
 import { landmarks, works } from "./works.js";
@@ -104,7 +105,7 @@ function buildAdvice(s, lanes) {
     : rear
       ? `<b>${rear} from the rear</b> · ${map.rearFronts ? map.desc : "These roads bypass the crossroads."} `
       : "";
-  return `<div class="rotationTip">${warning}${notice}<span>${Math.max(0, limit(s) - s.builds.length)} of ${limit(s)} tower slots free · Move for free or sell for 80% between waves.</span></div>`;
+  return `<div class="rotationTip">${warning}${notice}<span>${Math.max(0, limit(s) - slotsUsed(s))} of ${limit(s)} tower slots free · Move for free or sell for 80% between waves.</span></div>`;
 }
 export const enemies = [
   [
@@ -407,8 +408,7 @@ export function battlePlan(s, id) {
                   : lanes.some((g) => g.types[1])
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
-  return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
- ${targets ? `<div class="reportIntro">${targets}</div>` : ""}
+  return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}${targets ? ` <b><span>◆</span> ${targets}</b>` : ""}</div>
  ${waveRecap(s)}${rushOffer(s, id)}${orders}${buildAdvice(s, lanes)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates
    .slice(0, columns.length)

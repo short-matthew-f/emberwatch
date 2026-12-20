@@ -108,6 +108,11 @@ const pages = [
         "Invite everyone before spending. Earnings split evenly. Open Party and select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
       ],
       [
+        "♜",
+        "Defense slots",
+        "In Personal Gold, everyone has a protected share. The remainder is open to all. Your first two light defenses (key 5) share one slot. Select the slot count below your gold during Build to lend space. A borrowed slot returns when the defense or its last paired light is gone.",
+      ],
+      [
         "Lv 3",
         "Helping a builder",
         "Spend your gold to repair or upgrade a teammate’s defense. Fund Lv 3 reserves gold until the builder chooses a path or you withdraw. Only the builder can sell. The 80% refund is split by build and upgrade spending. Repairs add no resale value.",

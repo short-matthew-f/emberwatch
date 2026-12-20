@@ -26,8 +26,14 @@ import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
 import { watchBattle } from "./watchtower.js";
 import { fieldGuide } from "./field-guide.js";
-import { goldOf, slotsLeft, saleShares } from "./economy.js";
-import { setupGold, openGift, refreshGift } from "./wallet-ui.js";
+import { goldOf, placementSlots, isLight, saleShares } from "./economy.js";
+import {
+  setupGold,
+  openGift,
+  refreshGift,
+  openSlots,
+  refreshSlots,
+} from "./wallet-ui.js";
 import { mountMeters, mountParty } from "./meters.js";
 import { emblem, crystal } from "./insignia.js";
 import {
@@ -1615,7 +1621,7 @@ async function begin() {
 <div id="team" class="plate" hidden><button id="room" title="Copy invite link"></button><span class="ping"></span><div id="partyRows"></div></div>
 <button id="camp" title="Party camp [C]">Camp [C]</button></div>
 <div id="battleMessages"><div id="boss"></div></div><div id="actions"></div>
-<div id="buildRail"><div id="wallet"><span class="money" id="gold"></span><span id="slots"></span></div><div id="tray" role="group" aria-label="Build defenses"></div></div>
+<div id="buildRail"><div id="wallet"><span class="money" id="gold"></span>${s.personal ? '<button id="slots" aria-haspopup="dialog"></button>' : '<span id="slots"></span>'}</div><div id="tray" role="group" aria-label="Build defenses"></div></div>
 <div id="dock"><div id="heroHud"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
   hud.classList.remove("coaching");
@@ -1737,6 +1743,11 @@ async function begin() {
       if (b.dataset.op === "sell") chosen = null;
     }
   };
+  if (s.personal)
+    $("#slots").onclick = () => {
+      openSlots({ modal, close, send });
+      refreshSlots($("#slotPanel"), s, me(), limit(s));
+    };
   $("#team").onclick = (event) => {
     const member = event.target.closest("[data-gift]");
     if (member) {
@@ -2058,6 +2069,8 @@ function updateUI(b, point) {
   music.switchTo(mood(s), s.map);
   const p = me(),
     battle = s.phase === "Battle";
+  const slotError =
+    choice < 0 ? null : placementSlots(s, p, limit(s), choice).error;
   if (+$("#tray").dataset.hero !== p.hero) {
     renderTray();
     toast(heroes[p.hero].name + " equipped");
@@ -2067,6 +2080,8 @@ function updateUI(b, point) {
   updateDiversion?.(s, p);
   $("#camp").hidden = $("#forecast").hidden = s.phase !== "Build";
   if (!shade.hidden && !battle) updatePlan();
+  if (!shade.hidden && $("#slotPanel"))
+    refreshSlots($("#slotPanel"), s, p, limit(s));
   if (!shade.hidden && $("#giftPanel"))
     refreshGift($("#giftPanel"), s, p, close);
   if (!shade.hidden && $("#towerPaths")) refreshPaths($("#towerPaths"), b);
@@ -2346,6 +2361,14 @@ function updateUI(b, point) {
       "Built by " +
         (s.players.find((u) => u.id === b.owner)?.name ?? "teammate"),
     );
+  if (b?.lender != null) {
+    const lender = s.players.find((u) => u.id === b.lender);
+    notes.push(
+      lender?.id === id
+        ? "Using your lent slot"
+        : "Slot lent by " + (lender?.name ?? "a teammate"),
+    );
+  }
   if (b?.funding) {
     const sponsor = s.players.find((u) => u.id === b.funding.id);
     const name = sponsor?.id === id ? "You" : (sponsor?.name ?? "A teammate");
@@ -2448,10 +2471,8 @@ function updateUI(b, point) {
                     : towers[choice].desc) +
           (!spot(s, point, relocating)
             ? " · " + placementBlock(s, point, relocating)
-            : !relocating && s.personal && !slotsLeft(s, p, limit(s))
-              ? s.builds.length >= limit(s)
-                ? " · Team slots full"
-                : " · Slots reserved for teammates"
+            : !relocating && slotError
+              ? " · " + slotError
               : !relocating && towers[choice].price > goldOf(s, p)
                 ? " · Need " +
                   (towers[choice].price - goldOf(s, p)) +
@@ -2986,6 +3007,9 @@ function renderTray(refresh = false) {
       const t = towers[type];
       const summary =
         t.desc +
+        (s.personal && isLight(type)
+          ? " · First two lights share a slot"
+          : "") +
         " · 10 mana to place · 5 per upgrade" +
         " · " +
         t.life +
