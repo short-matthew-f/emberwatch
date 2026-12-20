@@ -67,13 +67,15 @@ try {
   await page.waitForSelector("#forecast:visible");
   await page.click("#forecast");
   await page.waitForSelector("#voteRush");
-  assert.match(await page.textContent(".waveRecap"), /Left −38 HP/);
+  assert.match(await page.textContent(".waveRecap"), /Left front −38 HP/);
   assert.match(await page.textContent(".rushChoice"), /3\/4 votes/);
   const snap = (name) =>
     page.screenshot({ path: "/tmp/ew37-" + name + ".jpg", quality: 94 });
   await page.waitForTimeout(700);
   await snap("offer");
   await page.click("#voteRush");
+  if (await page.locator("#voteRush:has-text('Confirm Rush')").count())
+    await page.click("#voteRush");
   await page.waitForSelector(".agreed");
   assert.equal(s.phase, "Build");
   assert.equal(s.players[0].ready, false);
@@ -97,8 +99,12 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.click("#voteRush");
+  if (await page.locator("#voteRush:has-text('Confirm Rush')").count())
+    await page.click("#voteRush");
   await page.waitForSelector(".rushOffer:not(.agreed)");
   await page.click("#voteRush");
+  if (await page.locator("#voteRush:has-text('Confirm Rush')").count())
+    await page.click("#voteRush");
   await page.waitForSelector(".agreed");
   await page.keyboard.press("n");
   await page.keyboard.press("g");

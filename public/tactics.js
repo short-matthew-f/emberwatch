@@ -1,3 +1,4 @@
+import { chapterTip } from "./fronts.js";
 import { waveTheme, waveCount } from "./waves.js";
 import { landmarks, works } from "./works.js";
 import { diversionOpen } from "./diversions.js";
@@ -409,5 +410,5 @@ export function battlePlan(s, id) {
    .join(
      "",
    )}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${columns.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
- <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Hit the Invoker with any defense before its 3s cast ends at the orange rune or lose ${siegeDamage(s)} base HP. ` : ""}${tips}</p>${waveRecap(s)}`;
+ <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Shoot the Invoker during its 3s cast at the orange rune or lose ${siegeDamage(s)} base HP. ` : ""}${chapterTip(s)} ${tips}</p>${waveRecap(s)}`;
 }

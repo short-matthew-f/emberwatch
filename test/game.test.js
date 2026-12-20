@@ -55,8 +55,16 @@ for (let count of [1, 2, 3, 4])
     );
     for (let w = 1; w <= 8; w++) {
       let p = s.players[0];
+      if (w === 5) {
+        // Re-form the northern battery when the south gates open.
+        for (const b of s.builds.filter((b) => b.z === 1)) {
+          const loc = plan.find((site) => site[0] === b.x && site[1] === b.z);
+          loc[1] = 11;
+          act(s, p, { op: "move", id: b.id, x: b.x, z: 11 });
+        }
+      }
       for (let [x, z, type] of plan) act(s, p, { op: "place", x, z, type });
-      for (let b of s.builds) act(s, p, { op: "upgrade", id: b.id });
+      for (let b of s.builds) act(s, p, { op: "upgrade", id: b.id, branch: 1 });
       for (let p of s.players) {
         assert.equal(s.phase, "Build");
         act(s, p, { op: "ready" });

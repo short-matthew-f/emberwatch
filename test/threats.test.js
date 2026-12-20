@@ -59,7 +59,7 @@ test("Scout shows the right introductions, no extra troops and no rushes with tw
     }
   }
 });
-test("Free Play twin bosses bring one Hexer, campaign progression brings two", () => {
+test("Twin bosses bring one Hexer in Free Play, two on the Crown and six more in the Bastion escort", () => {
   for (const map of [5, 7])
     for (const record of [null, Array(8).fill(7)]) {
       const s = fresh(map, 1, record, 0);
@@ -69,7 +69,7 @@ test("Free Play twin bosses bring one Hexer, campaign progression brings two", (
         (total, g) => total + g.types[HEXER],
         0,
       );
-      assert.equal(count, record ? 2 : 1);
+      assert.equal(count, !record ? 1 : map === 7 ? 8 : 2);
       assert.deepEqual(forecast(s), forecast(remote(s)));
     }
 });

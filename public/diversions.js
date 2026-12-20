@@ -28,7 +28,7 @@ export function addDiversion(map, id) {
     name: frost ? "Drawbridge" : "Floodgate",
     direction: frost ? "west" : "east",
     detail: frost
-      ? "Join the left lane around the western ice shelf."
+      ? "Join the west road. The two rear ice roads accelerate by 45% for 10s."
       : "Loop around the eastern wall and return to the throne hall.",
     x: frost ? -7.1 : 2.3,
     z: frost ? -10.6 : -9.6,

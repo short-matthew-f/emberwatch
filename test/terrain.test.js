@@ -160,7 +160,7 @@ test("Every siege route reaches its forecast rune, transmits the cast, and hits 
       assert.equal(e.rune, undefined);
     }
 });
-test("An effective defense hit can interrupt siege in progress without killing the Invoker", () => {
+test("A campaign tower hurts an Invoker but a hero interrupts its channel", () => {
   const s = fresh(
     4,
     0,
@@ -187,6 +187,9 @@ test("An effective defense hit can interrupt siege in progress without killing t
   s.builds[0].cd = 0;
   tick(s, {}, 0.05);
   assert.ok(e.hp > 0 && e.engaged);
+  assert.ok(e.channel > 0);
+  Object.assign(p, { x: e.x, z: e.z + 2 });
+  tick(s, { 1: { fire: true, auto: true } }, 0.05);
   assert.equal(e.channel, undefined);
   assert.equal(e.rune, undefined);
   assert.equal(s.hp, 1000);

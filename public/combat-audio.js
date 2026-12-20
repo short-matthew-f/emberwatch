@@ -22,6 +22,8 @@ export function spatialMix(event, listener) {
 
 // Clip, relative gain, minimum seconds between triggers, base playback rate.
 const voices = {
+  breach: ["horn", 0.59, 1.6, 0.74],
+  lost: ["frost", 0.72, 1.2, 0.54],
   arrow: ["bow", 0.28, 0.16],
   thud: ["hit", 0.23, 0.13, 1.12],
   armor: ["hit", 0.54, 0.24, 0.65],
@@ -77,6 +79,8 @@ const varied = new Set([
   "burst",
 ]);
 const featured = new Set([
+  "breach",
+  "lost",
   "victory",
   "arrival",
   "phase",

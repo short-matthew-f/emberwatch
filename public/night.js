@@ -62,7 +62,23 @@ export function offers(night, hero, picks) {
       seed,
     );
   return deal(
-    boons.map(([name, text, ...stats]) => ({ name, text, stats })),
+    boons.map(([name, text, ...stats], index) => ({
+      name,
+      text:
+        text +
+        " · " +
+        [
+          "Pierce after dashing",
+          "Dash readies a tower",
+          "Dash shields allies",
+          "Stun on dash",
+          "Dash sets foes alight",
+          "Dash cracks armor",
+          "Dash oils enemies",
+        ][index],
+      stats,
+      boon: index + 1,
+    })),
     seed,
   );
 }
@@ -70,6 +86,7 @@ export function nightKit(s, p) {
   const kit = { hero: p.hero, level: 1 + completed(s), stats: [0, 0, 0, 0, 0] };
   for (let i = 0; i < p.picks.length; i++) {
     const item = offers(s.night, p.hero, p.picks.slice(0, i))[p.picks[i]];
+    if (item.boon) (kit.boons ??= []).push(item.boon);
     if (item.art) kit.art = item.art;
     if (item.rune) kit.rune = item.rune;
     if (item.spec) kit.spec = item.spec;

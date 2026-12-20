@@ -1,42 +1,14 @@
+import { maps } from "./campaign.js";
 const pages = [
+  ["First wave", "", []],
   [
-    "First wave",
-    "Protect the crystal",
+    "Enemies",
+    "Stop the threats",
     [
-      [
-        "1",
-        "Scout",
-        "Select a gate marker to see the spawn order and destinations. Press N to compare gates. Choose View gate to inspect the terrain, then X to return. On waves 2 and 4, vote for Rush before readying up. Everyone must opt in. Keep all bases safe for bonus team gold.",
-      ],
-      [
-        "2",
-        "Build",
-        "Move your towers for free between waves. On Adventure, damage gains taper after level 3. Cover new roads before maxing out a tower. Selling returns 80% of the investment. Mint dashes show ground coverage. Red crosses mark shots blocked by tall terrain. Shoot across pits and pools. Gold terraces add 2 range to ranged towers. On Skyreach, walk up either ramp. Teal + marks hold one defense each. Traps hit their own level. Beyond 11 units from the goal, heroes deal 35% damage (20% on long roads) until a defense hits. Hunts are exempt.",
-      ],
-      [
-        "3",
-        "Fight",
-        "Catch leaks. Heroes deal 75% extra damage to enemies within 4.5 units of their target base. Tap Shift to toggle auto-attack, aim with the mouse or hold Fire on touch.",
-      ],
-      [
-        "N",
-        "Six gates at Emberfall Keep",
-        "The first three roads meet north of the crystal. From wave 4 the rear gates open in stages and bypass that junction. Check the forecast before upgrading. On wave 7 all the pressure shifts south, then the King returns through the center.",
-      ],
-      [
-        "E",
-        "Divert the center gate",
-        "On Frostspire and Citadel, press E or tap the switch while building to toggle automatic use every wave. In combat, arm it once from anywhere. The first eligible troop at the fork starts a 10s detour. Bosses, flyers and siege Invokers keep their normal routes.",
-      ],
-      [
-        "Y",
-        "Battlefield controls",
-        "During building, cycle the minecart track, Sun shrine, return rift or lava vent. Each runs automatically until you switch it off. Check N for details.",
-      ],
       [
         "!",
         "Siege rune",
-        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Land a defense hit on the approach or during its 3s cast. Disrupt gives it priority.",
+        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Shoot the Invoker during its 3s cast. Rangers can interrupt on approach. Disrupt gives it priority.",
       ],
       [
         "◆",
@@ -87,7 +59,7 @@ const pages = [
       [
         "P",
         "Solo speed",
-        "Press P or tap the speed beside the enemy count to switch between 1× and 2×. Each wave starts at 1×. Co-op stays at 1×.",
+        "Press P or tap the speed beside the enemy count to switch between 1× and 2×. Your choice carries into the next wave. Co-op stays at 1×.",
       ],
       [
         "1–6",
@@ -148,7 +120,7 @@ const pages = [
       [
         "03",
         "Game Night",
-        "Start fresh. Draft B after three waves, then choose a dash, relic and charm rune. Five maps, no permanent rewards.",
+        "Start fresh. Draft B after three waves, then choose a dash, relic and charm rune. Five maps, one wave retry for the entire run. Campaign progress stays separate.",
       ],
       [
         "04",
@@ -199,7 +171,7 @@ const pages = [
       [
         "04",
         "Relics",
-        "Earn a unique legendary weapon from each map on wave eight. Its effect triggers every fifth hit.",
+        "Earn a unique legendary weapon from each map on wave eight. Each relic rewards a particular target or position and recharges in 2s.",
       ],
     ],
   ],
@@ -210,7 +182,7 @@ const pages = [
       [
         "N",
         "Scout the boss wave",
-        "Check the forecast for your boss’s special attack. Below 68% health, bosses gain armor and mark defenses. At 30% they accelerate.",
+        "Campaign bosses block tower fire until you answer their special attack. Scout with N. Below 68% health, bosses gain armor and mark defenses. At 30% they accelerate.",
       ],
       [
         "✚",
@@ -236,11 +208,32 @@ const pages = [
   ],
 ];
 
-export function fieldGuide(root) {
+export function fieldGuide(root, map = 0) {
   root.innerHTML = `<div class="guideTabs" role="group" aria-label="Guide topics">${pages.map(([name], i) => `<button data-page="${i}">${name}</button>`).join("")}</div><section aria-live="polite"></section>`;
   const buttons = root.querySelectorAll("[data-page]");
   function select(index) {
-    const [, title, entries] = pages[index];
+    let [, title, entries] = pages[index];
+    if (index === 0) {
+      title = maps[map].name;
+      entries = [
+        ["N", "Scout the next wave", maps[map].desc],
+        [
+          "1–6",
+          "Build",
+          "Each placement costs 10 mana plus gold. Upgrades cost 5 mana plus gold. Move for free between waves. Gold terraces extend ranged reach by 2. Grey rocks block construction.",
+        ],
+        [
+          "Q",
+          "Fight",
+          "Auto-attack starts on for keyboard players. Tap Shift to toggle, hold left click to aim or hold Fire on touch. Use Q on groups. Dash with Space.",
+        ],
+        [
+          "G",
+          "Ready",
+          "All players must ready. Rush is optional on waves 2 and 4. Try standard speed on your first clear. Protect every base. Adventure restores 35 HP between waves. Retry a failed wave with the same party.",
+        ],
+      ];
+    }
     buttons.forEach((button, i) =>
       button.setAttribute("aria-pressed", i === index),
     );

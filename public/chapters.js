@@ -196,7 +196,7 @@ export function results(s, host, progress) {
  ${behind ? `<button id="together" class="primary" data-map="${shared}">Play together · ${maps[shared].name}</button>` : ""}
  ${next === undefined ? "" : `<button id="continue" class="${behind ? "" : "primary"}">Continue · ${maps[next].name}</button>`}
  ${won && s.mode < 2 ? `<button id="harder">Replay on ${modes[s.mode + 1]}</button>` : ""}
- <button id="reset" class="${next === undefined && !behind ? "primary" : ""}">${won ? "Play Again" : "Retry"}</button>`
+ <button id="reset" class="${next === undefined && !behind ? "primary" : ""}">${won ? "Play Again" : "Restart map"}</button>`
     : "<p>Waiting for the host to choose the next expedition.</p>";
   const hint = behind
     ? `<p class="sharedHint">Everyone has access to <b>${maps[shared].name}</b> on Adventure.</p>`

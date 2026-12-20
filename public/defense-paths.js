@@ -1,3 +1,4 @@
+import { disciplines } from "./doctrines.js";
 import { goldOf } from "./economy.js";
 import { maps } from "./campaign.js";
 import { forms } from "./arts.js";
@@ -17,10 +18,6 @@ import {
 } from "./game.js";
 
 const motifs = {
-  Haste:
-    '<path fill="currentColor" d="M23 4h10L22 17h10L10 37l7-15H7z"/><path d="M3 11h11M1 16h8M29 26h8M24 31h10"/>',
-  Reach:
-    '<circle cx="20" cy="20" r="12"/><circle cx="20" cy="20" r="3" fill="currentColor"/><path d="M20 2v10m0 16v10M2 20h10m16 0h10"/>',
   Thorns:
     '<path d="M6 31 3 11l10 10L20 3l7 18 10-10-3 20zM9 36h22"/><path fill="currentColor" d="m17 26 3-7 3 7-3 3z"/>',
   Fortify:
@@ -33,26 +30,16 @@ function badge(type, name) {
   return `<div class="pathBadge">${mark}</div>`;
 }
 export function towerPaths(type) {
-  const barrier = isBarrier(type);
+  if (!isBarrier(type)) return [...disciplines(type), forms[type]];
   return [
-    barrier
-      ? {
-          name: "Thorns",
-          text: "Retaliate against every attacker. Damage scales with level and party size.",
-        }
-      : {
-          name: "Haste",
-          text: "Shorten the time between attacks by 33%. Best for long fights and steady pressure.",
-        },
-    barrier
-      ? {
-          name: "Fortify",
-          text: "Gain a much larger health pool. Hold the road longer between repairs.",
-        }
-      : {
-          name: "Reach",
-          text: "Extend range by 35%. Cover another bend or push the front line farther from the crystal.",
-        },
+    {
+      name: "Thorns",
+      text: "Retaliate against every attacker. Damage scales with level and party size.",
+    },
+    {
+      name: "Fortify",
+      text: "Gain a much larger health pool. Hold the road longer between repairs.",
+    },
     forms[type],
   ];
 }

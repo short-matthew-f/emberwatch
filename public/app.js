@@ -1,3 +1,4 @@
+import { chapterTip } from "./fronts.js";
 import {
   startReport,
   stopReport,
@@ -23,6 +24,7 @@ import { encounters, BLOOM } from "./encounters.js";
 import { openTactical, mountSignals } from "./tactical.js";
 import { motionOptions } from "./combat.js";
 import { combatAudio } from "./combat-audio.js";
+import { watchBattle } from "./watchtower.js";
 import { fieldGuide } from "./field-guide.js";
 import { goldOf, slotsLeft, saleShares } from "./economy.js";
 import { setupGold, openGift, refreshGift } from "./wallet-ui.js";
@@ -106,6 +108,7 @@ import { compactDecoder, inputPacket } from "./wire.js";
 import {
   huntTarget,
   spot,
+  placementBlock,
   priorities,
   beaconTime,
   beaconReward,
@@ -119,7 +122,7 @@ import {
   defensePower,
   heightBonus,
   rangeOf,
-  heroFactor,
+  canRetry,
   siegeRune,
   repair,
   isTrap,
@@ -266,7 +269,7 @@ function clear() {
   endPan();
   keys = {};
   shiftTap = false;
-  setAutoAttack(false);
+
   fire = false;
   touchX = touchZ = 0;
 }
@@ -702,7 +705,7 @@ function help(fromSettings = false) {
     '<div id="fieldGuide"></div><button class="primary" id="ok">Got it</button>',
   );
   panel.classList.add("manual");
-  fieldGuide($("#fieldGuide"));
+  fieldGuide($("#fieldGuide"), s?.map ?? mapId);
   $("#ok").onclick = $(".close").onclick = fromSettings ? settings : close;
 }
 $("#help").onclick = () => help();
@@ -1554,7 +1557,9 @@ function closeParty() {
     toggle.focus({ preventScroll: true });
   return true;
 }
-let soloSpeed = 1;
+let soloSpeed = 1,
+  watch,
+  confirmSale;
 function setSoloSpeed(rate) {
   soloSpeed = rate;
   view.setSpeed(rate);
@@ -1667,6 +1672,8 @@ async function begin() {
     armory(me().hero, close, s.night ? 0 : advances(saves[me().hero]).tab);
   };
   $("#ready").onclick = () => send({ op: "ready" });
+  watch = watchBattle(hud, view, (kind) => voices?.play(kind));
+  setAutoAttack(!touchInput.matches && localStorage.emberAuto !== "off");
   setSoloSpeed(1);
   $("#speed").onclick = () => {
     if (!ws && !paused && s.phase === "Battle")
@@ -1705,6 +1712,26 @@ async function begin() {
           ...(b.dataset.branch ? { branch: +b.dataset.branch } : {}),
         });
         return;
+      }
+      if (b.dataset.op === "sell") {
+        if (
+          confirmSale?.button !== b ||
+          confirmSale.id !== chosen ||
+          performance.now() > confirmSale.deadline
+        ) {
+          const label = b.textContent;
+          confirmSale = {
+            id: chosen,
+            button: b,
+            deadline: performance.now() + 3200,
+          };
+          b.textContent = "Confirm " + label;
+          setTimeout(() => {
+            if (b.isConnected) b.textContent = label;
+          }, 3250);
+          return;
+        }
+        confirmSale = null;
       }
       send({ op: b.dataset.op, id: chosen });
       if (b.dataset.op === "sell") chosen = null;
@@ -1788,6 +1815,7 @@ function send(a) {
       "warp",
       "continue",
       "harder",
+      "retryWave",
       "reset",
     ].includes(a.op)
   )
@@ -1814,7 +1842,8 @@ function cancel(manual = false) {
   fire = false;
 }
 function input(point) {
-  const auto = !!keys.touchFire || (autoAttack && !fire);
+  const auto =
+    !!keys.touchFire || (autoAttack && !fire && s?.phase === "Battle");
   return {
     op: "input",
     x:
@@ -1966,6 +1995,19 @@ function scoutWave(lane = -1) {
       return;
     }
     if (e.target.closest("#voteRush")) {
+      const vote = e.target.closest("#voteRush");
+      if (
+        s.campaign &&
+        !s.campaign[s.map] &&
+        !me().rushVote &&
+        !vote.dataset.confirm
+      ) {
+        vote.dataset.confirm = "yes";
+        vote.textContent = "Confirm Rush";
+        vote.closest(".rushOffer").querySelector("p").textContent =
+          "Rush speeds up the wave. A single breach costs the bonus. Choose standard pace to learn this map.";
+        return;
+      }
       send({ op: "rush", map: s.map, wave: s.wave, yes: !me().rushVote });
       return;
     }
@@ -2020,6 +2062,7 @@ function updateUI(b, point) {
     renderTray();
     toast(heroes[p.hero].name + " equipped");
   } else if (+$("#tray").dataset.party !== s.players.length) renderTray(true);
+  watch(s);
   updateJumps(p, battle);
   updateDiversion?.(s, p);
   $("#camp").hidden = $("#forecast").hidden = s.phase !== "Build";
@@ -2040,7 +2083,7 @@ function updateUI(b, point) {
     closeParty();
     previous = s.phase;
     $("#speed").hidden = !!ws || !battle;
-    if (!battle && soloSpeed !== 1) setSoloSpeed(1);
+    view.setSpeed(battle ? soloSpeed : 1);
     if (s.phase !== "Victory") victoryPrize = null;
     if (s.phase !== "Build" || s.wave === 1) $("#lootBanner")?.remove();
     cancel();
@@ -2060,6 +2103,9 @@ function updateUI(b, point) {
         <div class="standings">${s.players.map((p) => `<div class="row result">${portrait(p.hero)}<div><b>${p.name} · ${specialty(p.hero, p.spec)?.name ?? heroes[p.hero].name}</b><p><span title="Hero and defenses">${p.damage.toLocaleString()} total dmg</span> · ${p.kills} kills · ${p.revives} revives</p>${s.players.length > 1 ? victoryFind(p) : ""}<div class="scoreMeter" aria-hidden="true" style="--share:${(100 * p.damage) / Math.max(1, ...s.players.map((u) => u.damage))}%;--shade:#${heroes[p.hero].color.toString(16)}"></div></div></div>`).join("")}</div>
         <p>${maps[s.map].sites.map((site) => site.name + " " + s[site.key] + " / " + site.max).join(" · ")} · ${s.night ? "Campaign unchanged" : "Hero progress saved"}</p>` +
           '<div class="resultButtons">' +
+          ((s.retryWave || canRetry(s)) && s.players[0] === p
+            ? `<button class="primary" id="retryWave">Retry wave ${s.wave}${s.night ? " · once per run" : ""}</button>`
+            : "") +
           results(s, s.players[0] === p, progress) +
           '<button id="exit">Main Menu</button></div>',
         true,
@@ -2074,7 +2120,7 @@ function updateUI(b, point) {
       if ($("#together"))
         $("#together").onclick = () =>
           send({ op: "together", map: +$("#together").dataset.map });
-      for (const op of ["reset", "continue", "harder"]) {
+      for (const op of ["reset", "continue", "harder", "retryWave"]) {
         const button = $("#" + op);
         if (button) button.onclick = () => send({ op });
       }
@@ -2113,7 +2159,14 @@ function updateUI(b, point) {
     const panel = $("#boss");
     if (!boss) {
       panel.classList.remove("encounter");
-      label("#boss", s.map === 3 && s.time % 14 > 7 ? "High tide" : "");
+      label(
+        "#boss",
+        s.map === 3 && s.time % 14 > 7
+          ? "High tide · South towers slower · " +
+              Math.ceil(14 - (s.time % 14)) +
+              "s"
+          : "",
+      );
     } else {
       const attack = encounters[s.map];
       const cast = s.marks.find((m) => m.kind === attack.kind);
@@ -2141,6 +2194,7 @@ function updateUI(b, point) {
           (Math.ceil(cast.warning * 10 - 1e-8) / 10).toFixed(1) +
           "s";
       } else if (boss.exposed > 0) cue = "Exposed · +25% damage";
+      else if (boss.towerGuard) cue = "Tower shield · " + attack.instruction;
       panel.classList.toggle("opening", !cast && boss.exposed > 0);
       label("#boss small", cue);
     }
@@ -2352,14 +2406,12 @@ function updateUI(b, point) {
       (s.rush &&
         s.enemies.some((e) => e.elite === 2 && !e.broken) &&
         "Bastion · Move within 5 units to break the orange shield") ||
-      (s.enemies.some((e) => !e.plated && heroFactor(s, e) > 1) &&
-        "Stop the breach · +75% hero damage near the objective") ||
-      (!sovereigns &&
-        s.enemies.some(
-          (e) =>
-            !e.plated && distance(p, e) < hero.reach && heroFactor(s, e) < 1,
-        ) &&
-        "Far up the lane · Let a defense hit first for full hero damage"));
+      (p.hero === 4 &&
+        p.legion &&
+        "Legion active · Ping to station your guard") ||
+      (p.hero === 2 &&
+        s.marks.some((m) => m.kind === 10 && m.slot === p.slot) &&
+        "Meteor falling · Keep them in the violet ring"));
   label(
     "#hint",
     p.dead
@@ -2388,7 +2440,7 @@ function updateUI(b, point) {
                     ? "Mint dashes · clear shot    Red × · blocked"
                     : towers[choice].desc) +
           (!spot(s, point, relocating)
-            ? " · Blocked · Choose open ground"
+            ? " · " + placementBlock(s, point, relocating)
             : !relocating && s.personal && !slotsLeft(s, p, limit(s))
               ? s.builds.length >= limit(s)
                 ? " · Team slots full"
@@ -2402,9 +2454,10 @@ function updateUI(b, point) {
                     ? " · Release to place"
                     : " · Drag to aim"
                   : touch
-                    ? " · Tap to place"
-                    : " · Click to place")
+                    ? " · 10 mana · Tap to place"
+                    : " · 10 mana · Click to place")
         : danger ||
+          (!battle && !b && chapterTip(s)) ||
           (!b && p.deck && "High bridge · Leave by either ramp") ||
           (!b &&
             inCut(maps[s.map], p.x, p.z) &&
@@ -2427,7 +2480,7 @@ function updateUI(b, point) {
           (!battle &&
             !b &&
             siegeRune(s) &&
-            "Siege · Land a tower hit before the orange rune finishes") ||
+            "Siege · Shoot the caster on the orange rune") ||
           (!battle &&
             !b &&
             s.map === 0 &&
@@ -2757,7 +2810,10 @@ window.onkeydown = (e) => {
   if (k === "g") send({ op: "ready" });
   if (k === " ") send({ op: "dash" });
   if (k === "b" && s.phase === "Battle" && me()?.art) send({ op: "art" });
-  if (k === "q") send({ op: "burst" });
+  if (k === "q") {
+    const aim = me()?.hero === 2 ? view.pick(mx, my) : null;
+    send({ op: "burst", ...(aim ? { x: aim.x, z: aim.z } : {}) });
+  }
 };
 window.onkeyup = (e) => {
   const key = e.key.toLowerCase();
@@ -2766,6 +2822,8 @@ window.onkeyup = (e) => {
     shiftTap = false;
     if (s && !disconnected && !paused && !game.hidden) {
       setAutoAttack(!autoAttack);
+      localStorage.emberAuto = autoAttack ? "on" : "off";
+      toast(autoAttack ? "Auto-attack on" : "Auto-attack off");
       keyInput();
     }
   }
@@ -2804,7 +2862,7 @@ function endAim() {
 function placeAt(point, repeat) {
   if (!spot(s, point, relocating)) {
     placementIssue(choice, "failed");
-    toast("Choose open ground");
+    toast(placementBlock(s, point, relocating));
     return;
   }
   send({
@@ -2916,6 +2974,7 @@ function renderTray(refresh = false) {
       const t = towers[type];
       const summary =
         t.desc +
+        " · 10 mana to place · 5 per upgrade" +
         " · " +
         t.life +
         " HP" +

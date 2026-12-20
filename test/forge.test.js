@@ -198,7 +198,7 @@ function arena(origin, type = 0) {
     attack: () => tick(s, { 1: { auto: true, fire: true } }, 0.05),
   };
 }
-test("each relic changes only its fifth strike with the advertised effect", (t) => {
+test("each relic activates on its advertised condition and respects recharge", (t) => {
   t.mock.method(Math, "random", () => 0.99);
   const base = heroes[0].power + 2;
   for (const id of relics.keys()) {
@@ -207,7 +207,7 @@ test("each relic changes only its fifth strike with the advertised effect", (t) 
     assert.equal(p.shots, 5);
     assert.equal(
       1000 - s.enemies[0].hp,
-      Math.round(base * (id === 0 ? 2 : 1.5)),
+      Math.round(base * (id === 0 ? 2 : id === 5 ? 1 : 1.5)),
     );
     assert.equal(s.builds[0].hp, id === 1 ? 80 : 50);
     assert.equal(s.builds[1].hp, 150);
@@ -223,12 +223,13 @@ test("each relic changes only its fifth strike with the advertised effect", (t) 
   assert.equal(1000 - boss.s.enemies[0].hp, Math.round(base * 2.5));
   const plain = arena(7);
   plain.p.shots = 3;
+  plain.p.relicAt = 2;
   plain.attack();
   assert.equal(1000 - plain.s.enemies[0].hp, base);
   assert.equal(plain.p.guard, 0);
 });
 
-test("Awakened fifth strikes repair, recharge, replenish mana and stun only eligible targets", () => {
+test("Awakened relics repair, recharge, replenish mana and stun only eligible targets", () => {
   for (const id of [3, 4, 6, 7]) {
     const { s, p, attack } = arena(id);
     p.awakened = true;

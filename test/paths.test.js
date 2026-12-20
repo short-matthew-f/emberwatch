@@ -201,16 +201,16 @@ test("Hammerfall checks each swept foe's stun individually", () => {
     [65, 42],
   );
 });
-test("Bastion mitigates, retaliates and repairs only owned defenses", () => {
+test("Bastion boosts repairs to owned defenses and shields allied walls", () => {
   const { s, b, other, burst } = fight(1, 5, { type: 3, friend: true });
   s.enemies = [foe(1, 1, { stun: 0 })];
   tick(s, {}, 0.05);
-  assert.equal(b.max - b.hp, 13);
+  assert.equal(b.max - b.hp, 10);
   assert.equal(b.damage, 18);
   b.hp = other.hp = 20;
   burst();
-  assert.equal(b.hp, 20 + Math.ceil(b.max * 0.18));
-  assert.equal(other.hp, 20);
+  assert.equal(b.hp, 20 + 2 * Math.ceil(b.max * 0.18));
+  assert.equal(other.hp, 20 + Math.ceil(other.max * 0.18));
 });
 test("Rampart and Sanctuary work solo near a defense and wear off at range", () => {
   for (const [hero, spec, type] of [
@@ -239,9 +239,11 @@ test("Stormcaller jumps farther with Long Arc, stuns with Thunderclap and discha
   );
   s.enemies = [foe(5, 0, { stun: 0 }), foe(4, 0, { type: 3, stun: 0 })];
   burst();
+  assert.ok(s.enemies.every((e) => e.stun === 0));
+  step(s, 17);
   assert.deepEqual(
     s.enemies.map((e) => e.stun),
-    [1, 0.6],
+    [0.95, 0.6 - 0.05],
   );
   const solo = fight(2, 4);
   attack(solo.s, foe(4));
@@ -359,7 +361,10 @@ test("Marshal protects another builder's wall and Rally heals living allies", ()
   burst();
   s.enemies = [foe(other.x, other.z, { stun: 0 })];
   step(s);
-  assert.equal(other.hp, 40 + Math.ceil(other.max * 0.03) - 12);
+  assert.equal(
+    other.hp,
+    40 + Math.ceil(other.max * 0.18) + Math.ceil(other.max * 0.03) - 9,
+  );
   const rally = fight(1, 9, { friend: true });
   rally.ally.hp = 10;
   rally.burst();
@@ -382,7 +387,7 @@ test("Starbinder respects flying and boss immunities and widens only with Wide O
     step(s, 59);
     const hp = targets[0].hp;
     step(s);
-    assert.equal(hp - targets[0].hp, Math.round(17 * 1.65));
+    assert.equal(hp - targets[0].hp, Math.round(17 * 1.65) + 1);
   }
 });
 test("Two Oracles grant only one recharge bonus and one cooldown refund per pulse", () => {
@@ -432,7 +437,7 @@ test("Botanist heals and coats after Catalyst, including Graft repairs or Briars
     assert.equal(p.hp, 26);
     assert.equal(b.hp, 30 + (spec === 10 ? Math.ceil(b.max * 0.02) : 0));
     assert.ok(s.enemies[0].acid > 0);
-    assert.equal(s.enemies[0].slow > 0, spec === 9);
+    assert.ok(s.enemies[0].oil > 0 && s.enemies[0].slow > 0);
   }
 });
 test("Fields round-trip alongside arts, patterned gear and hero resources", () => {

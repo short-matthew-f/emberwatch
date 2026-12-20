@@ -37,7 +37,7 @@ try {
   assert.equal(await page.textContent("#gold"), "● 170");
   // The northwest shelf is rock. An invalid click should keep placement active.
   await page.mouse.click(470, 365);
-  await page.waitForSelector('#toast:has-text("Choose open ground")');
+  await page.waitForSelector('#toast:has-text("Solid rock")');
   assert.equal(await page.textContent("#gold"), "● 170");
   await page.mouse.click(835, 400);
   await page.waitForFunction(() =>

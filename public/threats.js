@@ -46,10 +46,10 @@ export function threatHint(s) {
   const invoker = s.enemies.find((e) => e.channel > 0);
   if (invoker)
     return (
-      "Siege · Land a tower hit or kill the Invoker · " +
-      invoker.channel.toFixed(1) +
-      "s"
+      "Siege · Shoot the casting Invoker · " + invoker.channel.toFixed(1) + "s"
     );
+  if (s.enemies.some((e) => e.freight))
+    return "Freight · Hit the carts yourself. They block tower fire.";
   let caster;
   for (const e of s.enemies)
     if (e.hexTarget && (!caster || e.windup < caster.windup)) caster = e;

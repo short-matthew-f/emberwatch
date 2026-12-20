@@ -20,7 +20,8 @@ export const heroes = [
     role: "Marksman",
     skill: "Arrow storm",
     ability: "Rain arrows over nearby foes",
-    style: "High crit chance. Every third hit pierces a line.",
+    style:
+      "Hunt casters. Aim to focus towers and interrupt hexes or siege. Fragile in melee.",
     hp: 120,
     reach: 10,
     delay: 0.27,
@@ -32,8 +33,9 @@ export const heroes = [
     name: "Warden",
     role: "Vanguard",
     skill: "Earthshatter",
-    ability: "Break Brute armor, stun enemies and gain armor",
-    style: "Sweep whole groups in melee. Resist 35% of damage.",
+    ability: "Stun Brutes, break armor and repair nearby walls",
+    style:
+      "Intercept Chargers and shield nearby blockers. Few towers hit flyers.",
     hp: 220,
     reach: 4.9,
     delay: 0.42,
@@ -45,8 +47,8 @@ export const heroes = [
     name: "Arcanist",
     role: "Spellcaster",
     skill: "Meteor shower",
-    ability: "Ignite enemies across the field",
-    style: "Chain to three foes or hit a lone target harder.",
+    ability: "Aim or ping a road. Meteor lands after 0.85s",
+    style: "Chain lightning hits burning foes harder. Protect fragile towers.",
     hp: 95,
     reach: 8.5,
     delay: 0.52,
@@ -58,8 +60,9 @@ export const heroes = [
     name: "Mystic",
     role: "Support",
     skill: "Time freeze",
-    ability: "Freeze the horde and heal allies",
-    style: "Heal nearby allies. Deal +30% to slowed or stunned foes.",
+    ability:
+      "Freeze foes. Cleanse near you or a ping. Cast by the Crystal to mend it",
+    style: "Walk the line to repair towers. Needs slows to deal burst damage.",
     hp: 135,
     reach: 9.5,
     delay: 0.36,
@@ -72,8 +75,9 @@ export const heroes = [
     name: "Summoner",
     role: "Soulbinder",
     skill: "Raise legion",
-    ability: "Summon three skeletons for 6s. Ping to direct them",
-    style: "Nearby kills empower your next legion. Store up to 3 souls.",
+    ability: "Raise skeletons for 6s. Ping to station them for the wave",
+    style:
+      "Cover two gates with cheap summons. Stay near kills to collect souls.",
     hp: 120,
     reach: 9,
     delay: 0.34,
@@ -85,8 +89,9 @@ export const heroes = [
     name: "Alchemist",
     role: "Brewer",
     skill: "Catalyst",
-    ability: "Blast foes. Acid or oil doubles damage",
-    style: "Throw acid, oil and fire in turn. Fire ignites oil.",
+    ability: "Detonate coated foes, then leave an oil pool. Ping to aim",
+    style:
+      "Strip plates with acid. Oil needs a fire hit to ignite. Plan around bends.",
     hp: 115,
     reach: 8.5,
     delay: 0.42,
@@ -430,8 +435,8 @@ export const maps = [
         [-15, -10],
         [-10, -6],
         [-6, -2],
-        [-8, 5],
-        [-5, 5],
+        [-9, 2],
+        [-12, 6],
       ],
       [
         [0, -26],
@@ -463,15 +468,15 @@ export const maps = [
         [-25, 22],
         [-16, 24],
         [-5, 21],
-        [-4, 13],
-        [-5, 5],
+        [-9, 13],
+        [-12, 6],
       ],
     ],
   },
 ];
 
 maps[5].twins = true;
-maps[5].ward = { x: -5, z: 5 };
+maps[5].ward = { x: -12, z: 6 };
 // A route can share an entrance with another route. The fourth road is
 // the western branch of the center gate, used by every other center spawn.
 maps.push(
@@ -832,6 +837,7 @@ export function grant(save, reward, wave) {
 export const kit = (h, save) => ({
   hero: h,
   stats: stats(save),
+  training: save.tree.slice(),
   setCode: layout(save.gear),
   art: activeArt(save.art, level(save.xp)),
   rune: level(save.xp) >= runeLevel ? validRune(save.gear[4]?.rune) : 0,
@@ -850,6 +856,14 @@ export function outfit(p, load = {}) {
   }
   p.hero = Number.isInteger(load?.hero) && heroes[load.hero] ? load.hero : 0;
   p.level = Math.max(1, Math.min(30, load?.level | 0));
+  const tree = load?.training;
+  p.training =
+    Array.isArray(tree) &&
+    tree.length === 3 &&
+    tree.every((n) => Number.isInteger(n) && n >= 0 && n <= 10) &&
+    tree[0] + tree[1] + tree[2] < p.level
+      ? tree.slice()
+      : [0, 0, 0];
   p.setCode = validLayout(load?.setCode);
   p.sets = bonuses(p.setCode, p.level);
   p.volley = p.overdrive = p.cycle = 0;

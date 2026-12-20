@@ -15,7 +15,7 @@ export function checkpoint(s) {
   const { hero, x, z, damage, shots } = s.players[0];
   return JSON.stringify({
     version: 1,
-    landscape: 7,
+    landscape: 8,
     ...(s.works ? { works: s.works } : {}),
     ...(s.diversion?.auto ? { autoDivert: true } : {}),
     spire: s.spire,
@@ -130,6 +130,7 @@ export function restoreCheckpoint(text, progress, saves) {
     if (data.autoDivert === true && maps[map].diversion)
       s.diversion = armedSwitch(true);
     const p = s.players[0];
+    s.works = 0;
     // Pre-v3 checkpoints may have up to 18 existing defenses. Rebuild
     // those under the old cap, then enforce the new cap on future placements.
     const campaignRecord = s.campaign;
@@ -137,6 +138,7 @@ export function restoreCheckpoint(text, progress, saves) {
     const legacy = data.landscape === undefined;
     const migrate =
       legacy ||
+      (map === 5 && data.landscape <= 7) ||
       data.landscape === 1 ||
       data.landscape === 2 ||
       data.landscape === 3 ||
@@ -180,7 +182,20 @@ export function restoreCheckpoint(text, progress, saves) {
         act(s, p, { op: "infuse", id: tower.id, element: b.element, from: 0 })
       )
         return null;
-      tower.hp = integer(b.hp, 1, tower.max);
+      // Rebase old tower health on its previous maximum. Do not discard
+      // a whole checkpoint when a full-health tower has become more fragile.
+      const previousLife = { 5: 300, 6: 680, 7: 175, 8: 120, 21: 160 }[b.type];
+      if ((legacy || data.landscape <= 7) && previousLife) {
+        let max = previousLife;
+        for (let n = 2; n <= level; n++)
+          max = Math.round(
+            max * (n === 3 && b.type === 6 && b.branch === 2 ? 2.4 : 1.45),
+          );
+        tower.hp = Math.max(
+          1,
+          Math.round((tower.max * integer(b.hp, 1, max)) / max),
+        );
+      } else tower.hp = integer(b.hp, 1, tower.max);
       tower.damage = integer(b.damage);
       tower.kills = integer(b.kills);
       tower.cd = Math.max(0, coordinate(b.cd, 1e7));

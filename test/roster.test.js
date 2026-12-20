@@ -43,7 +43,7 @@ function encounter(hero, spec = 0) {
   Object.assign(e, { hp: 5000, max: 5000, speed: 0, x: 1, z: 0, cd: 50 });
   return { s, p, e };
 }
-test("Legion consumes souls, responds to the owner's ping, cleaves and expires", () => {
+test("Legion consumes souls, cleaves, holds a pinged position and expires if unassigned", () => {
   const { s, p, e } = encounter(4, 3);
   for (let n = 0; n < 5; n++) s.enemies.push({ ...e, id: 500 + n, hp: 0 });
   tick(s, {}, 0.05);
@@ -61,7 +61,11 @@ test("Legion consumes souls, responds to the owner's ping, cleaves and expires",
   for (let n = 0; n < 20; n++) tick(s, {}, 0.05);
   assert.ok(frame(s).players[0].legion.every((u) => u.x < -8));
   for (let n = 0; n < 105; n++) tick(s, {}, 0.05);
-  assert.equal(p.legion, undefined);
+  assert.ok(frame(s).players[0].legion.every((u) => u.x < -8));
+  const plain = encounter(4);
+  act(plain.s, plain.p, { op: "burst" });
+  for (let n = 0; n < 125; n++) tick(plain.s, {}, 0.05);
+  assert.equal(plain.p.legion, undefined);
   assert.equal(skillLength(encounter(4, 6).p), 9);
 });
 test("Flasks cycle acid, oil and fire. Coatings and cooldowns reach peers", (t) => {

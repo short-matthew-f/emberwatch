@@ -74,7 +74,7 @@ test("Only a named call grows a marker row. Every label round trips", () => {
 test("Objective totals count each nearby foe once on either side of a shared approach", () => {
   const s = fresh(5);
   s.enemies = [
-    { x: -4, z: 5 },
+    { x: -9, z: 5 },
     { x: -1, z: 5 },
     { x: 1, z: 12, type: 7 },
     { x: 0, z: -9 },

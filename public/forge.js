@@ -3,42 +3,42 @@ export const relics = [
   {
     name: "First Light",
     color: 0xffd369,
-    text: "Every fifth hit deals double damage.",
+    text: "Open on a foe above 80% health for double damage. Recharges in 2s.",
   },
   {
     name: "Ironroot",
     color: 0x82efbd,
-    text: "Every fifth hit deals 50% extra damage and repairs 5% of your most damaged defense within 8 units.",
+    text: "Fight within 8 of a damaged defense you own to mend the weakest for 5%. +50% hit every 2s.",
   },
   {
     name: "Rimeheart",
     color: 0x78eaff,
-    text: "Every fifth hit deals 50% extra damage and slows enemies within 3 units of the target for 1.2s.",
+    text: "Hit an unslowed enemy to slow its cluster for 1.2s. +50% hit every 2s.",
   },
   {
     name: "Tidecaller",
     color: 0x64e6db,
-    text: "Every fifth hit deals 50% extra damage and restores 8% of your maximum health.",
+    text: "Fight below 75% health to recover 8% max HP. +50% hit every 2s.",
   },
   {
     name: "Stormsong",
     color: 0xc9adff,
-    text: "Every fifth hit deals 50% extra damage and arcs to two enemies within 4 units for half damage each.",
+    text: "Hit a cluster to arc to two foes within 4 for half damage. +50% hit every 2s.",
   },
   {
     name: "Crownfall",
     color: 0xff8353,
-    text: "Every fifth hit deals 50% extra damage, or 150% extra when targeting a boss.",
+    text: "Hunt elites for +50% damage or bosses for +150%. Recharges in 2s.",
   },
   {
     name: "Daybreak",
     color: 0xffea72,
-    text: "Every fifth hit deals 50% extra damage and cuts your active skill cooldown by 0.6s.",
+    text: "Strike while Q recharges to refund 0.6s. +50% hit every 2s.",
   },
   {
     name: "Moonguard",
     color: 0x9ea6ff,
-    text: "Every fifth hit deals 50% extra damage and halves incoming damage for 0.6s.",
+    text: "Fight within 3 of your target to halve incoming damage for 0.6s. +50% hit every 2s.",
   },
 ];
 
@@ -141,11 +141,11 @@ export const awakenings = [
   "Your defenses deal 18% more damage to enemies above 80% health.",
   "Your defense hits restore 2% of the firing tower’s health, once per tower every 3s.",
   "Your defenses deal 12% more damage to slowed targets.",
-  "Every fifth hero hit also repairs your weakest defense anywhere for 6%.",
-  "Every fifth hero hit also accelerates your defenses for 1.5s.",
+  "Relic activation also repairs your weakest defense anywhere for 6%.",
+  "Relic activation also accelerates your defenses for 1.5s.",
   "Your defenses deal 15% more damage to bosses.",
-  "Every fifth hero hit also restores 6 mana.",
-  "Every fifth hero hit also stuns nearby non-boss enemies for 0.6s.",
+  "Relic activation also restores 6 mana.",
+  "Relic activation also stuns nearby non-boss enemies for 0.6s.",
 ];
 export const relicText = (item) =>
   relics[relicId(item)].text +

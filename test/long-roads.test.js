@@ -13,7 +13,6 @@ import {
   act,
   defensePower,
   fresh,
-  heroFactor,
   join,
   roadTime,
   spot,
@@ -73,8 +72,7 @@ test("A tower at the fork breaks the march on impact and earns the opening bonus
   s.next = 99;
   const e = s.enemies[0];
   Object.assign(e, { x: 0, z: -27, hp: 1000, max: 1000, offset: 0 });
-  assert.equal(heroFactor(s, e), 0.2);
-  assert.equal(heroFactor(s, { ...e, marked: true }), 1);
+  assert.ok(!e.engaged);
   tick(s, {}, 0.05);
   const stride = e.speed * 0.05;
   assert.ok(Math.abs(e.z + 27 - stride * maps[7].marchPace) < 1e-6);
@@ -84,7 +82,7 @@ test("A tower at the fork breaks the march on impact and earns the opening bonus
     b.cd = 0;
     tick(s, {}, 0.05);
     assert.equal(b.damage, damage);
-    assert.equal(heroFactor(s, e), 1);
+    assert.ok(e.engaged);
     assert.ok(Math.abs(e.z - z - stride) < 1e-6);
   }
 });

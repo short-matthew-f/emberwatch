@@ -4,7 +4,7 @@ import { upperRoad, bridgeHeight } from "./elevation.js";
 import { CHARGER, HEXER } from "./threats.js";
 import { bonuses } from "./sets.js";
 import { maps } from "./campaign.js";
-import { move, objectiveFor } from "./game.js";
+import { move, objectiveFor, canRetry } from "./game.js";
 // Canonical snapshots are self-contained. Binary streams add delta compression.
 export const STEP = 50;
 const q = (n) => Math.round(n * 100);
@@ -55,6 +55,7 @@ export function snapshot(s, inputs) {
     while (mapStats.length < 5) mapStats.push(0);
     mapStats[7] = s.spire;
   }
+  if (canRetry(s)) mapStats[11] = 1;
   if (s.works) {
     while (mapStats.length < 5) mapStats.push(0);
     mapStats[9] = [s.works, q(s.engine?.until || 0)];
@@ -168,8 +169,10 @@ export function snapshot(s, inputs) {
           ((e.elite || 0) << 3) |
           (e.marked ? 32 : 0) |
           (e.broken ? 64 : 0) |
-          (e.markUntil > s.time ? 128 : 0) |
+          (e.markUntil > s.time || e.focusUntil > s.time ? 128 : 0) |
           (e.engaged ? 256 : 0) |
+          (e.towerGuard ? 16384 : 0) |
+          (e.freight ? 32768 : 0) |
           (upperRoad(maps[s.map], e) ? 2048 : 0) |
           (approachingFork(maps[s.map], e) ? 8192 : 0) |
           (maps[s.map].diversion && e.route === maps[s.map].diversion.route
@@ -304,6 +307,7 @@ export function unpack([
     diversion,
     works,
     wallets,
+    retryWave,
   ] = [0, 0],
   campaign = null,
   counts = [],
@@ -314,6 +318,7 @@ export function unpack([
 ]) {
   return {
     roll,
+    ...(retryWave ? { retryWave: true } : {}),
     hunt,
     ...(night ? { night: { stage: night[0], seed: night[1] } } : {}),
     phase,
@@ -499,6 +504,8 @@ export function unpack([
         broken: !!(status & 64),
         markedByFalcon: !!(status & 128),
         engaged: !!(status & 256),
+        ...(status & 16384 ? { towerGuard: true } : {}),
+        ...(status & 32768 ? { freight: true } : {}),
         upper: !!(status & 2048),
         ...(status & 8192 ? { approaching: true } : {}),
         ...(status & 4096 ? { route: maps[map].diversion.route } : {}),

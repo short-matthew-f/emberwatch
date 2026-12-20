@@ -1,4 +1,4 @@
-// Matched Nightmare replays. Only the fifth-hit effect changes within a seed.
+// Matched Nightmare replays. Only the equipped relic changes within a seed.
 import { run } from "./party.js";
 import { heroes, maps } from "../public/campaign.js";
 import { relics } from "../public/forge.js";

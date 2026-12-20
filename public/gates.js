@@ -88,7 +88,7 @@ export function gateDetail(s, i) {
   const summon = g.types[3] && [1, 4].includes(s.map);
   const note =
     (g.queue.some((e) => e.siege)
-      ? `<b>Siege</b> Land a defense hit on the Invoker before it finishes its 3s cast at the orange rune. A hit saves ${siegeDamage(s)} base HP. `
+      ? `<b>Siege</b> Shoot the Invoker during its 3s cast at the orange rune. A hit saves ${siegeDamage(s)} base HP. `
       : "") + formationNote(g);
   return `<div class="gateTabs" role="group" aria-label="Choose a gate">${tabs}</div>
    <div class="gateHeading"><span>${maps[s.map].name} &nbsp; ◆ &nbsp; ${gates[i]} gate</span><b>${rushAgreed(s) ? "Rush · " : ""}${g.count} incoming</b></div>

@@ -9,8 +9,6 @@ import {
   priorities,
   nightRun,
   rangeOf,
-  rescueRadius,
-  heroFactor,
   defensePower,
   towers,
 } from "../public/game.js";
@@ -125,9 +123,9 @@ test("First follows a switchback, and compares paths to each separate crystal", 
   const mines = setup(0, 1, [back, front], 1, -9, 4);
   mines.step();
   assert.equal(mines.b.target, 2);
-  const ward = mob(3, -7, 5, { lane: 0, index: maps[5].paths[0].length - 1 }),
+  const ward = mob(3, -10, 5, { lane: 0, index: maps[5].paths[0].length - 1 }),
     crystal = mob(4, 0, 2, { lane: 1, index: maps[5].paths[1].length - 1 });
-  const crown = setup(0, 1, [ward, crystal], 5, -2, 3);
+  const crown = setup(0, 1, [ward, crystal], 5, -5, 3);
   crown.step();
   assert.equal(crown.b.target, 3);
 });
@@ -208,14 +206,14 @@ test("priorities, counters, target rings and companion positions survive full an
   assert.deepEqual(restored.pet, b.pet);
 });
 
-test("Rescue damage follows the enemy's assigned objective, including the ward", () => {
+test("Hero damage stays consistent across the map, including near the ward", () => {
   for (const [map, lane, goal] of [
     [0, 1, maps[0].core],
     [7, 0, maps[7].ward],
     [7, 1, maps[7].core],
     [7, 2, maps[7].spire],
   ]) {
-    for (const offset of [rescueRadius, rescueRadius + 0.1]) {
+    for (const offset of [1, 4.6, 12]) {
       const s = room(map);
       const p = s.players[0];
       act(s, p, { op: "ready" });
@@ -223,7 +221,7 @@ test("Rescue damage follows the enemy's assigned objective, including the ward",
       p.z = goal.z - offset;
       s.enemies = [mob(1, p.x, p.z, { lane, hp: 500, max: 500 })];
       act(s, p, { op: "burst" });
-      const damage = Math.round(101 * (offset <= rescueRadius ? 1.75 : 1));
+      const damage = 101;
       assert.equal(s.heroDamage, damage);
       assert.equal(s.enemies[0].hp, 500 - damage);
       assert.equal(s.defenseDamage, 0);
@@ -289,25 +287,24 @@ test("Map reports survive selling, are absent from live frames and reset between
   }
 });
 
-test("A forward tower opens its target for full hero attacks, with hunts exempt", () => {
+test("A forward hero deals full damage before and after a tower engages", () => {
   const { s, p, b, step } = setup(0, 0, [mob(1, 0, -4, { hp: 500, max: 500 })]);
   const e = s.enemies[0];
   p.x = 0;
   p.z = -4;
   act(s, p, { op: "burst" });
-  assert.equal(s.heroDamage, Math.round(101 * 0.35));
-  assert.equal(heroFactor(s, { ...e, marked: true }), 1);
-  assert.equal(heroFactor(s, { ...e, z: maps[0].core.z - 11 }), 1);
+  assert.equal(s.heroDamage, 101);
+  assert.ok(!e.engaged);
   step();
   assert.ok(b.damage > 0);
-  assert.equal(heroFactor(s, e), 1);
-  assert.equal(heroFactor(s, unpack(JSON.parse(pack(s))).enemies[0]), 1);
+  assert.ok(e.engaged);
+  assert.ok(unpack(JSON.parse(pack(s))).enemies[0].engaged);
   p.skill = 0;
   act(s, p, { op: "burst" });
-  assert.equal(s.heroDamage, Math.round(101 * 0.35) + 101);
+  assert.equal(s.heroDamage, 202);
   const split = room(7);
   const ward = maps[7].ward;
   split.enemies = [mob(2, ward.x, ward.z, { lane: 0 })];
   const frame = unpack(JSON.parse(pack(split)));
-  assert.equal(heroFactor(frame, frame.enemies[0]), 1.75);
+  assert.equal(frame.enemies[0].wardTarget, true);
 });

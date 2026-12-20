@@ -39,7 +39,11 @@ export function mountWorks(hud, id, send) {
           ? lavaHot(s)
             ? " · Hot"
             : " · " + Math.ceil(t < 6 ? 6 - t : 18 - t) + "s"
-          : "";
+          : id === 1
+            ? " · " + Math.ceil(16 - (s.time % 16)) + "s"
+            : id === 6
+              ? " · Active"
+              : "";
     const text = (w.options[s.works - 1] || "Off") + status;
     if (label.textContent !== text) label.textContent = text;
   };

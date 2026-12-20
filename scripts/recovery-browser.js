@@ -50,10 +50,11 @@ try {
   await p.keyboard.press("Escape");
   assert.ok(await p.isHidden("#speed"));
   await p.keyboard.press("g");
-  await step("fight");
+  await step("skill");
   await p.keyboard.press("Space");
   await p.waitForSelector("#dash.cooling");
-  assert.ok(await p.isHidden("#autoAim"));
+  assert.ok(await p.isVisible("#autoAim"));
+  await p.keyboard.press("Shift");
   await p.keyboard.down("w");
   await p.keyboard.down("Shift");
   await p.keyboard.down("w"); // Held movement key auto-repeats during a tap.
@@ -91,7 +92,7 @@ try {
     { timeout: 150000 },
   );
   assert.ok(await p.isHidden("#speed"));
-  assert.equal(await p.textContent("#speed"), "1×");
+  assert.equal(await p.textContent("#speed"), "2×");
   assert.equal(await p.isVisible("#firstWave"), false);
   const saved = await p.evaluate(() => localStorage.emberHero0);
   assert.ok(JSON.parse(saved).xp > 0);

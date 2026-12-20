@@ -1,0 +1,41 @@
+chapter,map,style,wins,runs,heroDamagePercent,clearedWaves,meanSeconds,under60,over90,winsByTeam
+1,Emberfall Keep,active,18,18,17,144,78.1,0,2,3/3/3/3/3/3
+1,Emberfall Keep,idle,3,18,0,94,78.2,0,0,1/0/0/0/2/0
+1,Emberfall Keep,same,6,6,20,48,78.8,0,1,1/1/1/1/1/1
+1,Emberfall Keep,mixed,6,6,19,48,79.1,0,1,1/1/1/1/1/1
+1,Emberfall Keep,personal,2,4,14,27,81.1,0,0,1/1/0/0
+2,Hollow Mines,active,15,18,30,141,68.9,11,0,3/0/3/3/3/3
+2,Hollow Mines,idle,0,18,0,18,64.9,0,0,0/0/0/0/0/0
+2,Hollow Mines,same,5,6,30,47,69.5,8,3,1/0/1/1/1/1
+2,Hollow Mines,mixed,6,6,29,48,69.8,5,0,1/1/1/1/1/1
+2,Hollow Mines,personal,4,4,23,32,72.5,2,1,1/1/1/1
+3,Frostspire Pass,active,16,18,28,141,72.5,0,0,3/1/3/3/3/3
+3,Frostspire Pass,idle,0,18,0,104,72.1,0,0,0/0/0/0/0/0
+3,Frostspire Pass,same,6,6,30,48,73.9,0,1,1/1/1/1/1/1
+3,Frostspire Pass,mixed,6,6,29,48,73.7,0,0,1/1/1/1/1/1
+3,Frostspire Pass,personal,3,4,23,31,76.4,0,1,1/1/0/1
+4,Sunken Citadel,active,18,18,24,144,72.2,24,6,3/3/3/3/3/3
+4,Sunken Citadel,idle,0,18,0,68,73.8,3,1,0/0/0/0/0/0
+4,Sunken Citadel,same,6,6,30,48,73.9,1,3,1/1/1/1/1/1
+4,Sunken Citadel,mixed,4,6,30,40,74.3,1,1,1/0/1/1/1/0
+4,Sunken Citadel,personal,4,4,17,32,74.3,1,0,1/1/1/1
+5,Skyreach Temple,active,18,18,20,144,71.0,0,0,3/3/3/3/3/3
+5,Skyreach Temple,idle,1,18,0,115,71.6,0,0,0/0/1/0/0/0
+5,Skyreach Temple,same,6,6,22,48,73.7,0,1,1/1/1/1/1/1
+5,Skyreach Temple,mixed,6,6,22,48,72.8,0,0,1/1/1/1/1/1
+5,Skyreach Temple,personal,4,4,16,32,76.2,0,0,1/1/1/1
+6,Sunfall Vale,active,15,18,20,140,75.9,0,7,3/1/3/2/3/3
+6,Sunfall Vale,idle,0,18,0,108,75.8,0,5,0/0/0/0/0/0
+6,Sunfall Vale,same,5,6,29,47,77.0,0,3,1/0/1/1/1/1
+6,Sunfall Vale,mixed,6,6,27,48,76.4,0,0,1/1/1/1/1/1
+6,Sunfall Vale,personal,3,4,18,30,77.2,0,2,1/1/0/1
+7,Moonrift Bastion,active,10,18,36,127,72.2,0,1,1/3/0/1/2/3
+7,Moonrift Bastion,idle,0,18,0,46,70.1,0,0,0/0/0/0/0/0
+7,Moonrift Bastion,same,5,6,36,46,73.3,0,2,0/1/1/1/1/1
+7,Moonrift Bastion,mixed,4,6,38,43,74.2,0,4,1/0/0/1/1/1
+7,Moonrift Bastion,personal,4,4,23,32,74.3,1,2,1/1/1/1
+8,The Ashen Crown,active,10,18,33,115,73.9,0,4,3/0/0/3/3/1
+8,The Ashen Crown,idle,0,18,0,65,73.6,0,1,0/0/0/0/0/0
+8,The Ashen Crown,same,4,6,39,42,74.9,0,4,1/0/0/1/1/1
+8,The Ashen Crown,mixed,4,6,38,40,74.9,0,2,0/1/1/1/0/1
+8,The Ashen Crown,personal,4,4,32,32,75.0,0,0,1/1/1/1

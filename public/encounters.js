@@ -27,7 +27,7 @@ export const encounters = [
   {
     kind: FROST,
     name: "Winter's eye",
-    instruction: "Stay in the mint center or leave the ring",
+    instruction: "Step into the mint center to break the shield",
     tip: "Shelter in the mint center to expose the Maw. The outer band damages and chills.",
     color: "#89dcff",
   },

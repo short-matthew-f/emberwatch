@@ -117,7 +117,7 @@ test("The Keep opens six physical gates in stages with the same queue on clients
         assert.deepEqual(gateForecast(unpack(JSON.parse(pack(s)))), plan);
         assert.equal(
           plan.gates.filter((g) => g.count).length,
-          [1, 2, 3, 4, 5, 6, 3, 6][wave - 1],
+          [1, 2, 4, 4, 5, 6, 3, 6][wave - 1],
         );
         assert.equal(
           plan.gates.reduce((n, g) => n + g.count, 0),

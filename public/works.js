@@ -4,7 +4,7 @@ export const works = {
     name: "Minecart",
     options: ["West", "Center", "East"],
     color: "#ffc267",
-    tip: "Run a cart against the selected column every 16s. Each pass strikes ground troops once.",
+    tip: "Run a cart every 16s. Match the announced freight track to let towers hit the convoy.",
   },
   5: {
     name: "Lava vent",

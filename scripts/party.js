@@ -37,11 +37,11 @@ const ash = [
   [-3, 1, 0],
   [1, 1, 0],
   [-2, 3, 2],
-  [-7, 3, 0],
+  [-10, 3, 0],
   [4, 5, 0],
-  [-4, 7, 1],
+  [-10, 7, 1],
   [2, 4, 1],
-  [-7, 6, 2],
+  [-14, 5, 2],
   [5, 2, 2],
 ];
 const water = [
@@ -160,11 +160,17 @@ function drive(s, p, input, slot, radius) {
   let x = anchor.x + (slot % 2 === 0 ? -1 : 1) * 1.3,
     z = anchor.z - 2.2;
   const threat = s.marks.find((m) => {
-    if (m.kind === 2 || isBoon(m.kind)) return false;
+    if (m.kind === 2 || m.kind >= 10 || isBoon(m.kind)) return false;
     const d = distance(m, p);
     return d < m.r + 0.6 && (m.kind !== FROST || d >= SAFE_EYE);
   });
-  if (threat) {
+  const rescue = s.marks.find((m) => isBoon(m.kind) || m.kind === FROST);
+  if (rescue && (slot === 0 || distance(rescue, p) < 6)) {
+    if (s.map === 6 && distance(rescue, p) > 6 && !p.warp)
+      act(s, p, { op: "warp", side: rescue.x < 0 ? 0 : 1 });
+    x = rescue.x;
+    z = rescue.z;
+  } else if (threat) {
     x = p.x + (p.x > threat.x ? 1 : -1) * 3;
     z = p.z - 1;
   } else {
@@ -226,6 +232,7 @@ export function simulate(
     specs = [],
     sites = Infinity,
     layout,
+    crossfire = false,
     reposition = true,
     upgrades = true,
     fight = true,
@@ -335,20 +342,22 @@ export function simulate(
         const p = s.players[newOpening && j < 2 ? 0 : j % team.length];
         // Aim ballistas into the canal or at the western bend on the Citadel.
         const heading =
-          adapt && map === 0 && w >= 5
-            ? headingAt(x, z)
-            : map === 3 && (x < -8 || x > 0)
-              ? x < -8
-                ? Math.atan2(-17 - x, 10 - z)
-                : Math.atan2(9 - x, 11 - z)
-              : Math.atan2(
-                  map === 7
-                    ? Math.sign(x) * 16 - x
-                    : map === 6
-                      ? x * 0.65
-                      : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
-                  -3,
-                );
+          crossfire && x > 0
+            ? Math.atan2(3 - x, 2 - z)
+            : adapt && map === 0 && w >= 5
+              ? headingAt(x, z)
+              : map === 3 && (x < -8 || x > 0)
+                ? x < -8
+                  ? Math.atan2(-17 - x, 10 - z)
+                  : Math.atan2(9 - x, 11 - z)
+                : Math.atan2(
+                    map === 7
+                      ? Math.sign(x) * 16 - x
+                      : map === 6
+                        ? x * 0.65
+                        : Math.sign(x) * Math.max(0, Math.abs(x) - 2),
+                    -3,
+                  );
         act(s, p, {
           op: "place",
           x,

@@ -42,7 +42,9 @@ export function crownDisplay(hud, send, mapId = 5) {
       if (!twins) return false;
       const e = s.enemies.find((e) => e.type === 3 && goals[e.lane] === point);
       const current = e
-        ? [e.id, e.stage, e.hp, e.exposed > 0, e.shielded].join("-")
+        ? [e.id, e.stage, e.hp, e.exposed > 0, e.shielded, e.towerGuard].join(
+            "-",
+          )
         : "";
       if (info !== current) {
         info = current;
@@ -53,9 +55,11 @@ export function crownDisplay(hud, send, mapId = 5) {
           stage.textContent =
             (e.shielded
               ? "Shielded"
-              : e.exposed > 0
-                ? "Exposed"
-                : "Phase " + e.stage) +
+              : e.towerGuard
+                ? "Dodge rings"
+                : e.exposed > 0
+                  ? "Exposed"
+                  : "Phase " + e.stage) +
             " · " +
             Math.ceil((100 * e.hp) / e.max) +
             "%";

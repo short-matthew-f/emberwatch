@@ -117,7 +117,7 @@ try {
   await page.click('[data-op="paths"]');
   await page.click('[data-branch="2"]');
   await page.waitForFunction(() =>
-    document.querySelector(".towerReport")?.textContent.includes("Reach"),
+    document.querySelector(".towerReport")?.textContent.includes("Brace"),
   );
   await page.click('[data-op="paths"]');
   await page.click('[data-branch="3"]');

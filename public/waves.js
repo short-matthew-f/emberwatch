@@ -22,8 +22,80 @@ const themes = {
     tip: "Brutes lead groups with Healers or Hexers. Watch the gate order for back-to-back attacks. Use Disrupt and move with the procession.",
   },
 };
+// Final approach and rear attack use each chapter's own escorts.
+const assaults = [
+  [],
+  [
+    [
+      "Pit raiders",
+      "Watch for Saboteurs among the flyers. Protect your highest investment.",
+    ],
+    [
+      "Demolition crew",
+      "Saboteurs follow the armored line. Move your expensive towers back.",
+    ],
+  ],
+  [
+    [
+      "Icebreakers",
+      "Chargers join the air assault. The drawbridge speeds up the ice roads.",
+    ],
+    ["Winter escort", "Healers trail Brutes on both southern roads."],
+  ],
+  [
+    [
+      "Ghost fleet",
+      "Wraiths slip through the southern walls under cover of flyers.",
+    ],
+    [
+      "Silent court",
+      "Hexers follow the Brutes. Protect the Ward during high tide.",
+    ],
+  ],
+  [
+    [
+      "Sky swarm",
+      "Wyverns alternate sides. Keep ranged coverage off the bridge too.",
+    ],
+    [
+      "High guard",
+      "Wyverns fly over the Brute escort. Cover stairs and deck together.",
+    ],
+  ],
+  [
+    [
+      "Ash raiders",
+      "Saboteurs close in behind the flyers. Check the vent before moving towers.",
+    ],
+    [
+      "Cinder march",
+      "Invokers strike from behind the armored line. Step out to meet them.",
+    ],
+  ],
+  [
+    [
+      "Sun chase",
+      "Runners split the defense behind the flyers. Hold a beacon to stall them.",
+    ],
+    [
+      "Bright banners",
+      "Heralds accelerate the escort. Stun them before they pass the shrine.",
+    ],
+  ],
+  [
+    ["Eclipse", "Hexers join the flyers. Jump to restore silenced towers."],
+    [
+      "Rift raiders",
+      "Saboteurs follow the rear guard. Use the rift on your weakest front.",
+    ],
+  ],
+].map((row) =>
+  row.map(([name, tip], index) => ({ ...themes[index + 6], name, tip })),
+);
 export const waveTheme = (s) =>
-  waveCount(s) === standardWaves ? themes[s.wave] : undefined;
+  waveCount(s) === standardWaves
+    ? (s.campaign && assaults[s.map]?.[s.wave - 6]) || themes[s.wave]
+    : undefined;
 
 // Spawn slots count down. Every six arrivals shift the pressure.
 // Keep each escort on the same route at forks.

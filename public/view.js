@@ -683,6 +683,17 @@ export function createView(root, mapId = 0, sound = () => {}) {
     box(mass, rim, 0, 0.79, 0, a, 1.36, b);
     box(mass, trim, 0, 1.45, 0, a + 0.09, 0.14, b + 0.09);
     box(mass, palette(rim, 1.45), 0, 1.53, 0, a - 0.32, 0.13, b - 0.32);
+    for (const angle of [-0.78, 0.78])
+      box(
+        mass,
+        0x665345,
+        0,
+        1.62,
+        0,
+        Math.min(1.9, a * 0.73, b * 0.73),
+        0.04,
+        0.18,
+      ).rotation.y = angle;
     const stonework = [0, 3, 4, 5].includes(mapId);
     for (const side of [-1, 1]) {
       for (let k = 0.45; k < b - 0.1; k += 1.6) {
@@ -3279,7 +3290,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
     targetDummy.visible = s.phase === "Build";
     tide.visible = mapId === 3 && s.time % 14 > 7;
     // A boss volley sets several markers at once. Announce the closest one once.
-    const hazards = s.marks.filter((a) => a.kind !== 2 && a.warning > 0);
+    const hazards = s.marks.filter(
+      (a) => a.kind !== 2 && a.kind < 10 && a.warning > 0,
+    );
     if (hazards.length && !warned && me) {
       const distance = (m) => Math.hypot(m.x - me.x, m.z - me.z);
       const near = hazards.reduce((a, b) =>
@@ -3318,9 +3331,9 @@ export function createView(root, mapId = 0, sound = () => {}) {
       m.position.set(a.x, floorHeight(biome, a.x, a.z), a.z);
       m.scale.set(a.r, 1, a.r);
       const { zone, red, timer, ping, volley, inner } = m.userData;
-      zone.visible = a.kind >= CHALLENGE;
+      zone.visible = a.kind >= CHALLENGE && a.kind < 10;
       red.visible = a.kind < 2;
-      volley.visible = inner.visible = a.kind === 3;
+      volley.visible = inner.visible = a.kind === 3 || a.kind >= 10;
       ping.visible =
         a.kind === 2 &&
         !s.players.some(
@@ -3330,7 +3343,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
       timer.scale.setScalar(
         a.kind === 2
           ? 0.81 + 0.11 * Math.sin(time * 0.01)
-          : end + ((0.92 - end) * a.warning) / castDuration(a.kind),
+          : end +
+              ((0.92 - end) * a.warning) /
+                (a.kind === 10
+                  ? 0.85
+                  : a.kind === 11
+                    ? 4
+                    : castDuration(a.kind)),
       );
     });
     heroPosition = followTarget(
@@ -3504,7 +3523,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
               1.32,
               0.08,
             );
-            if (mapId === 7) {
+            {
               const guard = (m.guard = group(g, 0, 1.8, 0));
               for (const tilt of [-0.75, 0.75])
                 ring(guard, "#c4a0ff", 0, 0, 0, 2.2, 0.04).rotation.x += tilt;
@@ -3537,7 +3556,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
           if (notice) notices.push(notice);
         }
         if (mob) {
-          const marked = o.markedByFalcon || o.markUntil > s.time;
+          const marked =
+            o.markedByFalcon || o.markUntil > s.time || o.focusUntil > s.time;
           if (marked && !m.falcon)
             m.falcon = mesh(
               g,
@@ -3551,6 +3571,27 @@ export function createView(root, mapId = 0, sound = () => {}) {
               0.54,
             );
           if (m.falcon) m.falcon.visible = marked;
+          if (o.stun > 0 && !m.freeze)
+            m.freeze = ring(g, "#82edff", 0, 0.25, 0, 0.95, 0.09);
+          if (m.freeze) m.freeze.visible = o.stun > 0;
+          if (o.freight && !m.cart) {
+            m.cart = group(g);
+            box(m.cart, "#87502f", 0, 0.48, 0, 1.4, 0.63, 1.6);
+            for (const side of [-1, 1])
+              for (const end of [-1, 1])
+                cyl(
+                  m.cart,
+                  "#484556",
+                  side * 0.73,
+                  0.31,
+                  end * 0.53,
+                  0.28,
+                  0.31,
+                  0.18,
+                  8,
+                ).rotation.z = Math.PI / 2;
+          }
+          if (m.cart) m.cart.visible = !!o.freight;
           if (o.acid > 0 && !m.acid)
             m.acid = ring(g, "#a9ff3d", 0, 0.13, 0, 0.83, 0.05);
           if (o.oil > 0 && !m.oil)
@@ -3581,7 +3622,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
           if (m.guard) {
-            m.guard.visible = !!o.shielded;
+            m.guard.visible = !!(o.shielded || o.towerGuard);
             m.guard.rotation.y = time * 0.0014;
           }
           m.opening.visible = !o.shielded && o.exposed > 0;
@@ -3615,6 +3656,19 @@ export function createView(root, mapId = 0, sound = () => {}) {
             ? 0.13 * Math.abs(Math.sin(time * 0.011 + o.id))
             : 0;
         if (player) {
+          if ((o.hero === 1 || o.hero === 3) && !m.aura)
+            m.aura = ring(
+              g,
+              o.hero === 1 ? "#97bdff" : "#69ffd5",
+              0,
+              0.11,
+              0,
+              5,
+              0.035,
+            );
+          if (m.aura)
+            m.aura.visible =
+              !o.dead && s.phase === "Battle" && (o.hero === 1 || o.hero === 3);
           if (o.hero === 4) {
             const units = (m.units ??= []);
             while (units.length < (o.legion?.length || 0)) {

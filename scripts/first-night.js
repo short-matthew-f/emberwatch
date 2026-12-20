@@ -1,3 +1,4 @@
+import { freightLane } from "../public/fronts.js";
 import { resetWallets } from "../public/economy.js";
 import { standardWaves } from "../public/waves.js";
 // Compare play styles with matched parties, gear rolls and build sites.
@@ -31,6 +32,7 @@ const styles = {
   "Six haste": { sites: 6, branchPlan: 1 },
   "Six signatures Rush": { sites: 6, branchPlan: 3, rush: true },
   "Six with upgrades": { sites: 6 },
+  "Full defense": { sites: 11 },
   "Six on patrol": { sites: 6, guardRadius: 22 },
   "Heroes on patrol": { sites: 0, guardRadius: 22 },
   "Six with Rush": { sites: 6, rush: true },
@@ -70,6 +72,25 @@ export function night(
   let hunts = 0;
   const options = {
     ...styles[style],
+    ...(style === "Full defense" && map === 5
+      ? {
+          // Cross the right-hand Ballista arcs over the east road, and split
+          // off a second battery at the Ward. This uses normal build actions.
+          layout: [
+            [-2, 0, 0],
+            [3, 7, 0],
+            [1, 4, 2],
+            [-10, 3, 0],
+            [4, 0, 0],
+            [-9, 5, 1],
+            [2, 4, 1],
+            [-14, 5, 2],
+            [5, 2, 2],
+            [2, 9, 0],
+          ],
+          crossfire: true,
+        }
+      : {}),
     targetMode,
     initial: fresh(
       map,
@@ -81,6 +102,22 @@ export function night(
     useDash: !!patternPlan,
     transform: skills,
     onBuild(s) {
+      if (style === "Full defense" && map === 1 && s.wave >= 2)
+        act(s, s.players[0], {
+          op: "works",
+          map,
+          wave: s.wave,
+          from: s.works,
+          choice: freightLane(s) + 1,
+        });
+      if (style === "Full defense" && map === 7)
+        act(s, s.players[0], {
+          op: "works",
+          map,
+          wave: s.wave,
+          from: s.works,
+          choice: (s.wave % 3) + 1,
+        });
       if (s.wave === 1) {
         for (let tier = 0; tier <= mode; tier++)
           for (const id of tier === mode

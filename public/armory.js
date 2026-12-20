@@ -277,7 +277,7 @@ export function openArmory(root, h, save, commit, done, initialTab = 0) {
     }
     function tree() {
       return `<section class="skillTree"><h3>${points} talent point${points === 1 ? "" : "s"} available</h3><p>Gain a point per level through 30. Each Renown rank then earns 6 shards. Redistribute your points for free.</p>
-    ${talents.map((t, i) => `<button data-t="${i}" ${disabled(!points || save.tree[i] >= 10)}><strong>${t} · ${save.tree[i]}/10<i class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, n) => `<i class="${n < save.tree[i] ? "filled" : ""}"></i>`).join("")}</i></strong><span>+${i === 2 ? 6 : 4}% ${affixes[i]}</span></button>`).join("")}
+    ${talents.map((t, i) => `<button data-t="${i}" ${disabled(!points || save.tree[i] >= 10)}><strong>${t} · ${save.tree[i]}/10<i class="pips" aria-hidden="true">${Array.from({ length: 10 }, (_, n) => `<i class="${n < save.tree[i] ? "filled" : ""}"></i>`).join("")}</i></strong><span>+${i === 2 ? 6 : 4}% ${affixes[i]} · ${save.tree[i] >= 5 ? "✓" : "At 5"} ${["Dash primes a piercing strike", "Dash readies a nearby tower", "Dash guards nearby allies"][i]}</span></button>`).join("")}
     <button id="respec">Reset talents</button>
     <details class="techniques" ${lv >= 10 ? "open" : ""}><summary>Combat dash · ${techniques[save.technique - 1]?.name ?? "Choose one"}</summary>
     ${techniques.map(({ level, name, text }, i) => `<button data-technique="${i + 1}" ${disabled(lv < level)} ${picked(save.technique === i + 1)}><strong>${lv < level ? "Lv " + level + " · " : ""}${name}</strong><span>${text}</span></button>`).join("")}</details></section>`;

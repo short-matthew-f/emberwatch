@@ -100,6 +100,7 @@ try {
   );
   await host.screenshot({ path: "/tmp/gold-funded.jpg" });
   await host.click('#actions [data-op="sell"]');
+  await host.click('#actions [data-op="sell"]:has-text("Confirm")');
   await all((p, i) => balance(p, [50, 64, 62, 70][i]));
   await all((p) => p.keyboard.press("g"));
   await all((p) => p.waitForSelector("#hud.fighting"));

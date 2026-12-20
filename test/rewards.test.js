@@ -105,7 +105,7 @@ test("duplicate rolls still swap the exact newly received relic and respect stat
   assert.match(prizeCard(player, save, newRelic), /\+1% Hero damage/);
   assert.match(
     prizeCard(player, save, newRelic),
-    /Every fifth hit deals double damage/,
+    /above 80% health for double damage/,
   );
   save.bag.shift();
   assert.equal(swapPrize(save, newRelic), false);

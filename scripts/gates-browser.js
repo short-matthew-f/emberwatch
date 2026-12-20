@@ -155,6 +155,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.keyboard.press("n");
   await page.click("#voteRush");
+  await page.click("#voteRush");
   await page.waitForSelector(".agreed");
   await page.click(".gateLink");
   await page.waitForSelector(".gatePanel");

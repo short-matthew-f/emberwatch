@@ -8,19 +8,38 @@ In the hero picker, choose **Save · Main → Switch to Friends** to start six l
 
 **Reset** in the same menu permanently resets the selected hero in the active save after confirmation. Campaign clears, the other heroes and the other save are preserved.
 
+## The watch · v4.8.0-beta.1
+
+Choose a hero for how you want to fight. All six can play solo. Friends can choose the same hero.
+
+| Hero | What to do in combat | Tradeoff |
+| --- | --- | --- |
+| Ranger | Aim at a caster to interrupt siege and hexes. Automatic towers in range focus your marked enemy. | Keep moving when melee troops close in. |
+| Warden | Stand in front of the line. Intercept Chargers, break plates with a swing and shield nearby walls. Earthshatter mends blockers. | Aim Ballistas carefully. Many other defenses only hit ground units. |
+| Arcanist | Lead a pack with the cursor and press Q. A meteor lands after 0.85s. A ping takes priority. Chain lightning punishes burning foes. | Both caster and towers are fragile. |
+| Mystic | Walk through damaged towers to repair them. Q cleanses and mends a remote group at your ping. Target the Crystal to restore 16 HP. | Burst damage depends on slows and stuns. |
+| Summoner | Ping a spare gate before or after Q to station your skeletons. They hold it until recast, defeat or wave end. | Unassigned skeletons normally last six seconds. |
+| Alchemist | Strip plates with acid. Ping and use Q for a remote oil pool. Ignite it with fire, or detonate oiled targets anywhere in tower range. | Time the throw around the road bend and the next fire hit. |
+
+**Build and recover.** Placement costs 10 mana and an upgrade costs 5. Marked stone plinths block foundations. Move for free between waves and confirm a sale with a second click. Desktop auto-attack starts on and remembers your Shift toggle. Solo 2× carries across waves. Watch for the alert and arrow when a defense falls or a base takes damage.
+
+**Adventure** repairs 35 HP at each surviving objective between waves. The host can retry a lost wave with the same roster. This restores the build phase, including team contributions and wallets. A Game Night party has one such retry across all five stages. A full restart remains available.
+
+**Campaign bosses** block tower damage until their counter succeeds. Heroes can still hit them. Dodge the King's circle, bait the Tyrant into the cave-in, step into the Winter Maw's mint eye, intercept the Citadel pool, dodge the Temple lightning, jump to the Vale bloom, approach each Moonrift twin, and dodge the violet volleys on the Crown. The shield stays down once broken.
+
 ## Eight-wave expeditions
 
 Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforcements arrive in groups with short breaks between them. The wave ends when you clear the last enemy, even if the fight takes longer. Rush shortens the gaps. Game Night keeps its six-wave draft schedule and Endless brings a boss every six waves.
 
-- **Wave 6 · Air Raid** sends Wyverns down alternating flanks while Runners push the middle. Give a ranged tower the Flyers priority and keep a slow on the center road.
-- **Wave 7 · Royal Guard** moves from gate to gate. A Brute leads each group with a Healer or Hexer behind it. Use Disrupt to reach the escort.
+- **Wave 6** starts an alternating air assault. Each later chapter changes the escorts. Watch for Saboteurs in the Mines and Hexers in the Bastion.
+- **Wave 7** concentrates pressure on the rear approaches. The King sends a Royal Guard. In the Temple, Wyverns fly over the armored column. In the Vale, Heralds accelerate it.
 - **Wave 8 · Boss** brings the map’s final attack and legendary reward. Press **N** before readying up to scout the gates.
 
-**Emberfall Keep** has six entrances. In Campaign and regular Free Play, the first three waves teach the northern crossroads. Wave four adds a back road. Wave five opens the opposite flank, and wave six opens the south gate. Wave seven comes entirely from behind the crystal. The last wave uses all six gates. Watch the gate counts in **Scout wave** before spending your last slots. Move towers for free between waves, keeping their upgrades. Selling returns 80% of the investment. Game Night and Endless keep their three original entrances.
+**Emberfall Keep** has six entrances. In Campaign and regular Free Play, the first two waves teach the northern crossroads. Campaign sends three scouts through the south gate on wave three. Wave four shifts the rear attack to one flank. Wave five opens the opposite flank, and wave six opens the south gate. Wave seven comes entirely from behind the crystal. The last wave uses all six gates. Watch the gate counts in **Scout wave** before spending your last slots. Move towers for free between waves, keeping their upgrades. Selling returns 80% of the investment. Game Night and Endless keep their three original entrances.
 
 **Campaign flanks** start on wave four. Hollow Mines and Frostspire Pass open one southern road and then the other. The southeast causeway at Sunken Citadel targets the Crystal. The southwest entrances at Skyreach Temple and The Ashen Crown threaten the Crystal and Ward respectively. Check Scout for next wave’s openings. The siege Invoker still follows the orange rune. In Sunfall Vale and Moonrift Bastion, the southwest gate leads to the Ward and the southeast gate leads to the Crystal. Moonrift also has a northeast gate to the Spire. One new entrance opens on wave four, and the others join on wave five. The Royal Guard concentrates on one approach before changing targets.
 
-**Campaign tower limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 each add 52% solo or 28% in co-op. Their durability and range gains are unchanged. From wave 5, enemies that normally drop eight gold drop six in Adventure.
+**Campaign tower limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 each add 52% solo or 28% in co-op. Their durability and range gains are unchanged. From wave 5, the main assault after the Keep pays two gold per basic troop and four per specialist in Campaign.
 
 **Adventure waves 6–8** arrive in tighter groups with longer gaps to recover. Expect Chargers under the Wyverns, Saboteurs and Wraiths among the Royal Guard, and armored columns ahead of the boss. The columns use existing spawn slots.
 
@@ -102,7 +121,7 @@ Press **Y** or tap the named button while building to cycle the team setting. Pr
 
 ### Boss hunts and music
 
-Veteran and Nightmare boss clears grant an **awakened** variant of the local legendary weapon in Campaign and Free Play. Each keeps its normal fifth-hit ability and adds a second effect. For example, Rimeheart strengthens defenses against slowed foes and Tidecaller repairs your weakest defense from anywhere. Browse all eight effects under **Armory → Relics**. Compare gear and filter the pack by Awakened, Locked or Unlocked. The first awakened copy of each weapon is automatically locked if there is room. A completely locked full pack still converts new spares into shards. Game Night keeps its own draft.
+Veteran and Nightmare boss clears grant an **awakened** variant of the local legendary weapon in Campaign and Free Play. Each keeps its usual activation condition and adds a second effect. For example, Rimeheart strengthens defenses against slowed foes and Tidecaller repairs your weakest defense from anywhere. Browse all eight effects under **Armory → Relics**. Compare gear and filter the pack by Awakened, Locked or Unlocked. The first awakened copy of each weapon is automatically locked if there is room. A completely locked full pack still converts new spares into shards. Game Night keeps its own draft.
 
 ### Metal soundtrack
 
@@ -202,7 +221,7 @@ In the ten matched network cases, acknowledgements reduced the 95th-percentile p
 
 Try a Bolt tower on the inside of the western bend in Hollow Mines. Slide it along the bend before building. **Mint dashes** mark the road it can hit. **Red crosses** mark ground targets inside its reach that a raised shelf hides. A single step can open a second firing lane. Shelves also block movement and construction. Lobbed shots can clear them, and flyers can be targeted above them.
 
-Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops at the orange rune to cast for three seconds. One damaging defense hit anywhere on its approach or during the cast cancels the spell for good. An early trap, a tower set to Disrupt or a shot across the bend can save 110 HP at the targeted base. Killing the Invoker also works. Check the gate again next wave because the rune moves. On Adventure, waves 6–8 bring siege to every map after the Keep. The Invoker casts farther up the road and a completed cast costs 220 HP. Move a tower toward the orange rune during the build phase and set it to Disrupt.
+Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops on the orange rune for three seconds. Shoot it during the cast to interrupt it. Rangers can interrupt it on approach. Killing it also works. A completed cast costs 110 base HP, increasing to 220 on Adventure waves 6–8 after the Keep. In the Mines, match the freight track with **Y** before waves 2–5 or intercept the protected convoy yourself. Lowering the Frostspire drawbridge speeds up the rear ice roads while the diversion is active.
 
 Gates open for incoming groups. Enemies round corners in staggered files, and their strides follow the distance they travel. Watch for colored reaction names when attacks combine and for changes to a tower's silhouette as it ranks up.
 
@@ -229,7 +248,7 @@ These formations use existing troops. They take different gates and stay on oppo
 
 Every defense now has three level 3 paths. **Armory → Skills** lets you browse all six defenses for the selected hero. Select a defense you control during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
 
-- Take **Haste** for sustained damage or **Reach** to cover a second road. Wall and Bulwark offer **Thorns** for retaliation and **Fortify** for extra health.
+- The first two paths combine a shorter firing cycle or longer range with a kit-specific action every two seconds. Ranger towers slow or mark, Warden towers mend or interrupt, and Arcanist towers ignite or fork. Mystic towers heal or cleanse, Summoner towers harvest souls or chill, and Alchemist towers oil or strip armor. Wall and Bulwark retain **Thorns** and **Fortify**.
 - The third path is unique to each defense. Try Comet upstream of a Rift with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Reactor with Meltdown.
 - At levels 3–5 use **Change path** between waves for half the original build price, rounded up. In Personal Gold only the owner can change paths. In Shared Gold any teammate can spend the shared gold. The defense keeps its level, health percentage rounded down to whole HP (minimum 1), owner, targeting, damage and kills. Changing paths adds nothing to resale value.
 
@@ -297,8 +316,8 @@ Compare strategies with `node scripts/tower-share.js 1867 0 "Six with upgrades" 
 ## Defense balance · v3.6.0-beta.1
 
 - **Control the lane.** Ranged towers gain 1.2 units of starting reach and another 0.45 per upgrade. The Ballista has a wider firing arc. Placement and relocation previews show the new coverage. Defense damage and enemy health scale together as players join. Each enemy keeps its original scaling for its lifetime. The flooded Citadel has a gentler party health ramp.
-- **Fight beside defenses.** An enemy more than 11 units from its goal takes 35% hero damage (20% on the five long-road maps) until a defense hits it. A single hit from a forward tower or trap restores full hero damage against that enemy. Marked hunt targets skip this penalty. Other effects, including armor, still apply.
-- **Catch leaks.** Heroes deal 75% extra damage against enemies within 4.5 units of their own objective. On split maps the bonus follows the enemy’s assigned crystal or ward. The hero can attack from any distance within reach.
+- **Move between fronts.** Hero damage stays constant along a road. Forward towers can still break a forced march, interrupt armored enemies and hold a target in place.
+- **Read the lane.** Saboteurs pick valuable defenses and can attack bridge posts from below. Veteran and Nightmare Saboteurs sprint below half health. Nightmare elites leave delayed blasts.
 - **Check your setup.** Open Party camp between waves, or look at the results after a victory or defeat. The two colors show cumulative damage on this map. The totals exclude overkill and keep credit for lingering effects and lost defenses. Individual player totals combine personal damage and owned defenses. Older solo checkpoints start tracking the split when resumed.
 
 ### Reproduce the balance checks
@@ -440,7 +459,7 @@ Game Night offers both B choices after three waves and a temporary rune after ni
 
 Choose any hero, including duplicates. Everyone begins with just their basic kit. Each wave raises your run level up to 30. Click **Choose reward** or press **G** before readying up when a choice is due. Your first decisions are a path and its perk. A second active skill, a technique, a boss relic, a rune and six temporary boons make up the other ten decisions. Press **I** between waves to review. Late arrivals make their catch-up choices before readying up. The room server owns the draft and ignores persistent stats, gear and campaign unlocks.
 
-A new map refreshes the starting gold and defenses. The party keeps its choices. Defeat ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
+A new map refreshes the starting gold and defenses. The party keeps its choices. The host can retry one failed wave per run. A second loss ends the run. Starting again resets everyone, including the host. Game Night has no solo checkpoint and never changes campaign saves. A lost online connection has the regular brief reconnect window. Solo pause still works.
 
 For a repeatable, single-seed sample, run `node scripts/night-balance.js 1867`. Optional arguments after the seed specify allowed sites, party size and continuous fire. For example, `node scripts/night-balance.js 1867 0 4 continuous` tests four heroes without defenses. Each map starts independently with earlier choices reconstructed. Browser checks use `npm run test:night` with the local server running and Chromium installed.
 
@@ -529,7 +548,7 @@ The app uses the platform's PORT variable and serves the game and sockets on the
 
 ## Campaign and replays
 
-Campaign is the default in solo and multiplayer. Finish all six Adventure waves in each chapter to open the next one. All six heroes share these unlocks. Hero gear, experience and talents remain individual.
+Campaign is the default in solo and multiplayer. Finish all eight Adventure waves in each chapter to open the next one. All six heroes share these unlocks. Hero gear, experience and talents remain individual.
 
 1. Emberfall Keep
 2. Hollow Mines
@@ -573,11 +592,11 @@ Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Ke
 | Hero     | Combat                                           | Q skill                                             | Class defenses and gold prices                            |
 | -------- | ------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------- |
 | Ranger   | High crit chance, every third hit pierces a line | Arrow storm hits nearby enemies                     | Bolt 50, Blaze 75, Frost 60, Spikes 25, Roost 145         |
-| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter breaks plates, pushes, stuns and grants armor    | Ballista 55, Rotor 65, Bulwark 45, Decoy 25, Catapult 145 |
-| Arcanist | Chain to two more foes or focus lightning on one | Meteor shower burns enemies                         | Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
+| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter breaks plates, pushes, stuns and grants armor    | Ballista 55, Rotor 75, Bulwark 55, Decoy 25, Catapult 145 |
+| Arcanist | Chain to two more foes or focus lightning on one | Aim Meteor shower at a road or a ping. Impact after 0.85s| Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
 | Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit 50, Grove 65, Chill 55, Bramble 30, Guardian 140   |
-| Summoner | Collect souls and fire ranged bolts | Raise legion summons three skeletons for six seconds | Crypt 50, Golem 70, Wisp 65, Bones 30, Lich 140 |
-| Alchemist | Cycle through acid, oil and fire with splash damage | Catalyst blasts enemies within 11 units | Flask 55, Acid 55, Still 70, Oil 25, Reactor 145 |
+| Summoner | Collect souls and fire ranged bolts | Raise three skeletons. Ping a post to hold it for the wave | Crypt 40, Golem 55, Wisp 65, Bones 20, Lich 140 |
+| Alchemist | Cycle through acid, oil and fire with splash damage | Catalyst leaves a pool and detonates oil in tower range | Flask 55, Acid 55, Still 70, Oil 25, Reactor 145 |
 
 All six are available from level one with no required picks. Solo players get the same roster as a room of four. There are 15 different four-hero parties with distinct picks and 126 when you count duplicates.
 
@@ -588,12 +607,12 @@ All heroes can build Walls and recover health beside either crystal. Duplicate h
 - **Arcanist** can finish a lone boss. If lightning finds no second enemy, part of the jump damage hits the first target instead. This also works for Arc towers.
 - **Mystic** can set up its own bonus damage with Chill or Time freeze. Chill adds 12% damage to nearby defenses, once regardless of overlap. Spirit towers hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
 
-- **Summoner** collects up to three souls from kills within 10 units. Spend them with Q for 15% more skeleton damage per soul. You can cast with zero souls. Your skeletons cleave around the nearest target. Ping a position to send them there for the life of the marker. Each Summoner controls a separate group. Legion attacks count as hero damage against armor.
+- **Summoner** collects up to three souls from kills within 10 units. Spend them with Q for 15% more skeleton damage per soul. You can cast with zero souls. Your skeletons cleave around the nearest target. Ping a position to station them there after the marker fades. Each Summoner controls a separate group. Legion attacks count as hero damage against armor.
 - **Alchemist** coats enemies in acid (green ring) for 12% more damage from all sources. Oil (purple ring) slows foes and doubles the next fire flask, Still or Reactor hit. Catalyst deals double damage to enemies with either coating and consumes both. Run your own combo with Flask attacks or set one up with towers.
 
 ### Opening choices
 
-Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. Each new pair costs exactly 170 gold, the entire solo or Shared Gold starting budget at Emberfall Keep. In co-op, consider splitting defenses across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
+Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. The Summoner pair costs 160 gold and the others each cost 170 gold, the entire solo or Shared Gold starting budget at Emberfall Keep. In co-op, consider splitting defenses across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
 
 | Hero     | Key 5                                                                                  | Key 6                                                                                                                                      |
 | -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -610,7 +629,7 @@ Companions share their home tower's slot and upgrades and return home between wa
 
 Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
 
-Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. The Warden can also break armor with Earthshatter. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. The Warden intercepts Brutes and breaks armor with a swing or Earthshatter. Alchemist acid also strips plates. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
 Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
 
@@ -686,7 +705,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Signature skill       | Q                                                                            |
 | Second skill          | B after unlocking or drafting a second skill |
 | Dash and evade        | Space while moving                                                           |
-| Solo wave speed       | P or the speed button by the enemy count. Each wave starts at 1×            |
+| Solo wave speed       | P or the speed button by the enemy count. Speed persists between waves            |
 | Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
 | Turn a Ballista       | Drag while placing it or drag the built tower. R turns it in 45° steps       |
 | Scout wave            | N during a build phase. Click an active gate button to ping it               |
@@ -766,7 +785,7 @@ Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can spli
 
 ### Saves and rewards
 
-Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. The boss on wave eight awards a legendary weapon tied to the map. In Endless, you earn one every six waves. Level up to 30 and allocate talent points to Valor, Craft and Spirit. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
+Each hero earns a personal item and XP per cleared wave. Your first item for each slot equips automatically. The pack keeps up to 40 additional items per hero. The boss on wave eight awards a legendary weapon tied to the map. In Endless, you earn one every six waves. Level up to 30 and allocate talent points to Valor, Craft and Spirit. At five points, Valor primes a piercing strike on dash, Craft readies a nearby tower and Spirit guards nearby allies. Reset reallocates talent points without deleting gear. Effective bonuses are capped at 75% hero damage, 75% defense damage, 95% vitality, 40% attack speed and 35 percentage points of additional critical chance.
 
 Open **Armory** in hero selection or press **I** between waves. Select gear in your pack to see exactly which bonuses change after the stat caps. Compare the relic effects as well as the numbers. Your loadout applies to the next wave when you leave the armory.
 
@@ -777,18 +796,18 @@ Open **Armory** in hero selection or press **I** between waves. Select gear in y
 
 #### Relics
 
-All six heroes can earn every effect. Only landed primary attacks count toward the fifth hit. Spells, practice attacks, towers and extra targets cannot trigger the effect. The Keep weapon doubles damage on every fifth attack. The other relics add 50% damage on that attack and apply their own effect.
+All six heroes can earn every effect. Land a primary hit under the listed condition to activate a relic. It recharges for two seconds. The activation adds 50% damage unless a different multiplier appears below.
 
-| Map | Relic | Fifth hit |
+| Map | Relic | Trigger and effect |
 | --- | --- | --- |
-| Emberfall Keep | Sunfang, Kingsguard, Nightfall or Heartwood | Double damage. Older saves keep this ability. |
+| Emberfall Keep | Sunfang, Kingsguard, Nightfall or Heartwood | Double damage against targets at or above 80% health. |
 | Hollow Mines | Ironroot | Repair 5% of the maximum health of your most damaged defense within 8 units. |
-| Frostspire Pass | Rimeheart | Slow enemies within 3 units of the target for 1.2 seconds. |
-| Sunken Citadel | Tidecaller | Heal for 8% of your own maximum health. |
+| Frostspire Pass | Rimeheart | Hit an unslowed enemy to slow foes within 3 units of the target for 1.2 seconds. |
+| Sunken Citadel | Tidecaller | Below 75% health, heal for 8% of your own maximum health. |
 | Skyreach Temple | Stormsong | Arc to two more enemies within 4 units for half damage. |
 | Sunfall Vale | Daybreak | Remove 0.6 seconds from an active skill cooldown. |
-| Moonrift Bastion | Moonguard | Halve incoming damage for 0.6 seconds. |
-| The Ashen Crown | Crownfall | Deal 2.5 times normal damage when targeting a boss. |
+| Moonrift Bastion | Moonguard | Within 3 units, halve incoming damage for 0.6 seconds. |
+| The Ashen Crown | Crownfall | Hit an elite for 1.5× or a boss for 2.5× damage. |
 
 **Progress is local to this browser and site address.** Before moving to another browser or deploying on Fly.io, use Settings → Export save, then Settings → Import save on the destination. The backup includes your six heroes and campaign. A four-hero backup replaces only those four profiles and leaves your Summoner and Alchemist untouched. Import replaces the saved data after confirmation. Older saves only recorded your best wave, so existing heroes keep their gear and levels and begin the campaign at Emberfall Keep. Importing a legacy hero file preserves any current campaign progress. Keep a backup before clearing browser storage. Online loot is rolled by the room server. The server trusts local campaign history when a room is created and caps hero bonuses. This is a game for friends.
 
@@ -834,6 +853,31 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 - public/view.js generates the 3D models, arena, and combat effects with Three.js.
 - public/app.js handles the menus, controls, sound effects, and local and online clients.
 - server.js serves files and simulates rooms at 20 Hz. No external asset requests or accounts are required.
+
+### Checking chapter balance
+
+[Adventure balance results](playtests/watch-4.8.csv) for v4.8.0-beta.1 cover 416 scripted runs. Each map starts with independently earned gear from earlier chapters, so losing one run does not exclude that hero from a later chapter. These runs use the original speed and skip retries. The active and idle runs allow six upgraded sites. The idle hero neither attacks nor uses abilities.
+
+| Chapter | Active wins | Idle wins | Mean cleared wave, active |
+| --- | ---: | ---: | ---: |
+| Emberfall Keep | 18/18 | 3/18 | 78 s |
+| Hollow Mines | 15/18 | 0/18 | 69 s |
+| Frostspire Pass | 16/18 | 0/18 | 73 s |
+| Sunken Citadel | 18/18 | 0/18 | 72 s |
+| Skyreach Temple | 18/18 | 1/18 | 71 s |
+| Sunfall Vale | 15/18 | 0/18 | 76 s |
+| Moonrift Bastion | 10/18 | 0/18 | 72 s |
+| The Ashen Crown | 10/18 | 0/18 | 74 s |
+
+Of 1,096 cleared active solo waves, 1,041 lasted 60–90 seconds, 35 were shorter and 20 were longer. The final chapters hit the intended 50–60% win rate with six sites. The Keep, Citadel and Temple still look forgiving. The Warden won 14 of 24 runs. Switching the freight track and filling out the Mines, or crossing Ballista arcs and defending the Ward separately on the Crown, gave the Warden three wins on each map with a fuller build. The tests in `test/watch.test.js` replay those layouts. On Moonrift, the Arcanist lost all three standard runs and won all three after equipping earned arts and runes and spending the remaining talent points. Across both sets of checks, every hero had at least one successful solo Adventure strategy on every map.
+
+The co-op sample uses one seed. Mixed pairs won 42/48 and duplicate pairs won 43/48. With personal gold and intermittent attacks, mixed parties of four won 16/16 and duplicate parties won 12/16. The sample cannot establish a general advantage for mixing heroes. These are scripted outcomes. A fresh group should check whether they can anticipate the rear scouts, learn the freight switch, and tell which base needs help during a split attack.
+
+In the CSV, `winsByTeam` follows hero selection order. Same pairs double each hero and mixed pairs add the next hero, wrapping at the end. Personal-gold parties use heroes 0123, 1345, 0000 and 4444 in that order, with Ranger at index 0. Solo seeds are 1867, 3734 and 5601. Parties use 1867.
+
+Run `npm run balance:watch -- 3` for matched six-site Adventure runs with each hero active and idle. Add `pairs` for six same-hero and six mixed pairs, or `party` for four-player teams with personal gold. `CHAPTERS=7,8` limits the run to the final two chapters. CSV output includes wins per lineup, hero damage share, and timing for cleared waves. Pressure, repairs and interruption can change the outcome without adding damage.
+
+Try a second layout with `node scripts/first-night.js 1 "Full defense"` for four-player parties in the first four chapters. For the Crown, use the `night` function in `scripts/first-night.js` with map ID 5 and the same strategy. The second layout crosses firing arcs on the eastern road and reserves a battery for the Ward.
 
 ### Comparing first-night strategies
 

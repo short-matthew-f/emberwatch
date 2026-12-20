@@ -87,7 +87,7 @@ try {
   await page.keyboard.up("Shift");
   assert.equal((await builds()).length, 2);
   assert.ok(await page.isVisible('#tray [data-type="3"].active'));
-  assert.ok(await page.isHidden("#autoAim"));
+  assert.ok(await page.isVisible("#autoAim"));
   assert.ok(
     !(await page
       .locator("#dash")
