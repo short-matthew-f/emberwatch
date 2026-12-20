@@ -4,14 +4,14 @@ import { CHARGER, HEXER } from "./threats.js";
 import { HERALD } from "./encounters.js";
 export const lessons = [
   [
-    "Cover the three northern roads first.",
+    "Cover the center road first. Both sides open on wave 2.",
     "Build on gold terraces for +2 range. Crosses mark blocked rocks.",
     "Three scouts enter from the south. Cover the back of the Crystal.",
   ],
   [
     "Watch the freight line. Y switches your cart to the marked track.",
     "Saboteurs target expensive defenses. Keep your cart on their road.",
-    "Shoot the Invoker while it channels on the orange rune.",
+    "Hit the Invoker while it channels on the orange rune.",
   ],
   [
     "Terraces overlook the middle shelf. Ice slows you in the north.",
@@ -24,7 +24,7 @@ export const lessons = [
     "Runners rush the hall behind the front line.",
   ],
   [
-    "Flyers cut across the stairs. Set a ranged tower to Flyers.",
+    "Wyverns fly straight to the Crystal. Cover the stairs from the teal posts.",
     "Runners pass beneath the bridge. The deck traps cannot reach them.",
     "Saboteurs can attack exposed bridge posts from below.",
   ],

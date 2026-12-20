@@ -21,6 +21,8 @@ Choose a hero for how you want to fight. All six can play solo. Friends can choo
 | Summoner | Ping a spare gate before or after Q to station your skeletons. They hold it until recast, defeat or wave end. | Unassigned skeletons normally last six seconds. |
 | Alchemist | Strip plates with acid. Ping and use Q for a remote oil pool. Ignite it with fire, or detonate oiled targets anywhere in tower range. | Time the throw around the road bend and the next fire hit. |
 
+**Aim with a ping.** Point at a location and press F, or open the tactical map, choose Defend and tap a location. The Arcanist, Mystic, Alchemist and Summoner can use Q at their own marker while it lasts. Ping again to reposition an active legion.
+
 **Build and recover.** Placement costs 10 mana and an upgrade costs 5. Marked stone plinths block foundations. Move for free between waves and confirm a sale with a second click. Desktop auto-attack starts on and remembers your Shift toggle. Solo 2× carries across waves. Watch for the alert and arrow when a defense falls or a base takes damage.
 
 **Adventure** repairs 35 HP at each surviving objective between waves. The host can retry a lost wave with the same roster. This restores the build phase, including team contributions and wallets. A Game Night party has one such retry across all five stages. A full restart remains available.
@@ -855,6 +857,8 @@ Run `npm test` for gameplay and server checks. It includes solo Adventure clears
 - server.js serves files and simulates rooms at 20 Hz. No external asset requests or accounts are required.
 
 ### Checking chapter balance
+
+[Six blind AI playtests and 1,260 additional runs](playtests/watch-4.8-followup.md) cover the opening campaign, split objectives and mixed versus duplicate pairs. The report includes methods, interface changes and the remaining balance questions.
 
 [Adventure balance results](playtests/watch-4.8.csv) for v4.8.0-beta.1 cover 416 scripted runs. Each map starts with independently earned gear from earlier chapters, so losing one run does not exclude that hero from a later chapter. These runs use the original speed and skip retries. The active and idle runs allow six upgraded sites. The idle hero neither attacks nor uses abilities.
 

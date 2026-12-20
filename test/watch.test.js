@@ -17,6 +17,7 @@ import { checkpoint, restoreCheckpoint } from "../public/recovery.js";
 import { resetWallets } from "../public/economy.js";
 import { freightLane } from "../public/fronts.js";
 import { towerPaths } from "../public/defense-paths.js";
+import { battlePlan } from "../public/tactics.js";
 const cleared = maps.map(() => 7);
 const remote = (s) => unpack(JSON.parse(pack(s)));
 function begin(s) {
@@ -142,6 +143,37 @@ test("The Keep sends exactly three south scouts and names blocked terrain", () =
   assert.equal(forecast(s).routes[4], 3);
   assert.match(placementBlock(s, { x: -5, z: -4 }), /rock/);
   assert.match(placementBlock(s, maps[0].core), /objective/);
+});
+test("Forecast puts prior losses and the Adventure repair above the next wave", () => {
+  const s = fresh(1, 0, cleared, 0);
+  join(s, 1, "Lark", { hero: 3 });
+  s.wave = 5;
+  s.hp = 795;
+  s.lastWave = {
+    wave: 4,
+    hero: 22,
+    defense: 78,
+    rush: -1,
+    lost: 3,
+    breaches: [240, 0, 0],
+  };
+  const plan = battlePlan(s, 1);
+  assert.match(plan, /Left front −240 HP.*up to \+35 HP per base/s);
+  assert.ok(plan.indexOf("waveRecap") < plan.indexOf("planBody"));
+  s.mode = 1;
+  assert.doesNotMatch(battlePlan(s, 1), /35 HP per base/);
+});
+test("Temple forecasts give Summoners usable advice for the first air attack", () => {
+  const s = fresh(4, 0, cleared, 0);
+  join(s, 1, "Rowan", { hero: 4 });
+  const text = battlePlan(s, 1);
+  assert.match(text, /teal posts/);
+  assert.equal(text.match(/Set a ranged tower to Flyers/g)?.length, 1);
+  assert.doesNotMatch(text, /Roost/);
+  s.wave = 4;
+  assert.match(battlePlan(s, 1), /Right gate → left side of the bridge/);
+  s.wave = 5;
+  assert.match(battlePlan(s, 1), /Left gate → right side of the bridge/);
 });
 test("A hero who regenerates faster than the final enemy can hit cannot stall the wave", () => {
   const s = fresh();

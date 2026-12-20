@@ -700,15 +700,27 @@ meter::-webkit-meter-optimum-value {
 #heroHud small {
   font-size: 0.88em;
 }
+/* Keep simultaneous warnings in flow, including multiline and twin boss cues. */
+#hud #battleMessages {
+  flex-direction: column;
+  top: calc(2.8vh + clamp(69px, 5.85vw, 98px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 96vw;
+  gap: 5px;
+  pointer-events: none;
+  z-index: 7;
+}
+#boss:empty {
+  display: none;
+}
 #boss:not(:empty) {
   background: #47172bea;
   border: 1px solid #fbab73;
   border-radius: 8px;
   color: #ffe6ae;
   padding: 5px 14px;
-  top: 14%;
-  left: 50%;
-  transform: translateX(-50%);
 }
 #hud #actions {
   flex-wrap: wrap;
@@ -782,9 +794,6 @@ meter::-webkit-meter-optimum-value {
   }
   #heroHud i {
     display: none;
-  }
-  #boss:not(:empty) {
-    top: 30%;
   }
   #hud #burst {
     max-width: none;
@@ -925,13 +934,14 @@ meter::-webkit-meter-optimum-value {
   box-shadow: 0 0 0.8em color-mix(in srgb, var(--site) 60%, transparent);
 }
 #hud.twins #boss {
+  display: flex;
+  align-items: center;
   background: none;
   border: none;
   box-shadow: none;
   gap: 0.45em;
   padding: 0;
   width: max-content;
-  top: calc(2.8vh + 5.65em);
 }
 .sovereign {
   min-width: 12em;
@@ -967,10 +977,6 @@ meter::-webkit-meter-optimum-value {
   }
 }
 @media (max-width: 700px) {
-  #hud.twins #boss {
-    flex-direction: row;
-    top: calc(2.8vh + 5.3em);
-  }
   #hud.crown .stats {
     font-size: 0.9em;
   }
@@ -978,7 +984,6 @@ meter::-webkit-meter-optimum-value {
 @media (max-width: 560px) {
   #hud.twins #boss {
     flex-direction: column;
-    top: calc(14vh + 5.3em);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2448,7 +2453,6 @@ nav:has(#resumeSolo:not([hidden])) {
 
 #hud #boss.encounter {
   display: block;
-  top: calc(2.8vh + clamp(69px, 5.85vw, 98px));
   width: min(340px, 60vw);
   border: 1px solid #cb9065;
   box-shadow:
@@ -2502,8 +2506,10 @@ nav:has(#resumeSolo:not([hidden])) {
   color: #82ffdf;
 }
 @media (max-height: 550px), (max-width: 600px) {
-  #hud #boss.encounter {
+  #hud #battleMessages {
     top: calc(2.8vh + 65px);
+  }
+  #hud #boss.encounter {
     padding: 4px 7px;
     width: min(254px, 68vw);
   }
@@ -2513,8 +2519,10 @@ nav:has(#resumeSolo:not([hidden])) {
 }
 
 @media (max-width: 560px) {
-  #hud #boss.encounter {
+  #hud #battleMessages {
     top: calc(3vh + 119px);
+  }
+  #hud #boss.encounter {
     width: min(306px, 94vw);
   }
 }

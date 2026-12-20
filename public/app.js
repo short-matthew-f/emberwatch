@@ -1614,7 +1614,7 @@ async function begin() {
 <div id="partyBar"><button id="partyToggle" aria-expanded="false" aria-controls="team" hidden><span id="faces"></span>Party ▾</button>
 <div id="team" class="plate" hidden><button id="room" title="Copy invite link"></button><span class="ping"></span><div id="partyRows"></div></div>
 <button id="camp" title="Party camp [C]">Camp [C]</button></div>
-<div id="boss"></div><div id="actions"></div>
+<div id="battleMessages"><div id="boss"></div></div><div id="actions"></div>
 <div id="buildRail"><div id="wallet"><span class="money" id="gold"></span><span id="slots"></span></div><div id="tray" role="group" aria-label="Build defenses"></div></div>
 <div id="dock"><div id="heroHud"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
@@ -2289,7 +2289,10 @@ function updateUI(b, point) {
     );
   }
   const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
-  const aiming = branch?.radius && fieldPing(s, p);
+  // Four signatures can follow a ping even before the player picks a path.
+  const canAim = branch?.radius || p.hero >= 2;
+  const aiming = canAim && fieldPing(s, p);
+  const aimControl = touch ? "Tactical map → Defend" : "Point and press F";
   const fieldTip = branch?.radius
     ? aiming
       ? "At your ping"
@@ -2297,13 +2300,19 @@ function updateUI(b, point) {
         ? "Signal on map to aim"
         : "F to aim"
     : "";
-  const help = branch?.radius
+  const description = branch?.radius
     ? [hero.ability, branch.text, ultimate?.[1], fieldTip + " · Lasts 4s"]
         .filter(Boolean)
         .join(" ")
     : ultimate
       ? ultimate[0] + " · " + ultimate[1]
       : hero.ability;
+  const help = canAim
+    ? description +
+      ". " +
+      aimControl +
+      " to ping, then cast while the marker is visible."
+    : description;
   if ($("#burst").title !== help) $("#burst").title = help;
   label(
     "#burst",
@@ -2406,9 +2415,7 @@ function updateUI(b, point) {
       (s.rush &&
         s.enemies.some((e) => e.elite === 2 && !e.broken) &&
         "Bastion · Move within 5 units to break the orange shield") ||
-      (p.hero === 4 &&
-        p.legion &&
-        "Legion active · Ping to station your guard") ||
+      (p.hero === 4 && p.legion && aimControl + " to station your skeletons") ||
       (p.hero === 2 &&
         s.marks.some((m) => m.kind === 10 && m.slot === p.slot) &&
         "Meteor falling · Keep them in the violet ring"));
@@ -2480,7 +2487,7 @@ function updateUI(b, point) {
           (!battle &&
             !b &&
             siegeRune(s) &&
-            "Siege · Shoot the caster on the orange rune") ||
+            "Siege · Use a basic attack while the Invoker casts on the orange rune") ||
           (!battle &&
             !b &&
             s.map === 0 &&
@@ -2503,7 +2510,7 @@ function updateUI(b, point) {
                 Math.ceil(p.field.remaining) +
                 "s remaining"
               : aiming && p.skill <= 0
-                ? branch.name +
+                ? (branch?.radius ? branch.name : hero.skill) +
                   " · " +
                   (touch ? "Use skill" : "Q") +
                   " at your ping"
@@ -2530,23 +2537,28 @@ function updateUI(b, point) {
                             ? "Two bosses · Dodge violet rings together"
                             : s.map === 5 && !battle && s.wave === 1
                               ? "Guard both crystals · Tap a health bar to ping"
-                              : fieldTip && p.skill <= 0
-                                ? fieldTip +
-                                  " · " +
-                                  (touch ? "Skill" : "Q") +
-                                  " places a 4s field"
-                                : battle
-                                  ? touch
-                                    ? "Hold Fire to shoot"
-                                    : s.wave === 1
-                                      ? "Shift toggles auto-attack · Q for " +
-                                        (ultimate?.[0] ?? hero.skill)
-                                      : ""
-                                  : s.wave > 1
-                                    ? ""
-                                    : touch
-                                      ? "Pick a defense, then tap the ground"
-                                      : "Choose a defense on the left   ·   WASD to move"),
+                              : battle && canAim && p.skill <= 0
+                                ? aimControl +
+                                  " to ping · " +
+                                  (touch ? "Cast" : "Q") +
+                                  " at your marker"
+                                : fieldTip && p.skill <= 0
+                                  ? fieldTip +
+                                    " · " +
+                                    (touch ? "Skill" : "Q") +
+                                    " places a 4s field"
+                                  : battle
+                                    ? touch
+                                      ? "Hold Fire to shoot"
+                                      : s.wave === 1
+                                        ? "Shift toggles auto-attack · Q for " +
+                                          (ultimate?.[0] ?? hero.skill)
+                                        : ""
+                                    : s.wave > 1
+                                      ? ""
+                                      : touch
+                                        ? "Pick a defense, then tap the ground"
+                                        : "Choose a defense on the left   ·   WASD to move"),
   );
 }
 const perf = document.createElement("aside");

@@ -179,7 +179,16 @@ export const towers = [
   },
 ];
 for (const [name, price, range, life, rate, damage, desc, icon] of [
-  ["Ballista", 55, 8.7, 200, 0.6, 39, "Drag to aim a piercing volley", "bolt"],
+  [
+    "Ballista",
+    55,
+    8.7,
+    200,
+    0.6,
+    39,
+    "Drag to aim. Bolts pierce ground troops and flyers",
+    "bolt",
+  ],
   [
     "Rotor",
     75,

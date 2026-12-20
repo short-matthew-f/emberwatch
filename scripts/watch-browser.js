@@ -30,13 +30,16 @@ try {
       if (cmd.op === "join") {
         socket.send(JSON.stringify({ id: 1, code: "WATCH", region: "local" }));
         frame();
-      } else if (["ready", "retryWave", "burst"].includes(cmd.op)) {
+      } else if (["ready", "retryWave", "burst", "pingMap"].includes(cmd.op)) {
         act(s, s.players[0], cmd);
         frame();
       }
     });
   });
   await page.goto(process.env.URL || "http://localhost:3000/");
+  await page.click("#solo");
+  assert.match(await page.innerText("#status"), /south on wave 3/i);
+  await page.keyboard.press("Escape");
   await page.click("#multi");
   await page.click("#create");
   await page.waitForSelector("#ready:visible");
@@ -44,10 +47,17 @@ try {
   await page.click("#ready");
   await page.waitForSelector("#ready:visible", { state: "hidden" });
   await page.waitForSelector("#autoAim:visible");
+  assert.match(await page.getAttribute("#burst", "title"), /press F to ping/);
+  await page.mouse.move(770, 335);
+  await page.keyboard.press("f");
+  await page.waitForSelector('#hint:has-text("at your ping")');
   await page.mouse.move(640, 400);
   await page.keyboard.press("q");
   await page.waitForSelector('#hint:has-text("Meteor")');
-  assert.equal(s.marks[0].kind, 10);
+  const ping = s.marks.find((m) => m.kind === 2);
+  const meteor = s.marks.find((m) => m.kind === 10);
+  assert.equal(meteor.x, ping.x);
+  assert.equal(meteor.z, ping.z);
   s.builds[0].hp = 0;
   tick(s, {}, 0.05);
   frame();

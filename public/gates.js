@@ -1,7 +1,7 @@
 import { eligible, windowSeconds } from "./diversions.js";
-import { objectiveFor, siegeDamage, roadTime } from "./game.js";
+import { objectiveFor, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
-import { gateForecast, gateNames, enemies } from "./tactics.js";
+import { gateForecast, gateNames, enemies, siegeBriefing } from "./tactics.js";
 import { variants, rushAgreed } from "./difficulty.js";
 
 const priority = [3, 11, 10, 9, 7, 5, 6, 4, 8, 2, 1, 0];
@@ -87,9 +87,7 @@ export function gateDetail(s, i) {
           : "";
   const summon = g.types[3] && [1, 4].includes(s.map);
   const note =
-    (g.queue.some((e) => e.siege)
-      ? `<b>Siege</b> Shoot the Invoker during its 3s cast at the orange rune. A hit saves ${siegeDamage(s)} base HP. `
-      : "") + formationNote(g);
+    (g.queue.some((e) => e.siege) ? siegeBriefing(s) : "") + formationNote(g);
   return `<div class="gateTabs" role="group" aria-label="Choose a gate">${tabs}</div>
    <div class="gateHeading"><span>${maps[s.map].name} &nbsp; ◆ &nbsp; ${gates[i]} gate</span><b>${rushAgreed(s) ? "Rush · " : ""}${g.count} incoming</b></div>
    ${terrain ? `<div class="formationNote">${terrain}</div>` : ""}${travel}${note ? `<div class="formationNote">${note}</div>` : ""}

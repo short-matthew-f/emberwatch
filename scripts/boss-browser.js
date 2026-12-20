@@ -182,11 +182,12 @@ try {
   assert.match(await p.locator("#boss").textContent(), /mint center.*1\.1s/);
   await p.waitForSelector(".arrival", { state: "hidden" });
   if (process.argv[3]) await p.screenshot({ path: process.argv[3] });
-  for (const [width, height] of [
+  const sizes = [
     [1280, 800],
     [667, 375],
     [390, 844],
-  ]) {
+  ];
+  for (const [width, height] of sizes) {
     await p.setViewportSize({ width, height });
     if (process.argv[3] && width !== 1280)
       await p.screenshot({
@@ -205,6 +206,34 @@ try {
       );
     });
     assert.ok(fits, "Encounter HUD fits " + width + "px");
+  }
+  // Replay the same simultaneous breach at all three sizes. The HUD
+  // receives a single snapshot and preserves it until the next frame.
+  s.hp -= 10;
+  frame();
+  await p.waitForSelector("#battleAlert:visible");
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height });
+    const readable = await p.evaluate(() => {
+      const cue = document.querySelector("#boss").getBoundingClientRect();
+      const alert = document
+        .querySelector("#battleAlert")
+        .getBoundingClientRect();
+      return (
+        alert.top > cue.bottom &&
+        alert.bottom <= innerHeight &&
+        alert.left >= 0 &&
+        alert.right <= innerWidth
+      );
+    });
+    assert.ok(
+      readable,
+      "Breach leaves the boss cue visible at " + width + "px",
+    );
+    if (process.argv[3])
+      await p.screenshot({
+        path: process.argv[3].replace(".jpg", "-alert-" + width + ".jpg"),
+      });
   }
   s.marks = [];
   s.enemies[0].exposed = 2;

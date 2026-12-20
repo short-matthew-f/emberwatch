@@ -286,6 +286,7 @@ export function waveRecap(s) {
   return `<div class="waveRecap" aria-label="Previous wave report">
     <strong>Wave ${r.wave}</strong>
     ${result}${damage || "<span>No breaches</span>"}
+    ${damage && s.phase === "Build" && s.campaign && !s.mode && !s.night ? "<b>Repair · up to +35 HP per base</b>" : ""}
     ${total ? `<span>${Math.round((100 * r.defense) / total)}% by defenses</span>` : ""}
     ${r.lost ? `<span>${r.lost} ${r.lost === 1 ? "defense" : "defenses"} lost</span>` : ""}
   </div>`;
@@ -325,6 +326,15 @@ function rushOffer(s, id) {
     </div>
     <div class="rushChoice"><button id="voteRush" type="button" aria-pressed="${p.rushVote}" ${p.ready ? "disabled" : ""}>${action}</button><small role="status">${status}</small></div>
   </div>`;
+}
+export function siegeBriefing(s) {
+  const rune = siegeRune(s);
+  if (!rune) return "";
+  const crossing =
+    s.map === 4 && rune.lane !== 1
+      ? ` → ${rune.x < 0 ? "left" : "right"} side of the bridge`
+      : "";
+  return `<b>Siege · ${gateNames(s)[rune.lane]} gate${crossing}.</b> Use a basic attack during the Invoker’s 3s cast at the orange rune to save ${siegeDamage(s)} base HP. `;
 }
 export function battlePlan(s, id) {
   const { total, gates: lanes, routes } = gateForecast(s);
@@ -369,7 +379,6 @@ export function battlePlan(s, id) {
       6: "Wraiths pass through walls. Cover both bases with ranged defenses.",
       7: "Saboteurs can reach any base. Keep costly defenses back from the roads.",
     }[s.map];
-  const rune = siegeRune(s);
   const tips =
     waveTheme(s)?.tip ||
     escortTip ||
@@ -392,7 +401,7 @@ export function battlePlan(s, id) {
             : lanes.some((g) => g.types[HERALD])
               ? "Stun or defeat the flag bearer to stop its allies speeding up."
               : lanes.some((g) => g.types[7])
-                ? "Set a ranged tower to Flyers or build a Roost to intercept wyverns."
+                ? "Set a ranged tower to Flyers. Ground traps cannot hit wyverns."
                 : lanes.some((g) => g.types[4])
                   ? "Keep costly defenses back from the road. Saboteurs favor them."
                   : lanes.some((g) => g.types[1])
@@ -400,7 +409,7 @@ export function battlePlan(s, id) {
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}</div>
  ${targets ? `<div class="reportIntro">${targets}</div>` : ""}
- ${rushOffer(s, id)}${orders}${buildAdvice(s, lanes)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
+ ${waveRecap(s)}${rushOffer(s, id)}${orders}${buildAdvice(s, lanes)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates
    .slice(0, columns.length)
    .map(
@@ -410,5 +419,5 @@ export function battlePlan(s, id) {
    .join(
      "",
    )}</tr></thead><tbody>${rows}</tbody><tfoot><tr><th>Gate total</th>${columns.map((g) => `<td>${g.count}</td>`).join("")}</tr></tfoot></table></div>
- <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${rune ? `<b>Siege · ${gates[rune.lane]} gate.</b> Shoot the Invoker during its 3s cast at the orange rune or lose ${siegeDamage(s)} base HP. ` : ""}${chapterTip(s)} ${tips}</p>${waveRecap(s)}`;
+ <p class="planTip">${works[s.map] ? "<b>" + works[s.map].name + " · " + (works[s.map].options[s.works - 1] || "Off") + "</b> " + works[s.map].tip + " Press Y while building to cycle. " : ""}${maps[s.map].diversion && lanes[1].count ? `<b>${maps[s.map].diversion.name} · ${s.diversion?.auto ? "Auto on" : "Manual"}</b> Teal dashes show the center detour. Toggle Auto with E while building or arm once during combat. ` : ""}${siegeBriefing(s)}${chapterTip(s)} ${tips}</p>`;
 }

@@ -114,7 +114,7 @@ export const settings = ["Adventure", "Veteran", "Nightmare", "Endless"];
 export const maps = [
   {
     name: "Emberfall Keep",
-    desc: "Hold the northern crossroads. From wave 4, watch for flanking roads into the courtyard.",
+    desc: "Hold the northern crossroads. Scout the rear gates before moving your defenses.",
     gateNames: ["Left", "Center", "Right", "SW", "South", "SE"],
     boss: "The Hollow King",
     tint: "#cf7434",

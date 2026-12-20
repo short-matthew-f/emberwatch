@@ -138,7 +138,9 @@ export function bindJourney(record, change, multiplayer = false) {
           budgets[id].cap +
           " defenses · "
         : "") +
-      maps[id].desc +
+      (id === 0 && record && +mode.value !== 3
+        ? "Guard the northern crossroads. Three scouts come from the south on wave 3."
+        : maps[id].desc) +
       (preview
         ? "<span>" +
           hint +

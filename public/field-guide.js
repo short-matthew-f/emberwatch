@@ -8,7 +8,7 @@ const pages = [
       [
         "!",
         "Siege rune",
-        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Shoot the Invoker during its 3s cast. Rangers can interrupt on approach. Disrupt gives it priority.",
+        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Use a basic attack on the Invoker during its 3s cast. Rangers can interrupt on approach. Disrupt gives it priority.",
       ],
       [
         "◆",
@@ -52,6 +52,11 @@ const pages = [
         "Q casts your signature. B costs 25 mana and recharges in 14s. Choose it in Armory → Skills at levels 8 and 14, or draft it in Game Night.",
       ],
       [
+        "F",
+        "Ping a target",
+        "Point and press F, or open the tactical map, select Defend and tap a spot. While your marker is visible, Q can aim a meteor, cleanse, oil pool or summoned guard there. Ping again to move active skeletons.",
+      ],
+      [
         "Space",
         "Dash",
         "Dodge an attack or close a gap. Jump west with Z and east with E on large maps.",
@@ -64,7 +69,7 @@ const pages = [
       [
         "1–6",
         "Build",
-        "Wall is on 4. Your two specialist defenses are on 5 and 6. Drag from a Ballista’s base to aim, then release. Drag it again to turn it or press R. Right-click to cancel.",
+        "Wall is on 4. Your two specialist defenses are on 5 and 6. Only the Ballista turns. Drag from its base to aim, then release. Drag it again to turn it or press R. Right-click to cancel.",
       ],
       [
         "T",

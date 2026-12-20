@@ -1,0 +1,39 @@
+chapter,map,lineup,strategy,wins,runs,meanDefensesLost,heroDamagePercent,clearedWaves,meanSeconds,under60,over90
+1,Emberfall Keep,duplicate,"Six mobile, personal gold",12,12,2.33,16.0,96,78.9,0,4
+1,Emberfall Keep,duplicate,Six with upgrades,12,12,2.67,19.3,96,78.7,0,3
+1,Emberfall Keep,mixed,"Six mobile, personal gold",60,60,2.55,14.9,480,79.0,0,11
+1,Emberfall Keep,mixed,Six with upgrades,60,60,2.05,18.7,480,78.9,0,6
+2,Hollow Mines,duplicate,"Six mobile, personal gold",10,12,0.5,24.3,94,69.7,10,3
+2,Hollow Mines,duplicate,Six with upgrades,11,12,0.42,29.4,95,69.2,11,4
+2,Hollow Mines,mixed,"Six mobile, personal gold",52,60,0.18,22.8,472,69.4,35,0
+2,Hollow Mines,mixed,Six with upgrades,60,60,0.2,29.0,480,69.2,45,2
+3,Frostspire Pass,duplicate,"Six mobile, personal gold",10,12,0.0,24.8,93,74.3,0,4
+3,Frostspire Pass,duplicate,Six with upgrades,12,12,0.0,29.2,96,74.0,0,3
+3,Frostspire Pass,mixed,"Six mobile, personal gold",56,60,0.12,23.2,474,73.7,0,4
+3,Frostspire Pass,mixed,Six with upgrades,59,60,0.03,28.5,479,73.5,0,1
+4,Sunken Citadel,duplicate,"Six mobile, personal gold",10,12,1.42,21.0,91,73.9,9,9
+4,Sunken Citadel,duplicate,Six with upgrades,10,12,1.58,28.8,92,73.9,10,11
+4,Sunken Citadel,mixed,"Six mobile, personal gold",54,60,1.68,20.8,471,73.4,54,38
+4,Sunken Citadel,mixed,Six with upgrades,58,60,1.13,27.5,475,73.5,57,39
+4,Sunken Citadel,solo,Full defense,17,18,3.11,25.1,143,72.4,31,13
+4,Sunken Citadel,solo,Six unattended,0,18,3.94,0.0,59,74.8,0,0
+4,Sunken Citadel,solo,Six with upgrades,18,18,2.61,24.8,144,72.5,28,13
+5,Skyreach Temple,duplicate,"Six mobile, personal gold",12,12,0.0,17.6,96,72.5,0,3
+5,Skyreach Temple,duplicate,Six with upgrades,12,12,0.0,20.7,96,72.2,0,4
+5,Skyreach Temple,mixed,"Six mobile, personal gold",60,60,0.03,16.7,480,71.7,0,2
+5,Skyreach Temple,mixed,Six with upgrades,60,60,0.08,20.5,480,72.0,0,7
+5,Skyreach Temple,solo,Full defense,18,18,0.11,22.6,144,72.5,0,4
+5,Skyreach Temple,solo,Six unattended,0,18,2.56,0.0,114,71.6,0,0
+5,Skyreach Temple,solo,Six with upgrades,18,18,0.11,20.3,144,70.8,0,1
+6,Sunfall Vale,duplicate,"Six mobile, personal gold",10,12,2.5,21.0,90,76.6,0,8
+6,Sunfall Vale,duplicate,Six with upgrades,11,12,3.0,27.2,93,77.3,0,10
+6,Sunfall Vale,mixed,"Six mobile, personal gold",57,60,2.62,20.4,474,76.9,0,37
+6,Sunfall Vale,mixed,Six with upgrades,54,60,3.05,26.7,469,77.0,0,33
+7,Moonrift Bastion,duplicate,"Six mobile, personal gold",11,12,2.08,29.1,94,73.4,0,2
+7,Moonrift Bastion,duplicate,Six with upgrades,11,12,2.0,35.8,94,73.3,1,4
+7,Moonrift Bastion,mixed,"Six mobile, personal gold",43,60,2.13,28.4,441,73.9,0,23
+7,Moonrift Bastion,mixed,Six with upgrades,45,60,2.33,36.1,449,73.8,1,28
+8,The Ashen Crown,duplicate,"Six mobile, personal gold",5,12,3.08,31.9,72,75.3,0,4
+8,The Ashen Crown,duplicate,Six with upgrades,6,12,3.33,39.8,79,75.2,0,6
+8,The Ashen Crown,mixed,"Six mobile, personal gold",30,60,3.42,30.5,372,74.7,0,7
+8,The Ashen Crown,mixed,Six with upgrades,35,60,2.92,38.1,378,74.7,0,12

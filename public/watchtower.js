@@ -9,7 +9,8 @@ export function watchBattle(hud, view, play) {
   line.setAttribute("role", "status");
   arrow.id = "battleArrow";
   arrow.textContent = "➤";
-  hud.append(line, arrow);
+  hud.querySelector("#battleMessages").append(line);
+  hud.append(arrow);
   line.hidden = arrow.hidden = true;
   let previous = new Map(),
     next = new Map(),
