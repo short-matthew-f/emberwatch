@@ -266,3 +266,36 @@ test("A pre-discount checkpoint keeps actual tower spending through upgrades and
   act(next, next.players[0], { op: "sell", id: next.builds[0].id });
   assert.equal(next.gold, 151);
 });
+
+test("Restoring a previous level 4 or 5 preserves its paid price and later refunds", () => {
+  const s = run();
+  s.gold = 1000;
+  act(s, s.players[0], { op: "place", type: 0, x: 0, z: 0 });
+  const id = s.builds[0].id;
+  const buy = { op: "upgrade", id };
+  for (let i = 0; i < 3; i++) act(s, s.players[0], buy);
+  const data = JSON.parse(checkpoint(s));
+  for (const paid of [330, 345]) {
+    // A Bolt paid 170 through its path and 160 at level 4. Older saves
+    // can also have the original 50 placement followed by staged upgrades.
+    data.builds[0].spent = paid;
+    data.gold = 1000 - paid;
+    const old = restoreCheckpoint(JSON.stringify(data), cleared, saves);
+    assert.equal(old.builds[0].spent, paid);
+    assert.equal(act(old, old.players[0], buy), undefined);
+    const upgraded = restoreCheckpoint(checkpoint(old), cleared, saves);
+    assert.equal(upgraded.builds[0].spent, paid + 190);
+    act(upgraded, upgraded.players[0], { op: "sell", id });
+    assert.equal(
+      upgraded.gold,
+      1000 - paid - 190 + Math.floor(0.8 * (paid + 190)),
+    );
+  }
+  act(s, s.players[0], buy);
+  const five = JSON.parse(checkpoint(s));
+  five.builds[0].spent = 570;
+  const old = restoreCheckpoint(JSON.stringify(five), cleared, saves);
+  assert.equal(old.builds[0].spent, 570);
+  five.builds[0].spent = 569;
+  assert.equal(restoreCheckpoint(JSON.stringify(five), cleared, saves), null);
+});

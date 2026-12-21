@@ -14,7 +14,8 @@ export const encounters = [
     kind: CHALLENGE,
     name: "Royal challenge",
     instruction: "Leave the marked circle",
-    tip: "Dodge the King's single strike to expose him for two seconds.",
+    shield: "Everyone dodge the circle to break his shield",
+    tip: "Everyone must dodge the King's strike to break his tower shield and expose him for two seconds.",
     color: "#ffad51",
   },
   {

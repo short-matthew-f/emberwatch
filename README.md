@@ -25,7 +25,7 @@ Choose a hero for how you want to fight. All six can play solo. Friends can choo
 
 **Build and recover.** Placement costs 10 mana and an upgrade costs 5. Marked stone plinths block foundations. Move for free between waves and confirm a sale with a second click. Desktop auto-attack starts on and remembers your Shift toggle. Solo 2× carries across waves. Watch for the alert and arrow when a defense falls or a base takes damage.
 
-**Tower prices** favor placing a defense early. For example, Bolt costs 35 gold to place. Upgrades cost 45, 90, 160 and 240. The level 3 path still brings the total to 170 gold. Reaching level 5 costs 570 in all.
+**Tower prices** favor placing a defense early. For example, Bolt costs 35 gold to place. Upgrades cost 45, 90, 130 and 190. The level 3 path still brings the total to 170 gold. Reaching level 5 costs 490 in all. Saved defenses retain their actual purchase totals for sale refunds.
 
 **Adventure** repairs 35 HP at each surviving objective between waves. The host can retry a lost wave with the same roster. This restores the build phase, including team contributions and wallets. A Game Night party has one such retry across all five stages. A full restart remains available.
 
@@ -43,11 +43,17 @@ Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforceme
 
 **Campaign flanks** start on wave four. Hollow Mines and Frostspire Pass open one southern road and then the other. The southeast causeway at Sunken Citadel targets the Crystal. The southwest entrances at Skyreach Temple and The Ashen Crown threaten the Crystal and Ward respectively. Check Scout for next wave’s openings. The siege Invoker still follows the orange rune. In Sunfall Vale and Moonrift Bastion, the southwest gate leads to the Ward and the southeast gate leads to the Crystal. Moonrift also has a northeast gate to the Spire. One new entrance opens on wave four, and the others join on wave five. The Royal Guard concentrates on one approach before changing targets.
 
-**Campaign slot limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 each add 52% solo or 28% in co-op. Their durability and range gains are unchanged. From wave 5, the main assault after the Keep pays two gold per basic troop and four per specialist in Campaign.
+**Campaign slot limits** are nine through Skyreach Temple, ten in Sunfall Vale and The Ashen Crown, and eleven in Moonrift Bastion. Previously saved defenses stay in place. New placements use the current cap. In Adventure, levels 2 and 3 each add 72% of base hit damage. Levels 4 and 5 add 82% and 100% of the level 1 hit, respectively, at every party size. Veteran, Nightmare, Endless, Free Play and Game Night keep the existing 72% increase per level. The lower prices apply in all modes. Durability and range gains are unchanged. From wave 5, the main assault after the Keep pays two gold per basic troop and four per specialist in Campaign.
 
 **Adventure waves 6–8** arrive in tighter groups with longer gaps to recover. Expect Chargers under the Wyverns, Saboteurs and Wraiths among the Royal Guard, and armored columns ahead of the boss. The columns use existing spawn slots.
 
 Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Ballista, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed Ballista to turn it. Right-click or Escape cancels. The wheel still zooms.
+
+### Campaign balance and gear
+
+The [progression and tower comparison](playtests/journey.md) uses all four training and equipment strategies on each chapter of Adventure, Veteran and Nightmare. It also compares a level-30 guest with three newcomers. One hero who clears every prior tier once reaches Nightmare with 7,040 XP, level 30 and Renown 13. Clearing an individual Adventure map unlocks its harder modes immediately, so earlier entry is possible.
+
+Use `npm run balance:journey -- 8` for the full local comparison with eight worker processes. Allow time for several thousand games. `node test/journey.test.js` checks reward history, loadouts and unlocks without a full combat run. For intended campaign difficulty use the journey results. The older Free Play, fixed-stat and Valor-only runs below are historical controls.
 
 ### Checking the pacing
 
@@ -96,6 +102,7 @@ New rooms default to **Personal Gold** in Campaign, Free Play and Game Night. Ch
 - Selling returns 80% of the build and upgrade costs, rounded down once per defense. The panel shows how much each contributor gets back. Repairs and path changes add no resale value. The team splits any share owed to a player who permanently left.
 - The game reserves an equal number of slots for each builder. Anyone can use the remainder. With four players and nine slots, each builder has two reserved slots and the party has one flexible slot.
 - In Personal Gold, your first two light defenses (key **5**, Spikes, Decoy, Well, Bramble, Bones or Oil) share one slot. You pay for both. A third uses another slot. Even on a full field you can replace a missing half. Solo and Shared Gold keep one slot per defense.
+- If a builder leaves permanently, a teammate takes control of both halves of their pair. Together they still occupy one slot. The replacement player can start sharing a slot between their own lights once either inherited half is gone. Inherited singles use one slot each.
 - During Build select the slot count below your gold to lend one unused protected slot at a time to the team. Personal and shared slots are used first. You can take back an unused offer. A used slot returns when the defense is sold or destroyed, or when the last light in a pair is gone. A reconnect keeps loans. A new player, permanent departure or new map resets them without removing existing defenses on the field.
 - Pickups, wave rewards, beacons, hunts and Rush bonuses split evenly, whoever collects the coins or lands the last hit. Leftover coins rotate through the roster.
 - Open **Party** and select a teammate to give 10, 25 or 50 gold, or request help. A request sends a private notification and never transfers gold on its own.
@@ -585,7 +592,7 @@ For a one-off game choose **Free Play** before launching or creating a room. It 
 
 On the hero screen, select a defense to inspect its damage, range and health. The small map beside the launch controls shows the actual roads, red enemy gates and crystal positions. It updates as you select chapters or change the map in Free Play.
 
-The left build rail shows your spendable gold beside the tower prices. Personal Gold shows how many more defenses you can build after reserving your teammates’ slots. Solo and Shared Gold show team slots used and the total limit. Open **Party** to copy the invite, check teammates’ health and skill readiness, or transfer personal gold. **Camp** stays beside it between waves.
+The left build rail shows your spendable gold beside the tower prices. In Personal Gold, **open** counts slots you can use now and **Team** shows occupied slots out of the map limit. Tap the count to see which slots are yours, shared or offered. **Fits** on the fifth build button means your next light needs no extra slot. You still pay gold and mana. Solo and Shared Gold show team usage only. Open **Party** to copy the invite, check teammates’ health and skill readiness, or transfer personal gold. **Camp** stays beside it between waves.
 
 Each active gate shows the total incoming and one threat to plan for. Bosses and siege attacks come first, then groups of healers and the largest group of specialist enemies. Select a gate to see the full mix and spawn order.
 

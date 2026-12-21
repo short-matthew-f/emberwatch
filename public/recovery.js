@@ -112,6 +112,31 @@ function migrateSites(s, builds, legacy) {
       reserved.builds.push(b);
     }
 }
+// A tower may have been upgraded across both price changes. Accept only
+// a chronological series of payments, preserving the actual sale value.
+function priorInvestment(t, level, spent) {
+  const base = t.basePrice;
+  const current = [t.price, ...t.upgrades];
+  const previous = [
+    ...current.slice(0, 3),
+    ...[3.2, 4.8].map((f) => 5 * Math.round((base * f) / 5)),
+  ];
+  const original = current.map((_, i) =>
+    i ? Math.ceil(base * i * 0.8) : base,
+  );
+  // Checkpoints without a total predate staged pricing.
+  if (spent === undefined)
+    return original.slice(0, level).reduce((a, b) => a + b);
+  for (let first = 0; first <= level; first++)
+    for (let second = first; second <= level; second++) {
+      let total = 0;
+      for (let i = 0; i < level; i++)
+        total += (i < first ? original : i < second ? previous : current)[i];
+      if (total === spent) return total;
+    }
+  throw Error("Invalid checkpoint investment");
+}
+
 export function restoreCheckpoint(text, progress, saves) {
   try {
     if (!text || text.length > 32768) return null;
@@ -174,18 +199,8 @@ export function restoreCheckpoint(text, progress, saves) {
         if (act(s, p, { op: "upgrade", id: tower.id, branch: b.branch }))
           return null;
       }
-      // Preserve the refund on existing investments, including checkpoints
-      // from before staged prices were introduced.
-      const t = towers[b.type];
-      let cost = tower.spent;
-      // The first k purchases may use the old ladder. Missing amounts
-      // identify saves made entirely before the change.
-      for (let k = 0; k < level && cost !== b.spent; k++) {
-        const oldCost = k ? Math.ceil(t.basePrice * k * 0.8) : t.basePrice;
-        cost += oldCost - (k ? t.upgrades[k - 1] : t.price);
-      }
-      if (b.spent !== undefined && cost !== b.spent) return null;
-      tower.spent = cost;
+      if (tower.spent !== b.spent)
+        tower.spent = priorInvestment(towers[b.type], level, b.spent);
       if (
         b.priority &&
         act(s, p, { op: "priority", id: tower.id, mode: b.priority })
@@ -245,6 +260,18 @@ export function restoreCheckpoint(text, progress, saves) {
         defense: integer(defense, 0, s.defenseDamage),
         hero: integer(hero, 0, s.heroDamage),
       };
+      const { gateLoss, healed, repaired } = data.lastWave;
+      if (gateLoss != null) {
+        if (
+          !Array.isArray(gateLoss) ||
+          gateLoss.length !== maps[map].entrances.length
+        )
+          return null;
+        s.lastWave.gateLoss = gateLoss.map((v) => integer(v, 0, 1850));
+      }
+      if (healed != null) s.lastWave.healed = integer(healed);
+      if (repaired != null)
+        s.lastWave.repaired = integer(repaired, 0, 35 * maps[map].sites.length);
     }
     p.kills = s.kills;
     p.damage = integer(data.damage);

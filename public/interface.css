@@ -882,6 +882,7 @@ button .emblem {
 }
 #wallet {
   display: grid;
+  width: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
   pointer-events: auto;
@@ -892,15 +893,51 @@ button .emblem {
   font-size: 0.92em;
 }
 #hud button#slots {
-  display: block;
-  padding: 0.15em 0;
+  display: grid;
+  width: 100%;
+  outline-offset: -1px;
+  gap: 0;
+  padding: 0.22em 0;
   font: inherit;
-  font-size: 0.92em;
+  font-size: 0.87em;
+  line-height: 1.25;
   color: var(--muted);
   background: #20354c;
   border: 1px solid #557287;
   box-shadow: none;
   white-space: nowrap;
+}
+#slotOpen {
+  color: #fff3d4;
+}
+#slotMenu {
+  color: #89eddc;
+}
+#slotTeam {
+  font-size: 0.93em;
+}
+#hud #wallet.pairReady + #tray button[data-type="4"]:after {
+  content: "2 in 1";
+  position: absolute;
+  top: 0.2em;
+  right: 0.25em;
+  color: #b8d7eb;
+  font-size: 0.68em;
+  line-height: 1.25;
+  padding: 0 0.26em;
+  background: #102134e8;
+  border-radius: 3px;
+}
+#hud #wallet.pairOpen + #tray button[data-type="4"]:after {
+  content: "Fits";
+  background: #96f2dc;
+  color: #092932;
+}
+@media (max-height: 480px) {
+  #hud button#slots {
+    line-height: 1.1;
+    font-size: 0.82em;
+  }
 }
 #hud button#slots:is(:hover, :focus-visible),
 #hud #wallet.pairOpen + #tray button[data-type="4"] {
@@ -910,6 +947,15 @@ button .emblem {
 #panel:has(#slotPanel) {
   width: min(540px, 95vw);
 }
+#panel:has(#slotPanel) > h2 {
+  font-size: clamp(17px, 4vw, 23px);
+  white-space: nowrap;
+}
+@media (min-height: 481px) and (max-height: 640px) {
+  #hud #buildRail:has(button#slots) #tray button {
+    height: 10.1vh;
+  }
+}
 #slotPanel {
   display: grid;
   gap: 0.6em;
@@ -918,6 +964,32 @@ button .emblem {
 }
 #slotPanel strong {
   color: var(--gold);
+}
+#slotCounts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4em;
+}
+#slotCounts span {
+  padding: 0.42em 0.1em;
+  background: #1d334b;
+  border-radius: 6px;
+  font-size: 0.91em;
+}
+#slotCounts b {
+  display: block;
+  font-size: 1.38em;
+  color: #fff3d4;
+}
+#lightHelp {
+  padding: 0.54em 0.85em;
+  background: #0e1d30;
+  border-left: 3px solid var(--gold);
+  text-align: left;
+}
+#lightHelp.ready {
+  border-color: var(--aqua);
+  color: var(--aqua);
 }
 #slotPanel small,
 #slotCounts {
@@ -950,7 +1022,7 @@ button .emblem {
     padding-block: 0.9em;
   }
 }
-#slots:before {
+span#slots:before {
   content: "♜ ";
   color: var(--gold);
 }
@@ -1154,8 +1226,22 @@ button .emblem {
   color: #ffda89;
   border-color: #ddb369;
 }
-#hud #actions [data-op="repair"] {
-  color: var(--aqua);
+#hud #actions .maintain [data-op="repair"] {
+  min-width: 8em;
+  font-variant-numeric: tabular-nums;
+}
+#hud #actions [data-op="repair"] span {
+  display: inline-block;
+  min-width: 2.7em;
+  color: var(--gold);
+  pointer-events: none;
+}
+#hud #actions [data-op="repair"]:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+#hud #actions [data-op="repair"]:disabled span {
+  color: var(--muted);
 }
 #hud #stick:after {
   content: "";

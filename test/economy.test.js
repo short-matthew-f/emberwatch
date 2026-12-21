@@ -172,9 +172,9 @@ test("Only the owner chooses a funded path, and updates preserve every payer", (
   }
   assert.equal(b.level, 5);
   assert.equal(b.branch, 2);
-  assert.deepEqual(balances(s), [455, 45, 400]);
+  assert.deepEqual(balances(s), [455, 125, 400]);
   act(s, owner, { op: "sell", id });
-  assert.deepEqual(balances(s), [483, 401, 472]);
+  assert.deepEqual(balances(s), [483, 417, 472]);
 });
 function fundedRoom() {
   const s = room(3);
@@ -336,12 +336,12 @@ test("All staged prices keep path investment intact and reward early constructio
     assert.equal(costs[0], 5 * Math.round((price * 0.7) / 5));
     assert.equal(costs[1], 5 * Math.round((price * 0.9) / 5));
     assert.equal(costs[0] + costs[1] + costs[2], price * 3.4, t.name);
-    assert.equal(costs[3], 5 * Math.round((price * 3.2) / 5));
-    assert.equal(costs[4], 5 * Math.round((price * 4.8) / 5));
+    assert.equal(costs[3], 5 * Math.round((price * 2.6) / 5));
+    assert.equal(costs[4], 5 * Math.round((price * 3.8) / 5));
   }
   assert.deepEqual(
     [towers[0].price, ...towers[0].upgrades],
-    [35, 45, 90, 160, 240],
+    [35, 45, 90, 130, 190],
   );
 });
 
@@ -479,4 +479,156 @@ test("Regrouping four borrowed lights always releases exactly one loan on a sale
   assert.equal(info(s, a).lent, 1);
   sell(0);
   assert.equal(info(s, a).lent, 0);
+});
+
+// A full Keep with four pairs, four Walls and one shared Wall.
+function pairedKeep() {
+  const s = room();
+  earn(s, 4000);
+  for (const i of [0, 1, 2, 3]) {
+    const x = -9 + 3 * i;
+    for (const z of [0, 3]) assert.equal(place(s, i, x, z, 13), undefined);
+    assert.equal(place(s, i, 3 + (i % 3) * 3, i === 3 ? 3 : 0, 3), undefined);
+  }
+  assert.equal(place(s, 0, 6, 3, 3), undefined);
+  assert.equal(slotsUsed(s), 9);
+  return s;
+}
+
+test("Inherited pairs stay together and keep their original footprint across seats and snapshots", () => {
+  const s = pairedKeep();
+  const encode = compactEncoder(),
+    decode = compactDecoder();
+  const prev = snapshot(s);
+  decode(encode(1, prev).buffer);
+  const [first, second] = s.builds;
+  const payer = s.players[1];
+  assert.equal(act(s, payer, { op: "upgrade", id: first.id }), undefined);
+  assert.equal(act(s, payer, { op: "fundPath", id: first.id }), undefined);
+  const reserved = first.funding.amount,
+    before = s.gold;
+  leave(s, 0);
+  assert.equal(s.gold, before + reserved);
+  assert.equal(first.funding, undefined);
+  assert.equal(slotsUsed(s), 9);
+  assert.equal(first.owner, second.owner);
+  const after = unpack(decode(encode(2, snapshot(s), 1, prev).buffer).frame);
+  for (const state of [s, after, unpack(JSON.parse(pack(s)))]) {
+    assert.equal(slotsUsed(state), 9);
+    assert.deepEqual(
+      state.builds.slice(0, 2).map((b) => b.inherited),
+      [0, 0],
+    );
+  }
+  // Repeated joins and a second handoff cannot produce extra discounts.
+  for (let i = 0; i < 4; i++) {
+    join(s, 20 + i, "New", { hero: 0 });
+    assert.ok(info(s, s.players.at(-1)).pairBlocked);
+    assert.equal(slotsUsed(s), 9);
+    leave(s, 3);
+  }
+  leave(
+    s,
+    s.players.findIndex((p) => p.id === first.owner),
+  );
+  assert.equal(first.owner, second.owner);
+  assert.equal(slotsUsed(s), 9);
+  const newOwner = s.players.find((p) => p.id === first.owner);
+  assert.equal(act(s, newOwner, { op: "sell", id: second.id }), undefined);
+  assert.equal(slotsUsed(s), 9);
+  assert.equal(first.inherited, -1);
+  assert.equal(act(s, newOwner, { op: "sell", id: first.id }), undefined);
+  assert.equal(slotsUsed(s), 8);
+  balances(s);
+});
+
+test("A replacement can lend the first slot freed without spending it twice", () => {
+  const s = pairedKeep();
+  leave(s, 3);
+  join(s, 22, "New", { hero: 0 });
+  const replacement = s.players.at(-1),
+    builder = s.players[0];
+  assert.equal(info(s, replacement).canLend, false);
+  const wall = s.builds.at(-1);
+  assert.equal(act(s, builder, { op: "sell", id: wall.id }), undefined);
+  assert.equal(slotsUsed(s), 8);
+  assert.equal(info(s, replacement).held, 1);
+  assert.equal(lend(s, replacement), undefined);
+  assert.equal(info(s, replacement).open, 0);
+  assert.ok(lend(s, replacement, 1));
+  assert.equal(place(s, 0, wall.x, wall.z, 3), undefined);
+  assert.equal(s.builds.at(-1).lender, replacement.id);
+  assert.equal(slotsUsed(s), 9);
+});
+
+test("Breaking an inherited pair restores the replacement's own pair and returns its second loan", () => {
+  const s = room(2);
+  earn(s, 4000);
+  assert.equal(place(s, 1, -6, 0, 13), undefined);
+  assert.equal(place(s, 1, -3, 0, 13), undefined);
+  leave(s, 1);
+  join(s, 13, "Replacement", { hero: 0 });
+  earn(s, 4000);
+  const [owner, newcomer] = s.players;
+  assert.equal(lend(s, owner), undefined);
+  for (const x of [0, 3, 6, 9]) assert.equal(place(s, 1, x, 3, 3), undefined);
+  assert.equal(place(s, 1, 0, 0, 13), undefined);
+  assert.equal(info(s, newcomer).pairOpen, false);
+  assert.equal(place(s, 1, 3, 0, 13), undefined);
+  assert.equal(info(s, newcomer).borrowed, 1);
+  assert.equal(slotsUsed(s), 7);
+  for (const p of s.players) act(s, p, { op: "ready" });
+  s.builds[0].hp = 0;
+  tick(s, {}, 0.05);
+  assert.equal(info(s, newcomer).paired, true);
+  assert.equal(info(s, owner).lent, 0);
+  assert.equal(slotsUsed(s), 6);
+  s.phase = "Defeat";
+  assert.equal(act(s, owner, { op: "retryWave" }), undefined);
+  assert.equal(slotsUsed(s), 7);
+  assert.equal(info(s, s.players[1]).pairBlocked, true);
+});
+
+test("A level-five Bolt uses the builder's Craft even when a guest pays for both late upgrades", () => {
+  for (const bonus of [0, 75]) {
+    const s = room(2);
+    earn(s, 600);
+    const [owner, guest] = s.players;
+    owner.bonus[1] = bonus;
+    guest.bonus[1] = 75 - bonus;
+    place(s, 0);
+    const b = s.builds[0];
+    const buy = { op: "upgrade", id: b.id };
+    assert.equal(act(s, owner, buy), undefined);
+    assert.equal(act(s, owner, { ...buy, branch: 3 }), undefined);
+    assert.equal(act(s, guest, buy), undefined);
+    assert.equal(act(s, guest, buy), undefined);
+    assert.equal(b.spent, 490);
+    for (const p of s.players) act(s, p, { op: "ready" });
+    s.enemies = [
+      {
+        id: 100,
+        x: 0,
+        z: -2,
+        hp: 3000,
+        max: 3000,
+        type: 0,
+        engaged: true,
+        stun: 2,
+        slow: 0,
+        cd: 0,
+        pulse: 0,
+        index: 1,
+        lane: 1,
+        offset: 0,
+      },
+    ];
+    tick(s, {}, 0.05);
+    assert.equal(
+      b.damage,
+      Math.round(towers[0].damage * 4.26 * (1 + bonus / 100)),
+    );
+    assert.equal(owner.damage, b.damage);
+    assert.equal(guest.damage, 0);
+  }
 });

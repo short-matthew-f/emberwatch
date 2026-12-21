@@ -50,16 +50,25 @@ export function closeWallet(s, player) {
   clearLoans(s);
   s.gold -= player.gold;
   earn(s, player.gold);
-  // Leave defenses intact and give control to the least occupied builder.
+  // Hand off an existing light pair as one occupied slot. The discount
+  // stays with the original seat until either half goes away. A new player
+  // cycling through that seat cannot add another discount in the meantime.
+  const paired = usage(s, player).paired;
+  const recipients = new Map();
+  let lights = 0;
   for (const b of s.builds) {
     if (b.funding && (b.owner === player.id || b.funding.id === player.id))
       returnFunding(s, b);
     if (b.owner !== player.id) continue;
+    if (isLight(b.type) && b.inherited == null)
+      b.inherited = paired && lights++ < 2 ? player.slot : -1;
     // Keep the original builder's investment separate from the new owner.
     b.contributions ??= [[b.owner, b.spent]];
-    b.owner = s.players.reduce((a, p) =>
-      usage(s, p).used < usage(s, a).used ? p : a,
-    ).id;
+    b.owner =
+      recipients.get(b.inherited) ??
+      s.players.reduce((a, p) => (usage(s, p).used < usage(s, a).used ? p : a))
+        .id;
+    if (b.inherited >= 0) recipients.set(b.inherited, b.owner);
   }
 }
 
@@ -165,17 +174,28 @@ function clearLoans(s) {
 function usage(s, p) {
   let used = 0,
     light = 0,
+    inherited = 0,
+    pairBlocked = false,
     lent = 0,
     borrowed = 0;
   for (const b of s.builds) {
     if (b.lender === p.id) lent++;
+    if (b.inherited === p.slot) pairBlocked = true;
     if (b.owner !== p.id) continue;
+    // A negative marker is an inherited single. Neither singles nor pairs
+    // can regroup with lights built by the new owner.
+    if (b.inherited >= 0) {
+      const bit = 1 << b.inherited;
+      if (inherited & bit) continue;
+      inherited |= bit;
+    }
     used++;
     if (b.lender != null) borrowed++;
-    if (isLight(b.type)) light++;
+    if (isLight(b.type) && b.inherited == null) light++;
   }
-  if (light >= 2) used--;
-  return { used, light, lent, borrowed };
+  const paired = !pairBlocked && light >= 2;
+  if (paired) used--;
+  return { used, light, lent, borrowed, paired, pairBlocked };
 }
 
 export function slotsUsed(s) {
@@ -209,26 +229,31 @@ export function slotInfo(s, p, cap) {
     if (other.id === p.id) mine = { ...row, held, offered };
     else if (offered) lender ??= other.id;
   }
-  // Existing towers survive late joins even when the new shares cannot
-  // all be honored yet. Only fully covered reservations may be offered.
+  // A late join can have only part of its quota free. Allow lending that
+  // part without double-counting offers or displacing other reservations.
   const free = Math.max(0, cap - used);
   const shared = Math.max(0, free - reserved - offers);
   const available = offers - mine.offered;
-  const open = Math.min(free, mine.held + shared + available);
+  const held = Math.min(mine.held, Math.max(0, free - offers));
+  const open = held + shared + available;
   return {
     used,
     quota,
     shared,
     open,
     available,
-    held: Math.min(free, mine.held),
+    held,
+    mine: mine.used,
     offered: mine.offered,
     lent: mine.lent,
     borrowed: mine.borrowed,
-    pairOpen: mine.light === 1,
-    canLend: s.players.length > 1 && mine.held > 0 && free >= reserved + offers,
+    paired: mine.paired,
+    pairBlocked: mine.pairBlocked,
+    pairOpen: !mine.pairBlocked && mine.light === 1,
+    canLend:
+      s.players.length > 1 && held > 0 && free > reserved - mine.held + offers,
     // Spend personal and common space before accepting a teammate's offer.
-    lender: mine.held || shared ? undefined : lender,
+    lender: held || shared ? undefined : lender,
   };
 }
 
@@ -250,7 +275,7 @@ export function changeLoan(s, p, cap, action) {
 
 export function placementSlots(s, p, cap, type) {
   const info = slotInfo(s, p, cap);
-  if (info.pairOpen && isLight(type)) return {};
+  if (info.pairOpen && isLight(type)) return { pair: true };
   if (info.open) return { lender: info.lender };
   if (info.used >= cap) return { error: "Team defense limit reached" };
   if (info.offered) return { error: "Take back an unused slot to build" };
@@ -260,11 +285,31 @@ export function placementSlots(s, p, cap, type) {
 export function removeDefense(s, b) {
   s.builds.splice(s.builds.indexOf(b), 1);
   if (!s.personal || !isLight(b.type)) return;
+  if (b.inherited === -1) return;
+  if (b.inherited >= 0) {
+    const partner = s.builds.find((t) => t.inherited === b.inherited);
+    if (partner) partner.inherited = -1;
+    // A replacement may already have paid for two independent lights.
+    // Release the second one's loan as its own pair becomes active.
+    const seat = s.players.find((p) => p.slot === b.inherited);
+    if (!seat) return;
+    const second = ownLights(s, seat.id)[1];
+    if (second) delete second.lender;
+    return;
+  }
+  const player = s.players.find((p) => p.id === b.owner);
+  if (player && usage(s, player).pairBlocked) return;
   // The two oldest surviving lights share the oldest one's slot. If
   // that one leaves, its partner keeps the slot. The next light to join
   // the pair releases its own slot, even with more lights in reserve.
-  const rest = s.builds.filter((t) => t.owner === b.owner && isLight(t.type));
+  const rest = ownLights(s, b.owner);
   if (rest.length && b.id < rest[0].id && b.lender != null)
     rest[0].lender = b.lender;
   if (rest.length >= 2) delete rest[1].lender;
+}
+
+function ownLights(s, owner) {
+  return s.builds.filter(
+    (t) => t.owner === owner && t.inherited == null && isLight(t.type),
+  );
 }

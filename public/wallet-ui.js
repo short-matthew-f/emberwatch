@@ -1,6 +1,7 @@
 import { giftAmounts, startingGold, slotInfo } from "./economy.js";
 import { budgets } from "./difficulty.js";
 import { heroes } from "./campaign.js";
+import { towers } from "./game.js";
 
 export function setupGold(panel, mode, change, campaign) {
   panel.querySelector(".routeHead").insertAdjacentHTML(
@@ -87,15 +88,20 @@ export function openSlots({ modal, close, send }) {
     "Defense slots",
     `
     <section id="slotPanel">
-      <strong id="slotSummary"></strong>
-      <p id="slotCounts"></p>
+      <strong id="slotSummary" aria-live="polite"></strong>
+      <div id="slotCounts">
+        <span><b id="protectedCount"></b>Yours free</span>
+        <span><b id="sharedCount"></b>Shared free</span>
+        <span><b id="offeredCount"></b>From others</span>
+      </div>
+      <p id="slotRule"></p>
       <p id="lightHelp"></p>
       <div class="giveRow">
         <button id="lendSlot">Lend 1 slot</button>
         <button id="reclaimSlot">Take back 1</button>
       </div>
       <p id="loanCounts"></p>
-      <small>During Build, lend a slot to the team or take back an unused offer. A used slot returns when its last defense is gone. Party size changes reset loans.</small>
+      <small>During Build, lend a slot or take back an unused offer. A used slot returns when its last defense is gone. Party changes reset loans.</small>
     </section>`,
   );
   const root = document.querySelector("#slotPanel");
@@ -110,30 +116,34 @@ export function openSlots({ modal, close, send }) {
 export function refreshSlots(root, s, player, cap) {
   const info = slotInfo(s, player, cap);
   const build = s.phase === "Build";
-  const key = JSON.stringify([build, info]);
+  const key = JSON.stringify([build, player.hero, cap, info]);
   if (root.dataset.key === key) return;
   root.dataset.key = key;
   root.dataset.offered = info.offered;
   const find = (id) => root.querySelector("#" + id);
   find("slotSummary").textContent =
-    info.open +
-    " open for you · " +
-    info.used +
-    " / " +
-    cap +
-    " team slots used";
-  find("slotCounts").textContent =
-    info.held +
-    " of " +
-    info.quota +
-    " protected free · " +
-    info.shared +
-    " shared · " +
-    info.available +
-    " from teammates";
-  find("lightHelp").textContent = info.pairOpen
-    ? "Your next light fits in the same slot. You still pay gold and mana."
-    : "Your first two light defenses (key 5) share one slot. Each additional light uses a full slot.";
+    `${info.open} open for you · Team ${info.used}/${cap} used`;
+  find("protectedCount").textContent = info.held + "/" + info.quota;
+  find("sharedCount").textContent = info.shared;
+  find("offeredCount").textContent = info.available;
+  find("slotRule").textContent =
+    `Your defenses use ${info.mine} ${info.mine === 1 ? "slot" : "slots"}. ` +
+    (info.open
+      ? "You use your own slots first, then shared slots, then offers."
+      : info.used >= cap
+        ? "The field is full. Move for free or sell during Build."
+        : info.offered
+          ? "Take back an unused offer to build."
+          : "The remaining slots belong to teammates. Ask them to lend one.");
+  const light = towers[heroes[player.hero].kit[4]].name;
+  find("lightHelp").classList.toggle("ready", info.pairOpen);
+  find("lightHelp").textContent = info.pairBlocked
+    ? "Your seat’s pair is still on the field. When either half is gone, your first two lights can share a slot."
+    : info.pairOpen
+      ? `${light} · No extra slot needed. Pay the usual gold and mana.`
+      : info.paired
+        ? `Your first two lights share one slot. Each extra ${light} needs its own.`
+        : `${light} (5) · Your first two light defenses share one slot. Pay for each separately.`;
   find("loanCounts").textContent =
     info.offered +
     " offered · " +

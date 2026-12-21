@@ -1621,7 +1621,7 @@ async function begin() {
 <div id="team" class="plate" hidden><button id="room" title="Copy invite link"></button><span class="ping"></span><div id="partyRows"></div></div>
 <button id="camp" title="Party camp [C]">Camp [C]</button></div>
 <div id="battleMessages"><div id="boss"></div></div><div id="actions"></div>
-<div id="buildRail"><div id="wallet"><span class="money" id="gold"></span>${s.personal ? '<button id="slots" aria-haspopup="dialog"></button>' : '<span id="slots"></span>'}</div><div id="tray" role="group" aria-label="Build defenses"></div></div>
+<div id="buildRail"><div id="wallet"><span class="money" id="gold"></span>${s.personal ? '<button id="slots" aria-haspopup="dialog"><b id="slotOpen"></b><span id="slotTeam"></span><span id="slotMenu"></span></button>' : '<span id="slots"></span>'}</div><div id="tray" role="group" aria-label="Build defenses"></div></div>
 <div id="dock"><div id="heroHud"></div><div id="skills"><button id="burst"></button><button id="art" hidden></button><button id="dash"></button></div></div><button id="ready" class="primary"></button><div id="hint"></div>
 <div id="stick"></div><button id="attack">Fire</button>`;
   hud.classList.remove("coaching");
@@ -1690,7 +1690,7 @@ async function begin() {
   $("#dash").onclick = () => send({ op: "dash" });
   $("#actions").onclick = (e) => {
     let b = e.target.closest("button");
-    if (b) {
+    if (b && !b.disabled) {
       if (b.dataset.op === "priority") {
         send({ op: "priority", id: chosen, mode: +b.dataset.mode });
         return;
@@ -2069,8 +2069,9 @@ function updateUI(b, point) {
   music.switchTo(mood(s), s.map);
   const p = me(),
     battle = s.phase === "Battle";
-  const slotError =
-    choice < 0 ? null : placementSlots(s, p, limit(s), choice).error;
+  const placement =
+    choice < 0 || relocating ? null : placementSlots(s, p, limit(s), choice);
+  const slotError = placement?.error;
   if (+$("#tray").dataset.hero !== p.hero) {
     renderTray();
     toast(heroes[p.hero].name + " equipped");
@@ -2198,18 +2199,21 @@ function updateUI(b, point) {
         "#boss b",
         "Phase " + boss.stage + " · " + Math.ceil(health * 100) + "%",
       );
+      const instruction =
+        boss.towerGuard && attack.shield ? attack.shield : attack.instruction;
       let cue = "";
       if (cast) {
         const side =
           cast.kind === BLOOM ? (cast.x < 0 ? "West · " : "East · ") : "";
         cue =
           side +
-          attack.instruction +
+          instruction +
           " · " +
           (Math.ceil(cast.warning * 10 - 1e-8) / 10).toFixed(1) +
           "s";
       } else if (boss.exposed > 0) cue = "Exposed · +25% damage";
-      else if (boss.towerGuard) cue = "Tower shield · " + attack.instruction;
+      else if (boss.towerGuard)
+        cue = attack.shield ?? "Tower shield · " + instruction;
       panel.classList.toggle("opening", !cast && boss.exposed > 0);
       label("#boss small", cue);
     }
@@ -2230,10 +2234,11 @@ function updateUI(b, point) {
             : "◆ Hunt · " + huntGate(s, hunt)
         : "",
   );
+  const enemyCount = s.left + s.enemies.length;
   label(
     "#remaining",
     battle
-      ? s.left + s.enemies.length + " enemies"
+      ? enemyCount + (enemyCount === 1 ? " enemy" : " enemies")
       : (waveTheme(s)?.name ??
           (elite
             ? elite.name + (s.mode === 2 ? " + Aftershock" : " elite")
@@ -2358,9 +2363,11 @@ function updateUI(b, point) {
   if (b?.type === 4 && !helping) notes.push("Drag the tower to aim");
   if (helping)
     notes.push(
-      "Built by " +
+      (b.inherited != null ? "Managed by " : "Built by ") +
         (s.players.find((u) => u.id === b.owner)?.name ?? "teammate"),
     );
+  if (b?.inherited >= 0)
+    notes.push("Inherited pair · Both defenses use one slot");
   if (b?.lender != null) {
     const lender = s.players.find((u) => u.id === b.lender);
     notes.push(
@@ -2399,9 +2406,7 @@ function updateUI(b, point) {
       (!helping && !battle
         ? '<button data-op="move">Move · Free</button>'
         : "") +
-      (b.hp < b.max
-        ? '<button data-op="repair">Repair ● ' + repair(b) + "</button>"
-        : "") +
+      '<button data-op="repair">Repair <span></span></button>' +
       (!helping && !battle
         ? '<button data-op="sell">Sell +' +
           (shares ? shares.get(id) : Math.floor(0.8 * b.spent)) +
@@ -2414,6 +2419,19 @@ function updateUI(b, point) {
     $("#actions").dataset.info = actions;
   }
   if (b) {
+    // Keep the same button (and its neighbors) under the pointer as HP
+    // changes, including when another player's heal completes a repair.
+    const button = $('#actions [data-op="repair"]');
+    const full = b.hp >= b.max;
+    if (button.disabled !== full) button.disabled = full;
+    label('#actions [data-op="repair"] span', full ? "Full" : "● " + repair(b));
+    const help = full
+      ? "Already at full health"
+      : "Repair for " + repair(b) + " gold";
+    if (button.title !== help) {
+      button.title = help;
+      button.setAttribute("aria-label", help);
+    }
     label(
       "#towerHP",
       Math.ceil(b.hp) +
@@ -2447,28 +2465,33 @@ function updateUI(b, point) {
     p.dead
       ? "Respawn in " + Math.ceil(p.dead) + "s"
       : choice >= 0
-        ? (heightBonus(maps[s.map], { ...point, type: choice })
-            ? "High ground · +2 range · " +
-              +rangeOf(
-                {
-                  ...s.builds.find((t) => t.id === relocating),
-                  ...point,
-                  type: choice,
-                },
-                maps[s.map],
-              ).toFixed(2) +
-              " total"
-            : bridgePad(maps[s.map], point)
-              ? "Bridge post · Both side lanes"
-              : bridgeHeight(maps[s.map], point.x, point.z)
-                ? inCut(maps[s.map], point.x, point.z, -0.6)
-                  ? "Underpass · North road"
-                  : "Bridge · Aim at a teal + to build"
-                : relocating
-                  ? "Move defense"
-                  : !battle && directFire(choice)
-                    ? "Mint dashes · clear shot    Red × · blocked"
-                    : towers[choice].desc) +
+        ? (placement?.pair
+            ? towers[choice].name + " · Shares a slot with your first light"
+            : placement?.lender != null
+              ? "Uses a slot offered by " +
+                s.players.find((u) => u.id === placement.lender).name
+              : heightBonus(maps[s.map], { ...point, type: choice })
+                ? "High ground · +2 range · " +
+                  +rangeOf(
+                    {
+                      ...s.builds.find((t) => t.id === relocating),
+                      ...point,
+                      type: choice,
+                    },
+                    maps[s.map],
+                  ).toFixed(2) +
+                  " total"
+                : bridgePad(maps[s.map], point)
+                  ? "Bridge post · Both side lanes"
+                  : bridgeHeight(maps[s.map], point.x, point.z)
+                    ? inCut(maps[s.map], point.x, point.z, -0.6)
+                      ? "Underpass · North road"
+                      : "Bridge · Aim at a teal + to build"
+                    : relocating
+                      ? "Move defense"
+                      : !battle && directFire(choice)
+                        ? "Mint dashes · clear shot    Red × · blocked"
+                        : towers[choice].desc) +
           (!spot(s, point, relocating)
             ? " · " + placementBlock(s, point, relocating)
             : !relocating && slotError

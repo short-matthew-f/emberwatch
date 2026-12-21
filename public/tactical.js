@@ -326,12 +326,18 @@ export function openTactical(
         : p.dead
           ? "Revive · " + Math.ceil(p.dead) + "s"
           : mark
-            ? calls[mark.call || 0].label
+            ? signalLabel(p, mark)
             : heroes[p.hero].name + " · " + Math.ceil(p.hp) + " HP";
     });
   }
   update(s, performance.now());
   return update;
+}
+
+// Untyped pings steer the Summoner's active group. Explicit calls for
+// help, defense and construction always keep their own label.
+function signalLabel(p, mark) {
+  return p.legion && !mark.call ? "Skeletons" : calls[mark.call || 0].label;
 }
 
 // The label layer is transparent to pointer input. Edge arrows point to
@@ -358,10 +364,10 @@ export function mountSignals(hud) {
       const call = down ? 3 : m.call || 0;
       const placed = !down && p.field?.x === m.x && p.field.z === m.z;
       const label = down
-        ? "Revive"
+        ? "Revive · Stand near"
         : placed && !call
           ? fields[p.hero].name
-          : calls[call].label;
+          : signalLabel(p, m);
       entries.push({
         point: m,
         placed,

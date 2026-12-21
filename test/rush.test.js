@@ -129,6 +129,38 @@ test("A clean Rush pays once to shared gold, even if an earlier wave had leaks",
     assert.equal(s.rush, 0);
   }
 });
+test("Rear scouts report their actual gate, Mystic healing and capped repairs", () => {
+  const s = room(1, 3);
+  s.players[0].hero = 3;
+  start(s, false);
+  s.next = 0;
+  tick(s, {}, 0.05);
+  const e = s.enemies[0];
+  Object.assign(e, { type: 0, lane: 1, route: 4, cd: 0 });
+  Object.assign(e, objectiveFor(s, e));
+  tick(s, {}, 0.05);
+  assert.equal(s.hp, 983);
+  Object.assign(s.players[0], maps[0].core);
+  assert.equal(act(s, s.players[0], { op: "burst" }), undefined);
+  finish(s);
+  const after = wire(s);
+  assert.equal(after.hp, 1000);
+  assert.equal(after.lastWave.healed, 16);
+  assert.equal(after.lastWave.repaired, 1);
+  assert.deepEqual(after.lastWave.breaches, [0, 17, 0]);
+  assert.deepEqual(after.lastWave.gateLoss, [0, 0, 0, 0, 17, 0]);
+  const plan = battlePlan(after, 1);
+  assert.match(plan, /South gate −17 HP.*Healing \+16 HP.*Repair \+1 HP/s);
+  assert.equal(plan.match(/class="breachedGate"/g)?.length, 1);
+  assert.match(plan, /South gate lost 17 HP last wave/);
+  const saved = restoreCheckpoint(
+    checkpoint(s),
+    s.campaign,
+    heroes.map(() => profile()),
+  );
+  assert.deepEqual(saved.lastWave, after.lastWave);
+});
+
 test("Each of the three Moonrift sites can void Rush and credit the attacking gate", () => {
   for (const lane of [0, 1, 2]) {
     const s = room(1, 4, 7),

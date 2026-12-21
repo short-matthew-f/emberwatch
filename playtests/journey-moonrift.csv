@@ -1,0 +1,9 @@
+role,route,runs,wins,unique_wins,hp_lost,downs,wave,reached_4,reached_5
+Fighter,Early,24,10,3,992.54,4,7.13,0,0
+Fighter,Full,24,11,4,956.96,3,7.33,0,0
+Engineer,Early,24,9,1,948.08,13,6.83,0,0
+Engineer,Full,24,13,5,756.33,12,7.21,0,0
+Survivor,Early,24,0,0,1262.67,2,5.46,0,0
+Survivor,Full,24,4,4,1142.96,3,6.08,0,0
+Hybrid,Early,24,8,1,1179.29,0,6.92,0,0
+Hybrid,Full,24,11,4,961.63,2,7.17,0,0

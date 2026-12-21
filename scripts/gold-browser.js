@@ -38,14 +38,20 @@ try {
     await all((page) => balance(page, expected));
   }
   const [host, guest, helper] = players;
-  assert.equal(await host.innerText("#slots"), "3 open");
+  assert.equal(await host.innerText("#slotOpen"), "3 open");
+  assert.equal(await host.innerText("#slotTeam"), "Team 0/9");
+  assert.match(await host.innerText("#slotMenu"), /Lend/);
   await host.screenshot({ path: "/tmp/gold-team.jpg" });
   const slots = async (page, label) =>
     page.waitForFunction(
-      (n) => document.querySelector("#slots")?.textContent === n,
+      (n) => document.querySelector("#slotOpen")?.textContent === n,
       label,
     );
   await guest.click("#slots");
+  assert.equal(await guest.innerText("#protectedCount"), "2/2");
+  assert.equal(await guest.innerText("#sharedCount"), "1");
+  assert.equal(await guest.innerText("#offeredCount"), "0");
+  await guest.screenshot({ path: "/tmp/gold-slots.jpg" });
   assert.ok(await guest.isDisabled("#reclaimSlot"));
   await guest.click("#lendSlot");
   await slots(host, "4 open");
@@ -73,15 +79,17 @@ try {
   await host.mouse.click(480, 300);
   await balance(host, 10);
   await balance(guest, 95);
-  assert.equal(await host.innerText("#slots"), "2 open");
-  assert.equal(await guest.innerText("#slots"), "3 open");
+  assert.equal(await host.innerText("#slotOpen"), "2 open");
+  assert.equal(await guest.innerText("#slotOpen"), "3 open");
+  assert.equal(await guest.innerText("#slotTeam"), "Team 1/9");
   await guest.mouse.click(480, 300);
   await guest.waitForSelector('#actions:has-text("Built by Fern")');
   const guestControls = () =>
     guest
-      .locator("#actions button")
+      .locator("#actions button:enabled")
       .evaluateAll((buttons) => buttons.map((b) => b.dataset.op));
   assert.deepEqual(await guestControls(), ["upgrade"]);
+  assert.ok(await guest.isDisabled('#actions [data-op="repair"]'));
   await helper.mouse.click(480, 300);
   await helper.click('#actions [data-op="upgrade"]');
   await balance(helper, 25);
@@ -114,8 +122,9 @@ try {
     '#actions:has-text("On sale · You +28 · Ash +72 · Rowan +36")',
   );
   await host.screenshot({ path: "/tmp/gold-funded.jpg" });
-  await host.click('#actions [data-op="sell"]');
-  await host.click('#actions [data-op="sell"]:has-text("Confirm")');
+  // Send both clicks at the same position within the confirmation window,
+  // even on software-rendered clients under load.
+  await host.dblclick('#actions [data-op="sell"]');
   await all((p, i) => balance(p, [38, 77, 61, 70][i]));
   // Spend both protected slots and the common one, then build two
   // paid Spikes on a single borrowed slot. Only the last sale returns it.
@@ -129,7 +138,17 @@ try {
     await guest.keyboard.press(i < 3 ? "4" : "5");
     await guest.mouse.click(x, 300);
     await balance(guest, 102 - (i + 1) * 20);
-    await slots(guest, ["3 open", "2 open", "1 open", "+1 light", "0 open"][i]);
+    await slots(guest, ["3 open", "2 open", "1 open", "0 open", "0 open"][i]);
+    if (i === 3) {
+      await guest.waitForSelector("#wallet.pairOpen");
+      await guest.screenshot({ path: "/tmp/gold-pair.jpg" });
+      await guest.click("#slots");
+      assert.match(
+        await guest.innerText("#lightHelp"),
+        /Spikes · No extra slot/,
+      );
+      await guest.keyboard.press("Escape");
+    }
   }
   await host.click("#slots");
   await host.waitForSelector('#loanCounts:has-text("1 lent out")');
@@ -138,8 +157,7 @@ try {
   for (const [i, x] of [525, 570].entries()) {
     await guest.mouse.click(x, 300);
     await guest.waitForSelector('#actions:has-text("Slot lent by Fern")');
-    await guest.click('#actions [data-op="sell"]');
-    await guest.click('#actions [data-op="sell"]:has-text("Confirm")');
+    await guest.dblclick('#actions [data-op="sell"]');
     await balance(guest, 2 + (i + 1) * 16);
     await slots(host, i === 0 ? "1 open" : "2 open");
   }

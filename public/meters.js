@@ -3,7 +3,7 @@ import { slotInfo } from "./economy.js";
 import { sets } from "./sets.js";
 import { artCooldown } from "./arts.js";
 import { heroes } from "./campaign.js";
-import { limit, dashLength, skillLength } from "./game.js";
+import { limit, dashLength, skillLength, towers } from "./game.js";
 import { pathLabel, specialty } from "./paths.js";
 
 // Only the portrait strip is live when the party menu is closed. Keep the
@@ -112,6 +112,9 @@ export function mountMeters(hud, touch) {
     life = find(".life"),
     mana = find(".mana"),
     slots = find("#slots"),
+    slotOpen = find("#slotOpen"),
+    slotTeam = find("#slotTeam"),
+    slotMenu = find("#slotMenu"),
     note = button.querySelector("small"),
     setCue = button.querySelector(".setCue");
   const steps = find(".waveTrack");
@@ -156,22 +159,29 @@ export function mountMeters(hud, touch) {
     value(life, Math.ceil(p.hp) + "/" + p.max + " HP");
     value(mana, Math.floor(p.mana) + " mana");
     const cap = limit(s);
-    const { open, used, pairOpen } = slotInfo(s, p, cap);
-    value(
-      slots,
-      s.personal
-        ? !open && pairOpen
-          ? "+1 light"
-          : open + " open"
-        : used + " / " + cap,
-    );
+    const { open, used, pairOpen, canLend, offered, pairBlocked, paired } =
+      slotInfo(s, p, cap);
+    const light = towers[heroes[p.hero].kit[4]].name;
+    const build = s.phase === "Build";
+    if (s.personal) {
+      value(slotOpen, open + " open");
+      value(slotTeam, "Team " + used + "/" + cap);
+      value(
+        slotMenu,
+        build && canLend ? "Lend ›" : build && offered ? "Recall ›" : "Slots ›",
+      );
+      slots.parentElement.classList.toggle(
+        "pairReady",
+        !pairBlocked && !paired,
+      );
+    } else value(slots, used + " / " + cap);
     slots.parentElement.classList.toggle("pairOpen", !!pairOpen);
     const capacity =
       (s.personal
         ? open +
           " open for you · " +
-          (pairOpen ? "One more light fits your pair · " : "") +
-          "View or lend slots · "
+          (pairOpen ? light + " fits without another slot · " : "") +
+          (build && canLend ? "View or lend slots · " : "View slots · ")
         : "") +
       used +
       " of " +

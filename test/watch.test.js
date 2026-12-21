@@ -156,12 +156,13 @@ test("Forecast puts prior losses and the Adventure repair above the next wave", 
     rush: -1,
     lost: 3,
     breaches: [240, 0, 0],
+    repaired: 35,
   };
   const plan = battlePlan(s, 1);
-  assert.match(plan, /Left front −240 HP.*up to \+35 HP per base/s);
+  assert.match(plan, /Left front −240 HP.*Repair \+35 HP/s);
   assert.ok(plan.indexOf("waveRecap") < plan.indexOf("planBody"));
-  s.mode = 1;
-  assert.doesNotMatch(battlePlan(s, 1), /35 HP per base/);
+  delete s.lastWave.repaired;
+  assert.doesNotMatch(battlePlan(s, 1), /Repair \+35 HP/);
 });
 test("Temple forecasts give Summoners usable advice for the first air attack", () => {
   const s = fresh(4, 0, cleared, 0);

@@ -36,7 +36,11 @@ export function snapshot(s, inputs) {
     if (votes || s.lastWave) mapStats.push(votes);
     if (s.lastWave) {
       const { wave, rush, lost, breaches, defense, hero } = s.lastWave;
-      mapStats.push([wave, rush, lost, breaches, defense, hero]);
+      const report = [wave, rush, lost, breaches, defense, hero];
+      if (s.lastWave.healed || s.lastWave.repaired || s.lastWave.gateLoss)
+        report.push(s.lastWave.healed || 0, s.lastWave.repaired || 0);
+      if (s.lastWave.gateLoss) report.push(s.lastWave.gateLoss);
+      mapStats.push(report);
     }
   }
   // Optional tail in the shared stats row keeps legacy rooms and snapshots
@@ -102,6 +106,7 @@ export function snapshot(s, inputs) {
         row[19] = b.contributions.map(([id, paid]) => [id, paid]);
       if (b.funding) row[20] = [b.funding.id, b.funding.amount];
       if (b.lender != null) row[21] = b.lender;
+      if (b.inherited != null) row[22] = b.inherited;
       return row;
     }),
     s.phase,
@@ -351,6 +356,9 @@ export function unpack([
           breaches: report[3],
           defense: report[4],
           hero: report[5],
+          ...(report[6] ? { healed: report[6] } : {}),
+          ...(report[7] ? { repaired: report[7] } : {}),
+          ...(report[8] ? { gateLoss: report[8] } : {}),
         }
       : null,
     defenseDamage,
@@ -552,7 +560,9 @@ export function unpack([
         contributions,
         funding,
         lender,
+        inherited,
       ]) => ({
+        ...(inherited != null ? { inherited } : {}),
         ...(lender != null ? { lender } : {}),
         ...(contributions ? { contributions } : {}),
         ...(funding ? { funding: { id: funding[0], amount: funding[1] } } : {}),

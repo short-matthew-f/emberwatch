@@ -33,6 +33,7 @@
     "test:overlay": "node scripts/overlay-browser.js",
     "waves": "node scripts/waves.js",
     "balance": "node scripts/balance.js",
+    "balance:journey": "node scripts/late-upgrades/sweep.mjs",
     "balance:opening": "node scripts/opening-check.js",
     "balance:towers": "node scripts/tower-share.js",
     "first-night": "node scripts/first-night.js",

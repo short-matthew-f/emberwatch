@@ -447,8 +447,8 @@ for (const t of towers) {
   t.upgrades = [
     second,
     base + Math.ceil(base * 0.8) + Math.ceil(base * 1.6) - t.price - second,
-    five(base * 3.2),
-    five(base * 4.8),
+    five(base * 2.6),
+    five(base * 3.8),
   ];
 }
 // Match each new defense's cast color to its model and build button.
@@ -640,14 +640,12 @@ export const defenseLife = ({ type, level, branch }) => {
     );
   return max;
 };
-// On Adventure, investing past the path choice adds more durability and
-// reach, but less damage per coin than covering a second approach.
+// Adventure's last two steps add 82% and 100% of the original hit.
+// Keep the existing linear curve in harder modes, Free Play and Game Night.
 export function defenseHit(b, s) {
   const high = s?.campaign && s.mode === 0 ? Math.max(0, b.level - 3) : 0;
-  const growth = s?.players.length === 1 ? 0.52 : 0.28;
-  return (
-    towers[b.type].damage * (1 + 0.72 * (b.level - 1 - high) + growth * high)
-  );
+  const late = high ? 0.82 + (high === 2 ? 1 : 0) : 0;
+  return towers[b.type].damage * (1 + 0.72 * (b.level - 1 - high) + late);
 }
 export const retrainCost = (b) => Math.ceil(towers[b.type].price * 0.5);
 export const upgrade = (b) => towers[b.type].upgrades[b.level - 1],
@@ -1318,8 +1316,11 @@ export function act(s, p, a) {
           if (b.hex) clearHex(s, b);
           mend(s, b, 35);
         }
-      if (distance(target, maps[s.map].core) < 5)
-        s.hp = Math.min(1000, s.hp + 16);
+      if (distance(target, maps[s.map].core) < 5) {
+        const healed = Math.min(16, 1000 - s.hp);
+        s.hp += healed;
+        if (s.round && healed) s.round.healed = (s.round.healed || 0) + healed;
+      }
     }
     if (p.hero === 3) for (const ally of s.players) heal(ally, 55);
     for (const e of s.enemies)
@@ -1936,6 +1937,12 @@ function hurt(s, t, dmg, attacker) {
     s[key] -= loss;
     if (s.round && attacker) {
       s.round.breaches[attacker.lane] += loss;
+      // Front totals group northern and rear roads. The forecast needs
+      // the actual entrance so players know where to rebuild.
+      const map = maps[s.map];
+      const gate = map.gateForRoute[attacker.route ?? attacker.lane];
+      s.round.gateLoss ??= Array(map.entrances.length).fill(0);
+      s.round.gateLoss[gate] += loss;
       if (loss) breach(s, attacker);
     }
     // Losing the bounty never slows the remaining spawns.
@@ -3960,6 +3967,8 @@ export function tick(s, inputs, dt) {
         rush: s.rush,
         lost: s.round.lost,
         breaches: s.round.breaches,
+        ...(s.round.gateLoss ? { gateLoss: s.round.gateLoss } : {}),
+        ...(s.round.healed ? { healed: s.round.healed } : {}),
         defense: s.defenseDamage - s.round.defense,
         hero: s.heroDamage - s.round.hero,
       };
@@ -3989,9 +3998,15 @@ export function tick(s, inputs, dt) {
     s.beacons = [0, 0];
     s.ash = 5;
     const won = s.wave === waveCount(s) && s.mode !== 3;
-    if (!won && s.campaign && !s.mode && !s.night)
-      for (const site of maps[s.map].sites)
-        s[site.key] = Math.min(site.max, s[site.key] + 35);
+    if (!won && s.campaign && !s.mode && !s.night) {
+      let repaired = 0;
+      for (const site of maps[s.map].sites) {
+        const amount = Math.min(site.max - s[site.key], 35);
+        repaired += amount;
+        s[site.key] += amount;
+      }
+      if (s.lastWave && repaired) s.lastWave.repaired = repaired;
+    }
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
       if (!s.night) {

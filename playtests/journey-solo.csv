@@ -1,0 +1,109 @@
+mode,map,role,runs,old_wins,wins,gained,lost,old_4,new_4,old_5,new_5,old_5_by_7,new_5_by_7,old_loss_hp,loss_hp,clean,downs,hero_pct,wave_seconds
+Adventure,All,Fighter,96,93,92,0,1,24,25,15,17,2,7,485.06,491.1,8,50,26.58,72.63
+Adventure,All,Engineer,96,88,90,2,0,29,31,16,21,0,8,512.73,503.31,10,145,16.88,72.11
+Adventure,All,Survivor,96,89,87,0,2,23,27,13,16,2,6,573.76,578,7,31,24.97,73.29
+Adventure,All,Hybrid,96,89,89,0,0,31,33,13,18,1,7,510.82,507.93,8,59,22.25,72.7
+Adventure,Emberfall Keep,Fighter,12,11,11,0,0,2,2,1,2,0,1,106.33,106.33,8,10,18.1,78.48
+Adventure,Emberfall Keep,Engineer,12,12,12,0,0,2,2,1,2,0,1,6.25,6.25,10,13,14.24,78.32
+Adventure,Emberfall Keep,Survivor,12,12,12,0,0,1,3,0,1,0,0,76.58,76.58,7,6,16.46,78.67
+Adventure,Emberfall Keep,Hybrid,12,12,12,0,0,2,3,0,1,0,0,25.17,25.17,8,15,16.02,78.57
+Adventure,Hollow Mines,Fighter,12,12,11,0,1,5,5,3,4,0,2,526,560.17,0,11,29.32,67.98
+Adventure,Hollow Mines,Engineer,12,9,11,2,0,5,5,4,5,0,2,673.08,582.67,0,28,17.75,68.01
+Adventure,Hollow Mines,Survivor,12,12,10,0,2,6,6,4,4,0,2,516.67,630.75,0,9,24.22,68.23
+Adventure,Hollow Mines,Hybrid,12,11,11,0,0,7,7,4,4,0,2,602,598,0,15,23.08,68.16
+Adventure,Frostspire Pass,Fighter,12,12,12,0,0,4,4,3,3,2,2,650.83,650.83,0,7,32.38,72.31
+Adventure,Frostspire Pass,Engineer,12,12,12,0,0,6,6,3,4,0,3,623.33,623.33,0,24,16.52,72.12
+Adventure,Frostspire Pass,Survivor,12,12,12,0,0,2,2,2,2,2,2,690.67,668.33,0,4,25.1,73.03
+Adventure,Frostspire Pass,Hybrid,12,12,12,0,0,4,5,2,4,1,3,644.67,645.67,0,6,23.08,72.71
+Adventure,Sunken Citadel,Fighter,12,12,12,0,0,3,3,2,2,0,0,828.17,828.17,0,0,20.47,70.82
+Adventure,Sunken Citadel,Engineer,12,12,12,0,0,6,6,3,4,0,0,806.67,825,0,0,8.67,69.87
+Adventure,Sunken Citadel,Survivor,12,12,12,0,0,5,5,2,2,0,0,885.83,884.17,0,1,21.9,71.31
+Adventure,Sunken Citadel,Hybrid,12,12,12,0,0,5,5,3,3,0,0,873,854.67,0,1,15.54,70.7
+Adventure,Skyreach Temple,Fighter,12,12,12,0,0,6,6,4,4,0,2,357.5,357.5,0,9,26.71,71.95
+Adventure,Skyreach Temple,Engineer,12,12,12,0,0,5,7,3,4,0,2,339.17,339.17,0,24,16.6,70.74
+Adventure,Skyreach Temple,Survivor,12,12,12,0,0,4,4,4,4,0,2,385,385,0,2,28.14,74.08
+Adventure,Skyreach Temple,Hybrid,12,12,12,0,0,5,5,2,3,0,2,357.5,357.5,0,9,23.83,72.32
+Adventure,Sunfall Vale,Fighter,12,12,12,0,0,3,4,2,2,0,0,552.42,548.25,0,7,19.58,74.95
+Adventure,Sunfall Vale,Engineer,12,12,12,0,0,4,4,2,2,0,0,588.92,585.67,0,29,15.17,74.61
+Adventure,Sunfall Vale,Survivor,12,12,12,0,0,3,4,1,2,0,0,570.42,550.92,0,4,20.73,75.52
+Adventure,Sunfall Vale,Hybrid,12,11,11,0,0,4,4,2,2,0,0,530,528.17,0,5,17.97,74.89
+Adventure,Moonrift Bastion,Fighter,12,10,10,0,0,0,0,0,0,0,0,563.25,563.25,0,2,40.94,73.61
+Adventure,Moonrift Bastion,Engineer,12,7,7,0,0,0,0,0,0,0,0,669.5,669.5,0,16,28.92,72.69
+Adventure,Moonrift Bastion,Survivor,12,5,5,0,0,0,0,0,0,0,0,1052.58,1052.58,0,1,39.98,74.41
+Adventure,Moonrift Bastion,Hybrid,12,7,7,0,0,0,0,0,0,0,0,754.92,754.92,0,5,36.06,73.3
+Adventure,The Ashen Crown,Fighter,12,12,12,0,0,1,1,0,0,0,0,296,314.33,0,4,25.13,70.97
+Adventure,The Ashen Crown,Engineer,12,12,12,0,0,1,1,0,0,0,0,394.92,394.92,0,11,17.15,70.52
+Adventure,The Ashen Crown,Survivor,12,12,12,0,0,2,3,0,1,0,0,412.33,375.67,0,4,23.2,71.08
+Adventure,The Ashen Crown,Hybrid,12,12,12,0,0,4,4,0,1,0,0,299.33,299.33,0,3,22.38,71
+Veteran,All,Fighter,96,92,92,0,0,31,34,7,13,3,6,252.89,252.89,30,19,27.07,72.69
+Veteran,All,Engineer,96,90,90,0,0,35,39,10,18,2,8,284.61,288.06,27,68,17.45,72.03
+Veteran,All,Survivor,96,88,88,0,0,28,30,12,16,3,5,334.29,334.1,22,12,24.43,73.06
+Veteran,All,Hybrid,96,91,91,0,0,33,33,13,18,2,6,272.69,272.69,27,18,22.49,72.68
+Veteran,Emberfall Keep,Fighter,12,12,12,0,0,5,5,2,2,2,2,0,0,12,0,24.1,76.38
+Veteran,Emberfall Keep,Engineer,12,12,12,0,0,7,7,2,2,2,2,0,0,12,1,13.46,75.9
+Veteran,Emberfall Keep,Survivor,12,12,12,0,0,5,6,1,2,1,1,0,0,12,0,20.62,76.53
+Veteran,Emberfall Keep,Hybrid,12,12,12,0,0,5,5,2,2,2,2,0,0,12,0,17.69,76.21
+Veteran,Hollow Mines,Fighter,12,12,12,0,0,6,6,0,0,0,0,174.08,174.08,1,3,27.83,67.5
+Veteran,Hollow Mines,Engineer,12,11,11,0,0,8,8,2,3,0,1,290.67,312,1,9,19.66,67.86
+Veteran,Hollow Mines,Survivor,12,12,12,0,0,6,6,2,2,0,0,210.83,210.83,0,1,25.28,68.03
+Veteran,Hollow Mines,Hybrid,12,12,12,0,0,5,5,1,2,0,1,165,165,1,2,23.25,67.37
+Veteran,Frostspire Pass,Fighter,12,12,12,0,0,5,6,3,4,1,2,68.17,68.17,6,3,30.59,71.29
+Veteran,Frostspire Pass,Engineer,12,12,12,0,0,5,6,2,4,0,2,82.5,82.5,5,10,18.67,71.03
+Veteran,Frostspire Pass,Survivor,12,12,12,0,0,3,3,3,2,0,1,86,86,4,1,26.44,71.72
+Veteran,Frostspire Pass,Hybrid,12,12,12,0,0,6,6,3,3,0,0,63,63,5,3,25.08,71.47
+Veteran,Sunken Citadel,Fighter,12,12,12,0,0,4,6,0,2,0,0,574,574,0,0,17.78,69.6
+Veteran,Sunken Citadel,Engineer,12,12,12,0,0,4,4,1,2,0,0,568.33,568.33,0,0,8.74,68.48
+Veteran,Sunken Citadel,Survivor,12,12,12,0,0,4,5,2,2,0,0,627,627,0,0,16.28,69.7
+Veteran,Sunken Citadel,Hybrid,12,12,12,0,0,6,6,3,3,0,0,550,550,0,0,12.83,69.26
+Veteran,Skyreach Temple,Fighter,12,12,12,0,0,6,6,2,3,0,2,385,385,0,5,28.62,76.97
+Veteran,Skyreach Temple,Engineer,12,12,12,0,0,7,8,3,5,0,3,385,394.17,0,9,17.08,75.23
+Veteran,Skyreach Temple,Survivor,12,12,12,0,0,6,6,4,5,2,3,449.17,449.17,0,5,24.08,78.01
+Veteran,Skyreach Temple,Hybrid,12,12,12,0,0,7,7,3,5,0,2,403.33,403.33,0,5,23.46,77.16
+Veteran,Sunfall Vale,Fighter,12,10,10,0,0,2,2,0,2,0,0,293.17,293.17,0,2,21.11,74.51
+Veteran,Sunfall Vale,Engineer,12,10,10,0,0,2,3,0,2,0,0,366.42,363.5,1,17,15.49,74.12
+Veteran,Sunfall Vale,Survivor,12,10,10,0,0,2,2,0,2,0,0,429.92,428.42,0,2,20.2,74.97
+Veteran,Sunfall Vale,Hybrid,12,10,10,0,0,2,2,0,2,0,0,402.5,402.5,0,2,19.24,74.45
+Veteran,Moonrift Bastion,Fighter,12,10,10,0,0,1,1,0,0,0,0,493.17,493.17,1,1,39.97,73.77
+Veteran,Moonrift Bastion,Engineer,12,9,9,0,0,0,0,0,0,0,0,491.67,491.67,0,8,29.01,72.79
+Veteran,Moonrift Bastion,Survivor,12,6,6,0,0,0,0,0,0,0,0,787.83,787.83,0,1,38.08,73.88
+Veteran,Moonrift Bastion,Hybrid,12,9,9,0,0,0,0,0,0,0,0,548.25,548.25,1,1,34.71,74.14
+Veteran,The Ashen Crown,Fighter,12,12,12,0,0,2,2,0,0,0,0,35.5,35.5,10,5,26.6,71.54
+Veteran,The Ashen Crown,Engineer,12,12,12,0,0,2,3,0,0,0,0,92.33,92.33,8,14,17.52,70.92
+Veteran,The Ashen Crown,Survivor,12,12,12,0,0,2,2,0,1,0,0,83.58,83.58,6,2,24.45,71.79
+Veteran,The Ashen Crown,Hybrid,12,12,12,0,0,2,2,1,1,0,1,49.42,49.42,8,5,23.66,71.44
+Nightmare,All,Fighter,96,87,87,0,0,22,25,9,13,3,5,362.97,364.11,24,24,29.16,73.63
+Nightmare,All,Engineer,96,86,85,0,1,31,37,10,17,3,8,308.79,307.33,25,74,17.75,72.91
+Nightmare,All,Survivor,96,76,75,0,1,25,26,8,13,3,4,450.63,457.08,22,13,26.32,74.06
+Nightmare,All,Hybrid,96,88,88,0,0,30,30,5,11,1,2,325.69,318.32,23,19,23.73,73.54
+Nightmare,Emberfall Keep,Fighter,12,12,12,0,0,5,6,2,2,1,2,0,0,12,0,24.97,77.35
+Nightmare,Emberfall Keep,Engineer,12,12,12,0,0,5,7,2,2,2,2,0,0,12,0,13.49,76.57
+Nightmare,Emberfall Keep,Survivor,12,12,12,0,0,5,5,1,2,1,1,5.58,5.58,11,0,22.07,77.69
+Nightmare,Emberfall Keep,Hybrid,12,12,12,0,0,6,6,0,2,0,0,0,0,12,0,19.83,77.23
+Nightmare,Hollow Mines,Fighter,12,12,12,0,0,4,4,2,3,0,0,165,165,0,2,28.89,68.39
+Nightmare,Hollow Mines,Engineer,12,12,12,0,0,5,6,1,2,0,1,224.83,224.83,1,8,18.57,68.11
+Nightmare,Hollow Mines,Survivor,12,12,11,0,1,4,4,2,2,0,0,263.92,306.42,0,1,25.79,68.68
+Nightmare,Hollow Mines,Hybrid,12,12,12,0,0,4,4,1,1,0,0,216.5,177.58,0,2,24.12,68.78
+Nightmare,Frostspire Pass,Fighter,12,12,12,0,0,4,4,2,4,0,1,100.83,110,5,5,30.61,72.16
+Nightmare,Frostspire Pass,Engineer,12,12,12,0,0,3,3,1,2,1,2,107.08,107.08,3,11,19.29,72.06
+Nightmare,Frostspire Pass,Survivor,12,12,12,0,0,3,3,3,3,1,2,91.67,91.67,5,0,26.74,72.77
+Nightmare,Frostspire Pass,Hybrid,12,12,12,0,0,2,2,0,1,0,0,73.33,64.17,5,4,25.66,72.4
+Nightmare,Sunken Citadel,Fighter,12,11,11,0,0,4,5,0,1,0,0,722,722,0,2,22.73,70.66
+Nightmare,Sunken Citadel,Engineer,12,12,12,0,0,5,6,2,3,0,0,559.17,550,0,3,10.26,69.28
+Nightmare,Sunken Citadel,Survivor,12,8,8,0,0,4,4,0,1,0,0,895.92,895.92,0,0,20.87,71.02
+Nightmare,Sunken Citadel,Hybrid,12,12,12,0,0,7,7,2,2,0,0,655.25,655.25,0,1,16.33,70.12
+Nightmare,Skyreach Temple,Fighter,12,11,11,0,0,4,4,3,3,2,2,478.92,478.92,0,3,31.42,80.55
+Nightmare,Skyreach Temple,Engineer,12,12,12,0,0,6,6,2,4,0,2,366.67,362.33,0,13,17.04,77.46
+Nightmare,Skyreach Temple,Survivor,12,12,12,0,0,7,7,2,5,1,1,403.33,412.5,0,3,24.82,79.98
+Nightmare,Skyreach Temple,Hybrid,12,12,12,0,0,6,6,2,4,1,2,395.83,385,0,5,22.92,79.07
+Nightmare,Sunfall Vale,Fighter,12,10,10,0,0,1,1,0,0,0,0,513.75,513.75,0,1,22.44,75.52
+Nightmare,Sunfall Vale,Engineer,12,9,8,0,1,2,4,0,2,0,0,515.75,517.58,1,16,14.38,74.46
+Nightmare,Sunfall Vale,Survivor,12,8,8,0,0,2,2,0,0,0,0,754.42,754.42,0,1,20.27,75.85
+Nightmare,Sunfall Vale,Hybrid,12,9,9,0,0,2,2,0,1,0,0,554.83,554.83,0,2,19.84,75.6
+Nightmare,Moonrift Bastion,Fighter,12,7,7,0,0,0,0,0,0,0,0,836,836,1,1,45.13,73.05
+Nightmare,Moonrift Bastion,Engineer,12,5,5,0,0,0,0,0,0,0,0,626.17,626.17,0,8,31.47,74.55
+Nightmare,Moonrift Bastion,Survivor,12,0,0,0,0,0,0,0,0,0,0,1102.75,1102.75,0,2,45.62,74.12
+Nightmare,Moonrift Bastion,Hybrid,12,7,7,0,0,1,1,0,0,0,0,625.08,625.08,0,1,37.62,73.09
+Nightmare,The Ashen Crown,Fighter,12,12,12,0,0,0,1,0,0,0,0,87.25,87.25,6,10,27.07,71.66
+Nightmare,The Ashen Crown,Engineer,12,12,12,0,0,5,5,2,2,0,1,70.67,70.67,8,15,17.51,71.21
+Nightmare,The Ashen Crown,Survivor,12,12,12,0,0,0,1,0,0,0,0,87.42,87.42,6,6,24.39,72.31
+Nightmare,The Ashen Crown,Hybrid,12,12,12,0,0,2,2,0,0,0,0,84.67,84.67,6,4,23.51,72.02

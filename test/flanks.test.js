@@ -149,14 +149,14 @@ test("Earthshatter breaks Brute armor within its radius", () => {
   assert.equal(far.plated, true);
 });
 
-test("Adventure rewards broad coverage after level three while upgrades remain beneficial", () => {
-  for (const s of [room(0, 6), room(0, 6, 4)]) {
-    const value = (level) => defenseHit({ type: 0, level }, s);
-    const hits = [1, 2, 3, 4, 5, 6, 7].map(value);
-    assert.equal(hits[2], defenseHit({ type: 0, level: 3 }));
-    assert.ok(hits[4] > hits[3] && hits[3] > hits[2]);
-    assert.ok(hits[4] - hits[3] < hits[2] - hits[1]);
-    s.mode = 1;
-    assert.equal(value(5), defenseHit({ type: 0, level: 5 }));
+test("Adventure late hits use the same additive bonuses in solo and co-op", () => {
+  for (const count of [1, 2, 3, 4]) {
+    const s = room(0, 6, count);
+    const value = (level, state) => defenseHit({ type: 0, level }, state);
+    for (const [i, factor] of [1, 1.72, 2.44, 3.26, 4.26].entries()) {
+      assert.ok(Math.abs(value(i + 1, s) - factor * value(1, s)) < 1e-9);
+      for (const mode of [1, 2, 3])
+        assert.equal(value(i + 1, { ...s, mode }), value(i + 1));
+    }
   }
 });
