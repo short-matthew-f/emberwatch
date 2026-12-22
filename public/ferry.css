@@ -598,6 +598,17 @@ dialog a {
   inset: 0;
   z-index: 1;
 }
+.dangerTag.burrowTag {
+  background: #311729f7;
+  color: var(--warning);
+  border-color: var(--warning);
+  box-shadow:
+    0 2px 5px #170c18b0,
+    inset 0 0 0 2px #0003;
+}
+.dangerTag.burrowTag i {
+  border-left-color: var(--warning);
+}
 .dangerTag.stopped {
   background: #104c46;
   border-color: #9de2cb;

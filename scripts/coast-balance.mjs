@@ -40,7 +40,9 @@ function attempt(id, h, seed, mode) {
   let r = seed;
   Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;
   const s = inland[id] ? inland[id](h) : startCoast(id, h),
-    tactics = mode === "tactics" || mode === "combined",
+    picket = ["picket", "patrol", "reserve"].includes(mode),
+    respond = ["intercept", "patrol", "reserve"].includes(mode),
+    tactics = mode === "tactics" || mode === "combined" || respond || picket,
     p = s.players[0],
     active = mode !== "idle";
   const send = (op, props = {}) => act(s, p, { op, ...props });
@@ -184,6 +186,32 @@ function attempt(id, h, seed, mode) {
         )
           break;
     }
+    // Put half the line (or two spare towers) forward after the change. Compare
+    // the same layout with a hero who answers the tremor and one who stays.
+    if (picket && [5, 7].includes(wave) && ["glass", "palace"].includes(id)) {
+      const m = maps[s.map];
+      const line =
+        id === "glass"
+          ? [
+              [-4, 10],
+              [-30, 14],
+            ]
+          : [
+              [1, -5],
+              [-3, 10],
+            ];
+      // Reuse surviving forward towers on wave 7 instead of accumulating a
+      // second pair from the crystal line.
+      const defenders = s.builds.slice(
+        0,
+        mode === "reserve" ? 2 : Math.floor(m.capacity / 2),
+      );
+      for (const [i, b] of defenders.entries()) {
+        const [x, z] = line[i % 2];
+        const q = spot({ point: { x, z } });
+        if (q) assert.equal(send("move", { ...q, id: b.id }), undefined);
+      }
+    }
     send("ready");
     let n = 0,
       rescued = 0,
@@ -287,6 +315,14 @@ function attempt(id, h, seed, mode) {
             if (id === "pans" && maps[s.map].stage === 2 && closest)
               target = closest;
           }
+          const mouth = s.round.plan.eruption;
+          if (
+            respond &&
+            mouth &&
+            s.time >= mouth.at - 8 &&
+            s.time < mouth.at + 4
+          )
+            target = mouth;
           if (boss && id === "glass") target = { x: boss.x + 5, z: boss.z - 5 };
         }
         if (p.skill <= 0 && s.enemies.some((e) => distance(p, e) < 7))

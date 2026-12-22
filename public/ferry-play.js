@@ -1,4 +1,5 @@
 import { trialDisplay, defeatReason, objectiveRule } from "./trial-display.js";
+import { eruptionSound } from "./eruption.js";
 import { opportunity } from "./trial-actions.js";
 import { boardAudio } from "./board-audio.js";
 import {
@@ -298,11 +299,16 @@ heroes.forEach((h, i) =>
 );
 form.elements.map.value = id;
 form.elements.map.onchange = () => {
-  const { names, waves = [1, 4, 6] } = boards[form.elements.map.value];
+  const { names, waves = [1, 4, 6], ambush } = boards[form.elements.map.value];
   form.elements.wave.replaceChildren(
-    ...waves.map(
-      (w, i) => new Option("Wave " + w + " · " + (names[i] ?? names.at(-1)), w),
-    ),
+    ...waves.map((w, i) => {
+      const title = ambush
+        ? w === 5 || w === 7
+          ? ambush
+          : names[[1, 4, 6].indexOf(w)]
+        : (names[i] ?? names.at(-1));
+      return new Option("Wave " + w + " · " + title, w);
+    }),
   );
 };
 form.elements.map.onchange();
@@ -564,6 +570,11 @@ function step() {
     0.05,
   );
   effects();
+  const mouth = s.round?.plan.eruption;
+  if (mouth && s.phase === "Battle") {
+    const cue = eruptionSound(mouth, s.time);
+    if (cue) sound("board-" + cue);
+  }
   if (s.phase === "Battle" && changing(s)) {
     const tick = Math.round(s.time * 20);
     if (coastal) {

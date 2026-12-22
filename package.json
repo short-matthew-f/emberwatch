@@ -47,6 +47,7 @@
     "test:rosters": "node scripts/rosters-browser.js",
     "test:aim": "node scripts/aim-browser.js",
     "test:towers": "node scripts/towers-browser.js",
+    "test:eruptions": "node scripts/eruption-browser.js",
     "test:trial-feedback": "node scripts/trial-feedback-browser.js",
     "balance:forward": "node scripts/forward-balance.mjs",
     "openings": "node scripts/openings.js",

@@ -1775,6 +1775,7 @@ function spawn(s, add) {
     type = add || plan.type,
     elite = add ? 0 : eliteAt(s, s.left);
   const advance = !add && !s.night && s.left > s.round.plan.finale;
+  const mouth = !add && plan.mouth;
   const [x, z] = maps[s.map].paths[plan.route][0];
   const party = (s.players.length - 1) / 3;
   const ramp = Math.min(1, w / 4);
@@ -1822,8 +1823,8 @@ function spawn(s, add) {
   );
   s.enemies.push({
     id: s.uid++,
-    x,
-    z,
+    x: mouth ? mouth.x : x,
+    z: mouth ? mouth.z : z,
     lane,
     route: plan.route,
     ...(advance ? { advance: true } : {}),
@@ -1836,7 +1837,8 @@ function spawn(s, add) {
     ...(elite ? { elite, marked: s.left === huntSlot(s) } : {}),
     defenseFactor: defensePower(s.players.length),
     shielded: s.map === 7 && type === 3,
-    index: 1,
+    index: mouth ? mouth.index : 1,
+    ...(mouth ? { emerged: s.time } : {}),
     angle: 0,
     type,
     plated: type === 2,

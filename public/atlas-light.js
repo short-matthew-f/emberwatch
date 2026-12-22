@@ -120,6 +120,7 @@ export function washes(materials, mesh, shape) {
     return (g, x, y, z, w, d = w) => mesh(g, plane, key, x, y, z, w, 1, d);
   }
   return {
+    pass,
     shade: pass("shade", 0x261125, false),
     glow: pass("glow", 0xff8726, true),
     shine: pass("shine", 0x38caff, true),

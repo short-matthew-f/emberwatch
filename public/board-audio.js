@@ -44,7 +44,51 @@ export function boardAudio(ctx, out) {
     }
     const rush = (delay, duration, from, to, volume, attack) =>
       hit(delay, duration, from, to, volume, attack, "noise");
-    if (kind === "spark" || kind === "fire" || kind === "rustle") {
+    if (kind === "burrow") {
+      // A pair of muffled knocks felt beneath the surface.
+      for (const t of [0, 0.31]) {
+        hit(t, 0.73, 84, 31, 0.46, 0.035);
+        rush(t, 0.64, 310, 77, 0.56, 0.025);
+      }
+    } else if (kind === "uproot" || kind === "sandburst") {
+      const wood = kind === "uproot";
+      // A short split leads the mass of the impact. The octave above
+      // the sub still speaks on small laptop speakers.
+      rush(0, 0.23, 5200, 560, 0.98);
+      hit(0, 0.22, 345, 79, 0.52, 0.002, "triangle");
+      hit(0.025, 1.32, 156, 39, 0.82);
+      hit(0.06, 1.73, 82, 33, 0.71);
+      rush(0.028, 1.54, 840, 96, 1.35, 0.055);
+      rush(0.11, 1.63, wood ? 4200 : 2150, 450, 0.78, 0.23);
+      if (wood) {
+        for (let i = 0; i < 6; i++)
+          hit(
+            0.03 * i,
+            0.43,
+            140 + i * 48,
+            60 + i * 12,
+            0.16,
+            0.007,
+            "triangle",
+          );
+      } else {
+        for (const f of [426, 647, 864]) hit(0.075, 1.33, f, f * 0.82, 0.083);
+      }
+    } else if (kind === "rubble") {
+      for (let i = 0; i < 8; i++) {
+        const t = 0.072 * i;
+        hit(
+          t,
+          0.26,
+          216 + 37 * i,
+          80,
+          0.19 / (1 + i * 0.25),
+          0.002,
+          "triangle",
+        );
+        rush(t, 0.18, 900 + 200 * i, 250, 0.45 / (1 + i * 0.22));
+      }
+    } else if (kind === "spark" || kind === "fire" || kind === "rustle") {
       const fire = kind === "fire";
       rush(0, fire ? 2.85 : 0.89, 820, 3600, 0.37, 0.25);
       for (let i = 0; i < (fire ? 24 : 5); i++) {

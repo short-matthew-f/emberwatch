@@ -1,3 +1,4 @@
+import { addEruption } from "./eruption.js";
 import { payoff } from "./trial-actions.js";
 import { trials } from "./trial-list.js";
 import {
@@ -280,6 +281,7 @@ function waves(s, m, w, index) {
       })),
     );
   }
+  addEruption(plan, m, w);
   plan.total = plan.queue.length;
   return plan;
 }

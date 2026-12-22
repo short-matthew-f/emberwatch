@@ -10,6 +10,8 @@ Gold dashes preview the routes affected by a change. On Mill Pond and Old Man Hi
 
 Each of the other sixteen boards rewards a different move. Look for the tip above the abilities before a wave, or open Pause. The [tactical guide and balance checks](playtests/opportunities.md) cover all sixteen moves, comparisons with defensive play, and the limits of the scripted runs.
 
+On **The Glasshouse** and **The Buried Palace**, open **Pause** to jump to wave 5 or 7. Watch for the marked tunnel exit and listen for knocking eight seconds before the ground breaks. See the [eruption preview and balance results](playtests/eruptions.md).
+
 ## Playing with friends
 
 In the hero picker, choose **Save · Main → Switch to Friends** to start six level-one heroes. Each save has its own campaign progress, equipment and solo checkpoint on this browser. Switch back from **Save · Friends** to continue your original heroes. Switching keeps both saves. Settings imports and exports apply to the active save.

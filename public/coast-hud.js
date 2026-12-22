@@ -6,7 +6,7 @@ import { changing } from "./shift.js";
 import { blackout, post } from "./wonders.js";
 const help = [
   "Two crystals share a road. Aim with the mouse and press E to roll a burning bale, or tap Roll to send it toward the nearest enemy. A second road opens on wave 4. Wave 6 brings twelve files across the field. Gilt hills give ranged towers +9 reach.",
-  "Prune once before wave 4 to delay the root tunnel by one wave. All ground troops then turn west. The roof breaks on wave 6, opening gate D and both air approaches. The Thorn Guard faces you. Stand across from your towers so they can hit his back.",
+  "Prune once before wave 4 to delay the root tunnel by one wave. All ground troops then turn west. The roof breaks on wave 6, opening gate D and both air approaches. On waves 5 and 7 six enemies burst through the bend on the western approach. Save area damage for the rumble. The Thorn Guard faces you. Stand across from your towers so they can hit his back.",
   "Tap a red sluice to open it, then close a different one. Close up to four. Patch a breach with E. The southern pans flood on wave 4. Keep towers on the white heaps and east quay. From wave 6 break the crust under your hero to slow a column for nine seconds.",
   "Use pulls to knock troops into the water. Launch in the first eight seconds of wave 4 to crush the column on C. The ship slips loose on its own at eight seconds. Its deck opens E to the middle crystal. The ironclad opens F to the west on wave 6.",
   "Keep two fires lit. Approach village 1 or 5, press E or tap Lead, then walk to 2 or 4 for 55 gold and up to 220 health at the receiving fire. The reef shells your defenses. The sea recedes on wave 4 and takes both outer villages on wave 6.",
@@ -15,7 +15,7 @@ const help = [
   "The arm lifts on wave 4. The giant sits up on wave 6. Ring the lullaby bell during setup to delay either change by one wave. You can only ring once. Towers that lose their footing return to your hand.",
   "Stand on a floe and press E or tap Pole before each shift. The chosen floe moves three units toward the center on the split, or toward its bank during the final drift. Choose again to change your mind. Towers ride and turn with the ice. Use the free moves to cover the moving crystals.",
   "After the span falls, stand near the gold rope by crystal 1. Press E or tap Rope as boats reach the scaffold. You swing down, sink nearby boats and return. The rope resets after 12 seconds. On wave 6 logs carry D across to crystal 2.",
-  "The dune gives ranged towers four extra reach. After the storm, tap a door or aim left or right of center and press E. Seal one side for the rest of the trial. All future stair troops will emerge from the other side starting on wave 6.",
+  "The dune gives ranged towers four extra reach. After the storm, tap a door or aim left or right of center and press E. Seal one side for the rest of the trial. All future stair troops will emerge from the other side starting on wave 6. On waves 5 and 7 diggers flank the courts. Keep a rear guard by the crystal or intercept the cracks.",
   "Two flashes warn of five seconds in the dark on wave 4. Tap a gate, or aim at it and press E to see its new path early. A splits toward both crystals. The wheel opens gate E and closes C on wave 6.",
 ];
 export const trials = Object.fromEntries(
@@ -26,6 +26,12 @@ export const trials = Object.fromEntries(
       names: books[i].stages.map((v) => v.name),
       scene: (tools) => coastBoard(id, tools),
       book: books[i],
+      ...(id === "glass" || id === "palace"
+        ? {
+            waves: [1, 4, 5, 6, 7],
+            ambush: id === "glass" ? "Root surge" : "Sand breach",
+          }
+        : {}),
       help: help[i],
     },
   ]),

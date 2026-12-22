@@ -61,7 +61,11 @@ export function workshop(scene, map, terrain = false) {
     g.add(m);
     return m;
   }
-  const { shade, glow, shine } = washes(materials, mesh, shape);
+  const { shade, glow, shine, pass } = washes(materials, mesh, shape);
+  const dust =
+    terrain && [8, 17].includes(map.id)
+      ? pass("dust", map.id === 8 ? 0xbf964e : 0xffdc88, false)
+      : null;
   const box = (g, c, x, y, z, w, h, d) => mesh(g, cube, c, x, y, z, w, h, d);
   const ball = (g, c, x, y, z, w, h = w, d = w) =>
     mesh(g, rock, c, x, y, z, w, h, d);
@@ -549,6 +553,7 @@ export function workshop(scene, map, terrain = false) {
     root,
     materials,
     shade,
+    dust,
     glow,
     shine,
     canopy,

@@ -72,6 +72,7 @@ export function trialDisplay(id, html, sound) {
     paths,
     frameKey,
     rune,
+    plannedMouth,
     lastHorn = -Infinity,
     lastLost = -Infinity;
   const alerts = new Map();
@@ -103,7 +104,9 @@ export function trialDisplay(id, html, sound) {
       buildKey = key;
       frameKey = null;
       paths = build ? previewPaths(s, id) : [];
-      rune = build ? map.plan(s.wave, s).rune : null;
+      const preview = build && map.plan(s.wave, s);
+      rune = preview?.rune;
+      plannedMouth = preview?.eruption;
     }
     const plan = build ? null : s.round?.plan;
     const target = build ? rune : plan?.rune;
@@ -124,6 +127,27 @@ export function trialDisplay(id, html, sound) {
       icons += `<g transform="translate(${x} ${y})"><circle r="12" fill="${e.rune ? "#601638" : "#a81326"}" stroke="#ffe5b9" stroke-width="2"/><path d="${enemies[e.type]?.[3] ?? ""}" transform="translate(-9 -9) scale(.75)" stroke="white" stroke-width="2"/></g>`;
     }
     const notices = [];
+    const exit = build ? plannedMouth : plan?.eruption;
+    const left = exit ? Math.round((exit.at - s.time) * 20) : 0;
+    const warning = exit && !build && left > 0 && left <= 160;
+    if (exit && ((build && !inspecting) || warning)) {
+      const [x, y] = project(exit);
+      const cx = Math.max(w * 0.21, Math.min(w * 0.87, x));
+      const cy = Math.max(
+        h * 0.28,
+        Math.min(h * 0.76, y - Math.max(38, (4 * h) / f.halfDepth)),
+      );
+      const color = exit.roots ? "#ceff73" : "#ffcf65";
+      const title = exit.roots ? "Root surge" : "Sand breach";
+      const text = build
+        ? title + " · +" + exit.count
+        : title + " · " + Math.ceil(left / 20) + "s";
+      notices.push(
+        `<span class="dangerTag burrowTag" style="left:${cx}px;top:${cy}px;--warning:${color}"><i style="transform:rotate(${Math.atan2(y - cy, x - cx)}rad)"></i>${text}</span>`,
+      );
+      if (build)
+        icons += `<g transform="translate(${x} ${y}) scale(1 .8)" fill="none" stroke-width="3"><circle r="17" stroke="#351722" stroke-width="6"/><circle r="17" stroke="${color}" stroke-dasharray="10 4"/><path d="M-8 5L0 -5L8 5" stroke="#351722" stroke-width="6"/><path d="M-8 5L0 -5L8 5" stroke="${color}"/></g>`;
+    }
     const area = (pt, r, tint) => {
       const [x, y] = project(pt);
       icons += `<ellipse cx="${x}" cy="${y}" rx="${(r * w) / 2 / f.halfWidth}" ry="${(r * h) / 2 / f.halfDepth}" stroke="${tint}" fill="${tint}" fill-opacity=".15" stroke-width="1.5" stroke-dasharray="5 5"/>`;
@@ -204,11 +228,18 @@ export function trialDisplay(id, html, sound) {
     }
     html("threats", icons);
     html("alarms", notices.join(""));
-    const caption = casting
-      ? "Interrupt now · " + casting.channel.toFixed(1) + "s"
-      : showRune && (build || s.scrambleUntil || s.enemies.some((e) => e.rune))
-        ? "Hit the Invoker at the diamond · 3s to stun the group"
-        : "";
+    const caption = warning
+      ? exit.roots
+        ? s.wave === 7
+          ? "Six more at the bend · Keep Crystal 2 covered"
+          : "Six more at the bend · Save an area attack"
+        : "Flank behind the courts · Guard the crystal"
+      : casting
+        ? "Interrupt now · " + casting.channel.toFixed(1) + "s"
+        : showRune &&
+            (build || s.scrambleUntil || s.enemies.some((e) => e.rune))
+          ? "Hit the Invoker at the diamond · 3s to stun the group"
+          : "";
     html(
       "signal",
       [

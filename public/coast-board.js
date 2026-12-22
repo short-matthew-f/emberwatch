@@ -1,3 +1,4 @@
+import { eruptionView } from "./eruption-view.js";
 import { iceAnchor, onIce, floe } from "./ice.js";
 import { rowing, post } from "./wonders.js";
 import { workshop } from "./atlas-kit.js";
@@ -87,6 +88,11 @@ export function coastBoard(
     if (value.transparent && String(key).startsWith("actor-"))
       materials.set(key, value);
 
+  const erupt =
+    id === "glass" || id === "palace"
+      ? eruptionView(k, live, id === "glass", shake)
+      : null;
+  let animateRise;
   const marker = k.group(live);
   k.ring(marker, "#97ffeb", 0, 0.12, 0, 2.18, 0.067);
   for (const dir of [-1, 1])
@@ -191,6 +197,8 @@ export function coastBoard(
     },
     cull() {},
     update(s, m, reduced) {
+      erupt?.(s, m, reduced);
+      animateRise = !reduced;
       const t = boardClock(s, m);
       const frame = reduced ? m.stage * 8 : t;
       // The atlas can stay on the GPU between changes. Only the hero,
@@ -365,6 +373,17 @@ export function coastBoard(
         g.position.y =
           scale * (6 - 5 * Math.sin((o.ride.time * Math.PI) / 1.8));
       if (o.route === undefined) return;
+      if (animateRise && o.emerged !== undefined) {
+        const t = (s.time - o.emerged) / 0.5;
+        if (t < 1) {
+          g.position.y +=
+            t < 0.76
+              ? 3.1 * 4 * t * (0.76 - t)
+              : -0.21 * Math.sin(((t - 0.76) * Math.PI) / 0.24);
+          g.scale.y *=
+            t < 0.25 ? 0.48 + t * 2.4 : 1 + 0.14 * Math.sin(2 * Math.PI * t);
+        }
+      }
       const stage = previous;
       if (body.userData.guard) {
         const p = s.players[0];
