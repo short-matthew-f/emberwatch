@@ -1,3 +1,4 @@
+import { directional } from "./emplacements.js";
 import { heroes } from "./campaign.js";
 import { towers } from "./game.js";
 
@@ -98,7 +99,7 @@ export function firstWaveGuide(hud, view, enabled, finish) {
             ? touch
               ? "Tap the map button for an overview."
               : "Press V for an overview of the crossing."
-            : `${touch ? "Tap" : "Click"} the glowing circle to build <b>${tower?.name}</b>. ${choice === 4 ? "Drag up the center road to aim, then release." : "All three roads meet here."}`,
+            : `${touch ? "Tap" : "Click"} the glowing circle to build <b>${tower?.name}</b>. ${directional(choice) ? "Drag up the center road to aim, then release." : "All three roads meet here."}`,
         ],
         ready: [
           3,
@@ -123,7 +124,7 @@ export function firstWaveGuide(hud, view, enabled, finish) {
         hold: [
           4,
           "Hold the line",
-          "Blue armor resists hero attacks. Let a tower hit the Brute or stop it with a wall.",
+          "Blue armor resists hero attacks. Let a tower hit the Brute or stop it with a Barricade or Titan.",
         ],
         loot: [
           5,

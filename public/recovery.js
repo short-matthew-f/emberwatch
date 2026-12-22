@@ -16,6 +16,7 @@ export function checkpoint(s) {
   return JSON.stringify({
     version: 1,
     landscape: 8,
+    roster: 2,
     ...(s.works ? { works: s.works } : {}),
     ...(s.diversion?.auto ? { autoDivert: true } : {}),
     spire: s.spire,
@@ -43,6 +44,7 @@ export function checkpoint(s) {
         x,
         z,
         heading,
+        rally,
         spent,
         level,
         branch,
@@ -58,6 +60,7 @@ export function checkpoint(s) {
         x,
         z,
         heading,
+        ...(rally ? { rally } : {}),
         spent,
         level,
         branch,
@@ -112,28 +115,31 @@ function migrateSites(s, builds, legacy) {
       reserved.builds.push(b);
     }
 }
-// A tower may have been upgraded across both price changes. Accept only
+// A tower may have been upgraded across multiple price changes. Accept only
 // a chronological series of payments, preserving the actual sale value.
 function priorInvestment(t, level, spent) {
   const base = t.basePrice;
   const current = [t.price, ...t.upgrades];
-  const previous = [
-    ...current.slice(0, 3),
-    ...[3.2, 4.8].map((f) => 5 * Math.round((base * f) / 5)),
-  ];
   const original = current.map((_, i) =>
     i ? Math.ceil(base * i * 0.8) : base,
   );
   // Checkpoints without a total predate staged pricing.
   if (spent === undefined)
     return original.slice(0, level).reduce((a, b) => a + b);
-  for (let first = 0; first <= level; first++)
-    for (let second = first; second <= level; second++) {
-      let total = 0;
-      for (let i = 0; i < level; i++)
-        total += (i < first ? original : i < second ? previous : current)[i];
-      if (total === spent) return total;
-    }
+  const staged = (four, five) => [
+    ...current.slice(0, 3),
+    ...[four, five].map((f) => 5 * Math.round((base * f) / 5)),
+  ];
+  const eras = [original, staged(3.2, 4.8), staged(2.6, 3.8), current];
+  // At most five purchases and four eras. A save may skip an era,
+  // but an upgrade can never use a price older than the prior purchase.
+  function matches(i, earliest, total) {
+    if (i === level) return total === spent;
+    for (let era = earliest; era < eras.length; era++)
+      if (matches(i + 1, era, total + eras[era][i])) return true;
+    return false;
+  }
+  if (matches(0, 0, 0)) return spent;
   throw Error("Invalid checkpoint investment");
 }
 
@@ -175,7 +181,12 @@ export function restoreCheckpoint(text, progress, saves) {
     if (migrate) migrateSites(s, builds, legacy);
     // Replay placement and upgrades using the game's validation and costs.
     // Restore the actual purse afterwards, including sales and repairs.
+    let refund = 0;
     for (const b of builds) {
+      if (b.type === 3 && data.roster === undefined) {
+        refund += priorInvestment(towers[3], integer(b.level, 1, 5), b.spent);
+        continue;
+      }
       s.gold = 10000;
       p.mana = 100;
       if (
@@ -189,6 +200,11 @@ export function restoreCheckpoint(text, progress, saves) {
       )
         return null;
       const tower = s.builds.at(-1);
+      if (
+        b.rally &&
+        act(s, p, { op: "rally", id: tower.id, x: b.rally.x, z: b.rally.z })
+      )
+        return null;
       const level = integer(b.level, 1, 5);
       integer(
         b.branch,
@@ -203,6 +219,7 @@ export function restoreCheckpoint(text, progress, saves) {
         tower.spent = priorInvestment(towers[b.type], level, b.spent);
       if (
         b.priority &&
+        !(data.roster === undefined && [1, 20, 23].includes(b.type)) &&
         act(s, p, { op: "priority", id: tower.id, mode: b.priority })
       )
         return null;
@@ -237,7 +254,7 @@ export function restoreCheckpoint(text, progress, saves) {
       1,
       mode === 3 ? Number.MAX_SAFE_INTEGER : standardWaves,
     );
-    s.gold = integer(data.gold);
+    s.gold = integer(data.gold) + refund;
     s.hp = integer(data.hp, 1, 1000);
     s.ward = integer(data.ward, 1, 850);
     s.spire = legacy || data.landscape < 3 ? 850 : integer(data.spire, 1, 850);

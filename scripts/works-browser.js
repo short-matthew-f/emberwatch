@@ -44,6 +44,19 @@ try {
       );
       await page.mouse.click(740, 400);
     }
+    // Sunfall starts with the Ward shrine on. Verify the saved choice
+    // and cycle through Crystal and Off before testing the shared sequence.
+    if (id === 6) {
+      assert.equal(s.works, 1);
+      for (const expected of [2, 0]) {
+        await page.keyboard.press("y");
+        await page.waitForFunction(
+          (value) =>
+            (JSON.parse(localStorage.emberSoloRun).works || 0) === value,
+          expected,
+        );
+      }
+    }
     await page.keyboard.press("y");
     await page.waitForFunction(
       () => JSON.parse(localStorage.emberSoloRun).works === 1,

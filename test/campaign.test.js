@@ -25,7 +25,7 @@ function world(hero = 0, map = 0, mode = 0) {
   join(s, 1, "Red", { hero });
   return s;
 }
-test("Each class has its own defenses and the shared wall", () => {
+test("Each class has its own defenses and rejects other kits", () => {
   for (const [hero, h] of heroes.entries()) {
     const s = world(hero),
       p = s.players[0];
@@ -36,14 +36,14 @@ test("Each class has its own defenses and the shared wall", () => {
       s.builds.map((b) => b.type),
       h.kit,
     );
-    assert.equal(p.mana, 40);
+    assert.equal(p.mana, 50);
     act(s, p, {
       op: "place",
       type: heroes[(hero + 1) % 4].kit[0],
       x: -3,
       z: 1,
     });
-    assert.equal(s.builds.length, 6);
+    assert.equal(s.builds.length, 5);
     act(s, p, { op: "ready" });
     tick(s, {}, 0.05);
     act(s, p, { op: "burst" });

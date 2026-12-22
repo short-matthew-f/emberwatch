@@ -27,7 +27,10 @@ function testTower(type, branch = 3, level = 3, s = fresh()) {
   join(s, 1, "Keeper", { hero });
   const p = s.players[0];
   s.gold = 5000;
-  assert.equal(act(s, p, { op: "place", x: 0, z: 0, type }), undefined);
+  assert.equal(
+    act(s, p, { op: "place", x: 0, z: 0, type, heading: Math.PI / 2 }),
+    undefined,
+  );
   const b = s.builds[0];
   const cmd = (op, path, extras = {}) =>
     act(s, p, { op, id: b.id, branch: path, ...extras });
@@ -72,7 +75,7 @@ test("All defenses offer three distinct level-three paths, including a named sig
     new Set(Object.values(forms).map((f) => f.name)).size,
     towers.length,
   );
-  for (const type of towers.keys()) {
+  for (const type of heroes.flatMap((h) => h.kit)) {
     const paths = towerPaths(type);
     assert.equal(paths.length, 3);
     assert.equal(paths[2], forms[type]);
@@ -87,7 +90,7 @@ test("All defenses offer three distinct level-three paths, including a named sig
 });
 test("Level five retraining preserves investment, stats and saved choices on every defense", () => {
   const saves = heroes.map(() => profile());
-  for (const type of towers.keys()) {
+  for (const type of heroes.flatMap((h) => h.kit)) {
     const { s, p, b, cmd } = testTower(type, 2, 5);
     b.hp = Math.floor(b.max * 0.63);
     b.kills = 3;
@@ -165,10 +168,10 @@ test("Bulwark retaliates with Thorns, then trades retaliation for durability wit
   step();
   assert.equal(b.damage, 105);
 });
-test("Ranger signatures spread fire, freeze slowed foes, mark prey and punish heavy enemies", () => {
+test("Ranger signatures spread fire, mark heavy foes, mark prey and punish heavy enemies", () => {
   const fire = testTower(1);
   fire.enemy(1);
-  const far = fire.enemy(-2.1);
+  const far = fire.enemy(2.1);
   fire.start();
   fire.step();
   assert.ok(far.hp < 5000);
@@ -177,8 +180,8 @@ test("Ranger signatures spread fire, freeze slowed foes, mark prey and punish he
     ordinary = ice.enemy(2);
   ice.start();
   ice.step();
-  assert.ok(slowed.stun > 0);
-  assert.ok(ordinary.stun <= 0);
+  assert.equal(slowed.huntCap, 9);
+  assert.equal(ordinary.huntedUntil, undefined);
   const spikes = testTower(13);
   const grunt = spikes.enemy(),
     brute = spikes.enemy(1, { type: 2 }),
@@ -197,18 +200,13 @@ test("Ranger signatures spread fire, freeze slowed foes, mark prey and punish he
   falcon.step();
   assert.ok(marked.markUntil >= 2);
 });
-test("Living stone regrows, Whirlwind needs a crowd and the Warden can stun or slow", () => {
-  const wall = testTower(3);
-  wall.b.hp = 500;
-  wall.start();
-  wall.step(20);
-  assert.equal(wall.b.hp, 500 + Math.floor(wall.b.max * 0.02));
+test("Aftershock needs a crowd and the Warden can stun or slow", () => {
   for (const count of [2, 3]) {
     const rotor = testTower(5);
     const first = rotor.enemy();
     for (let i = 1; i < count; i++) rotor.enemy();
     rotor.start();
-    rotor.step();
+    rotor.step(10);
     assert.equal(
       5000 - first.hp,
       Math.round(defenseHit(rotor.b) * (count === 3 ? 1.75 : 1)),
@@ -219,6 +217,7 @@ test("Living stone regrows, Whirlwind needs a crowd and the Warden can stun or s
       e = t.enemy(type === 16 ? 4 : 1);
     t.start();
     t.step();
+    if (type === 16) t.step(16);
     assert.ok(type === 15 ? e.slow > 1 : e.stun > 0);
   }
 });
@@ -227,12 +226,12 @@ test("Meteor and Rupture reward burning foes, Vortex pulls and Refraction splits
     direct = meteor.enemy(),
     splash = meteor.enemy(1);
   meteor.start();
-  meteor.step();
+  meteor.step(15);
   assert.ok(5000 - direct.hp > 1.9 * (5000 - splash.hp));
   assert.ok(splash.burn > 0);
   const rift = testTower(9),
     bright = rift.enemy(1, { burn: 2 }),
-    plain = rift.enemy(2);
+    plain = rift.enemy(1.8);
   rift.start();
   rift.step();
   assert.ok(5000 - bright.hp > 1.9 * (5000 - plain.hp));
@@ -261,8 +260,11 @@ test("Mystic can repair, reduce incoming damage, root and protect several defens
   for (const type of [11, 12, 20]) {
     const t = testTower(type);
     for (const x of [-2, 2, 4]) {
-      assert.equal(act(t.s, t.p, { op: "place", type: 3, x, z: 0 }), undefined);
-      t.s.builds.at(-1).hp = 300;
+      assert.equal(
+        act(t.s, t.p, { op: "place", type: 10, x, z: 0 }),
+        undefined,
+      );
+      t.s.builds.at(-1).hp = 100;
     }
     if (type === 12) t.enemy(-2, { cd: 0 });
     else t.enemy();
@@ -271,17 +273,17 @@ test("Mystic can repair, reduce incoming damage, root and protect several defens
     assert.deepEqual(
       t.s.builds.slice(1).map((b) => b.hp),
       type === 11
-        ? [318, 300, 300]
+        ? [118, 100, 100]
         : type === 12
-          ? [288, 300, 300]
-          : [314, 314, 314],
+          ? [88, 100, 100]
+          : [124, 124, 124],
     );
   }
   const t = testTower(19),
     e = t.enemy();
   t.start();
   t.step();
-  assert.ok(e.root > 1.25);
+  assert.ok(e.rewindUntil > 5);
   assert.equal(t.b.max - t.b.hp, 8);
 });
 test("Summoner signatures regenerate, spread chills, finish and drain for allies", () => {
@@ -303,13 +305,15 @@ test("Summoner signatures regenerate, spread chills, finish and drain for allies
   bones.step();
   assert.equal(1500 - weak.hp, Math.round(defenseHit(bones.b) * 2));
   const lich = testTower(25);
-  for (let i = 0; i < 7; i++) lich.enemy();
+  for (let i = 0; i < 7; i++) lich.enemy(1, { hp: 0 });
+  lich.enemy();
   lich.p.x = 1;
   lich.p.z = 1;
   lich.p.hp -= 50;
   lich.start();
-  lich.step();
-  assert.equal(lich.p.max - lich.p.hp, 25);
+  lich.step(2);
+  assert.equal(lich.b.troops.length, 4);
+  assert.equal(lich.p.max - lich.p.hp, 30);
 });
 test("Alchemist signatures prolong corrosion, supply oil and reward an ignition", () => {
   const acid = testTower(27),
@@ -335,5 +339,9 @@ test("Alchemist signatures prolong corrosion, supply oil and reward an ignition"
     target = reactor.enemy(1, { oil: 2 });
   reactor.start();
   reactor.step();
-  assert.equal(5000 - target.hp, Math.round(defenseHit(reactor.b) * 3));
+  assert.equal(
+    5000 - target.hp,
+    Math.round(defenseHit(reactor.b) * 3) +
+      Math.round(defenseHit(reactor.b) * 0.32),
+  );
 });

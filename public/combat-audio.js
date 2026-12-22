@@ -28,6 +28,11 @@ const voices = {
   thud: ["hit", 0.23, 0.13, 1.12],
   armor: ["hit", 0.54, 0.24, 0.65],
   tread: ["hit", 0.31, 0.36, 0.48],
+  gallop: ["dash", 0.48, 0.32, 0.72],
+  hoof: ["wood", 0.4, 0.085, 1.94],
+  hammer: ["wood", 1.16, 0.18, 0.89],
+  ram: ["wood", 1.05, 0.2, 1.08],
+  brace: ["wood", 1.12, 0.2, 1.25],
   crush: ["hit", 0.74, 0.22, 0.63],
   shatter: ["frost", 0.59, 0.28, 1.55],
   steam: ["frost", 0.43, 0.35, 0.84],
@@ -42,6 +47,7 @@ const voices = {
   rift: ["soul", 0.42, 0.27, 0.72],
   fire: ["flame", 0.54, 0.22],
   ice: ["frost", 0.47, 0.26],
+  bell: ["bell", 0.39, 0.38, 0.62],
   heal: ["soul", 0.46, 0.35, 1.21],
   lob: ["blade", 0.42, 0.32, 0.68],
   blast: ["burst", 0.56, 0.28],
@@ -92,6 +98,30 @@ const featured = new Set([
   "exposed",
 ]);
 
+// One short, pitched wooden knock, cached per audio context. The initial
+// pitch drop carries the weight, higher resonances survive small speakers.
+function knock(ctx) {
+  const sample = ctx.createBuffer(
+    1,
+    Math.ceil(0.36 * ctx.sampleRate),
+    ctx.sampleRate,
+  );
+  const out = sample.getChannelData(0);
+  const tau = 2 * Math.PI;
+  for (let i = 0; i < out.length; i++) {
+    const t = i / ctx.sampleRate;
+    const phase = 69 * t + 1.98 * (1 - Math.exp(-85 * t));
+    const attack = Math.min(1, t / 0.0014);
+    out[i] =
+      attack *
+      (0.68 * Math.sin(tau * phase) * Math.exp(-17 * t) +
+        0.32 * Math.sin(tau * 158 * t) * Math.exp(-25 * t) +
+        0.27 * Math.sin(tau * 346 * t) * Math.exp(-44 * t) +
+        0.18 * Math.sin(tau * 851 * t) * Math.exp(-88 * t));
+  }
+  return sample;
+}
+
 export function combatAudio(ctx, volume, currentMap = () => undefined) {
   const master = ctx.createGain(),
     effects = ctx.createGain();
@@ -106,6 +136,7 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
   effects.connect(compressor);
   compressor.connect(master).connect(ctx.destination);
 
+  let wood;
   let buffer,
     hidden = false,
     quietUntil = 0;
@@ -180,13 +211,15 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
     const cap = special ? 24 : own ? 20 : 16;
     function layer(name, gain, rate = 1, delay = 0, position = stereo) {
       if (active.size >= cap) return;
-      const [start, duration] = clips[take(name)];
+      const sample = name === "wood" ? (wood ??= knock(ctx)) : buffer;
+      const [start, duration] =
+        name === "wood" ? [0, sample.duration] : clips[take(name)];
       const at = now + delay,
         end = at + duration / rate;
       const src = ctx.createBufferSource(),
         amp = ctx.createGain(),
         panner = ctx.createStereoPanner();
-      src.buffer = buffer;
+      src.buffer = sample;
       src.playbackRate.value = rate;
       panner.pan.value = position;
       const attenuation =
@@ -209,7 +242,7 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
     if (!preset && kind !== "reward" && kind !== "ultimate") return;
     const group =
       (own ? "self" : special ? "alert" : "world") +
-      (special ? kind : preset[0]);
+      (special || preset[0] === "wood" ? kind : preset[0]);
     const gap = preset?.[2] ?? 0.28;
     if (now - (last.get(group) ?? -Infinity) < gap || active.size >= cap)
       return;
@@ -224,7 +257,12 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
               ? 1.28
               : 0.8),
       );
-    if (kind === "victory") {
+    if (kind === "hammer" || kind === "ram" || kind === "brace") {
+      const [, gain, , rate] = preset;
+      layer("wood", gain, rate);
+      layer("hit", 0.64, kind === "brace" ? 1.14 : 0.76, 0.004);
+      if (kind === "brace") layer("wood", 0.32, 1.87, 0.067);
+    } else if (kind === "victory") {
       layer("horn", 0.38, 1.12);
       for (const [i, rate] of [0.75, 1, 1.25, 1.5, 2].entries())
         layer("bell", 0.23, rate, 1 + i * 0.135, i % 2 ? 0.22 : -0.22);
@@ -301,6 +339,7 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
   }
   return {
     play,
+    effects,
     ready,
     refresh,
     visibility,

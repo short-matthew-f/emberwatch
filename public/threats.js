@@ -7,6 +7,11 @@ export const WINDUP = 1.3,
   HEX_CAST = 2.4,
   HEX_RADIUS = 2.7,
   HEX_DURATION = 3;
+// Distinguish a charge that lands from a block and a mid-charge interrupt.
+// These replace the normal melee effect color in the same snapshot row.
+export const RAM_HIT = 0xff6735,
+  RAM_BLOCK = 0xffdb82,
+  RAM_LAUNCH = 0xff8148;
 export const RUSH_COLOR = "#ff8148",
   HEX_COLOR = "#ff86d6",
   CLEANSE_COLOR = "#6fffd4";
@@ -68,6 +73,6 @@ export function threatHint(s) {
   if (s.builds.some((b) => b.hex > 0))
     return "Enter the pink ring to restore the defense";
   if (s.enemies.some((e) => e.type === CHARGER && (e.windup > 0 || e.rushing)))
-    return "Charger · Slow, stun or block with a wall";
+    return "Charger · Slow, stun or block with a Barricade or Titan";
   return "";
 }

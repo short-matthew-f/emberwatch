@@ -69,12 +69,15 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
     x: type * 2,
     z: 2,
     id: 100 + type,
-    ...([14, 20, 23, 24].includes(type) ? { pet: { x: type * 2, z: 6 } } : {}),
+    ...(type === 14 ? { pet: { x: type * 2, z: 6 } } : {}),
+    ...(type >= 21 && type <= 25
+      ? { troops: [null, { x: type * 2, z: 6, hp: 50 }] }
+      : {}),
   }));
   const expected = [
+    "arrow",
+    "volley",
     "bolt",
-    "fire",
-    "ice",
     null,
     "pierce",
     "rotor",
@@ -87,7 +90,7 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
     "ice",
     "spikes",
     "arrow",
-    "decoy",
+    "pierce",
     "lob",
     "rift",
     "beam",
@@ -98,33 +101,37 @@ test("Defenses sharing shot colors use the firing structure or its companion", (
     "spirit",
     "sweep",
     "rift",
+    "bolt",
     "lob",
     "fire",
     "pulse",
-    "ice",
     "lob",
   ];
   const colors = [
     0x99ffee,
-    0xff6633,
-    0x68eaff,
+    0xffca57,
+    0xffca57,
     null,
     0x99ffee,
     0xffcc55,
     0x68eaff,
     0x99ffee,
     0xff6633,
-    0xdf75ff,
+    0xc884ff,
     0x99ffee,
     0x53ff99,
     0x68eaff,
+    towers[13].tint,
+    towers[14].tint,
+    0xff9483,
   ];
   for (const b of builds) {
     if (b.type === 3) continue; // The wall has no active attack.
     const shot = [
-      0, 1, 4, 7, 8, 10, 14, 16, 18, 21, 23, 24, 26, 27, 30,
+      0, 1, 2, 4, 7, 8, 9, 10, 14, 15, 16, 18, 21, 22, 23, 24, 25, 26, 27, 28,
+      30,
     ].includes(b.type);
-    const { x, z } = b.pet || b;
+    const { x, z } = b.pet || b.troops?.[1] || b;
     const f = {
       x,
       z,
@@ -163,4 +170,18 @@ test("Motion defaults to system preferences and shake has an independent overrid
     reduced: true,
     shake: false,
   });
+});
+
+test("repairs animate only the Sanctuary at the source", () => {
+  const builds = [
+    { type: 20, x: 0, z: 0, id: 31 },
+    { type: 11, x: 2, z: 0, id: 32 },
+  ];
+  const pulse = { x: 0, z: 0, tx: 1, tz: 2, color: 0x83ffa3 };
+  assert.deepEqual(combatCue(pulse, { builds }), {
+    kind: "heal",
+    source: "o31",
+    tower: 20,
+  });
+  assert.deepEqual(combatCue({ ...pulse, x: 2 }, { builds }), { kind: "heal" });
 });

@@ -1,0 +1,1048 @@
+import { boardAudio } from "./board-audio.js";
+import {
+  startFerry,
+  changeAt,
+  changing,
+  stageNames as ferryNames,
+  cutRope,
+  returnTower,
+  mooring,
+} from "./ferry.js";
+import { battlefields as maps, heroes } from "./campaign.js";
+import {
+  act,
+  tick,
+  towers,
+  upgrade,
+  repair,
+  distance,
+  heightBonus,
+  placementBlock,
+} from "./game.js";
+import { directional } from "./emplacements.js";
+import { emblem, crystal } from "./insignia.js";
+import { towerPaths } from "./defense-paths.js";
+import { createView } from "./view.js";
+import { combatAudio } from "./combat-audio.js";
+import { pondBoard } from "./pond-board.js";
+import {
+  startPond,
+  stageNames as pondNames,
+  winch,
+  door,
+  sailsOn,
+  shut,
+  operatePond,
+  rupture,
+  impact,
+} from "./pond.js";
+import { kilnBoard } from "./kiln-board.js";
+import {
+  startKiln,
+  stageNames as kilnNames,
+  stoke,
+  stoker,
+  flowSeconds,
+} from "./kiln.js";
+import { marketBoard } from "./market-board.js";
+import {
+  startMarket,
+  stageNames as marketNames,
+  intercept,
+  mark,
+  waveNames,
+  lockAt,
+  runAt,
+  canBait,
+} from "./market.js";
+import { gates } from "./market-layout.js";
+import { ferryBoard } from "./ferry-board.js";
+import { dragPosition, maxZoom } from "./camera.js";
+
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const start = Number(params.get("wave"));
+import {
+  startHearth,
+  startDye,
+  rideRope,
+  ropes,
+  cutScreen,
+  nextScreen,
+  fork,
+} from "./country.js";
+import { hearthBoard, dyeBoard } from "./country-board.js";
+import { trials, coastAction, coastLabels, coastNotice } from "./coast-hud.js";
+import { blackout } from "./wonders.js";
+import { useCoast, switchDike } from "./coast.js";
+import { boardClock } from "./coast-board.js";
+const boards = {
+  ...trials,
+  hearths: {
+    start: startHearth,
+    names: ["Two hamlets", "Rockfall", "Rubble bridge"],
+    scene: hearthBoard,
+  },
+  dye: {
+    start: startDye,
+    names: ["Drying halls", "Open sightlines"],
+    scene: dyeBoard,
+    waves: [1, 5, 6],
+  },
+  market: { start: startMarket, names: marketNames, scene: marketBoard },
+  ferry: { start: startFerry, names: ferryNames, scene: ferryBoard },
+  kiln: { start: startKiln, names: kilnNames, scene: kilnBoard },
+  pond: { start: startPond, names: pondNames, scene: pondBoard },
+};
+const id = Object.hasOwn(boards, params.get("map"))
+  ? params.get("map")
+  : "ferry";
+const market = id === "market",
+  twin = id === "hearths",
+  dye = id === "dye",
+  paired = twin || dye;
+$("hearthHelp").hidden = !twin;
+$("dyeHelp").hidden = !dye;
+$("marketHelp").hidden = !market;
+const kiln = id === "kiln",
+  pond = id === "pond";
+const board = boards[id],
+  stageNames = board.names;
+const coastal = !!board.book;
+if (coastal) {
+  $("game").classList.add("coastal");
+  $("coastHelp").hidden = false;
+  $("coastHelp").textContent = board.help;
+}
+for (const [key, trial] of Object.entries(trials))
+  document.querySelector("[name=map]").add(new Option(trial.book.name, key));
+const s = board.start(
+  Number(params.get("hero")),
+  (board.waves ?? [1, 4, 6]).includes(start) ? start : 1,
+);
+for (const h of document.querySelectorAll("h1,h2"))
+  h.textContent = maps[s.map].name;
+document.title = maps[s.map].name + " · Emberwatch";
+const player = s.players[0],
+  hero = heroes[player.hero];
+let ctx,
+  audio,
+  accent,
+  muted = false;
+function sound(kind, event) {
+  if (kind.startsWith("board-")) accent?.(kind.slice(6));
+  else audio?.play(kind, event, player);
+}
+function unlock() {
+  if (ctx || !window.AudioContext) return;
+  ctx = new AudioContext();
+  audio = combatAudio(ctx, () => (muted ? 0 : 0.52));
+  accent = boardAudio(ctx, audio.effects);
+}
+for (const event of ["pointerdown", "keydown"])
+  window.addEventListener(event, unlock, { once: true });
+const view = createView($("game"), s.map, sound, board.scene);
+const canvas = view.canvas;
+const menu = document.querySelector("dialog");
+const keys = new Set();
+let zoom = 1,
+  speed = 1,
+  auto = true,
+  fire = false,
+  walkTo = null,
+  selected = null,
+  moving = null,
+  choice = -1,
+  heading = 0,
+  drag = null,
+  point = { x: 0, z: 0 },
+  toastTimer;
+
+function show(text) {
+  $("toast").textContent = text;
+  $("toast").hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("toast").hidden = true), 2300);
+}
+function clear() {
+  choice = -1;
+  selected = moving = drag = null;
+  fire = false;
+}
+function effects() {
+  for (const event of s.fx) view.fx(event, s);
+  s.fx = [];
+}
+function action(op, props = {}) {
+  const why = act(s, player, { op, ...props });
+  effects();
+  if (typeof why === "string") {
+    // The live inspector already explains placement errors and updates as
+    // the cursor moves. Keep the toast for gold, slot and other action errors.
+    if (choice < 0 || why !== placementBlock(s, props, moving?.id)) show(why);
+    return false;
+  }
+  return true;
+}
+function build(k, b = null) {
+  clear();
+  moving = b;
+  choice = k;
+  heading = b?.heading ?? 0;
+}
+function pace(next) {
+  speed = next;
+  view.setSpeed(speed);
+  $("speed").textContent = speed + "×";
+}
+function ready() {
+  if (s.phase !== "Build") return;
+  clear();
+  action("ready");
+  if (changing(s) && zoom > 1) focus(1);
+  sound("wave");
+}
+function focus(next) {
+  zoom = Math.min(maxZoom(maps[s.map]), Math.max(1, next));
+  view.zoom(zoom);
+  $("zoom").textContent = zoom === 1 ? "+" : "−";
+}
+function pause() {
+  keys.clear();
+  fire = false;
+  walkTo = drag = null;
+  const done = ["Defeat", "Victory"].includes(s.phase);
+  $("resume").hidden = done;
+  $("result").textContent = done
+    ? s.phase + " · Wave " + s.wave + " · " + s.kills + " defeated"
+    : "Paused · Solo map test";
+  menu.showModal();
+  audio?.visibility(true);
+  ctx?.suspend();
+}
+menu.oncancel = (e) => {
+  if ($("resume").hidden) e.preventDefault();
+};
+menu.onclose = () => {
+  ctx?.resume();
+  audio?.visibility(false);
+};
+$("resume").onclick = () => menu.close();
+$("menu").onclick = pause;
+$("auto").onclick = () => {
+  auto = !auto;
+};
+$("sound").onclick = () => {
+  muted = !muted;
+  audio?.refresh();
+  $("sound").textContent = muted ? "Muted" : "Sound";
+};
+$("speed").onclick = () => pace(3 - speed);
+$("zoom").onclick = () => focus(zoom === 1 ? 2.2 : 1);
+// Use a stationary touch target. A button attached to the retreating
+// Collector can move out from under a finger between press and release.
+$("go").onclick = () => (s.collector?.loot ? interact() : ready());
+$("skill").onclick = () => action("burst");
+$("dash").onclick = () => action("dash");
+const form = document.querySelector("form");
+heroes.forEach((h, i) =>
+  form.elements.hero.add(new Option(h.name, i, false, i === player.hero)),
+);
+form.elements.map.value = id;
+form.elements.map.onchange = () => {
+  const { names, waves = [1, 4, 6] } = boards[form.elements.map.value];
+  form.elements.wave.replaceChildren(
+    ...waves.map(
+      (w, i) => new Option("Wave " + w + " · " + (names[i] ?? names.at(-1)), w),
+    ),
+  );
+};
+form.elements.map.onchange();
+form.elements.wave.value = String(s.wave);
+$("rack").innerHTML = hero.kit
+  .map(
+    (k, i) =>
+      `<button data-type="${k}" title="${towers[k].desc}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<span>● ${towers[k].price}</span></button>`,
+  )
+  .join("");
+$("rack").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (b) build(+b.dataset.type);
+};
+$("inspect").onclick = (e) => {
+  const b = e.target.closest("button");
+  const op = b?.dataset.op;
+  if (op === "cancel") return clear();
+  if (!b || !selected) return;
+  if (op === "move") return build(selected.type, selected);
+  if (
+    action(op, { id: selected.id, branch: +b.dataset.branch || undefined }) &&
+    op === "sell"
+  )
+    clear();
+};
+$("reserve").onclick = (e) => {
+  const b = s.hand.find(
+    (t) => t.id === +e.target.closest("button")?.dataset.id,
+  );
+  if (b) build(b.type, b);
+};
+$("operate").onclick = () => interact(true);
+function interact(tap = false, target) {
+  if (coastal) {
+    const aim =
+      target ??
+      (tap && (id === "palace" || id === "fair")
+        ? player
+        : tap
+          ? (s.enemies.find((e) => e.type === 3) ??
+            s.enemies
+              .slice()
+              .sort((a, b) => distance(a, player) - distance(b, player))[0])
+          : point);
+    const error = useCoast(s, aim);
+    if (error) return show(error);
+    sound(
+      id === "hill" || id === "fair"
+        ? "board-toll"
+        : id === "yard"
+          ? "board-strain"
+          : "board-snap",
+    );
+    effects();
+    return;
+  }
+  if (paired) {
+    const reason = twin ? rideRope(s, player) : cutScreen(s, player);
+    if (reason) return show(reason);
+    walkTo = null;
+    sound(twin ? "board-strain" : "board-snap");
+    effects();
+    return;
+  }
+  if (market) {
+    const error = intercept(s, player);
+    if (error) return show(error);
+    sound("board-snap");
+    show("Tower recovered · Place it from Rescued");
+    effects();
+    return;
+  }
+  const reason = pond
+    ? operatePond(s, player)
+    : kiln
+      ? stoke(s, player)
+      : cutRope(s, player);
+  if (reason) show(reason);
+  else {
+    show(
+      pond
+        ? s.wave <= 3
+          ? "Sails armed · 12s from the first strike"
+          : "Church braced · C delayed 8s"
+        : kiln
+          ? "East kiln lit · +30% fire rate"
+          : "Rope cut · one skiff held for 8s",
+    );
+    sound("bell");
+  }
+}
+$("places").onclick = (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (id === "pans") {
+    const error = switchDike(s, +b.textContent - 1);
+    if (error) show(error);
+    else sound("board-snap");
+  } else if (id === "palace")
+    interact(false, { x: b.textContent === "Seal W" ? -1 : 1, z: 0 });
+  else if (id === "fair") {
+    const [x, z] = board.book.stages[1].paths.find(
+      (v) => v.gate === b.textContent,
+    ).path[0];
+    interact(false, { x, z });
+  } else interact();
+};
+window.addEventListener("keydown", (e) => {
+  if (menu.open || e.ctrlKey || e.altKey || e.metaKey) return;
+  const k = e.key.toLowerCase();
+  if (k === " ") e.preventDefault();
+  if (e.repeat) return;
+  keys.add(k);
+  if (k === "escape") clear();
+  else if (k === "g") ready();
+  else if (k === "e") interact();
+  else if (k === "q") action("burst");
+  else if (k === " ") action("dash");
+  else if (k === "shift") auto = !auto;
+  else if (k === "p") pause();
+  else if (k === "f") view.follow();
+  else if (/^[1-5]$/.test(k)) build(hero.kit[Number(k) - 1]);
+});
+window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener("blur", () => {
+  keys.clear();
+  fire = false;
+  drag = null;
+  walkTo = null;
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && !menu.open) pause();
+});
+canvas.oncontextmenu = (e) => e.preventDefault();
+canvas.onwheel = (e) => {
+  e.preventDefault();
+  focus(zoom + (e.deltaY < 0 ? 0.35 : -0.35));
+};
+const pick = (e) => view.pick(e.clientX, e.clientY);
+canvas.onpointerdown = (e) => {
+  if (drag || e.button === 2) return clear();
+  canvas.setPointerCapture(e.pointerId);
+  const anchor = (point = pick(e));
+  const near = s.builds.find(
+    (b) =>
+      distance(b, anchor) <
+      Math.max(1.25, (view.frame().halfWidth * 22) / innerWidth),
+  );
+  drag = {
+    anchor,
+    x: e.clientX,
+    y: e.clientY,
+    frame: view.frame(),
+    pan: e.button === 1,
+  };
+  if (drag.pan || choice >= 0) return;
+  if (
+    id === "light" &&
+    s.enemies.some((e) => e.type === 3 && distance(e, point) < 5)
+  ) {
+    interact();
+    drag = null;
+    return;
+  }
+  selected = near || null;
+  if (!selected) {
+    if (e.pointerType === "touch") walkTo = anchor;
+    else fire = true;
+  }
+};
+canvas.onpointermove = (e) => {
+  point = pick(e);
+  if (!drag) return;
+  if (drag.pan) {
+    const at = dragPosition(
+      drag.frame,
+      e.clientX - drag.x,
+      e.clientY - drag.y,
+      innerWidth,
+      innerHeight,
+    );
+    view.pan(at.x, at.z);
+    return;
+  }
+  if (
+    selected &&
+    (s.scrambleUntil || (market && canBait(s))) &&
+    distance(point, drag.anchor) > 1.6
+  ) {
+    moving = selected;
+    choice = moving.type;
+    selected = null;
+    drag.carry = true;
+    heading = moving.heading;
+  }
+  if (drag.carry) return;
+  if (distance(point, drag.anchor) > 0.65) {
+    drag.turned = true;
+    heading = Math.atan2(point.x - drag.anchor.x, point.z - drag.anchor.z);
+  }
+  if (choice >= 0) point = drag.anchor;
+};
+canvas.onpointercancel = () => {
+  drag = null;
+  fire = false;
+};
+canvas.onpointerup = (e) => {
+  fire = false;
+  if (!drag) return;
+  const { turned, pan } = drag,
+    anchor = drag.carry ? pick(e) : drag.anchor;
+  drag = null;
+  if (pan || e.button !== 0) return;
+  if (choice < 0) {
+    if (selected && turned && directional(selected.type))
+      action("rotate", { id: selected.id, heading });
+    return;
+  }
+  const target = {
+    x: anchor.x,
+    z: anchor.z,
+    heading,
+    type: choice,
+    id: moving?.id,
+  };
+  if (moving && s.hand.includes(moving)) {
+    const why = returnTower(s, player, moving, target, heading);
+    if (why) return show(why);
+  } else if (!action(moving ? "move" : "place", target)) return;
+  sound("click");
+  clear();
+};
+function step() {
+  const previous = s.map,
+    phase = s.phase;
+  let x = +keys.has("d") - keys.has("a"),
+    z = +keys.has("s") - keys.has("w");
+  if (x || z || (walkTo && distance(player, walkTo) < 0.35)) walkTo = null;
+  if (walkTo) {
+    x = walkTo.x - player.x;
+    z = walkTo.z - player.z;
+  }
+  tick(
+    s,
+    {
+      1: {
+        x,
+        z,
+        fire: fire || (auto && s.phase === "Battle"),
+        auto: !fire,
+        ax: point.x,
+        az: point.z,
+      },
+    },
+    0.05,
+  );
+  effects();
+  if (s.phase === "Battle" && changing(s)) {
+    const tick = Math.round(s.time * 20);
+    if (coastal) {
+      const m = maps[s.map],
+        time = boardClock(s, m);
+      for (const [at, kind] of board.book.beats)
+        if (at > m.stage * 8 && Math.round(time * 20) === Math.round(at * 20))
+          sound("board-" + kind);
+    } else if (twin) {
+      if (s.wave === 4 && [27, 60].includes(tick)) sound("board-crack");
+      if (s.wave === 4 && tick === 90) sound("board-break");
+      if (s.wave === 6 && tick === 50) sound("board-surge");
+    } else if (dye) {
+      if (tick === 9) sound("board-spark");
+      if ([80, 160, 240, 320].includes(tick)) sound("board-fire");
+    } else if (market) {
+      if (tick === 20 * lockAt) sound("board-toll");
+      if (tick === 20 * runAt) sound("board-strain");
+      if (tick === 136 || tick === 148) sound("board-crack");
+    } else if (pond) {
+      if (s.wave === 4) {
+        if (tick === 32) sound("board-groan");
+        if (tick === 60 || tick === 76) sound("board-crack");
+        if (tick === Math.round(rupture * 20)) sound("board-breach");
+        if (tick === Math.round(impact * 20)) sound("board-bridge");
+        if (tick === 134) sound("board-wash");
+      } else if (tick === 110) sound("board-toll");
+    } else if (kiln) {
+      if (tick === 104) sound(s.wave === 4 ? "board-pressure" : "board-quench");
+    } else {
+      if (s.wave === 6 && tick === 40) sound("board-strain");
+      if (s.wave === 6 && tick === 70) sound("board-snap");
+      if (tick === 104) sound("board-surge");
+    }
+  }
+  if (s.map !== previous) {
+    if (pond && s.wave === 6) sound("board-toll");
+    if (paired || coastal) sound("board-toll");
+    else if (market) sound("board-break");
+    else if (!pond)
+      sound(
+        kiln
+          ? s.wave === 4
+            ? "board-burst"
+            : "board-cool"
+          : s.wave === 4
+            ? "board-break"
+            : "board-ground",
+      );
+    sound("wave");
+    if (selected && s.hand.includes(selected)) clear();
+
+    walkTo = drag = null;
+    pace(1);
+  }
+  if (phase !== s.phase) {
+    pace(1);
+    clear();
+    if (s.phase === "Build") sound("reward");
+    else pause();
+  }
+  if (selected && !s.builds.includes(selected)) clear();
+  if (
+    moving &&
+    !s.hand.includes(moving) &&
+    (!s.builds.includes(moving) ||
+      (s.phase === "Battle" && !s.scrambleUntil && !(market && canBait(s))))
+  )
+    clear();
+}
+const cache = {};
+function html(id, content) {
+  if (cache[id] !== content) {
+    $(id).innerHTML = content;
+    cache[id] = content;
+  }
+  $(id).hidden = !content;
+}
+function labels(map) {
+  const f = view.frame();
+  const labels = [];
+  const add = (text, x, z, kind = "", button = false) => {
+    const a = 50 + (50 * (x - f.x)) / f.halfWidth,
+      b = 50 + (50 * (z - f.z)) / f.halfDepth;
+    if (a < 5 || a > 95 || b < 9 || b > 91) return;
+    const tag = button ? "button" : "span";
+    labels.push(
+      `<${tag} class="${kind}" style="left:${a.toFixed(2)}%;top:${b.toFixed(2)}%">${text}</${tag}>`,
+    );
+  };
+  const build = s.phase === "Build",
+    warn = changing(s);
+  if (coastal) {
+    if (id === "fair") {
+      const dark = blackout(s);
+      $("game").classList.toggle(
+        "flicker",
+        s.wave === 4 &&
+          s.phase === "Battle" &&
+          ((s.time >= 0.4 && s.time < 0.64) ||
+            (s.time >= 1.2 && s.time < 1.45)),
+      );
+      const line = (path) =>
+        path
+          .map(([x, z]) =>
+            [
+              50 + (50 * (x - f.x)) / f.halfWidth,
+              50 + (50 * (z - f.z)) / f.halfDepth,
+            ].join(","),
+          )
+          .join(" ");
+      const routes =
+        dark && s.lantern
+          ? board.book.stages[1].paths.filter(
+              (v) => v.gate === s.lantern || (!v.gate && s.lantern === "A"),
+            )
+          : [];
+      html(
+        "nightfall",
+        dark
+          ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${routes.map((v) => `<polyline points="${line(v.path)}"/>`).join("")}</svg>`
+          : "",
+      );
+    }
+    coastLabels(s, map, add, choice >= 0);
+    return html("places", labels.join(""));
+  }
+  if (paired) {
+    if (build || warn || s.scrambleUntil)
+      for (const [
+        i,
+        {
+          start: [x, z],
+        },
+      ] of map.entrances.slice(0, 3).entries())
+        add((twin ? ["W", "E", "N"] : ["A", "B", "C"])[i], x * 0.91, z * 0.83);
+    for (const [i, site] of map.sites.entries()) {
+      const { x, z } = site.point;
+      if (build || s[site.key] < 1000)
+        add(
+          (twin ? ["West", "East"] : ["North", "South"])[i] +
+            " · " +
+            Math.ceil(s[site.key]),
+          x,
+          z + 5.2,
+          i ? "new" : "",
+        );
+    }
+    if (twin && choice < 0 && !player.ride) {
+      for (const post of ropes)
+        if (Math.sign(player.x) === Math.sign(post.x)) {
+          const near = distance(player, post) < 6.5;
+          if (near || build)
+            add(near ? "Ride [E]" : "Rope", post.x, post.z + 4, "new", near);
+        }
+    }
+    if (dye && choice < 0 && s.cutWave !== s.wave) {
+      const rack = nextScreen(s, player);
+      if (rack) add("Cut [E]", rack.x, rack.z - 6, "new", true);
+    }
+    return html("places", labels.join(""));
+  }
+  if (market) {
+    if (build || warn || s.scrambleUntil) {
+      for (const [i, [[x, z]]] of map.paths.entries()) {
+        if (i >= 4 + map.stage + Number(warn)) break;
+        add(gates[i], x * 0.94, z * 0.95, i >= 4 ? "new" : "");
+      }
+    }
+    return html("places", labels.join(""));
+  }
+  if (pond) {
+    if (build || warn || s.scrambleUntil) {
+      add("A · West", -54, -24);
+      add("B · Forest", -13, innerHeight < 540 ? -27 : -34);
+      if (build && !map.stage) add("Island +4", -8, -5);
+      if (map.stage) add("A · Crossing", -17, -14, "new");
+      if (map.stage === 1) add("Drowned church", 5, 16, "new");
+      if (map.stage === 0 && (build || s.time < 3))
+        add("Old dam", 39, 13, "new");
+    }
+    if (s.wave <= 3) {
+      if (sailsOn(s))
+        add(
+          "Swatting · " + seconds(s.sailEnd - s.time) + "s",
+          winch.x,
+          winch.z - 6,
+          "new",
+        );
+      else if (s.sailWave === s.wave && !s.sailEnd)
+        add("Sails armed", winch.x, winch.z - 6, "new");
+      else if (s.sailWave !== s.wave)
+        add("Turn sails [E]", winch.x, winch.z - 6, "", true);
+    }
+    if (map.stage === 2) {
+      if (shut(s))
+        add("Braced · " + seconds(s.doorEnd - s.time) + "s", door.x, 17, "new");
+      else if (s.doorWave !== s.wave)
+        add("C · Brace [E]", door.x, 17, "", true);
+    }
+    return html("places", labels.join(""));
+  }
+  if (kiln) {
+    if (build || warn || s.scrambleUntil) {
+      add("A · Clay", -50, -32);
+      add("B · Fuel", -50, 2);
+      add("C · Bricks", 1, 31);
+      if (map.stage === 0 && s.time < 5) add("Cracked · +55%", -11, -1, "new");
+      if (map.stage === 1) add("B + C · Merged", 21, 25, "new");
+      if (map.stage === 2) add("B · 45% faster", 11, 1, "new");
+      if (build && choice < 0 && !selected) {
+        add("Fire rate +30%", -26, -21);
+        add("Terrace +2", 42, -8);
+      }
+    }
+    if (!s.stoked) add("Stoke [E]", stoker.x, stoker.z + 3, "", true);
+    return html("places", labels.join(""));
+  }
+  if (build || warn || s.scrambleUntil) {
+    add("A · West pier", -43, -10);
+    if (!map.stage && (build || !warn)) add("Eel marsh", -18, -27);
+    if (map.stage === 1) add("New landing", 17, -29, "new");
+    if (warn && map.stage === 0 && s.time < 5)
+      add("Future shore", -22, -16, "new");
+    if (warn && map.stage === 1) add("Ferry approach", 9, 25, "new");
+    if (map.stage === 2) add("C · Ferry", 5, 24, "new");
+    add(
+      map.stage === 2 ? "B · South pier" : "Empty landing",
+      map.stage === 2 ? 46 : 37,
+      map.stage === 2 ? 29 : 27,
+      map.stage === 2 ? "new" : "",
+    );
+    if (build && choice < 0 && !selected)
+      add("Orchard Hill  +" + map.hillBonus, 0, -6);
+  }
+  if ([4, 5].includes(s.wave) && !build && s.cutWave !== s.wave)
+    add("Cut rope [E]", mooring.x, mooring.z + 3, "", true);
+  html("places", labels.join(""));
+}
+const seconds = (t) => Math.max(0, Math.ceil(t - 1e-7));
+function countryNotice(map, build, free) {
+  const q = twin && fork(s);
+  if (q && q.delay <= 8)
+    return (
+      "North → " +
+      (q.route === 2 ? "West" : "East") +
+      " · " +
+      seconds(q.delay) +
+      "s<small>Ride to redirect" +
+      (free ? " · " + seconds(s.scrambleUntil - s.time) + "s free moves" : "") +
+      "</small>"
+    );
+
+  if (free)
+    return (
+      map.name +
+      " · " +
+      seconds(s.scrambleUntil - s.time) +
+      "s free moves<small>" +
+      (dye
+        ? "The cloth is gone · Long shots open"
+        : map.stage === 1
+          ? "The north road is shorter"
+          : "Rafts arrive · Breaches can cross over") +
+      "</small>"
+    );
+  if (changing(s))
+    return (
+      (dye
+        ? "The cloth burns"
+        : s.wave === 4
+          ? "Cliff collapse"
+          : "The stream floods") +
+      "<small>" +
+      (build ? "After the start · " : "") +
+      seconds(map.changeTime - (build ? 0 : s.time)) +
+      "s to change · 12s free moves</small>"
+    );
+  if (build)
+    return twin
+      ? (map.stage === 2
+          ? "A leak can cross to the other crystal"
+          : "Guard both crystals") +
+          "<small>North goes opposite you · Ride at a gold post [E]</small>"
+      : map.stage
+        ? "Long shots open · Protect both yards"
+        : "Cloth hides enemies · Scout within 9<small>Cut one rack per wave [E] · Fire on wave 5</small>";
+  if (twin) {
+    if (s.forkUntil > s.time)
+      return "North committed → " + (s.forkTarget === 2 ? "West" : "East");
+  }
+  return "";
+}
+function marketNotice(map, build, free) {
+  const m = s.collector;
+  if (changing(s)) {
+    const a = m || mark(s),
+      b = s.builds.find((b) => b.id === a.id);
+    const label = b
+      ? towers[b.type].short + " · " + b.spent + " gold"
+      : "Crystal road";
+    if (m)
+      return (
+        "Charge locked · " +
+        label +
+        "<small>Catch him inside the gold ring</small>"
+      );
+    return (
+      "Rent Collector → " +
+      label +
+      "<small>" +
+      (build
+        ? "Move or sell to steer him"
+        : "Move or sell · " + seconds(lockAt - s.time) + "s to lock") +
+      " · Highest spend first</small>"
+    );
+  }
+  if (free) {
+    const remaining = seconds(s.scrambleUntil - s.time);
+    return (
+      (m?.loot
+        ? "Chase him · E inside the ring"
+        : m?.caught && s.hand.length
+          ? "Tower recovered · Redeploy from Rescued"
+          : "New street from " + gates[3 + map.stage]) +
+      "<small>" +
+      remaining +
+      "s free moves" +
+      (s.repaired ? " · Crystal +" + s.repaired : "") +
+      "</small>"
+    );
+  }
+  if (s.held) return towers[s.held.type].short + " returns after this wave";
+  if (!build) return "";
+  return [
+    "",
+    "Four streets · Gold roofs give +4 reach",
+    "Watch for runners from opposite streets",
+    "Next wave · He targets your most expensive tower",
+    "",
+    "Next wave · Steer the second charge",
+    "",
+    "Armored columns and demolition crews",
+    "Closing bell · Guard both breaches",
+  ][s.wave];
+}
+function hud() {
+  const map = s.board ?? maps[s.map],
+    build = s.phase === "Build",
+    free = s.scrambleUntil > s.time;
+  const canMove = free || build || (market && canBait(s));
+  html("stage", market ? waveNames[s.wave - 1] : stageNames[map.stage]);
+  html("wave", `${s.phase} · ${s.wave} / 8`);
+  html(
+    "economy",
+    `${crystal}${coastal ? map.sites.map((v) => `<div style="color:${v.color}">${s[v.key] || "–"}<small>№ ${v.number}</small></div>`).join("") : `<div>${Math.ceil(s.hp)}${paired ? "" : " / 1000"}<small>${twin ? "West" : dye ? "North" : "Crystal"}</small></div>${paired ? `<div style="color:#ffbce5">${Math.ceil(s.spire)}<small>${twin ? "East" : "South"}</small></div>` : ""}`}<div><strong>${s.gold}</strong><small>Gold</small></div><div>${s.builds.length + s.hand.length + Number(!!(s.collector?.loot || s.held))} / ${map.capacity}<small>Slots</small></div>`,
+  );
+  const tip = pond
+    ? map.stage === 1
+      ? "Move defenses onto the lakebed"
+      : "C is inside · Brace the church doors"
+    : kiln
+      ? map.stage === 1
+        ? s.time < changeAt + flowSeconds
+          ? "Slag advancing · Drag towers south"
+          : "Defend B and C together"
+        : "Build on glass · Intercept B early"
+      : map.stage === 1
+        ? "Drag towers to the new landing"
+        : "Drag towers to cover A, B and C";
+  const what = pond
+    ? map.stage === 1
+      ? "The bell tolls · C opens inside the lake"
+      : s.time >= impact
+        ? "Bridge gone · Lake draining"
+        : s.time >= rupture
+          ? "Dam burst · Bridge in danger"
+          : s.time > 2
+            ? "Timbers splitting · Watch the bridge"
+            : "Dam failing · A will cross the lake"
+    : kiln
+      ? map.stage === 0
+        ? "Great Kiln rupturing · B joins C"
+        : "Slag cooling · B takes the fast road"
+      : map.stage === 0
+        ? s.time > 4
+          ? "High water · Marsh road closing"
+          : "Marsh road closing · Boats arrive north"
+        : s.time >= 3.5
+          ? "Ferry loose · Watch the south bank"
+          : s.time >= 2
+            ? "Mooring under strain · South pier opens"
+            : "Ferry grounding · South pier opens";
+  const opening = pond && s.wave === 4 ? "to lakebed" : "to change";
+  html(
+    "warning",
+    coastal
+      ? coastNotice(s, map)
+      : paired
+        ? countryNotice(map, build, free)
+        : market
+          ? marketNotice(map, build, free)
+          : free
+            ? `${stageNames[map.stage]} · Free moves for ${seconds(s.scrambleUntil - s.time)}s<small>${tip}${s.repaired ? " · Crystal +" + s.repaired : ""}</small>`
+            : changing(s)
+              ? what +
+                `<small>${build ? "8s after wave start" : seconds(changeAt - s.time) + "s " + opening} · 12s of free moves</small>`
+              : build && [1, 2, 3, 5].includes(s.wave)
+                ? pond
+                  ? [
+                      "",
+                      "Pink flight paths · Turn the sails near the mill",
+                      "The dam is leaking · Watch the old bridge",
+                      "Next wave · The dam will break",
+                      "",
+                      "Next wave · The church doors open",
+                    ][s.wave]
+                  : kiln
+                    ? [
+                        "",
+                        "Build in the glow for faster attacks",
+                        "The Great Kiln is cracking",
+                        "Next wave · Escape the slag",
+                        "",
+                        "Next wave · B crosses the glass",
+                      ][s.wave]
+                    : [
+                        "",
+                        "Two roads meet at the fish arch",
+                        "The river is rising near Eel Marsh",
+                        "Next wave · The marsh road floods",
+                        "",
+                        "Next wave · The ferry runs aground",
+                      ][s.wave]
+                : "",
+  );
+  $("warning").classList.toggle("scramble", free);
+  html(
+    "portrait",
+    `<img src="carved-hero-${player.hero}.webp" alt=""><div>${hero.name} · ${player.dead ? seconds(player.dead) + "s" : Math.ceil(player.hp) + " HP"}<small>${Math.floor(player.mana)} mana</small></div>`,
+  );
+  html(
+    "skill",
+    hero.skill +
+      (player.skill > 0 ? " " + seconds(player.skill) + "s" : " [Q]"),
+  );
+  $("skill").disabled = player.skill > 0 || build;
+  $("dash").disabled = player.dash > 0;
+  html(
+    "dash",
+    "Dash " + (player.dash > 0 ? seconds(player.dash) + "s" : "[Space]"),
+  );
+  html("auto", "Auto " + (auto ? "on" : "off") + " [Shift]");
+  $("auto").classList.toggle("active", auto);
+  if (coastal) html("operate", coastAction(s, map));
+  $("go").disabled = !build && !s.collector?.loot;
+  $("speed").disabled = build || free || changing(s);
+  html(
+    "go",
+    build
+      ? `Start wave ${s.wave} [G]`
+      : s.collector?.loot
+        ? "Knock loose [E]"
+        : `${s.left + s.enemies.length} remaining`,
+  );
+  for (const el of $("rack").children)
+    el.classList.toggle("active", +el.dataset.type === choice);
+  html(
+    "reserve",
+    s.hand.length
+      ? "Rescued" +
+          s.hand
+            .map(
+              (b) =>
+                `<button data-id="${b.id}">${towers[b.type].short} L${b.level}</button>`,
+            )
+            .join("")
+      : "",
+  );
+  const b = selected;
+  let info = "";
+  const blocked = choice >= 0 && placementBlock(s, point, moving?.id);
+  if (b) {
+    const buttons =
+      b.level === 2
+        ? towerPaths(b.type)
+            .map(
+              ({ name, text }, i) =>
+                `<button data-op="upgrade" data-branch="${i + 1}" title="${text}">${name} ${upgrade(b)}</button>`,
+            )
+            .join("")
+        : b.level < 5
+          ? `<button data-op="upgrade">Upgrade ${upgrade(b)}</button>`
+          : "";
+    info = `<div>${towers[b.type].short} · L${b.level}<small>${Math.ceil(b.hp)} / ${b.max} HP${market ? " · " + b.spent + " gold" : ""}</small></div>${canMove ? '<button data-op="move">Move free</button>' : ""}${buttons}${repair(b) > 0 ? '<button data-op="repair">Repair ' + repair(b) + "</button>" : ""}${build || (market && canBait(s)) ? '<button data-op="sell">Sell</button>' : ""}`;
+  } else if (choice >= 0) {
+    info =
+      (moving ? "Move " : "") +
+      towers[choice].short +
+      " · " +
+      (blocked ||
+        (directional(choice) ? "Open · drag to aim" : "Open · place here"));
+    const bonus = heightBonus(map, { type: choice, ...point });
+    if (!blocked && bonus) info += " · +" + bonus + " reach";
+  }
+  if (kiln && info && !blocked) {
+    const rate = map.fireRate(s, b ?? point);
+    if (rate > 1) info += " · +" + Math.round(100 * (rate - 1)) + "% fire rate";
+  }
+  html(
+    "inspect",
+    info
+      ? info + '<button data-op="cancel" aria-label="Cancel">×</button>'
+      : "",
+  );
+  labels(map);
+}
+let last = performance.now(),
+  acc = 0;
+function frame(now) {
+  if (!menu.open) {
+    acc += Math.min(0.25, (now - last) / 1000) * speed;
+    while (acc >= 0.05 && !menu.open) {
+      step();
+      acc -= 0.05;
+    }
+    view.draw(s, 1, choice, point, selected, false, heading, moving?.id);
+    hud();
+  }
+  last = now;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);

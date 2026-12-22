@@ -97,13 +97,16 @@ test("Flasks cycle acid, oil and fire. Coatings and cooldowns reach peers", (t) 
 test("Every new defense fires, breaks a plate and survives checkpoint restoration", () => {
   for (const hero of [4, 5])
     for (const type of heroes[hero].kit) {
-      if (type === 3) continue;
       const { s, p, e } = encounter(hero);
       s.phase = "Build";
-      assert.equal(act(s, p, { op: "place", type, x: 0, z: 0 }), undefined);
+      assert.equal(
+        act(s, p, { op: "place", type, x: 0, z: 0, heading: Math.PI / 2 }),
+        undefined,
+      );
       const b = s.builds[0];
       s.phase = "Battle";
       b.hp -= 50;
+      if (type === 25) s.enemies.push({ ...e, id: 500, hp: 0 });
       e.plated = true;
       for (let n = 0; n < 9; n++) tick(s, {}, 0.05);
       assert.ok(b.damage > 0, "type " + type);

@@ -275,17 +275,17 @@ export function simulate(
     const opening =
       map === 7
         ? [
-            [18, 5, 5],
-            [-16, 10, 4],
+            [18, 5, 4],
+            [-16, 10, 3],
           ]
         : map === 6
           ? [
-              [0, 8, 5],
-              [0, 12, 4],
+              [0, 8, 4],
+              [0, 12, 3],
             ]
           : [
-              [2, 3, 5],
-              [0, 0, 4],
+              [2, 3, 4],
+              [0, 0, 3],
             ];
     const plan = (
       layout ?? (newOpening ? [...opening, ...usual] : usual)

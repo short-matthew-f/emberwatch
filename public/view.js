@@ -1,3 +1,18 @@
+import { woodcuts } from "./woodcuts.js";
+import { carvings } from "./figures.js";
+import { toyShop } from "./toy-shop.js";
+import { miniatures, windHammer } from "./carved.js";
+import {
+  directional,
+  inArc,
+  partner,
+  onBeam,
+  arcReach,
+  arcCos,
+  summons,
+  rallyRange,
+  impactDelay,
+} from "./emplacements.js";
 import { worksView } from "./works-view.js";
 import { makeDiversion } from "./diversion-view.js";
 import {
@@ -14,7 +29,15 @@ import {
   separateLevels,
 } from "./elevation.js";
 import { attackPlan, pose, health } from "./contact.js";
-import { walk, fall, strike, recoil, enemyPose } from "./motion.js";
+import {
+  walk,
+  fall,
+  strike,
+  recoil,
+  enemyPose,
+  ramPose,
+  bracePose,
+} from "./motion.js";
 import {
   coast,
   inland,
@@ -61,10 +84,9 @@ import { graphicsBudget } from "./graphics.js";
 import { batchActors } from "./instances.js";
 import { batchScenery, sceneryCache } from "./scenery.js";
 import { cameraFrame, clampCamera, followTarget } from "./camera.js";
-import { maps, heroes } from "./campaign.js";
+import { battlefields as maps, heroes } from "./campaign.js";
 import {
   huntTarget,
-  BALLISTA_CONE_COS,
   CATAPULT_MIN_RANGE,
   dummy,
   dashLength,
@@ -81,8 +103,9 @@ import {
   towers,
 } from "./game.js";
 export const colors = [0xe63625, 0x22c3e5, 0x94d43d, 0xd678fc];
-export function createView(root, mapId = 0, sound = () => {}) {
-  const biome = maps[mapId],
+export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
+  let biome = maps[boardId];
+  const mapId = biome.theme ?? boardId,
     paths = biome.paths,
     { halfX: W, halfZ: D, ward, core } = biome,
     wide = !!biome.jumps,
@@ -144,6 +167,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
       top: frame.halfHeight,
       bottom: -frame.halfHeight,
     });
+    // The orthographic eye is 65 units from board center. Tall overviews
+    // show tabletop past that plane in both directions. Extend the clipping
+    // range without moving the eye or changing the picking transform.
+    if (buildBoard) {
+      const depth = frame.halfDepth * 0.6 + 12;
+      camera.near = Math.min(0.1, 65 - depth);
+      camera.far = Math.max(180, 65 + depth);
+    }
     camera.updateProjectionMatrix();
     positionCamera();
     // Cap GPU work and render target memory on high-DPI and 4K displays.
@@ -269,8 +300,78 @@ export function createView(root, mapId = 0, sound = () => {}) {
     wood = 0x87442d,
     iron = 0x34344c;
   const world = group(scene);
+  // All boards use the same turned edges and clear road inlay. Leave the
+  // architectural landmarks, crossings and sightline blockers region-specific.
+  const [felt, road, stain, roofPaint, finial] = [
+    [0x738245, 0xefaf67, 0x713821, 0x1a5850, 0xb92f1f],
+    [0x524662, 0xc09376, 0x452434, 0x402651, 0xb580ed],
+    [0x9bbccc, 0x53739a, 0x433642, 0x224d73, 0xd5f4ff],
+    [0x337b76, 0xd8b994, 0x502e23, 0x11666c, 0xffa64d],
+    [0x768e9f, 0xf2d498, 0x614433, 0x344f91, 0xffb83e],
+    [0x573342, 0xd67c50, 0x361929, 0x432237, 0xea4c1f],
+    [0x929447, 0xeeac60, 0x6f371e, 0x954327, 0xedd24a],
+    [0x464972, 0xbcaadd, 0x2b1d3d, 0x322469, 0x65d9e9],
+  ][mapId];
+  root.classList.add("carved");
+  const grain = (m, kind = "wood") => {
+    m.userData.finish = kind;
+    return m;
+  };
+  const walnut = 0x713821,
+    maple = 0xe3a457,
+    lacquer = 0x15504d;
+  const leaf = (g, x, y, z) => {
+    for (const a of [-0.72, 0, 0.72]) {
+      const bud = mesh(
+        g,
+        gem,
+        maple,
+        x + Math.sin(a) * 0.163,
+        y + Math.cos(a) * 0.163,
+        z,
+        0.136,
+        0.38,
+        0.078,
+      );
+      bud.rotation.z = -a;
+    }
+  };
+  const toys = miniatures(shapes, materials);
   function pine(x, y, z, h) {
     let g = group(world, x, y, z);
+    if (mapId === 0) {
+      const c = choose([0x10463e, 0x20564b, 0xac3d1b, 0x183f3e, 0x9a431e]);
+      cyl(g, walnut, 0, h * 0.19, 0, 0.22 * h, 0.38 * h, 1, 10);
+      cyl(g, 0xa4552c, 0, h * 0.07, 0, 0.34 * h, 0.12 * h, 0.85, 10);
+      for (let i = 0; i < 3; i++) {
+        const w = h * (0.62 - 0.089 * i);
+        cyl(
+          g,
+          palette(c, 0.64),
+          0,
+          h * (0.245 + 0.204 * i),
+          0,
+          w,
+          0.059 * h,
+          1.04,
+          12,
+        );
+        grain(
+          cyl(
+            g,
+            palette(c, 1 + i * 0.18),
+            0,
+            h * (0.443 + 0.204 * i),
+            0,
+            w * 1.045,
+            0.35 * h,
+            i === 2 ? 0.05 : 0.29,
+            12,
+          ),
+        );
+      }
+      return;
+    }
     cyl(g, wood, 0, h * 0.24, 0, 0.16 * h, h * 0.5);
     if (mapId === 6) {
       const c = choose([0xc5481f, 0xda6425, 0xda8823, 0x818036]);
@@ -359,1044 +460,1024 @@ export function createView(root, mapId = 0, sound = () => {}) {
         7,
       ).rotation.y = i;
   }
-  box(
-    world,
-    [
-      0x43a3b2, 0x1e1328, 0x86bbda, 0x116590, 0xb6d4f4, 0xa52722, 0x45898a,
-      0x241f4f,
-    ][mapId],
-    0,
-    -5.7,
-    0,
-    wide ? 320 : 160,
-    1,
-    wide ? 320 : 130,
-  );
-  for (let i = 0; i < 650; i++) {
-    let x = (rand() - 0.5) * (W * 2 + 54),
-      z = (rand() - 0.5) * (D * 2 + 48);
-    if (inland(biome, x, z, -2.8)) continue;
-    if ([3, 4, 5, 7].includes(mapId) && rand() < 0.66) continue;
-    let y = -4 + rand() * 3;
-    ball(
-      world,
-      choose([0x486572, 0x416573, 0x40586d]),
-      x,
-      y - 1,
-      z,
-      3 + rand() * 5,
-      6,
-      5,
-    );
-    pine(x, y + 0.3, z, 2 + rand() * 6);
-  }
-  // The top and its stepped basalt skirt follow the same cross-sections
-  // used by player prediction and tower placement.
-  const groundShape = new T.Shape(
-    biome.outline.map(([x, z]) => new T.Vector2(x, -z)),
-  );
-  // Cut the pools out of both the island floor and its cliff skirt.
-  for (const [x, z, a, b] of biome.basins) {
-    const hole = new T.Path();
-    hole.absellipse(x, -z, a, b, 0, Math.PI * 2, false);
-    groundShape.holes.push(hole);
-  }
-  if (biome.trench) {
-    const { x, half, north, south } = biome.trench;
-    groundShape.holes.push(
-      new T.Path(
-        [
-          [x - half, north],
-          [x + half, north],
-          [x + half, south],
-          [x - half, south],
-        ].map(([a, b]) => new T.Vector2(a, -b)),
-      ),
-    );
-  }
-  const slab = new T.ExtrudeGeometry(groundShape, {
-    depth: 1,
-    bevelEnabled: false,
-  });
-  shapes.set("island", slab);
-  mesh(world, slab, biome.base, 0, -0.46, 0, 1, 1, 0.46).rotation.x =
-    -Math.PI / 2;
-  mesh(world, slab, 0x494057, 0, -5.6, 0, 1, 1, 5.1).rotation.x = -Math.PI / 2;
-  const rim = [
-    0x596473, 0x4c3857, 0x6f9fbc, 0x426362, 0xb9a68d, 0x432937, 0x896341,
-    0x34325c,
-  ][mapId];
-  for (const [i, [x, z]] of biome.outline.entries()) {
-    const [u, v] = biome.outline[(i + 1) % biome.outline.length];
-    const steps = Math.ceil(Math.hypot(u - x, v - z));
-    for (let j = 0; j < steps; j++) {
-      const a = x + ((u - x) * j) / steps,
-        b = z + ((v - z) * j) / steps;
-      const gate = paths.some(
-        ([[gx, gz]]) => Math.hypot(gx - a, gz - b) < 2.15,
-      );
-      const h = gate ? 0 : 0.1 + rand() * 0.45;
-      cyl(
-        world,
-        palette(rim, choose([0.67, 0.86, 1, 1.24])),
-        a,
-        -3 + h,
-        b,
-        1.65,
-        6,
-        0.84,
-        6,
-      );
-      if (gate) continue;
-      const keep = mapId === 0 || mapId === 3 || mapId === 5;
-      if (keep) {
-        const post = group(world, a, h, b);
-        post.rotation.y = Math.atan2(z - v, u - x);
-        box(post, stone, 0, 0.15, 0, 1.02, 0.45, 0.9);
-        if (j % 2 === 0) box(post, 0xaaa595, 0, 0.58, 0, 0.87, 0.46, 0.81);
-      } else if (j % 4 === 1 || rand() < 0.12)
-        pine(a, h - 0.4, b, 1.3 + rand() * 2);
-    }
-  }
-  // The same open sightline reads differently in each region. A sunken
-  // lake, a lava vent or an open shaft has a low rim, unlike a tall shelf.
-  for (const [x, z, a, b] of biome.basins) {
-    const lava = mapId === 5,
-      voided = mapId === 7 || mapId === 1;
-    const glow = lava
-      ? "#ffb22e"
-      : voided
-        ? mapId === 1
-          ? "#d078ee"
-          : "#8bdfff"
-        : "#75ede4";
-    const water = lava
-      ? "#f04712"
-      : voided
-        ? mapId === 1
-          ? "#241831"
-          : "#151439"
-        : mapId === 3
-          ? "#096388"
-          : "#268994";
-    const pool = group(world, x, 0, z);
-    const disc = cyl(
-      pool,
-      water,
-      0,
-      voided ? -1.12 : -0.33,
-      0,
-      2 * a + 0.1,
-      0.12,
-      1,
-      24,
-    );
-    disc.scale.z = 2 * b + 0.1;
-    const lip = ring(
-      pool,
-      lava ? "#581f26" : voided ? "#29243e" : "#4a7969",
-      0,
-      0.037,
-      0,
-      a + 0.28,
-      0.14,
-    );
-    lip.scale.y = b + 0.28;
-    const border = ring(pool, glow, 0, 0.055, 0, a, 0.036);
-    border.scale.y = b;
-    for (let j = 0; j < 20; j++) {
-      const theta = (j * Math.PI) / 10,
-        u = Math.cos(theta),
-        v = Math.sin(theta);
-      if (j % 3)
-        ball(
-          pool,
-          choose([rim, palette(rim, 1.28), palette(rim, 0.8)]),
-          u * (a + 0.09),
-          0.08,
-          v * (b + 0.09),
-          0.35 + rand() * 0.73,
-          0.25 + rand() * 0.52,
-          0.62,
-        );
-      const f = 0.24 + rand() * 0.62;
-      box(
-        pool,
-        glow,
-        a * u * f,
-        voided ? -0.87 : -0.24,
-        b * v * f,
-        voided ? 0.1 : 0.24 + rand() * 0.94,
-        0.024,
-        0.073,
-      );
-    }
-    if (mapId === 7 || mapId === 1) {
-      for (const side of [-1, 1]) {
-        const shard = mesh(
-          pool,
-          gem,
-          mapId === 7 ? 0x9a7fff : 0xc777ff,
-          side * a * 0.45,
-          0,
-          side * b * 0.28,
-          0.83,
-          1.6 + rand() * 2.3,
-          0.79,
-        );
-        shard.rotation.z = side * 0.22;
-      }
-    }
-  }
-  for (let i = -W + 1; i < W; i++)
-    for (let j = -D + 1; j < D; j++) {
-      if (!inland(biome, i, j, expansive ? 1.65 : 0.85)) continue;
-      const spacing = wide ? 3 : expansive ? 2 : 1;
-      if (inCut(biome, i, j, spacing * 1.55)) continue;
-      if (i % spacing || j % spacing || inBasin(biome, i, j, spacing * 1.35))
-        continue;
-      let x = i + rand() - 0.5,
-        z = j + rand() - 0.5;
-      cyl(
-        world,
-        palette(biome.base, choose([0.88, 0.95, 1, 1.09, 1.19])),
-        x,
-        0.002 + rand() * 0.008,
-        z,
-        spacing * (1 + rand() * 1.8),
-        0.005,
-        1,
-        7,
-      );
-      if (
-        mapId === 0 &&
-        (Math.hypot(x - core.x, z - core.z) < 3.5 ||
-          (Math.abs(x) < 1.5 && z >= 4))
-      )
-        continue;
-      if (rand() < 0.35) {
-        for (let k = -1; k <= 1; k++)
-          cyl(
-            world,
-            palette(biome.base, choose([0.72, 0.64, 1.33])),
-            x + k * 0.1,
-            0.1,
-            z,
-            0.15,
-            0.19 + rand() * 0.28,
-            0,
-            4,
-          ).rotation.z = -k * 0.38;
-        if (rand() < 0.3)
-          ball(world, choose([0xffc742, 0xffecbc, 0xe66323]), x, 0.29, z, 0.18);
-      }
-    }
-  // Tall, capped rocks and ruined galleries are the only opaque terrain.
-  // The dark footing matches the exact boundary used by targeting.
-  for (const [w, n, e, s] of biome.shelves) {
-    const x = (w + e) / 2,
-      z = (n + s) / 2,
-      a = e - w,
-      b = s - n;
-    const trim = [
-      0xb9b5a0, 0xb08bc9, 0xd2f6ff, 0x93c4ab, 0xf5d69b, 0xee7649, 0xe8ac5e,
-      0xaaa2e4,
-    ][mapId];
-    const mass = group(world, x, 0, z);
-    if (mapId === 6) {
-      // Harvest plots surrounded by timber fences and steep-roofed cottages.
-      box(mass, wood, 0, 0.17, 0, a, 0.34, b);
-      for (let i = -a / 2 + 0.26; i < a / 2; i += 0.55)
-        box(
-          mass,
-          choose([0xecaa42, 0xffce61, 0xe09a2a]),
-          i,
-          0.49,
-          0,
-          0.4,
-          0.61,
-          b - 0.14,
-        );
-      for (const side of [-1, 1]) {
-        box(mass, wood, (side * a) / 2, 0.76, 0, 0.14, 0.15, b);
-        for (let v = -b / 2; v <= b / 2; v += 1.2)
-          box(mass, wood, (side * a) / 2, 0.54, v, 0.18, 1.08, 0.18);
-      }
-      if (a >= 3 && b >= 3 && x !== 26 && x !== -27) {
-        const cottage = group(mass, 0, 0.65, 0);
-        box(cottage, cream, 0, 0.78, 0, 2.46, 1.68, 1.97);
-        for (const side of [-1, 1]) {
-          box(
-            cottage,
-            side === 1 ? 0xa03622 : 0xc85c34,
-            side * 0.7,
-            2,
-            0,
-            1.91,
-            0.24,
-            2.44,
-          ).rotation.z = -side * 0.68;
-          box(cottage, "#ffad46", side * 0.76, 0.97, 1, 0.35, 0.45, 0.1);
-        }
-        box(cottage, wood, 0, 0.56, 1, 0.61, 1.23, 0.09);
-        box(cottage, stone, 0.88, 2, 0.36, 0.43, 1.36, 0.49);
-      }
-      continue;
-    }
-    if (mapId === 1 || mapId === 5 || mapId === 7) {
-      const ice = mapId === 7;
-      box(mass, rim, 0, 0.36, 0, a, 0.72, b);
-      for (let i = 0; i < Math.ceil(a); i += 1.45)
-        for (let j = 0; j < Math.ceil(b); j += 1.45) {
-          const h = 1 + rand() * 1.2;
-          const u = Math.min(a - 0.5, i + 0.65) - a / 2,
-            v = Math.min(b - 0.5, j + 0.65) - b / 2;
-          const basalt = cyl(
-            mass,
-            palette(rim, 0.92 + rand() * 0.7),
-            u,
-            h / 2,
-            v,
-            1.74,
-            h,
-            0.91,
-            6,
-          );
-          basalt.rotation.y = 0.44;
-          if (rand() < 0.4)
-            mesh(mass, gem, trim, u, h + 0.14, v, 0.57, 0.77, 0.57);
-        }
-      if (ice) {
-        cyl(mass, 0x514876, 0, 1.6, 0, 2.6, 2.3, 0.7, 8);
-        mesh(mass, gem, 0x79dafd, 0, 3.51, 0, 1.1, 2.34, 1.1);
-        ring(mass, "#dbbeff", 0, 3.5, 0, 1.12, 0.07).rotation.x += 0.65;
-      }
-      if (mapId === 1) {
-        for (const side of [-1, 1])
-          box(mass, wood, side * a * 0.39, 1.38, b / 2, 0.33, 2.8, 0.42);
-        box(mass, wood, 0, 2.75, b / 2, a + 0.23, 0.41, 0.55);
-        box(mass, "#ffcd78", 0, 2.21, b / 2 + 0.13, 0.46, 0.62, 0.5);
-      }
-      continue;
-    }
-    box(mass, iron, 0, 0.14, 0, a + 0.25, 0.28, b + 0.25);
-    box(mass, rim, 0, 0.79, 0, a, 1.36, b);
-    box(mass, trim, 0, 1.45, 0, a + 0.09, 0.14, b + 0.09);
-    box(mass, palette(rim, 1.45), 0, 1.53, 0, a - 0.32, 0.13, b - 0.32);
-    for (const angle of [-0.78, 0.78])
-      box(
-        mass,
-        0x665345,
-        0,
-        1.62,
-        0,
-        Math.min(1.9, a * 0.73, b * 0.73),
-        0.04,
-        0.18,
-      ).rotation.y = angle;
-    const stonework = [0, 3, 4, 5].includes(mapId);
-    for (const side of [-1, 1]) {
-      for (let k = 0.45; k < b - 0.1; k += 1.6) {
-        box(
-          mass,
-          palette(rim, 1.25),
-          (side * a) / 2,
-          0.72,
-          k - b / 2,
-          0.29,
-          1.5,
-          0.49,
-        );
-      }
-      for (let k = 0.34; k < a - 0.1; k += 1.48) {
-        box(
-          mass,
-          palette(rim, 1.25),
-          k - a / 2,
-          0.72,
-          (side * b) / 2,
-          0.46,
-          1.5,
-          0.28,
-        );
-      }
-    }
-    for (let k = 0; k < Math.max(a, b); k++) {
-      const u = x + (rand() - 0.5) * (a - 1),
-        v = z + (rand() - 0.5) * (b - 1);
-      if (!stonework && k % 3 === 1) pine(u, 1.43, v, 1.4 + rand() * 1.65);
-      else
-        ball(
-          world,
-          choose([rim, trim, stonework ? 0x5b8857 : rim]),
-          u,
-          1.64,
-          v,
-          0.5 + rand() * 0.86,
-          0.45 + rand() * 0.73,
-          0.85,
-        );
-    }
-    if (stonework) {
-      for (const i of [-1, 1])
-        for (const j of [-1, 1]) {
-          const px = (i * (a - 0.56)) / 2,
-            pz = (j * (b - 0.56)) / 2;
-          box(mass, dark, px, 1.24, pz, 0.64, 1.52, 0.64);
-          box(mass, trim, px, 2.02, pz, 0.73, 0.21, 0.73);
-          if (mapId === 4 || mapId === 5)
-            mesh(mass, gem, gold, px, 2.36, pz, 0.52, 0.75, 0.52);
-        }
-    }
-  }
-  function turret(x, z) {
-    let g = group(world, x, 0, z);
-    shadow(g, 3.2, 0.45, 0.38);
-    cyl(g, dark, 0, 0.25, 0, 2.5, 0.6);
-    cyl(g, stone, 0, 1.5, 0, 2.1, 2.5, 0.86);
-    cyl(g, dark, 0, 2.55, 0, 2.25, 0.42);
-    cyl(g, 0x444f78, 0, 3.62, 0, 2.8, 1.9, 0);
-    cyl(g, gold, 0, 4.65, 0, 0.18, 1);
-    const flag = group(scene, x, 4.9, z);
-    const cloth = box(
-      flag,
-      mapId === 3 ? 0x258c98 : 0xc73425,
-      0.59,
-      0,
-      0,
-      1.19,
-      0.62,
-      0.08,
-    );
-    motion.push((time) => {
-      flag.rotation.y = 0.25 * Math.sin(time * 0.003 + x);
-      flag.rotation.z = 0.1 * Math.cos(time * 0.006 + z);
-      cloth.scale.x = 1.15 + 0.08 * Math.sin(time * 0.005 + x + z);
-    });
-    box(g, "#ffbe55", 0, 1.65, 1, 0.3, 0.76, 0.1);
-  }
-  // Stone steps, the pass below the bridge and castle rooms all use the same
-  // placement coordinates as the simulation. No imported meshes or textures.
-  for (const [x, z] of biome.perches) {
-    const top = group(world, x, 0, z);
-    const base = mapId === 4 ? 0x9e7450 : mapId === 3 ? 0x346564 : 0x514456;
-    cyl(
-      top,
-      base,
-      0,
-      perchHeight / 2,
-      0,
-      footRadius * 2,
-      perchHeight,
-      perchRadius / footRadius,
-      16,
-    );
-    for (let i = 0; i < 4; i++) {
-      const r = footRadius - ((footRadius - perchRadius) * (i + 1)) / 4;
-      cyl(
-        top,
-        i === 3 ? 0x343044 : palette(base, 1 + i * 0.18),
-        0,
-        (perchHeight * (i + 1)) / 4 - 0.082,
-        0,
-        2 * r + 0.22,
-        0.19,
-        1,
-        16,
-      );
-    }
-    ring(top, "#ffe68a", 0, perchHeight + 0.032, 0, perchRadius, 0.095);
-    for (let i = 0; i < 8; i++) {
-      const spoke = group(top);
-      spoke.rotation.y = (i * Math.PI) / 4;
-      const beam = box(
-        spoke,
-        i % 2 ? gold : 0xffedb4,
-        0,
-        0.63,
-        1.86,
-        0.19,
-        0.09,
-        1.65,
-      );
-      beam.rotation.x = 0.76;
-    }
-    for (const j of [-1, 1])
-      for (const k of [-1, 1])
-        box(
-          top,
-          "#ffdb66",
-          0.27 * k,
-          perchHeight + 0.055,
-          j * 0.32,
-          0.68,
-          0.06,
-          0.18,
-        ).rotation.y = -k * 0.58;
-  }
-  if (biome.trench) {
-    const { x, half, north, south, ramp, depth } = biome.trench;
-    const mining = mapId === 1;
-    const width = half * 2;
-    const base = mining ? 0x4f3644 : 0x564959;
-    const floor = (z) => floorHeight(biome, x, z);
-    // The bottom of each ramp meets the recessed floor at exactly the
-    // same grade used for click projection and for marching speed.
-    const levels = [north, north + ramp, south - ramp, south];
-    for (let i = 0; i < 3; i++) {
-      const a = levels[i],
-        b = levels[i + 1],
-        rise = floor(b) - floor(a);
-      const slab = box(
-        world,
-        base,
-        x,
-        (floor(a) + floor(b)) / 2 - 0.13,
-        (a + b) / 2,
-        width + 0.01,
-        0.26,
-        Math.hypot(b - a, rise) + 0.04,
-      );
-      slab.rotation.x = -Math.atan2(rise, b - a);
-    }
-    const count = Math.ceil((south - north) / 0.54);
-    for (let i = 0; i < count; i++) {
-      const a = north + (i * (south - north)) / count,
-        b = north + ((i + 1) * (south - north)) / count,
-        z = (a + b) / 2;
-      const y = floor(z),
-        pitch = -Math.atan2(floor(b) - floor(a), b - a);
-      box(
-        world,
-        mining ? (i % 2 ? 0x986649 : 0x805044) : i % 2 ? 0xb29985 : 0xa68872,
-        x,
-        y + 0.016,
-        z,
-        width - 0.32,
-        0.075,
-        0.42,
-      ).rotation.x = pitch;
-      for (const k of [-1, 1]) {
-        if (mining)
-          box(
-            world,
-            0xc4bbc5,
-            x + k * 0.82,
-            y + 0.1,
-            z,
-            0.095,
-            0.14,
-            0.66,
-          ).rotation.x = pitch;
-        box(
-          world,
-          i % 2 ? rim : base,
-          x + k * (half - 0.065),
-          y / 2,
-          z,
-          0.19,
-          0.26 - y,
-          0.55,
-        );
-        if (i % 5 === 2) {
-          box(
-            world,
-            mining ? wood : stone,
-            x + k * half,
-            0.24,
-            z,
-            0.31,
-            0.62,
-            0.31,
-          );
-          box(world, "#ffcf69", x + k * half, 0.58, z, 0.27, 0.16, 0.27);
-        }
-      }
-    }
-  }
-  let span = null;
-  if (biome.bridge) {
-    const b = biome.bridge;
-    // The center span is one live batch. Fade it as lower traffic comes
-    // into view, with the supporting abutments still visible on the banks.
-    const deck = new T.Group();
-    for (let i = -b.span; i < b.span; i++) {
-      const x = i + 0.5,
-        lo = bridgeHeight(biome, i, b.z),
-        hi = bridgeHeight(biome, i + 1, b.z);
-      const tile = group(
-        Math.abs(x) < b.pad - 0.5 ? deck : world,
-        x,
-        (lo + hi) / 2,
-        b.z,
-      );
-      tile.rotation.z = Math.atan(hi - lo);
-      const w = Math.hypot(1, hi - lo);
-      box(tile, 0x68494a, 0, -0.21, 0, w + 0.024, 0.43, b.half * 2);
-      box(
-        tile,
-        i % 2 ? 0xffda99 : 0xf3bd7a,
-        0,
-        0.018,
-        0,
-        w - 0.025,
-        0.083,
-        b.half * 2 - 0.28,
-      );
-      for (const k of [-1, 1]) {
-        box(tile, 0x714742, 0, 0.16, k * 1.55, w + 0.02, 0.29, 0.22);
-        box(tile, 0xffc66b, 0, 0.33, k * 1.55, w + 0.02, 0.085, 0.24);
-        if (i % 2 === 0)
-          box(tile, 0x93475b, -0.32, 0.34, k * 1.54, 0.21, 0.58, 0.32);
-      }
-      if (Math.abs(x) > b.flat && Math.abs(x) < b.span - 1)
-        box(
-          world,
-          0x8b6460,
-          x,
-          (lo + hi) / 4 - 0.27,
-          b.z,
-          1.04,
-          (lo + hi) / 2,
-          3.08,
-        );
-    }
-    // Riveted teal inlays distinguish the two hardpoints from gold
-    // range terraces. These stay visible when the middle span fades.
-    for (const side of [-1, 1]) {
-      const site = group(world, side * b.pad, b.height + 0.08, b.z);
-      cyl(site, 0x393552, 0, 0.04, 0, 2.05, 0.11, 1, 8);
-      cyl(site, 0x176778, 0, 0.11, 0, 1.79, 0.07, 1, 8);
-      ring(site, "#85ffea", 0, 0.16, 0, 0.81, 0.11);
-      for (const turn of [0, Math.PI / 2]) {
-        const bar = box(site, "#caffee", 0, 0.18, 0, 0.88, 0.05, 0.22);
-        bar.rotation.y = turn;
-      }
-      for (const i of [-1, 1])
-        for (const k of [-1, 1])
-          cyl(site, gold, i * 0.662, 0.103, k * 0.662, 0.15, 0.06);
-      for (const i of [0, 1])
-        for (const k of [-1, 1]) {
-          const chevron = box(
-            world,
-            0x19546a,
-            side * (b.span + 0.78 + i * 0.55),
-            0.116,
-            b.z + k * 0.28,
-            0.175,
-            0.047,
-            0.72,
-          );
-          chevron.rotation.y = side * k * 0.65;
-        }
-    }
-    const pieces = [];
-    deck.updateMatrixWorld();
-    deck.traverse((o) => {
-      if (o.isMesh) pieces.push(o);
-    });
-    const mat = new T.MeshLambertMaterial({ transparent: true, opacity: 1 });
-    materials.set("bridge", mat);
-    span = new T.InstancedMesh(cube, mat, pieces.length);
-    pieces.forEach((m, i) => {
-      span.setMatrixAt(i, m.matrixWorld);
-      span.setColorAt(i, m.material.color);
-    });
-    scene.add(span);
-    for (const side of [-1, 1])
-      for (const j of [-1, 1]) {
-        const post = group(world, side * 3.18, 0, b.z + j * 1.75);
-        cyl(post, 0x6c5559, 0, 1.22, 0, 0.76, 2.55, 1, 8);
-        cyl(post, gold, 0, 2.56, 0, 0.99, 0.26);
-        mesh(post, gem, 0x56e4de, 0, 3.07, 0, 0.66, 1.1, 0.66);
-      }
-  }
-  const sconce = (x, z) => {
-    const g = group(world, x, 0, z);
-    cyl(g, iron, 0, 0.58, 0, 0.46, 1.16, 0.68);
-    cyl(g, gold, 0, 1.12, 0, 0.64, 0.31, 1.4);
-    mesh(g, gem, "#ff9a36", 0, 1.62, 0, 0.74, 1.16, 0.74);
-    mesh(g, gem, "#fff7b5", 0, 1.5, 0.24, 0.4, 0.75, 0.4);
-  };
-  if (mapId === 3) {
-    // Cutaway hall. Its two long walls occupy the existing opaque shelves.
-    // Leave the middle open so the party can see the entire sluice lane.
-    const hall = group(world, -1, 0.025, -1);
-    for (let j = 0; j < 9; j++)
-      for (let i = 0; i < 8; i++)
-        box(
-          hall,
-          (i + j) % 2 ? 0x708988 : 0x809a97,
-          i * 1.25 - 4.375,
-          0.018,
-          j * 1.24 - 4.96,
-          1.21,
-          0.076,
-          1.2,
-        );
-    for (const k of [-1, 1]) {
-      box(hall, gold, k * 1.77, 0.076, 0, 0.12, 0.046, 11.2);
-      box(hall, 0x0b666b, k * 2.1, 0.078, 0, 0.53, 0.047, 11.2);
-      for (let j = -4; j < 5; j += 2)
-        box(hall, "#ffc475", k * 2.1, 0.119, j, 0.35, 0.035, 0.35).rotation.y =
-          Math.PI / 4;
-    }
-    for (const [x, z] of [
-      [-6.5, -6],
-      [-6.5, -1.5],
-      [-6.5, 3.25],
-      [4.75, -5],
-      [5.55, 1],
-      [5.55, 5.3],
-    ]) {
-      const pillar = group(world, x, 0, z);
-      for (const y of [1.65, 3.6]) {
-        box(pillar, 0x914f3b, 0, y, 0, 1.25, 0.34, 1.25);
-        box(pillar, gold, 0, y + 0.19, 0, 1.3, 0.12, 1.3);
-      }
-      cyl(pillar, 0xe7d7b1, 0, 2.68, 0, 0.89, 1.82, 0.92);
-      box(pillar, 0x116264, 0, 2.65, 0.52, 0.51, 1.57, 0.08);
-      mesh(pillar, gem, 0x7afdee, 0, 2.75, 0.63, 0.29, 0.56, 0.17);
-      cyl(pillar, 0x265358, 0, 4.22, 0, 1.86, 0.94, 0.12, 4);
-    }
-    for (const z of [-6.2, 3.75]) for (const x of [-4.9, 2.9]) sconce(x, z);
-    // Inlaid runner with an open exit into the southern courtyard.
-    box(hall, 0x8f3b48, 0, 0.074, 0, 3.45, 0.049, 11.2);
-    for (let j = -4; j <= 4; j += 2)
-      box(hall, 0xd98854, 0, 0.11, j, 0.63, 0.019, 0.63).rotation.y =
-        Math.PI / 4;
-  }
-  if (mapId === 5) {
-    const [x, z] = paths[2][0];
-    const crypt = group(world, x, 0, z);
-    for (let i = 0; i < 5; i++) {
-      const g = group(crypt);
-      g.rotation.y = (i - 2) * 0.63;
-      box(g, 0x3a2737, 0, 0.95, 2.7, 1.82, 1.94, 0.93);
-      box(g, 0x945046, 0, 2, 2.7, 1.92, 0.24, 1);
-      box(g, "#ff8955", 0, 1.31, 2.19, 0.19, 0.7, 0.08);
-    }
-    for (const k of [-1, 1]) sconce(x + k * 2.27, z - 0.85);
-  }
-
   const portals = [];
-  const paved = new Set();
-  // The road lies flush with the ground. Keep the decagonal footprint and
-  // both paving heights without submitting the sides and underside of each tile.
-  const paving = new T.CircleGeometry(0.5, 10, Math.PI / 2).rotateX(
-    -Math.PI / 2,
-  );
-  shapes.set("paving", paving);
-  for (const [route, path] of paths.entries()) {
-    for (let i = 1; i < path.length; i++) {
-      const edge = path[i - 1].join(",") + ";" + path[i].join(",");
-      if (wide && paved.has(edge)) continue;
-      paved.add(edge);
-      // Emberfall's shared last stretch is paved once, below the dirt junction.
-      if (mapId === 0 && route < 3 && i === path.length - 1) continue;
-      let [x, z] = path[i - 1],
-        [a, b] = path[i],
-        l = Math.hypot(a - x, b - z),
-        g = group(world, x, 0, z);
-      g.rotation.y = Math.atan2(a - x, b - z);
-      for (let j = 0; j < l; j += expansive ? 0.8 : 0.49) {
-        const roadX = x + ((a - x) * j) / l,
-          roadZ = z + ((b - z) * j) / l;
-        if (
-          inCut(biome, roadX, roadZ, 1.4) ||
-          bridgeHeight(biome, roadX, roadZ) > 0
-        )
-          continue;
-        if (
-          mapId === 3 &&
-          roadX > -6 &&
-          roadX < 4 &&
-          roadZ > -6.6 &&
-          roadZ < 4.6
-        )
-          continue;
-        const rimWidth = 3.5 + rand() * 0.35,
-          width = 3.13 + rand() * 0.3;
-        mesh(
-          g,
-          paving,
-          palette(biome.road, 0.63),
+  let span = null;
+  const movingScenery = buildBoard && batchActors(scene, materials);
+  const custom = buildBoard?.({
+    live: movingScenery?.root,
+    camera,
+    build,
+    shake,
+    T,
+    scene,
+    group,
+    box,
+    cyl,
+    ball,
+    mesh,
+    gem,
+    ring,
+    grain,
+    shapes,
+    materials,
+    rand,
+    batchScenery,
+  });
+  if (!custom) {
+    const reach = Math.max(W * 2 + 100, 200);
+    for (let i = -15; i <= 15; i++) {
+      grain(
+        box(
+          world,
+          palette(stain, choose([0.86, 0.97, 1.04])),
           0,
-          0.026,
-          j,
-          rimWidth,
-          0.02,
-          rimWidth,
+          -3.28,
+          i * 7,
+          reach,
+          0.53,
+          6.97,
+        ),
+      );
+    }
+    for (let i = 0; i < (wide ? 460 : 290); i++) {
+      const x = (rand() - 0.5) * (W * 2 + 54),
+        z = (rand() - 0.5) * (D * 2 + 48);
+      if (inland(biome, x, z, -2.8)) continue;
+      if (rand() < (mapId === 0 ? 0.68 : 0.51))
+        pine(x, -3, z, 2.3 + rand() * 4.6);
+    }
+    // The top and its stepped basalt skirt follow the same cross-sections
+    // used by player prediction and tower placement.
+    const groundShape = new T.Shape(
+      biome.outline.map(([x, z]) => new T.Vector2(x, -z)),
+    );
+    // Cut the pools out of both the island floor and its cliff skirt.
+    for (const [x, z, a, b] of biome.basins) {
+      const hole = new T.Path();
+      hole.absellipse(x, -z, a, b, 0, Math.PI * 2, false);
+      groundShape.holes.push(hole);
+    }
+    if (biome.trench) {
+      const { x, half, north, south } = biome.trench;
+      groundShape.holes.push(
+        new T.Path(
+          [
+            [x - half, north],
+            [x + half, north],
+            [x + half, south],
+            [x - half, south],
+          ].map(([a, b]) => new T.Vector2(a, -b)),
+        ),
+      );
+    }
+    const slab = new T.ExtrudeGeometry(groundShape, {
+      depth: 1,
+      bevelEnabled: false,
+    });
+    shapes.set("island", slab);
+    {
+      for (const [y, h, color] of [
+        [-2.98, 1.26, 0x562813],
+        [-1.72, 0.12, maple],
+        [-1.6, 1.39, stain],
+        [-0.21, 0.166, 0xf2af54],
+      ]) {
+        grain(mesh(world, slab, color, 0, y, 0, 1, 1, h)).rotation.x =
+          -Math.PI / 2;
+      }
+      grain(
+        mesh(world, slab, felt, 0, -0.05, 0, 1, 1, 0.05),
+        "felt",
+      ).rotation.x = -Math.PI / 2;
+    }
+    const rim = [
+      0x596473, 0x4c3857, 0x6f9fbc, 0x426362, 0xb9a68d, 0x432937, 0x896341,
+      0x34325c,
+    ][mapId];
+    for (const [i, [x, z]] of biome.outline.entries()) {
+      const [u, v] = biome.outline[(i + 1) % biome.outline.length];
+      const steps = Math.ceil(Math.hypot(u - x, v - z));
+      for (let j = 0; j < steps; j++) {
+        const a = x + ((u - x) * j) / steps,
+          b = z + ((v - z) * j) / steps;
+        const gate = paths.some(
+          ([[gx, gz]]) => Math.hypot(gx - a, gz - b) < 2.15,
         );
-        mesh(g, paving, biome.road, 0, 0.041, j, width, 0.02, width);
-        for (let k of [-1, 1]) {
-          if (rand() < 0.6) {
-            // Keep loose stones off the approach and out of the junction.
-            const vergeX =
-              x +
-              Math.sin(g.rotation.y) * j +
-              Math.cos(g.rotation.y) * k * 1.76;
-            const vergeZ =
-              z +
-              Math.cos(g.rotation.y) * j -
-              Math.sin(g.rotation.y) * k * 1.76;
-            const inJunction =
-              mapId === 0 && Math.abs(vergeX) < 2.1 && vergeZ > 1.6;
-            const diameter = 0.24 + rand() * 0.32;
-            if (!inJunction)
-              ball(
-                g,
-                choose([0xa69679, 0xbba77b, 0x9e886f]),
-                k * 1.76,
-                0.055,
-                j,
-                diameter,
-                0.22,
-                0.33,
-              );
-          }
-          box(
-            g,
-            palette(biome.road, choose([0.85, 1.12, 0.94])),
-            k * rand() * 1.45,
-            0.046,
-            j,
-            rand() * 0.75,
-            0.01,
-            rand() * 0.5,
-          ).rotation.y = rand();
+        if (gate) continue;
+        const wall = group(world, a, 0, b);
+        wall.rotation.y = Math.atan2(z - v, u - x);
+        const peg = j % 7 === 0;
+        grain(box(wall, peg ? roofPaint : maple, 0, 0.285, 0, 1, 0.75, 0.84));
+        box(wall, peg ? finial : 0xf5bc78, 0, 0.675, 0, 0.93, 0.075, 0.77);
+        box(wall, stain, 0, 0.08, -0.42, 0.975, 0.12, 0.06);
+      }
+    }
+    // The same open sightline reads differently in each region. A sunken
+    // lake, a lava vent or an open shaft has a low rim, unlike a tall shelf.
+    for (const [x, z, a, b] of biome.basins) {
+      const lava = mapId === 5,
+        voided = mapId === 7 || mapId === 1;
+      const glow = lava
+        ? "#ffb22e"
+        : voided
+          ? mapId === 1
+            ? "#d078ee"
+            : "#8bdfff"
+          : "#75ede4";
+      const water = lava
+        ? "#f04712"
+        : voided
+          ? mapId === 1
+            ? "#241831"
+            : "#151439"
+          : mapId === 3
+            ? "#096388"
+            : "#268994";
+      const pool = group(world, x, 0, z);
+      const disc = cyl(
+        pool,
+        water,
+        0,
+        voided ? -1.12 : -0.33,
+        0,
+        2 * a + 0.1,
+        0.12,
+        1,
+        24,
+      );
+      disc.scale.z = 2 * b + 0.1;
+      const lip = ring(
+        pool,
+        lava ? "#581f26" : voided ? "#29243e" : "#4a7969",
+        0,
+        0.037,
+        0,
+        a + 0.28,
+        0.14,
+      );
+      lip.scale.y = b + 0.28;
+      const border = ring(pool, glow, 0, 0.055, 0, a, 0.036);
+      border.scale.y = b;
+      for (let j = 0; j < 20; j++) {
+        const theta = (j * Math.PI) / 10,
+          u = Math.cos(theta),
+          v = Math.sin(theta);
+        if (j % 3)
+          ball(
+            pool,
+            choose([rim, palette(rim, 1.28), palette(rim, 0.8)]),
+            u * (a + 0.09),
+            0.08,
+            v * (b + 0.09),
+            0.35 + rand() * 0.73,
+            0.25 + rand() * 0.52,
+            0.62,
+          );
+        const f = 0.24 + rand() * 0.62;
+        box(
+          pool,
+          glow,
+          a * u * f,
+          voided ? -0.87 : -0.24,
+          b * v * f,
+          voided ? 0.1 : 0.24 + rand() * 0.94,
+          0.024,
+          0.073,
+        );
+      }
+      if (mapId === 7 || mapId === 1) {
+        for (const side of [-1, 1]) {
+          const shard = mesh(
+            pool,
+            gem,
+            mapId === 7 ? 0x9a7fff : 0xc777ff,
+            side * a * 0.45,
+            0,
+            side * b * 0.28,
+            0.83,
+            1.6 + rand() * 2.3,
+            0.79,
+          );
+          shard.rotation.z = side * 0.22;
         }
       }
     }
-    if (biome.entrances[biome.gateForRoute[route]].routes[0] !== route)
-      continue;
-    let [x, z] = path[0],
-      g = group(scene, x, 0.1, z);
-    g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
-    for (let k of [-1, 1]) {
-      box(g, dark, k * 1.67, 1.25, 0, 0.72, 2.5, 1.1);
-      for (let h of [0.28, 2.45])
-        box(g, stone, k * 1.67, h, 0, 0.96, 0.44, 1.25);
-      cyl(g, 0x803c8e, k * 1.67, 3, 0, 0.86, 0.92, 0, 4);
-    }
-    let portal = group(g);
-    ball(portal, "#832acc", 0, 1.17, 0, 3.6, 4, 0.7);
-    ball(portal, "#361545", 0, 1.1, 0.18, 3.14, 3.6, 0.65);
-    for (let i = 0; i < 6; i++)
-      ball(
-        portal,
-        "#ed91ff",
-        Math.cos(i * 0.6) * 1.26,
-        1.13 + 1.68 * Math.sin(i * 0.6),
-        0.47,
-        0.2,
-      );
-    const iris = group(portal, 0, 1.24, 0.53);
-    const edge = ring(iris, "#db88ff", 0, 0, 0, 1.44, 0.066);
-    edge.rotation.x = 0;
-    for (let i = 0; i < 8; i++) {
-      const a = (i * Math.PI) / 4;
-      mesh(
-        iris,
-        gem,
-        i % 2 ? "#ffefcb" : "#e689ff",
-        Math.sin(a) * 1.24,
-        Math.cos(a) * 1.24,
-        0,
-        0.23,
-        0.34,
-        0.19,
-      ).rotation.z = -a;
-    }
-    const pool = group(scene, x, 0.08, z);
-    ring(pool, "#af5bff", 0, 0, 0, 1.82, 0.065);
-    ring(pool, "#f0b8ff", 0, 0.015, 0, 1.42, 0.03);
-    const doors = [-1, 1].map((side) => {
-      const leaf = group(g, side * 0.72, 0, 0.64);
-      box(leaf, iron, 0, 1.28, 0, 1.42, 2.6, 0.18);
-      for (const y of [0.18, 1.45, 2.45])
-        box(leaf, gold, 0, y, 0.1, 1.43, 0.12, 0.1);
-      mesh(leaf, gem, "#d08cff", -side * 0.47, 1.37, 0.24, 0.27, 0.76, 0.25);
-      return leaf;
-    });
-    portals.push({ portal, iris, pool, doors, open: 0, last: -Infinity });
-  }
-  for (let k of [-1, 1]) {
-    turret(k * 3, -D + 0.4);
-    const gateZ = paths[k < 0 ? 0 : 2][0][1];
-    for (const z of [gateZ - 3, gateZ + 3, D - 2]) {
-      if (z >= D || z <= -D) continue;
-      const x = coast(biome, z)[k < 0 ? 0 : 1] - k * 0.47;
-      if ([0, 3, 5].includes(mapId)) turret(x, z);
-      else pine(x, 0, z, 3.7);
-    }
-    const groves =
-      mapId === 6
-        ? [
-            [7, -16],
-            [18, -11],
-            [25, -15],
-            [7, 1],
-            [24, 10],
-            [15, 14],
-            [26, 16],
-            [21, -2],
-          ]
-        : mapId === 7
-          ? [
-              [10, -18],
-              [26, -18],
-              [17, -7],
-              [5, -6],
-              [5, 7],
-              [26, 5],
-              [31, 14],
-              [8, 18],
-              [30, -1],
-            ]
-          : [
-              [6, -10],
-              [14, 7],
-              [16, 2],
-              [10, 10],
-              [14, -11],
-              [6, -4],
-            ];
-    for (let [x, z] of groves) {
-      for (let i = 0; i < 6; i++) {
-        let a = k * (x + rand() * 3 - 1.5),
-          b = z + rand() * 2 - 1;
-        if (!inland(biome, a, b, 1.3) || onShelf(biome, a, b, 1.6)) continue;
-        if (
-          inBasin(biome, a, b, 1.5) ||
-          biome.perches.some(([x, z]) => Math.hypot(a - x, b - z) < 3.1)
-        )
-          continue;
-        if (mapId === 6 && Math.hypot(Math.abs(a) - 24, b - 8) < 3.3) continue;
-        if (
-          biome.roads.some((path) =>
-            path.slice(1).some(([x, z], i) => {
-              const [sx, sz] = path[i],
-                vx = x - sx,
-                vz = z - sz,
-                t = Math.max(
-                  0,
-                  Math.min(
-                    1,
-                    ((a - sx) * vx + (b - sz) * vz) / (vx * vx + vz * vz),
-                  ),
-                );
-              return Math.hypot(a - sx - t * vx, b - sz - t * vz) < 2.3;
-            }),
-          )
-        )
-          continue;
-        shadow(world, 1.9, a + 0.2, b + 0.25);
-        if (i < 2) pine(a, 0, b, 2 + rand() * 2.1);
+    // Tall, capped rocks and ruined galleries are the only opaque terrain.
+    // The dark footing matches the exact boundary used by targeting.
+    for (const [w, n, e, s] of biome.shelves) {
+      const x = (w + e) / 2,
+        z = (n + s) / 2,
+        a = e - w,
+        b = s - n;
+      const trim = [
+        0xb9b5a0, 0xb08bc9, 0xd2f6ff, 0x93c4ab, 0xf5d69b, 0xee7649, 0xe8ac5e,
+        0xaaa2e4,
+      ][mapId];
+      const mass = group(world, x, 0, z);
+      if (mapId === 0) {
+        box(mass, "shade", 0, 0.019, 0, a + 0.32, 0.008, b + 0.32);
+        grain(box(mass, 0x603422, 0, 0.44, 0, a, 0.89, b));
+        grain(box(mass, 0x99582e, 0, 0.934, 0, a - 0.12, 0.14, b - 0.12));
+        grain(box(mass, 0x846346, 0, 1, 0, a - 0.36, 0.1, b - 0.36));
+        for (const side of [-1, 1]) {
+          for (const sideZ of [-1, 1]) {
+            const u = side * (a / 2 - 0.3),
+              v = sideZ * (b / 2 - 0.3);
+            box(mass, maple, u, 0.55, v, 0.65, 1.18, 0.65);
+            cyl(mass, walnut, u, 1.148, v, 0.179, 0.04, 1, 8);
+          }
+          box(mass, maple, 0, 1.062, 0, 0.12, 0.032, 1.24).rotation.y =
+            side * 0.78;
+        }
+        continue;
+      }
+      if (mapId === 6) {
+        // Harvest plots surrounded by timber fences and steep-roofed cottages.
+        box(mass, wood, 0, 0.17, 0, a, 0.34, b);
+        for (let i = -a / 2 + 0.26; i < a / 2; i += 0.55)
+          box(
+            mass,
+            choose([0xecaa42, 0xffce61, 0xe09a2a]),
+            i,
+            0.49,
+            0,
+            0.4,
+            0.61,
+            b - 0.14,
+          );
+        for (const side of [-1, 1]) {
+          box(mass, wood, (side * a) / 2, 0.76, 0, 0.14, 0.15, b);
+          for (let v = -b / 2; v <= b / 2; v += 1.2)
+            box(mass, wood, (side * a) / 2, 0.54, v, 0.18, 1.08, 0.18);
+        }
+        if (a >= 3 && b >= 3 && x !== 26 && x !== -27) {
+          const cottage = group(mass, 0, 0.65, 0);
+          box(cottage, cream, 0, 0.78, 0, 2.46, 1.68, 1.97);
+          for (const side of [-1, 1]) {
+            box(
+              cottage,
+              side === 1 ? 0xa03622 : 0xc85c34,
+              side * 0.7,
+              2,
+              0,
+              1.91,
+              0.24,
+              2.44,
+            ).rotation.z = -side * 0.68;
+            box(cottage, "#ffad46", side * 0.76, 0.97, 1, 0.35, 0.45, 0.1);
+          }
+          box(cottage, wood, 0, 0.56, 1, 0.61, 1.23, 0.09);
+          box(cottage, stone, 0.88, 2, 0.36, 0.43, 1.36, 0.49);
+        }
+        continue;
+      }
+      if (mapId === 1 || mapId === 5 || mapId === 7) {
+        const ice = mapId === 7;
+        box(mass, rim, 0, 0.36, 0, a, 0.72, b);
+        for (let i = 0; i < Math.ceil(a); i += 1.45)
+          for (let j = 0; j < Math.ceil(b); j += 1.45) {
+            const h = 1 + rand() * 1.2;
+            const u = Math.min(a - 0.5, i + 0.65) - a / 2,
+              v = Math.min(b - 0.5, j + 0.65) - b / 2;
+            const basalt = cyl(
+              mass,
+              palette(rim, 0.92 + rand() * 0.7),
+              u,
+              h / 2,
+              v,
+              1.74,
+              h,
+              0.91,
+              6,
+            );
+            basalt.rotation.y = 0.44;
+            if (rand() < 0.4)
+              mesh(mass, gem, trim, u, h + 0.14, v, 0.57, 0.77, 0.57);
+          }
+        if (ice) {
+          cyl(mass, 0x514876, 0, 1.6, 0, 2.6, 2.3, 0.7, 8);
+          mesh(mass, gem, 0x79dafd, 0, 3.51, 0, 1.1, 2.34, 1.1);
+          ring(mass, "#dbbeff", 0, 3.5, 0, 1.12, 0.07).rotation.x += 0.65;
+        }
+        if (mapId === 1) {
+          for (const side of [-1, 1])
+            box(mass, wood, side * a * 0.39, 1.38, b / 2, 0.33, 2.8, 0.42);
+          box(mass, wood, 0, 2.75, b / 2, a + 0.23, 0.41, 0.55);
+          box(mass, "#ffcd78", 0, 2.21, b / 2 + 0.13, 0.46, 0.62, 0.5);
+        }
+        continue;
+      }
+      box(mass, iron, 0, 0.14, 0, a + 0.25, 0.28, b + 0.25);
+      box(mass, rim, 0, 0.79, 0, a, 1.36, b);
+      box(mass, trim, 0, 1.45, 0, a + 0.09, 0.14, b + 0.09);
+      box(mass, palette(rim, 1.45), 0, 1.53, 0, a - 0.32, 0.13, b - 0.32);
+      for (const angle of [-0.78, 0.78])
+        box(
+          mass,
+          0x665345,
+          0,
+          1.62,
+          0,
+          Math.min(1.9, a * 0.73, b * 0.73),
+          0.04,
+          0.18,
+        ).rotation.y = angle;
+      const stonework = [0, 3, 4, 5].includes(mapId);
+      for (const side of [-1, 1]) {
+        for (let k = 0.45; k < b - 0.1; k += 1.6) {
+          box(
+            mass,
+            palette(rim, 1.25),
+            (side * a) / 2,
+            0.72,
+            k - b / 2,
+            0.29,
+            1.5,
+            0.49,
+          );
+        }
+        for (let k = 0.34; k < a - 0.1; k += 1.48) {
+          box(
+            mass,
+            palette(rim, 1.25),
+            k - a / 2,
+            0.72,
+            (side * b) / 2,
+            0.46,
+            1.5,
+            0.28,
+          );
+        }
+      }
+      for (let k = 0; k < Math.max(a, b); k++) {
+        const u = x + (rand() - 0.5) * (a - 1),
+          v = z + (rand() - 0.5) * (b - 1);
+        if (!stonework && k % 3 === 1) pine(u, 1.43, v, 1.4 + rand() * 1.65);
         else
           ball(
             world,
-            choose([0x447d41, 0x538c42, 0xc26724, 0x777883]),
-            a,
-            0.39,
-            b,
-            1.65,
-            1.4,
-            1.4,
+            choose([rim, trim, stonework ? 0x5b8857 : rim]),
+            u,
+            1.64,
+            v,
+            0.5 + rand() * 0.86,
+            0.45 + rand() * 0.73,
+            0.85,
           );
       }
-    }
-  }
-  if (mapId === 0) {
-    const court = group(world, core.x, 0, core.z);
-    const slate = 0x555974,
-      edging = 0xe3b75e;
-    const length = core.z - paths[1].at(-2)[1] - 2.5;
-    for (let j = 0; j < 6; j++) {
-      const z = -2.5 - ((j + 0.5) * length) / 6;
-      for (const k of [-1, 1]) {
-        box(
-          court,
-          j % 2 ? 0xadb0af : 0xbfc0b6,
-          k * 0.57,
-          0.039,
-          z,
-          1.1,
-          0.041,
-          length / 6 - 0.028,
-        );
-        box(court, slate, k * 1.23, 0.04, z, 0.18, 0.06, length / 6 - 0.024);
+      if (stonework) {
+        for (const i of [-1, 1])
+          for (const j of [-1, 1]) {
+            const px = (i * (a - 0.56)) / 2,
+              pz = (j * (b - 0.56)) / 2;
+            box(mass, dark, px, 1.24, pz, 0.64, 1.52, 0.64);
+            box(mass, trim, px, 2.02, pz, 0.73, 0.21, 0.73);
+            if (mapId === 4 || mapId === 5)
+              mesh(mass, gem, gold, px, 2.36, pz, 0.52, 0.75, 0.52);
+          }
       }
     }
-    cyl(court, slate, 0, 0.027, 0, 6.54, 0.064, 1, 24);
-    ring(court, edging, 0, 0.067, 0, 3.14, 0.025);
-    // Cut-stone wedges and brass inlays stay flush with the playable surface.
-    const step = Math.PI / 12;
-    const paving = new T.RingGeometry(1.91, 3.01, 2, 1, 0, step - 0.018);
-    shapes.set("court", paving);
-    for (let j = 0; j < 24; j++) {
-      const tile = mesh(
-        court,
-        paving,
-        j % 2 ? 0xb2b4bb : 0x9299a6,
+    function turret(x, z) {
+      if (mapId === 0) return;
+      let g = group(world, x, 0, z);
+      shadow(g, 3.2, 0.45, 0.38);
+      cyl(g, dark, 0, 0.25, 0, 2.5, 0.6);
+      cyl(g, stone, 0, 1.5, 0, 2.1, 2.5, 0.86);
+      cyl(g, dark, 0, 2.55, 0, 2.25, 0.42);
+      cyl(g, roofPaint, 0, 3.62, 0, 2.8, 1.9, 0);
+      cyl(g, gold, 0, 4.65, 0, 0.18, 1);
+      const flag = group(scene, x, 4.9, z);
+      const cloth = box(
+        flag,
+        mapId === 3 ? 0x258c98 : 0xc73425,
+        0.59,
         0,
-        0.069,
         0,
-        1,
-        1,
-        1,
+        1.19,
+        0.62,
+        0.08,
       );
-      tile.rotation.x = -Math.PI / 2;
-      tile.rotation.z = j * step + 0.009;
-      if (j % 3 === 0) {
-        const a = j * step;
-        const crest = group(court, Math.sin(a) * 2.59, 0, Math.cos(a) * 2.59);
-        crest.rotation.y = a;
-        box(crest, iron, 0, 0.076, 0, 0.36, 0.01, 0.36).rotation.y =
-          Math.PI / 4;
-        box(crest, edging, 0, 0.084, 0, 0.25, 0.01, 0.25).rotation.y =
-          Math.PI / 4;
+      motion.push((time) => {
+        flag.rotation.y = 0.25 * Math.sin(time * 0.003 + x);
+        flag.rotation.z = 0.1 * Math.cos(time * 0.006 + z);
+        cloth.scale.x = 1.15 + 0.08 * Math.sin(time * 0.005 + x + z);
+      });
+      box(g, "#ffbe55", 0, 1.65, 1, 0.3, 0.76, 0.1);
+    }
+    // Stone steps, the pass below the bridge and castle rooms all use the same
+    // placement coordinates as the simulation. No imported meshes or textures.
+    for (const [x, z] of biome.perches) {
+      const top = group(world, x, 0, z);
+      const base = mapId === 4 ? 0x9e7450 : mapId === 3 ? 0x346564 : 0x514456;
+      cyl(
+        top,
+        base,
+        0,
+        perchHeight / 2,
+        0,
+        footRadius * 2,
+        perchHeight,
+        perchRadius / footRadius,
+        16,
+      );
+      for (let i = 0; i < 4; i++) {
+        const r = footRadius - ((footRadius - perchRadius) * (i + 1)) / 4;
+        cyl(
+          top,
+          i === 3 ? 0x343044 : palette(base, 1 + i * 0.18),
+          0,
+          (perchHeight * (i + 1)) / 4 - 0.082,
+          0,
+          2 * r + 0.22,
+          0.19,
+          1,
+          16,
+        );
+      }
+      ring(top, "#ffe68a", 0, perchHeight + 0.032, 0, perchRadius, 0.095);
+      for (let i = 0; i < 8; i++) {
+        const spoke = group(top);
+        spoke.rotation.y = (i * Math.PI) / 4;
+        const beam = box(
+          spoke,
+          i % 2 ? gold : 0xffedb4,
+          0,
+          0.63,
+          1.86,
+          0.19,
+          0.09,
+          1.65,
+        );
+        beam.rotation.x = 0.76;
+      }
+      for (const j of [-1, 1])
+        for (const k of [-1, 1])
+          box(
+            top,
+            "#ffdb66",
+            0.27 * k,
+            perchHeight + 0.055,
+            j * 0.32,
+            0.68,
+            0.06,
+            0.18,
+          ).rotation.y = -k * 0.58;
+    }
+    if (biome.trench) {
+      const { x, half, north, south, ramp, depth } = biome.trench;
+      const mining = mapId === 1;
+      const width = half * 2;
+      const base = mining ? 0x4f3644 : 0x564959;
+      const floor = (z) => floorHeight(biome, x, z);
+      // The bottom of each ramp meets the recessed floor at exactly the
+      // same grade used for click projection and for marching speed.
+      const levels = [north, north + ramp, south - ramp, south];
+      for (let i = 0; i < 3; i++) {
+        const a = levels[i],
+          b = levels[i + 1],
+          rise = floor(b) - floor(a);
+        const slab = box(
+          world,
+          base,
+          x,
+          (floor(a) + floor(b)) / 2 - 0.13,
+          (a + b) / 2,
+          width + 0.01,
+          0.26,
+          Math.hypot(b - a, rise) + 0.04,
+        );
+        slab.rotation.x = -Math.atan2(rise, b - a);
+      }
+      const count = Math.ceil((south - north) / 0.54);
+      for (let i = 0; i < count; i++) {
+        const a = north + (i * (south - north)) / count,
+          b = north + ((i + 1) * (south - north)) / count,
+          z = (a + b) / 2;
+        const y = floor(z),
+          pitch = -Math.atan2(floor(b) - floor(a), b - a);
+        box(
+          world,
+          mining ? (i % 2 ? 0x986649 : 0x805044) : i % 2 ? 0xb29985 : 0xa68872,
+          x,
+          y + 0.016,
+          z,
+          width - 0.32,
+          0.075,
+          0.42,
+        ).rotation.x = pitch;
+        for (const k of [-1, 1]) {
+          if (mining)
+            box(
+              world,
+              0xc4bbc5,
+              x + k * 0.82,
+              y + 0.1,
+              z,
+              0.095,
+              0.14,
+              0.66,
+            ).rotation.x = pitch;
+          box(
+            world,
+            i % 2 ? rim : base,
+            x + k * (half - 0.065),
+            y / 2,
+            z,
+            0.19,
+            0.26 - y,
+            0.55,
+          );
+          if (i % 5 === 2) {
+            box(
+              world,
+              mining ? wood : stone,
+              x + k * half,
+              0.24,
+              z,
+              0.31,
+              0.62,
+              0.31,
+            );
+            box(world, "#ffcf69", x + k * half, 0.58, z, 0.27, 0.16, 0.27);
+          }
+        }
       }
     }
-  }
-  // Distinct silhouettes frame the two new fronts.
-  if (mapId === 6)
-    for (const side of [-1, 1]) {
-      const x = side < 0 ? -27 : 26,
-        z = side < 0 ? -18 : 8;
-      const mill = group(world, x, 0, z);
-      cyl(mill, 0xf1d099, 0, 1.7, 0, 3.2, 3.4, 0.68, 10);
-      cyl(mill, 0xaf3b21, 0, 4.45, 0, 3.5, 2.3, 0, 10);
-      box(mill, wood, 0, 0.75, 1.38, 0.77, 1.5, 0.4);
-      const sails = group(scene, x, 3.6, z + 1.54);
-      sails.rotation.x = -0.48;
-      for (let j = 0; j < 4; j++) {
-        const arm = group(sails);
-        arm.rotation.z = (j * Math.PI) / 2;
-        box(arm, wood, 0, 1.5, 0, 0.13, 3, 0.14);
-        box(arm, 0xffefba, 0.31, 1.86, 0, 0.56, 2.12, 0.12);
-        box(arm, 0xcd6737, 0.31, 2.67, 0.08, 0.59, 0.21, 0.04);
+
+    if (biome.bridge) {
+      const b = biome.bridge;
+      // The center span is one live batch. Fade it as lower traffic comes
+      // into view, with the supporting abutments still visible on the banks.
+      const deck = new T.Group();
+      for (let i = -b.span; i < b.span; i++) {
+        const x = i + 0.5,
+          lo = bridgeHeight(biome, i, b.z),
+          hi = bridgeHeight(biome, i + 1, b.z);
+        const tile = group(
+          Math.abs(x) < b.pad - 0.5 ? deck : world,
+          x,
+          (lo + hi) / 2,
+          b.z,
+        );
+        tile.rotation.z = Math.atan(hi - lo);
+        const w = Math.hypot(1, hi - lo);
+        box(tile, 0x68494a, 0, -0.21, 0, w + 0.024, 0.43, b.half * 2);
+        box(
+          tile,
+          i % 2 ? 0xffda99 : 0xf3bd7a,
+          0,
+          0.018,
+          0,
+          w - 0.025,
+          0.083,
+          b.half * 2 - 0.28,
+        );
+        for (const k of [-1, 1]) {
+          box(tile, 0x714742, 0, 0.16, k * 1.55, w + 0.02, 0.29, 0.22);
+          box(tile, 0xffc66b, 0, 0.33, k * 1.55, w + 0.02, 0.085, 0.24);
+          if (i % 2 === 0)
+            box(tile, 0x93475b, -0.32, 0.34, k * 1.54, 0.21, 0.58, 0.32);
+        }
+        if (Math.abs(x) > b.flat && Math.abs(x) < b.span - 1)
+          box(
+            world,
+            0x8b6460,
+            x,
+            (lo + hi) / 4 - 0.27,
+            b.z,
+            1.04,
+            (lo + hi) / 2,
+            3.08,
+          );
       }
-      ball(sails, gold, 0, 0, 0.1, 0.66);
-      motion.push((time) => (sails.rotation.z = time * 0.00048 * side));
+      // Riveted teal inlays distinguish the two hardpoints from gold
+      // range terraces. These stay visible when the middle span fades.
+      for (const side of [-1, 1]) {
+        const site = group(world, side * b.pad, b.height + 0.08, b.z);
+        cyl(site, 0x393552, 0, 0.04, 0, 2.05, 0.11, 1, 8);
+        cyl(site, 0x176778, 0, 0.11, 0, 1.79, 0.07, 1, 8);
+        ring(site, "#85ffea", 0, 0.16, 0, 0.81, 0.11);
+        for (const turn of [0, Math.PI / 2]) {
+          const bar = box(site, "#caffee", 0, 0.18, 0, 0.88, 0.05, 0.22);
+          bar.rotation.y = turn;
+        }
+        for (const i of [-1, 1])
+          for (const k of [-1, 1])
+            cyl(site, gold, i * 0.662, 0.103, k * 0.662, 0.15, 0.06);
+        for (const i of [0, 1])
+          for (const k of [-1, 1]) {
+            const chevron = box(
+              world,
+              0x19546a,
+              side * (b.span + 0.78 + i * 0.55),
+              0.116,
+              b.z + k * 0.28,
+              0.175,
+              0.047,
+              0.72,
+            );
+            chevron.rotation.y = side * k * 0.65;
+          }
+      }
+      const pieces = [];
+      deck.updateMatrixWorld();
+      deck.traverse((o) => {
+        if (o.isMesh) pieces.push(o);
+      });
+      const mat = new T.MeshLambertMaterial({ transparent: true, opacity: 1 });
+      materials.set("bridge", mat);
+      span = new T.InstancedMesh(cube, mat, pieces.length);
+      pieces.forEach((m, i) => {
+        span.setMatrixAt(i, m.matrixWorld);
+        span.setColorAt(i, m.material.color);
+      });
+      scene.add(span);
+      for (const side of [-1, 1])
+        for (const j of [-1, 1]) {
+          const post = group(world, side * 3.18, 0, b.z + j * 1.75);
+          cyl(post, 0x6c5559, 0, 1.22, 0, 0.76, 2.55, 1, 8);
+          cyl(post, gold, 0, 2.56, 0, 0.99, 0.26);
+          mesh(post, gem, 0x56e4de, 0, 3.07, 0, 0.66, 1.1, 0.66);
+        }
     }
-  if (mapId === 7) {
-    const moon = group(world, 0, 0, 2);
-    cyl(moon, 0x313654, 0, 0.035, 0, 9, 0.06, 1, 24);
-    for (const r of [2.8, 4.2]) ring(moon, "#aa99ff", 0, 0.1, 0, r, 0.019);
-    for (let i = 0; i < 8; i++) {
-      const spoke = group(moon);
-      spoke.rotation.y = (i * Math.PI) / 4;
-      mesh(spoke, gem, "#6ae7ef", 0, 0.15, 3.48, 0.58, 0.06, 1.14);
-      if (i % 2) mesh(spoke, gem, 0xb2bfff, 0, 1.16, 4.52, 0.77, 3, 0.77);
+    const sconce = (x, z) => {
+      const g = group(world, x, 0, z);
+      cyl(g, iron, 0, 0.58, 0, 0.46, 1.16, 0.68);
+      cyl(g, gold, 0, 1.12, 0, 0.64, 0.31, 1.4);
+      mesh(g, gem, "#ff9a36", 0, 1.62, 0, 0.74, 1.16, 0.74);
+      mesh(g, gem, "#fff7b5", 0, 1.5, 0.24, 0.4, 0.75, 0.4);
+    };
+    if (mapId === 3) {
+      // Cutaway hall. Its two long walls occupy the existing opaque shelves.
+      // Leave the middle open so the party can see the entire sluice lane.
+      const hall = group(world, -1, 0.025, -1);
+      for (let j = 0; j < 9; j++)
+        for (let i = 0; i < 8; i++)
+          box(
+            hall,
+            (i + j) % 2 ? 0x708988 : 0x809a97,
+            i * 1.25 - 4.375,
+            0.018,
+            j * 1.24 - 4.96,
+            1.21,
+            0.076,
+            1.2,
+          );
+      for (const k of [-1, 1]) {
+        box(hall, gold, k * 1.77, 0.076, 0, 0.12, 0.046, 11.2);
+        box(hall, 0x0b666b, k * 2.1, 0.078, 0, 0.53, 0.047, 11.2);
+        for (let j = -4; j < 5; j += 2)
+          box(
+            hall,
+            "#ffc475",
+            k * 2.1,
+            0.119,
+            j,
+            0.35,
+            0.035,
+            0.35,
+          ).rotation.y = Math.PI / 4;
+      }
+      for (const [x, z] of [
+        [-6.5, -6],
+        [-6.5, -1.5],
+        [-6.5, 3.25],
+        [4.75, -5],
+        [5.55, 1],
+        [5.55, 5.3],
+      ]) {
+        const pillar = group(world, x, 0, z);
+        for (const y of [1.65, 3.6]) {
+          box(pillar, 0x914f3b, 0, y, 0, 1.25, 0.34, 1.25);
+          box(pillar, gold, 0, y + 0.19, 0, 1.3, 0.12, 1.3);
+        }
+        cyl(pillar, 0xe7d7b1, 0, 2.68, 0, 0.89, 1.82, 0.92);
+        box(pillar, 0x116264, 0, 2.65, 0.52, 0.51, 1.57, 0.08);
+        mesh(pillar, gem, 0x7afdee, 0, 2.75, 0.63, 0.29, 0.56, 0.17);
+        cyl(pillar, 0x265358, 0, 4.22, 0, 1.86, 0.94, 0.12, 4);
+      }
+      for (const z of [-6.2, 3.75]) for (const x of [-4.9, 2.9]) sconce(x, z);
+      // Inlaid runner with an open exit into the southern courtyard.
+      box(hall, 0x8f3b48, 0, 0.074, 0, 3.45, 0.049, 11.2);
+      for (let j = -4; j <= 4; j += 2)
+        box(hall, 0xd98854, 0, 0.11, j, 0.63, 0.019, 0.63).rotation.y =
+          Math.PI / 4;
     }
-    const orbit = group(scene, 0, 2, 2);
-    mesh(orbit, gem, 0x8d7bed, 0, 0, 0, 2.45, 3.6, 2.45);
-    ring(orbit, "#b0fcff", 0, 0, 0, 1.85, 0.045).rotation.x += 0.58;
-    motion.push((time) => {
-      orbit.rotation.y = time * 0.0007;
-      orbit.position.y = 2.1 + Math.sin(time * 0.0015) * 0.32;
-    });
+    if (mapId === 5) {
+      const [x, z] = paths[2][0];
+      const crypt = group(world, x, 0, z);
+      for (let i = 0; i < 5; i++) {
+        const g = group(crypt);
+        g.rotation.y = (i - 2) * 0.63;
+        box(g, 0x3a2737, 0, 0.95, 2.7, 1.82, 1.94, 0.93);
+        box(g, 0x945046, 0, 2, 2.7, 1.92, 0.24, 1);
+        box(g, "#ff8955", 0, 1.31, 2.19, 0.19, 0.7, 0.08);
+      }
+      for (const k of [-1, 1]) sconce(x + k * 2.27, z - 0.85);
+    }
+
+    const paved = new Set();
+    // The road lies flush with the ground. Keep the decagonal footprint and
+    // both paving heights without submitting the sides and underside of each tile.
+    const paving = new T.CircleGeometry(0.5, 10, Math.PI / 2).rotateX(
+      -Math.PI / 2,
+    );
+    shapes.set("paving", paving);
+    for (const [route, path] of paths.entries()) {
+      for (let i = 1; i < path.length; i++) {
+        const edge = path[i - 1].join(",") + ";" + path[i].join(",");
+        if (wide && paved.has(edge)) continue;
+        paved.add(edge);
+        // Emberfall's shared last stretch is paved once, below the dirt junction.
+        if (mapId === 0 && route < 3 && i === path.length - 1) continue;
+        let [x, z] = path[i - 1],
+          [a, b] = path[i],
+          l = Math.hypot(a - x, b - z),
+          g = group(world, x, 0, z);
+        g.rotation.y = Math.atan2(a - x, b - z);
+        for (let j = 0; j < l; j += expansive ? 0.8 : 0.49) {
+          const roadX = x + ((a - x) * j) / l,
+            roadZ = z + ((b - z) * j) / l;
+          if (
+            inCut(biome, roadX, roadZ, 1.4) ||
+            bridgeHeight(biome, roadX, roadZ) > 0
+          )
+            continue;
+          if (
+            mapId === 3 &&
+            roadX > -6 &&
+            roadX < 4 &&
+            roadZ > -6.6 &&
+            roadZ < 4.6
+          )
+            continue;
+          grain(mesh(g, paving, stain, 0, 0.026, j, 3.54, 0.02, 3.54));
+          grain(mesh(g, paving, road, 0, 0.04, j, 3.32, 0.02, 3.32));
+        }
+      }
+      if (biome.entrances[biome.gateForRoute[route]].routes[0] !== route)
+        continue;
+      let [x, z] = path[0],
+        g = group(scene, x, 0.1, z);
+      g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
+      {
+        const roof = route === 1 || Math.abs(x) < 2 ? finial : roofPaint;
+        for (const side of [-1, 1]) {
+          box(g, roofPaint, side * 1.56, 1.14, 0, 0.57, 2.37, 1.51);
+          box(g, maple, side * 1.56, 2.2, 0, 0.75, 0.28, 1.61);
+          box(g, walnut, side * 1.56, 0.1, 0, 0.78, 0.22, 1.72);
+        }
+        box(g, walnut, 0, 2.58, 0, 3.94, 0.54, 1.84);
+        if (mapId === 1 || mapId === 7) {
+          // Mine lintels and paired crystal horns.
+          box(g, roof, 0, 2.96, 0, 4.3, 0.27, 2.05);
+          for (const side of [-1, 1])
+            mesh(
+              g,
+              gem,
+              finial,
+              side * 1.47,
+              3.58,
+              0,
+              1.06,
+              2.17,
+              1.04,
+            ).rotation.z = -side * 0.23;
+          cyl(g, maple, 0, 3.61, 0, 0.14, 1.56);
+        } else if (mapId === 4 || mapId === 3) {
+          for (const h of [0, 1])
+            cyl(
+              g,
+              roof,
+              0,
+              3.2 + h * 0.77,
+              0,
+              5.56 - h * 1.5,
+              0.83,
+              0.54,
+              4,
+            ).rotation.y = Math.PI / 4;
+        } else {
+          cyl(g, roof, 0, 3.58, 0, 5.52, 1.74, 0.12, 4).rotation.y =
+            Math.PI / 4;
+          if (mapId === 2)
+            cyl(g, 0xecfcff, 0, 4, 0, 3.26, 0.99, 0.09, 4).rotation.y =
+              Math.PI / 4;
+          if (mapId === 5)
+            for (const side of [-1, 1])
+              cyl(
+                g,
+                finial,
+                1.54 * side,
+                3.56,
+                0,
+                0.81,
+                2.93,
+                0,
+                5,
+              ).rotation.z = -side * 0.27;
+        }
+        cyl(g, maple, 0, 4.78, 0, 0.12, 1.03);
+        box(g, 0xe74420, 0.55, 5.03, 0, 1.08, 0.53, 0.15);
+        for (const dir of [0, Math.PI]) {
+          const face = group(g);
+          face.rotation.y = dir;
+          leaf(face, 0, 2.36, 0.947);
+        }
+        const portal = group(g),
+          iris = group(portal),
+          pool = group(scene, x, 0.08, z);
+        box(portal, 0x32192a, 0, 1.13, -0.15, 2.72, 2.45, 0.33);
+        ring(pool, "#ffd582", 0, 0, 0, 1.57, 0.045);
+        const doors = [-1, 1].map((side) => {
+          const door = group(g, side * 0.72, 0, 0.46);
+          box(door, 0x934625, 0, 1.17, 0, 1.39, 2.42, 0.28);
+          for (const y of [0.28, 1.94])
+            box(door, maple, 0, y, 0.16, 1.38, 0.12, 0.095);
+          leaf(door, 0, 1, 0.16);
+          return door;
+        });
+        portals.push({ portal, iris, pool, doors, open: 0, last: -Infinity });
+      }
+    }
+    for (let k of [-1, 1]) {
+      turret(k * 3, -D + 0.4);
+      const gateZ = paths[k < 0 ? 0 : 2][0][1];
+      for (const z of [gateZ - 3, gateZ + 3, D - 2]) {
+        if (z >= D || z <= -D) continue;
+        const x = coast(biome, z)[k < 0 ? 0 : 1] - k * 0.47;
+        if ([0, 3, 5].includes(mapId)) turret(x, z);
+        else pine(x, 0, z, 3.7);
+      }
+      const groves =
+        mapId === 6
+          ? [
+              [7, -16],
+              [18, -11],
+              [25, -15],
+              [7, 1],
+              [24, 10],
+              [15, 14],
+              [26, 16],
+              [21, -2],
+            ]
+          : mapId === 7
+            ? [
+                [10, -18],
+                [26, -18],
+                [17, -7],
+                [5, -6],
+                [5, 7],
+                [26, 5],
+                [31, 14],
+                [8, 18],
+                [30, -1],
+              ]
+            : [
+                [6, -10],
+                [14, 7],
+                [16, 2],
+                [10, 10],
+                [14, -11],
+                [6, -4],
+              ];
+      for (let [x, z] of groves) {
+        for (let i = 0; i < 6; i++) {
+          let a = k * (x + rand() * 3 - 1.5),
+            b = z + rand() * 2 - 1;
+          if (!inland(biome, a, b, 1.3) || onShelf(biome, a, b, 1.6)) continue;
+          if (
+            inBasin(biome, a, b, 1.5) ||
+            biome.perches.some(([x, z]) => Math.hypot(a - x, b - z) < 3.1)
+          )
+            continue;
+          if (mapId === 6 && Math.hypot(Math.abs(a) - 24, b - 8) < 3.3)
+            continue;
+          if (
+            biome.roads.some((path) =>
+              path.slice(1).some(([x, z], i) => {
+                const [sx, sz] = path[i],
+                  vx = x - sx,
+                  vz = z - sz,
+                  t = Math.max(
+                    0,
+                    Math.min(
+                      1,
+                      ((a - sx) * vx + (b - sz) * vz) / (vx * vx + vz * vz),
+                    ),
+                  );
+                return Math.hypot(a - sx - t * vx, b - sz - t * vz) < 2.3;
+              }),
+            )
+          )
+            continue;
+          shadow(world, 1.9, a + 0.2, b + 0.25);
+          if (i < 2) pine(a, 0, b, 2 + rand() * 2.1);
+          else
+            ball(
+              world,
+              choose([0x447d41, 0x538c42, 0xc26724, 0x777883]),
+              a,
+              0.39,
+              b,
+              1.65,
+              1.4,
+              1.4,
+            );
+        }
+      }
+    }
+    if (mapId === 0) {
+      const court = group(world, core.x, 0, core.z);
+      const slate = 0x773a1a,
+        edging = 0xe3b75e;
+      const length = core.z - paths[1].at(-2)[1] - 2.5;
+      for (let j = 0; j < 6; j++) {
+        const z = -2.5 - ((j + 0.5) * length) / 6;
+        for (const k of [-1, 1]) {
+          box(
+            court,
+            j % 2 ? 0xe8aa61 : 0xefaf67,
+            k * 0.57,
+            0.039,
+            z,
+            1.1,
+            0.041,
+            length / 6 - 0.028,
+          );
+          box(court, slate, k * 1.23, 0.04, z, 0.18, 0.06, length / 6 - 0.024);
+        }
+      }
+      cyl(court, slate, 0, 0.027, 0, 6.54, 0.064, 1, 24);
+      ring(court, edging, 0, 0.067, 0, 3.14, 0.025);
+      // Cut-stone wedges and brass inlays stay flush with the playable surface.
+      const step = Math.PI / 12;
+      const paving = new T.RingGeometry(1.91, 3.01, 2, 1, 0, step - 0.018);
+      shapes.set("court", paving);
+      for (let j = 0; j < 24; j++) {
+        const tile = mesh(
+          court,
+          paving,
+          j % 2 ? 0xc87938 : 0xb5692e,
+          0,
+          0.069,
+          0,
+          1,
+          1,
+          1,
+        );
+        tile.rotation.x = -Math.PI / 2;
+        tile.rotation.z = j * step + 0.009;
+        if (j % 3 === 0) {
+          const a = j * step;
+          const crest = group(court, Math.sin(a) * 2.59, 0, Math.cos(a) * 2.59);
+          crest.rotation.y = a;
+          box(crest, iron, 0, 0.076, 0, 0.36, 0.01, 0.36).rotation.y =
+            Math.PI / 4;
+          box(crest, edging, 0, 0.084, 0, 0.25, 0.01, 0.25).rotation.y =
+            Math.PI / 4;
+        }
+      }
+    }
+    // Distinct silhouettes frame the two new fronts.
+    if (mapId === 6)
+      for (const side of [-1, 1]) {
+        const x = side < 0 ? -27 : 26,
+          z = side < 0 ? -18 : 8;
+        const mill = group(world, x, 0, z);
+        cyl(mill, 0xf1d099, 0, 1.7, 0, 3.2, 3.4, 0.68, 10);
+        cyl(mill, 0xaf3b21, 0, 4.45, 0, 3.5, 2.3, 0, 10);
+        box(mill, wood, 0, 0.75, 1.38, 0.77, 1.5, 0.4);
+        const sails = group(scene, x, 3.6, z + 1.54);
+        sails.rotation.x = -0.48;
+        for (let j = 0; j < 4; j++) {
+          const arm = group(sails);
+          arm.rotation.z = (j * Math.PI) / 2;
+          box(arm, wood, 0, 1.5, 0, 0.13, 3, 0.14);
+          box(arm, 0xffefba, 0.31, 1.86, 0, 0.56, 2.12, 0.12);
+          box(arm, 0xcd6737, 0.31, 2.67, 0.08, 0.59, 0.21, 0.04);
+        }
+        ball(sails, gold, 0, 0, 0.1, 0.66);
+        motion.push((time) => (sails.rotation.z = time * 0.00048 * side));
+      }
+    if (mapId === 7) {
+      const moon = group(world, 0, 0, 2);
+      cyl(moon, 0x313654, 0, 0.035, 0, 9, 0.06, 1, 24);
+      for (const r of [2.8, 4.2]) ring(moon, "#aa99ff", 0, 0.1, 0, r, 0.019);
+      for (let i = 0; i < 8; i++) {
+        const spoke = group(moon);
+        spoke.rotation.y = (i * Math.PI) / 4;
+        mesh(spoke, gem, "#6ae7ef", 0, 0.15, 3.48, 0.58, 0.06, 1.14);
+        if (i % 2) mesh(spoke, gem, 0xb2bfff, 0, 1.16, 4.52, 0.77, 3, 0.77);
+      }
+      const orbit = group(scene, 0, 2, 2);
+      mesh(orbit, gem, 0x8d7bed, 0, 0, 0, 2.45, 3.6, 2.45);
+      ring(orbit, "#b0fcff", 0, 0, 0, 1.85, 0.045).rotation.x += 0.58;
+      motion.push((time) => {
+        orbit.rotation.y = time * 0.0007;
+        orbit.position.y = 2.1 + Math.sin(time * 0.0015) * 0.32;
+      });
+    }
   }
   for (const [i, pad] of (biome.jumps || []).entries()) {
     const tone = biome.beacons ? "#ffd574" : biome.sites[i].color;
@@ -1419,62 +1500,69 @@ export function createView(root, mapId = 0, sound = () => {}) {
       halo.scale.setScalar(0.95 + Math.sin(time * 0.005) * 0.09);
     });
   }
-  const altar = group(world, core.x, 0, core.z);
-  shadow(altar, 4);
-  for (let i = 0; i < 4; i++)
-    cyl(
-      altar,
-      [dark, stone, gold, iron][i],
-      0,
-      0.14 + i * 0.22,
-      0,
-      3.9 - i * 0.48,
-      0.27,
-    );
-  ring(altar, "#67ffff", 0, 0.96, 0, 1.14, 0.07);
-  for (let i = 0; i < 6; i++) {
-    let a = (i * Math.PI) / 3;
-    cyl(
-      altar,
-      gold,
-      Math.sin(a) * 1.52,
-      0.76,
-      Math.cos(a) * 1.52,
-      0.35,
-      1.1,
-      0,
-      5,
-    );
-  }
-  if (ward) {
-    const shrine = group(world, ward.x, 0, ward.z);
-    cyl(shrine, iron, 0, 0.36, 0, 3, 0.75, 0.8);
-    cyl(shrine, gold, 0, 0.72, 0, 2.6, 0.17);
-    mesh(shrine, gem, 0xffbe38, 0, 2.3, 0, 1.9, 2.9, 1.9);
-    ring(shrine, "#ffdd79", 0, 1.8, 0, 1.1, 0.07);
-  }
-  if (biome.spire) {
-    const { x, z } = biome.spire;
-    const tower = group(world, x, 0, z);
-    cyl(tower, iron, 0, 0.32, 0, 3.4, 0.65, 0.78, 6);
-    cyl(tower, 0x865292, 0, 0.88, 0, 2.7, 0.56, 0.62, 6);
-    ring(tower, "#ff99df", 0, 1.18, 0, 1.32, 0.07);
-    const star = group(scene, x, 2.55, z);
-    mesh(star, gem, 0xff5bc0, 0, 0, 0, 1.65, 3.65, 1.65);
-    for (const dir of [-1, 1]) {
-      const hoop = ring(star, "#ffb6e7", 0, 0, 0, 1.28, 0.055);
-      hoop.rotation.x += dir * 0.62;
+  if (!custom?.objectives) {
+    const baseY = custom ? floorHeight(biome, core.x, core.z) : 0;
+    const altar = group(world, core.x, baseY, core.z);
+    shadow(altar, 4);
+    for (let i = 0; i < 4; i++)
+      cyl(
+        altar,
+        [walnut, maple, roofPaint, gold][i],
+        0,
+        0.14 + i * 0.22,
+        0,
+        3.9 - i * 0.48,
+        0.27,
+      );
+    ring(altar, "#67ffff", 0, 0.96, 0, 1.14, 0.07);
+    for (let i = 0; i < 6; i++) {
+      let a = (i * Math.PI) / 3;
+      cyl(
+        altar,
+        gold,
+        Math.sin(a) * 1.52,
+        0.76,
+        Math.cos(a) * 1.52,
+        0.35,
+        1.1,
+        0,
+        5,
+      );
     }
+    if (ward) {
+      const shrine = group(world, ward.x, 0, ward.z);
+      cyl(shrine, iron, 0, 0.36, 0, 3, 0.75, 0.8);
+      cyl(shrine, gold, 0, 0.72, 0, 2.6, 0.17);
+      mesh(shrine, gem, 0xffbe38, 0, 2.3, 0, 1.9, 2.9, 1.9);
+      ring(shrine, "#ffdd79", 0, 1.8, 0, 1.1, 0.07);
+    }
+    if (biome.spire) {
+      const { x, z } = biome.spire;
+      const tower = group(world, x, 0, z);
+      cyl(tower, iron, 0, 0.32, 0, 3.4, 0.65, 0.78, 6);
+      cyl(tower, 0x865292, 0, 0.88, 0, 2.7, 0.56, 0.62, 6);
+      ring(tower, "#ff99df", 0, 1.18, 0, 1.32, 0.07);
+      const star = group(scene, x, 2.55, z);
+      mesh(star, gem, 0xff5bc0, 0, 0, 0, 1.65, 3.65, 1.65);
+      for (const dir of [-1, 1]) {
+        const hoop = ring(star, "#ffb6e7", 0, 0, 0, 1.28, 0.055);
+        hoop.rotation.x += dir * 0.62;
+      }
+      motion.push((time) => {
+        star.rotation.y = time * 0.0008;
+        star.position.y = 2.7 + Math.sin(time * 0.002) * 0.18;
+      });
+    }
+    const crystal = group(scene, core.x, baseY + 2.5, core.z);
+    mesh(crystal, gem, 0x1ce7ff, 0, 0, 0, 1.94, 3.35, 1.94);
+    ring(crystal, "#edffff", 0, 0, 0, 1.08).rotation.x += 0.25;
     motion.push((time) => {
-      star.rotation.y = time * 0.0008;
-      star.position.y = 2.7 + Math.sin(time * 0.002) * 0.18;
+      crystal.rotation.y = time * 0.001;
+      crystal.position.y = baseY + 2.55 + 0.16 * Math.sin(time * 0.003);
     });
+    scene.add(new T.PointLight(0x02eaff, 23, 6));
+    scene.children.at(-1).position.set(core.x, baseY + 1.6, core.z);
   }
-  const crystal = group(scene, core.x, 2.5, core.z);
-  mesh(crystal, gem, 0x1ce7ff, 0, 0, 0, 1.94, 3.35, 1.94);
-  ring(crystal, "#edffff", 0, 0, 0, 1.08).rotation.x += 0.25;
-  scene.add(new T.PointLight(0x02eaff, 23, 6));
-  scene.children.at(-1).position.set(core.x, 1.6, core.z);
   // Batch the scenery so forest density doesn't dictate the draw count.
   scene.children.filter((m) => m.isLight).forEach((m) => m.layers.enableAll());
   const updateWorks = worksView(mapId, biome, {
@@ -1499,392 +1587,26 @@ export function createView(root, mapId = 0, sound = () => {}) {
     group,
   });
   const cullScenery = batchScenery(world, scene, materials);
-  function hero(g, p) {
-    const c = [0xe53922, 0x2e69ce, 0x9236ce, 0x129369, 0x2357a2, 0xf08021][
-      p.hero
-    ];
-    const fur = [0xe86617, 0x833e24, 0xdce0ef, 0xe8d9bd, 0x1c2035, 0x85796e][
-      p.hero
-    ];
-    const joints = (g.userData.joints = []);
-    function joint(x, y, z, sign) {
-      const bone = new T.Bone();
-      g.add(bone);
-      bone.position.set(x, y, z);
-      bone.userData.sign = sign;
-      joints.push(bone);
-      return bone;
-    }
-    // Hold the gear at its rest position relative to the right shoulder.
-    const grip = group(g, 0.49, 1.15, 0);
-    const gear = group(grip, -0.49, -1.15, 0);
-    g.userData.grip = grip;
-    if (p.hero === 1) g.scale.setScalar(1.17);
-    if (p.hero === 2 || p.hero === 3) {
-      cyl(g, c, 0, 0.69, 0, 1.15, 1, 0.65);
-      cyl(gear, gold, 0.63, 1.16, 0.15, 0.11, 2.16);
-      mesh(
-        gear,
-        gem,
-        p.hero === 2 ? "#cf78ff" : "#8effb7",
-        0.63,
-        2.38,
-        0.15,
-        0.52,
-        0.8,
-        0.52,
-      );
-    }
-
-    if (p.hero === 4) {
-      cyl(g, c, 0, 0.69, 0, 1.28, 1, 0.66);
-      cyl(g, gold, 0, 0.22, 0, 1.28, 0.12);
-      cyl(gear, gold, 0.77, 1.12, 0.18, 0.13, 2.2);
-      ring(gear, gold, 0.77, 2.3, 0.18, 0.36, 0.055).rotation.x = 0;
-      mesh(gear, gem, "#73faff", 0.77, 2.3, 0.18, 0.45, 0.8, 0.43);
-    }
-    if (p.hero === 5) {
-      for (let n = 0; n < 5; n++)
-        ball(
-          g,
-          n % 2 ? cream : iron,
-          0,
-          0.55 + n * 0.12,
-          -0.74 - n * 0.21,
-          0.54,
-        );
-      const bottle = (g.userData.bottle = group(gear));
-      box(g, wood, 0, 0.97, -0.65, 1.03, 0.89, 0.46);
-      for (const side of [-1, 1])
-        cyl(
-          g,
-          side === 1 ? 0xafed42 : 0xa680f3,
-          0.42 * side,
-          1.34,
-          -0.68,
-          0.28,
-          0.67,
-        );
-      ball(bottle, "#baff37", 0.77, 1.14, 0.61, 0.65, 0.7, 0.65);
-      cyl(bottle, gold, 0.77, 1.57, 0.61, 0.27, 0.22);
-      ball(bottle, "#fffaba", 0.91, 1.31, 0.84, 0.12);
-    }
-    box(g, 0x223448, 0, 0.84, 0, 0.79, 0.84, 0.64);
-    box(g, gold, 0, 0.67, 0, 0.84, 0.13, 0.68);
-    box(g, c, 0, 1.23, 0, 0.97, 0.23, 0.86);
-    const cape = (g.userData.cape = group(g, 0, 1.32, -0.38));
-    box(cape, c, 0, -0.52, 0, p.hero === 1 ? 1.25 : 0.92, 1.09, 0.16);
-    box(cape, gold, 0, -0.97, 0, p.hero === 1 ? 1.26 : 0.93, 0.09, 0.17);
-    ball(g, fur, 0, 1.72, 0, 1.42, 1.18, 1.32);
-    ball(g, cream, 0, 1.55, 0.45, 1.06, 0.61, 0.83);
-    ball(g, iron, 0, 1.67, 0.81, 0.24);
-    for (let k of [-1, 1]) {
-      box(joint(k * 0.23, 0.55, 0, k), iron, 0, -0.25, 0, 0.32, 0.55, 0.45);
-      if (p.hero === 1) {
-        ball(g, fur, k * 0.49, 2.12, 0, 0.52);
-        ball(g, 0x384669, k * 0.6, 1.21, 0, 0.7, 0.68, 0.77);
-        cyl(g, gold, k * 0.6, 1.34, 0, 0.73, 0.12);
-      } else if (p.hero === 4) {
-        cyl(g, fur, k * 0.45, 2.37, 0, 0.63, 1.26, 0.04, 4).rotation.z =
-          -k * 0.23;
-        cyl(g, gold, k * 0.48, 2.5, 0, 0.41, 0.15, 0.8, 4).rotation.z =
-          -k * 0.23;
-        mesh(g, gem, gold, 0, 2.15, 0.55, 0.29, 0.39, 0.18);
-        ball(g, "#77efff", k * 0.33, 1.85, 0.56, 0.23, 0.22, 0.2);
-      } else if (p.hero === 5) {
-        ball(g, iron, k * 0.55, 2.15, 0, 0.53);
-        ball(g, cream, k * 0.55, 2.15, 0.15, 0.33);
-        ball(g, iron, k * 0.37, 1.81, 0.45, 0.68, 0.39, 0.29);
-        ball(g, gold, k * 0.3, 2.21, 0.36, 0.61, 0.56, 0.34);
-        ball(g, 0x257582, k * 0.3, 2.24, 0.44, 0.49, 0.45, 0.32);
-        ball(g, "#c5ffff", k * 0.3 - 0.07, 2.33, 0.56, 0.12);
-      } else if (p.hero === 3) {
-        cyl(g, gold, k * 0.49, 2.39, 0, 0.19, 1.1, 0.6).rotation.z = -k * 0.49;
-        cyl(g, gold, k * 0.76, 2.78, 0, 0.12, 0.53, 0.44).rotation.z = k * 0.15;
-        ball(g, fur, k * 0.62, 1.94, 0, 0.6, 0.38, 0.32);
-      } else {
-        cyl(g, fur, k * 0.43, 2.2, 0, 0.58, 0.88, 0, 4).rotation.z = -k * 0.21;
-        cyl(g, iron, k * 0.47, 2.4, 0, 0.32, 0.46, 0, 4).rotation.z = -k * 0.21;
+  const cull = custom
+    ? (...args) => {
+        cullScenery(...args);
+        custom.cull(...args);
       }
-      if (p.hero === 2) ball(g, gold, k * 0.31, 1.85, 0.47, 0.52, 0.6, 0.39);
-      ball(
-        g,
-        0x211925,
-        k * 0.33,
-        1.85,
-        p.hero === 2 ? 0.64 : 0.51,
-        0.18,
-        0.23,
-        0.16,
-      );
-      const arm = joint(k * 0.49, 1.15, 0, -k);
-      arm.userData.arm = true;
-      ball(arm, wood, 0, -0.15, 0.16, 0.38, 0.56, 0.4);
-      if (!p.hero) {
-        const limb = group(gear, 0.62, 1.18, 0.89);
-        limb.userData.side = k;
-        (g.userData.limbs ??= []).push(limb);
-        box(limb, wood, 0, k * 0.44, -0.19, 0.13, 0.97, 0.15).rotation.x =
-          -k * 0.41;
-        box(limb, gold, 0, k * 0.88, -0.38, 0.15, 0.18, 0.17);
-        limb.userData.string = box(
-          limb,
-          "#ffedac",
-          0,
-          k * 0.44,
-          -0.38,
-          0.033,
-          0.88,
-          0.033,
-        );
-      }
-    }
-    if (p.hero === 2) {
-      cyl(g, 0x42235f, 0, 2.19, -0.08, 2.02, 0.14);
-      cyl(g, c, 0, 2.61, -0.22, 1.38, 0.96, 0, 6).rotation.x = -0.32;
-      cyl(g, gold, 0, 2.32, -0.12, 1.24, 0.13, 0.86);
-    }
-    if (p.hero === 3)
-      for (const side of [-1, 1]) {
-        mesh(
-          gear,
-          gem,
-          0x3bae74,
-          0.63 + side * 0.26,
-          2.18,
-          0.15,
-          0.26,
-          0.75,
-          0.23,
-        ).rotation.z = -side * 0.71;
-        mesh(
-          g,
-          gem,
-          0x65cf79,
-          side * 0.73,
-          1.25,
-          -0.07,
-          0.51,
-          0.94,
-          0.48,
-        ).rotation.z = side * 0.95;
-      }
-    if (p.hero === 1) {
-      box(g, 0x344776, -0.55, 0.96, 0.52, 0.79, 1, 0.23);
-      box(g, gold, -0.55, 0.96, 0.65, 0.2, 0.8, 0.07);
-      mesh(g, gem, gold, -0.55, 0.96, 0.73, 0.58, 0.51, 0.23);
-      cyl(gear, wood, 0.79, 1.16, 0.62, 0.18, 1.62);
-      box(gear, iron, 0.79, 1.87, 0.62, 0.65, 0.64, 1.06);
-      for (const side of [-1, 1])
-        box(gear, gold, 0.79, 1.87, 0.62 + side * 0.47, 0.74, 0.75, 0.15);
-      mesh(gear, gem, "#83faff", 1.13, 1.87, 0.62, 0.14, 0.51, 0.43);
-    }
-    if (p.hero) return;
-    const arrow = (g.userData.arrow = group(gear, 0.62, 1.18, 1.04));
-    box(arrow, cream, 0, 0, 0, 0.068, 0.068, 1.58);
-    mesh(arrow, gem, gold, 0, 0, 0.82, 0.18, 0.21, 0.38);
-    ball(g, 0xe7671d, 0.15, 0.65, -0.94, 0.62, 0.59, 1.34).rotation.x = 0.4;
-    ball(g, cream, 0.16, 0.9, -1.46, 0.48, 0.49, 0.63);
-  }
-  // Broad silhouettes read from above, with a shared dark face and luminous eyes.
-  function bossModel(g, lane) {
-    const pale = mapId === 7 && lane === 0;
-    const body = [
-      0x99142c,
-      0x53455c,
-      0x498acb,
-      0x007c81,
-      0x1558ac,
-      0x442042,
-      0x864321,
-      pale ? 0xa7a8eb : 0x361b6c,
-    ][mapId];
-    const light = [
-      "#ff7249",
-      "#ffab33",
-      "#9affff",
-      "#77ffcb",
-      "#fff594",
-      "#ff5621",
-      "#fbff9f",
-      "#efaaff",
-    ][mapId];
-    const trim = [
-      gold,
-      0xd84912,
-      0xbceeff,
-      0x21d6ae,
-      gold,
-      0xdc390f,
-      0xffb621,
-      pale ? 0x451583 : 0xb6a0ff,
-    ][mapId];
-    const spike = (x, y, z, w, h, tilt = 0, c = trim) => {
-      const m = cyl(g, c, x, y, z, w, h, 0, 5);
-      m.rotation.z = tilt;
-      return m;
-    };
-    const jewel = (x, y, z, w, h, c = light) =>
-      mesh(g, gem, c, x, y, z, w, h, w);
-    ball(g, body, 0, 0.8, -0.16, 1.6, 1.55, 1.54);
-    ball(g, 0x1a122c, 0, 0.95, 0.42, 1.23, 1.04, 0.92);
-    jewel(0, 1.42, 0.58, 0.24, 0.35);
-    if (mapId === 0) {
-      cyl(g, body, 0, 0.66, -0.53, 1.86, 1.18, 0.6).rotation.x = 0.45;
-      cyl(g, gold, 0, 1.42, 0, 1.46, 0.29, 1.12);
-      cyl(g, 0x961537, 0, 1.57, 0, 1.17, 0.27);
-      for (let i = 0; i < 7; i++) {
-        const a = (i * 2 * Math.PI) / 7,
-          x = 0.65 * Math.sin(a),
-          z = 0.65 * Math.cos(a);
-        spike(x, 1.79, z, 0.41, i ? 0.64 : 0.89, -x * 0.4);
-        jewel(x * 1.17, 1.5, z * 1.17, 0.17, 0.25, i ? "#ffeda0" : "#ff3052");
-      }
-    }
-    if (mapId === 2 || mapId === 6) {
-      ball(g, body, 0, 0.74, 0.9, 0.72, 0.56, 0.69);
-      ball(g, iron, 0, 0.85, 1.17, 0.39, 0.28, 0.24);
-    }
-    if (mapId === 3) {
-      ring(g, light, 0, 1.89, 0, 0.79, 0.065);
-      jewel(0, 1.89, 0, 0.66, 0.85, 0xffdb80);
-    }
-    if (mapId === 4 || mapId === 5) g.userData.wings = [];
-    if (mapId === 7) {
-      ring(g, light, 0, 1.88, -0.36, 1.04, 0.045);
-      jewel(0, 1.99, -0.43, 0.42, 0.91);
-    }
-    for (const k of [-1, 1]) {
-      box(g, light, 0.26 * k, 1.08, 0.831, 0.31, 0.14, 0.09).rotation.z =
-        k * 0.31;
-      const foot = ball(g, iron, 0.4 * k, 0.18, 0.14, 0.53);
-      foot.userData = { side: k, rest: 0.14 };
-      (g.userData.feet ??= []).push(foot);
-      const fist = group(g, 0, 0, 0.25);
-      fist.userData.side = k;
-      (g.userData.hands ??= []).push(fist);
-      switch (mapId) {
-        case 0:
-          ball(g, gold, k * 0.82, 0.85, 0, 0.65, 0.62, 0.8);
-          ball(fist, iron, k * 0.89, 0.56, 0.19, 0.72);
-          mesh(fist, gem, light, k * 0.92, 0.73, 0.51, 0.23, 0.28, 0.2);
-          break;
-        case 1:
-          ball(g, body, k * 0.91, 1, -0.29, 1.09, 1.1, 1.14);
-          box(fist, trim, k * 1.05, 0.75, 0.08, 0.88, 0.81, 0.68);
-          ball(fist, body, k * 1.05, 0.64, 0.37, 1.12, 1.14, 1.05);
-          for (let j = 0; j < 3; j++) {
-            jewel(
-              k * (0.38 + j * 0.39),
-              1.51,
-              -0.31,
-              0.49,
-              j === 1 ? 1.64 : 1,
-              j === 1 ? trim : light,
-            ).rotation.z = -k * 0.41;
-            box(g, light, k * (0.85 + j * 0.2), 0.86, 1.04, 0.085, 0.36, 0.09);
-          }
-          break;
-        case 2:
-          for (let j = 0; j < 4; j++)
-            spike(
-              k * (0.51 + j * 0.13),
-              1.42 - j * 0.2,
-              -0.27 - j * 0.05,
-              0.55,
-              1.26,
-              -k * (0.34 + j * 0.49),
-              j % 2 ? 0x60ccff : trim,
-            );
-          spike(k * 0.46, 0.65, 0.87, 0.2, 0.53, Math.PI, cream);
-          ball(g, trim, 0.64 * k, 0.33, 0.69, 0.56, 0.49, 0.74);
-          break;
-        case 3:
-          for (let j = 0; j < 3; j++) {
-            const arm = group(g, k * 0.39, 0.48, 0);
-            arm.rotation.y = k * (j * 0.96 + 0.57);
-            ball(arm, j === 1 ? trim : body, 0, 0, 0.56, 0.42, 0.55, 1.32);
-            ball(arm, trim, 0, 0.17, 1.13, 0.42, 0.7, 0.45);
-            ball(arm, light, 0, 0.49, 1.1, 0.28);
-          }
-          spike(k * 0.49, 1.54, 0, 0.36, 0.74, -k * 0.4, gold);
-          break;
-        case 4:
-        case 5: {
-          const fire = mapId === 5;
-          const wing = group(g, k * 0.5, 1, -0.06);
-          g.userData.wings.push(wing);
-          for (let j = 0; j < 4; j++) {
-            const feather = mesh(
-              wing,
-              gem,
-              j === 0 ? trim : j === 2 ? light : body,
-              k * (0.77 - j * 0.088),
-              0.2 - j * 0.055,
-              0.14 - j * 0.31,
-              1.95 - j * 0.26,
-              0.48,
-              0.6,
-            );
-            feather.rotation.y = k * (fire ? 0.57 : 0.32);
-          }
-          spike(
-            k * 0.45,
-            1.61,
-            -0.06,
-            0.43,
-            fire ? 1.25 : 0.8,
-            -k * 0.45,
-          ).rotation.x = -0.62;
-          if (fire)
-            jewel(k * 0.76, 2, -0.34, 0.29, 0.66).rotation.z = -k * 0.31;
-          else if (k === 1) spike(0, 0.9, 1, 0.41, 0.57).rotation.x = 1.88;
-          break;
-        }
-        case 6:
-          for (let j = 0; j < 3; j++)
-            ball(
-              g,
-              j === 1 ? 0x419b56 : 0x106144,
-              k * 0.62,
-              0.54 + j * 0.29,
-              -0.43 + j * 0.19,
-              0.76,
-            );
-          cyl(g, trim, k * 0.83, 1.73, 0, 0.21, 1.66, 0.55).rotation.z =
-            -k * 0.8;
-          for (let j = 0; j < 3; j++) {
-            const x = k * (0.59 + j * 0.35),
-              y = 1.89 + j * 0.21;
-            spike(x, y, 0, 0.21, 0.92, -k * 0.13);
-            jewel(x, y + 0.4, 0, 0.15, 0.3);
-          }
-          break;
-        case 7:
-          for (let j = 0; j < 5; j++) {
-            const a = j * 0.58 - 0.78;
-            ball(
-              g,
-              trim,
-              k * (0.66 + 0.51 * Math.cos(a)),
-              1.4 + 0.81 * Math.sin(a),
-              0.07,
-              0.6 - j * 0.082,
-            );
-          }
-          jewel(k * 0.99, 0.49, 0.64, 0.45, 0.93);
-          break;
-      }
-    }
-  }
+    : cullScenery;
+  const chisel = {
+    cut: woodcuts(T, shapes, materials),
+    box,
+    ball,
+    cyl,
+    group,
+    ring,
+    gem: (g, ...args) => mesh(g, gem, ...args),
+  };
+  const { hero, invader, boss } = carvings(chisel);
   function enemy(g, e) {
-    let c = [
-        0x8433b8, 0xe74753, 0x4d3579, 0x752060, 0xe39027, 0x25ac76, 0x7aceeb,
-        0xc34156, 0x626078, 0xb05e0f, 0xc04b19, 0x972669,
-      ][e.type],
-      h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1, 1.16, 1.1][
-        e.type
-      ];
+    let h = [1, 0.81, 1.38, 2.05, 0.95, 1.08, 0.92, 0.94, 1.32, 1.1, 1.16, 1.1][
+      e.type
+    ];
     if (e.elite) {
       const tint = variants[e.elite].color;
       ring(g, tint, 0, 0.15, 0, 1.04, 0.105);
@@ -1899,160 +1621,10 @@ export function createView(root, mapId = 0, sound = () => {}) {
       h *= 1.14;
     }
     g.scale.setScalar(h);
-    if (e.type === 3) return bossModel(g, e.lane);
-    if (e.type === CHARGER) {
-      // A low, broad silhouette with two sweeping ivory tusks.
-      ball(g, 0x833127, 0, 0.58, -0.08, 1.58, 1.1, 1.72);
-      ball(g, iron, 0, 0.92, 0.31, 1.32, 0.87, 1.16);
-      box(g, 0x442032, 0, 0.84, 0.83, 1, 0.31, 0.26);
-      box(g, gold, 0, 1.06, 0.59, 0.19, 0.6, 0.85).rotation.x = -0.3;
-      for (const side of [-1, 1]) {
-        box(
-          g,
-          RUSH_COLOR,
-          side * 0.29,
-          0.84,
-          0.98,
-          0.31,
-          0.11,
-          0.06,
-        ).rotation.z = side * 0.21;
-        cyl(g, cream, side * 0.58, 0.79, 0.99, 0.35, 1.13, 0.04, 6).rotation.x =
-          0.98;
-        ball(g, c, side * 0.65, 0.74, -0.15, 0.71, 0.94, 1.06);
-        for (const z of [-0.46, 0.43]) {
-          const foot = ball(g, iron, side * 0.42, 0.22, z, 0.48);
-          foot.userData = { side: side * Math.sign(z), rest: z };
-          (g.userData.feet ??= []).push(foot);
-        }
-        box(g, RUSH_COLOR, side * 0.67, 1.15, -0.12, 0.13, 0.14, 0.53);
-      }
-      return;
-    }
-    if (e.type === HEXER) {
-      // Floating hood and a hollow diamond staff.
-      cyl(g, c, 0, 0.66, 0, 1.48, 1.11, 0.52, 7);
-      cyl(g, 0x452356, 0, 0.24, 0, 1.54, 0.26, 0.91, 7);
-      ball(g, c, 0, 1.37, 0, 1.21, 1.21, 1.06);
-      ball(g, 0x251635, 0, 1.32, 0.31, 0.9, 0.85, 0.62);
-      mesh(g, gem, HEX_COLOR, 0, 1.4, 0.64, 0.49, 0.24, 0.19);
-      mesh(g, gem, gold, 0, 0.89, 0.59, 0.33, 0.42, 0.19);
-      cyl(g, gold, -0.8, 0.96, 0, 0.105, 1.47);
-      for (const side of [-1, 1]) {
-        ball(g, 0x50234c, side * 0.69, 0.94, 0.06, 0.42);
-        for (const sign of [-1, 1])
-          box(
-            g,
-            HEX_COLOR,
-            -0.8 + side * 0.18,
-            1.87 + sign * 0.18,
-            0,
-            0.11,
-            0.59,
-            0.12,
-          ).rotation.z = sign * side * 0.78;
-      }
-      return;
-    }
-    if (e.type === HERALD) {
-      cyl(g, wood, -0.61, 1.27, 0, 0.12, 2.54);
-      box(g, 0xb8272b, -1.03, 2.01, 0, 0.86, 0.84, 0.1);
-      box(g, gold, -1.03, 2.43, 0, 1, 0.12, 0.16);
-      mesh(g, gem, "#ffe675", -1.03, 2.01, 0, 0.44, 0.63, 0.26);
-    }
-    ball(g, c, 0, 0.69, 0, 1.15, 1.19, 1.03);
-    ball(g, 0x23172e, 0, 0.78, 0.31, 0.96, 0.76, 0.69);
-    for (let k of [-1, 1]) {
-      box(g, "#ffda48", k * 0.2, 0.85, 0.619, 0.23, 0.13, 0.07).rotation.z =
-        k * 0.3;
-      cyl(
-        g,
-        e.type > 1 ? gold : cream,
-        k * 0.38,
-        1.19,
-        0,
-        0.32,
-        0.62,
-        0,
-        4,
-      ).rotation.z = -k * 0.53;
-      const hand = group(g, k * (e.type === 2 ? 0.63 : 0.51), 0, 0.25);
-      if (e.type === 2) {
-        box(hand, iron, 0, 0.49, 0.08, 0.58, 0.68, 0.71);
-        box(hand, gold, 0, 0.65, 0.09, 0.62, 0.12, 0.74);
-        cyl(g, cream, k * 0.26, 0.55, 0.65, 0.18, 0.45, 0, 4).rotation.x = 0.36;
-      } else ball(hand, c, 0, 0.53, 0, 0.39);
-      if (e.type === 1) {
-        mesh(g, gem, c, k * 0.28, 1.14, -0.52, 0.35, 0.39, 1.39).rotation.x =
-          0.42;
-        mesh(hand, gem, cream, 0, 0.55, 0.35, 0.1, 0.22, 0.68);
-      }
-      if (e.type === 6)
-        mesh(g, gem, c, k * 0.27, 0.26, -0.45, 0.36, 0.39, 1.4).rotation.x =
-          -0.32;
-      hand.userData.side = k;
-      (g.userData.hands ??= []).push(hand);
-      if (e.type !== 6) {
-        const foot = ball(g, iron, k * 0.25, 0.18, 0, 0.4, 0.36, 0.55);
-        foot.userData = { side: k, rest: 0 };
-        (g.userData.feet ??= []).push(foot);
-      }
-    }
-    if (e.type === 7) {
-      g.userData.wings = [];
-      for (const k of [-1, 1]) {
-        const wing = group(g, 0.35 * k, 1, -0.15);
-        g.userData.wings.push(wing);
-        box(wing, c, 0.61 * k, 0, 0, 1.33, 0.16, 0.68).rotation.y = -k * 0.42;
-        box(wing, iron, 1.23 * k, 0, -0.31, 0.71, 0.1, 0.33).rotation.y =
-          k * 0.62;
-      }
-    }
-    if (e.type === 5) {
-      cyl(g, wood, 0.64, 1, 0.14, 0.11, 1.44);
-      ball(g, "#83ffae", 0.64, 1.8, 0.14, 0.41);
-    }
-    if (e.type === 6) ring(g, "#aadeff", 0, 0.26, 0, 0.69, 0.1);
-    if (e.type === 4) ball(g, 0xf97435, 0, 1.13, -0.44, 0.79);
-    if (e.type === 8)
-      cyl(g, dark, 0, 1.39, 0.4, 0.55, 1.55, 0.72).rotation.x = 1.12;
-    if (e.type === 2) {
-      // The two bright shoulder plates and shield disappear on the first
-      // tower hit or wall strike. The bare Brute keeps its normal horns.
-      const shell = (g.userData.shell = group(g));
-      for (const side of [-1, 1]) {
-        box(
-          shell,
-          0x2753ac,
-          side * 0.64,
-          0.8,
-          0.04,
-          0.54,
-          0.72,
-          0.82,
-        ).rotation.z = -side * 0.26;
-        box(
-          shell,
-          "#96efff",
-          side * 0.7,
-          1.14,
-          0.05,
-          0.44,
-          0.095,
-          0.76,
-        ).rotation.z = -side * 0.26;
-      }
-      cyl(shell, 0x204585, 0, 1.31, 0, 1.24, 0.48, 0.82, 6);
-      cyl(shell, "#9bebff", 0, 1.58, 0, 1.08, 0.12, 1, 6);
-      cyl(shell, 0x2866bf, 0, 1.66, 0, 0.85, 0.12, 1, 6);
-      mesh(shell, gem, "#f1ffff", 0, 1.74, 0, 0.42, 0.26, 0.61);
-    }
-    if (e.type === 8) {
-      box(g, iron, 0, 1.21, 0, 1.08, 0.28, 0.97);
-      cyl(g, gold, 0, 1.5, 0, 0.44, 0.66, 0);
-    }
+    if (e.type === 3) return boss(g, mapId, e.lane);
+    if (e.type === CHARGER) return toys.ram(g);
+    return invader(g, e.type);
   }
-
   function skeleton(g, glow) {
     box(g, iron, 0, 0, 0, 0.35, 0.49, 0.29);
     box(g, cream, 0, 0.4, 0, 0.6, 0.48, 0.47);
@@ -2065,239 +1637,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
     box(g, gold, 0, -0.19, 0, 0.45, 0.08, 0.36);
     ring(g, glow, 0, -0.52, 0, 0.36, 0.025);
   }
-  function specialDefense(g, b) {
-    const k = b.type,
-      accent = towers[k].tint;
-    const glow = "#" + accent.toString(16);
-    cyl(g, iron, 0, 0.15, 0, 1.84, 0.27, 1, 10);
-    cyl(g, stone, 0, 0.3, 0, 1.67, 0.14, 1, 10);
-    ring(g, glow, 0, 0.38, 0, 0.78, 0.065);
-    for (let j = 1; j < b.level; j++) {
-      box(g, gold, (j - b.level / 2) * 0.3, 0.28, 0.83, 0.19, 0.18, 0.09);
-    }
-
-    if (k === 21 || k === 25) {
-      cyl(g, 0x393651, 0, 0.89, 0, 1, 1.13, 0.68, 6);
-      cyl(g, gold, 0, 1.44, 0, 1, 0.14, 1, 6);
-      mesh(g, gem, glow, 0, 1.94, 0, 0.77, 1, 0.77);
-      for (const side of [-1, 1]) {
-        box(g, stone, side * 0.61, 1, 0, 0.32, 1.3, 0.43);
-        cyl(g, gold, side * 0.61, 1.88, 0, 0.41, 0.63, 0, 5);
-      }
-      if (k === 25) {
-        const king = group(g, 0, 2.31, 0);
-        skeleton(king, glow);
-        ring(king, gold, 0, 0.77, 0, 0.42, 0.09);
-        ring(king, glow, 0, 0.04, 0, 0.86, 0.04);
-      }
-      return;
-    }
-    if (k === 22) {
-      box(g, stone, 0, 1, 0, 1.26, 1.2, 1.04);
-      box(g, iron, 0, 1.74, 0, 0.85, 0.69, 0.78);
-      mesh(g, gem, glow, 0, 1, 0.57, 0.41, 0.72, 0.28);
-      for (const side of [-1, 1]) {
-        box(g, stone, side * 0.86, 1.04, 0.12, 0.51, 1.34, 0.94).rotation.z =
-          side * 0.14;
-        box(g, gold, side * 0.87, 0.8, 0.14, 0.6, 0.17, 1);
-        box(g, glow, side * 0.18, 1.82, 0.4, 0.25, 0.13, 0.09);
-      }
-      return;
-    }
-    if (k === 23 || k === 24) {
-      box(g, stone, 0, 0.74, 0, 0.83, 0.87, 0.48);
-      box(g, glow, 0, 0.79, 0.25, 0.17, 0.58, 0.05);
-      const pet = (g.userData.pet = group(g, 0, 1.92, 0));
-      if (k === 24) skeleton(pet, "#32cfff");
-      else {
-        ball(pet, glow, 0, 0, 0, 0.67, 0.85, 0.67);
-        mesh(pet, gem, gold, 0, -0.42, 0, 0.36, 0.57, 0.36);
-        pet.userData.wings = [-1, 1].map((side) => {
-          const wing = group(pet, side * 0.25, 0, 0);
-          mesh(wing, gem, "#aaffff", side * 0.33, 0.08, 0, 0.86, 0.25, 0.41);
-          return wing;
-        });
-      }
-      return;
-    }
-    if (k >= 26) {
-      const height = k === 29 ? 0.53 : k === 30 ? 1.67 : 1;
-      cyl(g, iron, 0, 0.39 + height / 2, 0, 1.19, height, 0.96);
-      for (const y of [0.47, 0.29 + height]) cyl(g, gold, 0, y, 0, 1.24, 0.13);
-      if (k === 29) {
-        cyl(g, glow, 0, 0.41 + height, 0, 1.07, 0.1);
-        for (const side of [-1, 1])
-          ball(g, glow, side * 0.48, 0.94, side * 0.23, 0.29);
-      } else if (k === 28) {
-        for (const side of [-1, 1]) {
-          cyl(g, wood, side * 0.38, 1.68, 0, 0.45, 0.89);
-          cyl(g, glow, side * 0.38, 2.16, 0, 0.32, 0.42, 0);
-        }
-      } else if (k === 30) {
-        for (let j = 0; j < 4; j++) {
-          const pipe = group(g);
-          pipe.rotation.y = (Math.PI * j) / 2;
-          box(pipe, gold, 0, 1.57, 0.65, 0.28, 1.64, 0.24);
-          box(pipe, glow, 0, 1.56, 0.78, 0.13, 1.12, 0.07);
-        }
-        mesh(g, gem, glow, 0, 2.51, 0, 1, 1.42, 1);
-        ring(g, gold, 0, 2.46, 0, 0.75, 0.07);
-      } else {
-        ball(g, glow, 0, 1.66, 0, 1, 1.1, 1);
-        cyl(g, iron, 0, 2.17, 0, 0.44, 0.42);
-        cyl(g, gold, 0, 2.39, 0, 0.53, 0.14);
-        if (k === 26)
-          cyl(g, wood, 0, 1.63, 0.69, 0.47, 0.84).rotation.x = Math.PI / 2;
-        else
-          for (const side of [-1, 1])
-            cyl(g, glow, side * 0.61, 1.55, 0, 0.25, 0.73);
-      }
-      return;
-    }
-    if (k === 13) {
-      for (let i = -1; i <= 1; i++)
-        for (let j = -1; j <= 1; j++) {
-          cyl(
-            g,
-            j === 0 ? gold : cream,
-            i * 0.42,
-            0.69,
-            j * 0.42,
-            0.31,
-            0.68,
-            0,
-            4,
-          );
-        }
-    } else if (k === 14) {
-      cyl(g, wood, 0, 0.94, 0, 0.46, 1.26);
-      cyl(g, gold, 0, 1.25, 0, 0.54, 0.18);
-      cyl(g, wood, 0, 1.57, 0, 1.18, 0.36, 1.28);
-      cyl(g, cream, 0, 1.77, 0, 1.2, 0.07);
-      const bird = (g.userData.pet = group(g, 0, 2.15, 0));
-      bird.userData.wings = [];
-      ball(bird, 0xa04625, 0, 0, 0, 0.58, 0.56, 1.15);
-      ball(bird, cream, 0, 0.2, 0.38, 0.52);
-      cyl(bird, gold, 0, 0.17, 0.69, 0.27, 0.35, 0, 4).rotation.x = Math.PI / 2;
-      for (const side of [-1, 1]) {
-        const wing = group(bird, side * 0.18, 0.08, 0);
-        bird.userData.wings.push(wing);
-        mesh(
-          wing,
-          gem,
-          accent,
-          side * 0.57,
-          0,
-          0,
-          1.48,
-          0.25,
-          0.94,
-        ).rotation.y = side * 0.24;
-        for (let j = 0; j < 3; j++)
-          box(
-            wing,
-            0x773321,
-            side * (0.5 + 0.25 * j),
-            0,
-            -0.32 - j * 0.06,
-            0.22,
-            0.09,
-            0.55,
-          ).rotation.y = side * 0.1;
-      }
-    } else if (k === 15) {
-      cyl(g, wood, 0, 1, 0, 0.21, 1.6);
-      box(g, wood, 0, 1.32, 0, 1.8, 0.18, 0.19);
-      ball(g, 0xeab255, 0, 1.84, 0, 0.87);
-      cyl(g, 0x872933, 0, 1.65, 0, 0.9, 0.18);
-      cyl(g, 0xe04b32, 0, 2.23, 0, 1.15, 0.32, 0.45);
-      for (const side of [-1, 1]) {
-        box(g, iron, side * 0.15, 1.94, 0.36, 0.13, 0.12, 0.08);
-        box(g, accent, side * 0.72, 1.05, 0, 0.31, 0.65, 0.28).rotation.z =
-          -side * 0.2;
-      }
-    } else if (k === 16) {
-      box(g, wood, 0, 0.61, 0, 1.53, 0.47, 1.8);
-      for (const side of [-1, 1]) {
-        box(g, gold, side * 0.57, 1.03, 0, 0.21, 1.06, 0.33);
-        for (const j of [-1, 1])
-          cyl(
-            g,
-            iron,
-            side * 0.79,
-            0.59,
-            j * 0.53,
-            0.66,
-            0.23,
-            1,
-            8,
-          ).rotation.z = Math.PI / 2;
-      }
-      const thrower = (g.userData.thrower = group(g, 0, 1.41, 0));
-      box(thrower, wood, 0, 0, 0, 0.4, 2.18, 0.38).rotation.x = -0.64;
-      cyl(thrower, gold, 0, 0.75, -0.57, 0.68, 0.35, 1.5);
-      g.userData.stone = ball(thrower, accent, 0, 1.08, -0.58, 0.79);
-    } else if (k === 17) {
-      ball(g, 0x241044, 0, 1.05, 0, 1.3);
-      const vortex = (g.userData.rotor = group(g, 0, 1.05, 0));
-      ring(vortex, glow, 0, 0, 0, 1.07, 0.11).rotation.x += 0.5;
-      ring(vortex, "#ecbdff", 0, 0, 0, 0.91, 0.065).rotation.x -= 0.5;
-      for (let i = 0; i < 4; i++)
-        mesh(
-          vortex,
-          gem,
-          accent,
-          Math.cos((i * Math.PI) / 2) * 0.94,
-          0.09,
-          Math.sin((i * Math.PI) / 2) * 0.94,
-          0.29,
-          0.57,
-          0.29,
-        );
-    } else if (k === 18) {
-      cyl(g, dark, 0, 0.96, 0, 1.31, 1.19, 0.65, 5);
-      cyl(g, gold, 0, 1.48, 0, 1.18, 0.17);
-      mesh(g, gem, accent, 0, 2.28, 0, 1.12, 1.82, 1.12);
-      ring(g, "#ffe4ff", 0, 2.24, 0, 0.74, 0.065).rotation.x += 0.48;
-      for (const side of [-1, 1])
-        mesh(g, gem, 0xa85bff, side * 0.62, 2, 0, 0.47, 0.95, 0.47);
-    } else if (k === 19) {
-      cyl(g, 0x355439, 0, 0.48, 0, 1.55, 0.32);
-      for (let i = 0; i < 7; i++) {
-        const leaf = group(g);
-        leaf.rotation.y = (2 * Math.PI * i) / 7;
-        mesh(
-          leaf,
-          gem,
-          i % 2 ? accent : 0x3ca95a,
-          0.5,
-          0.83,
-          0,
-          0.49,
-          1.44,
-          0.74,
-        ).rotation.z = -0.64;
-        cyl(leaf, cream, 0.56, 1.11, 0, 0.18, 0.66, 0, 4);
-      }
-      ball(g, 0xe95381, 0, 1.12, 0, 0.68);
-    } else if (k === 20) {
-      cyl(g, wood, 0, 0.92, 0, 1.17, 1.18, 0.48, 6);
-      for (const side of [-1, 1]) {
-        box(g, 0x268475, side * 0.54, 1.19, 0, 0.31, 1.39, 0.33).rotation.z =
-          -side * 0.46;
-        ball(g, accent, side * 0.86, 1.79, 0, 0.38);
-      }
-      const spirit = (g.userData.pet = group(g, 0, 2.02, 0));
-      mesh(spirit, gem, 0x1bbea2, 0, 0, 0, 1.27, 1.7, 1.24);
-      ball(spirit, accent, 0, 0.3, 0, 1);
-      box(spirit, 0x143445, 0, 0.35, 0.4, 0.76, 0.3, 0.12);
-      for (const side of [-1, 1]) {
-        box(spirit, "#eaffd9", side * 0.17, 0.35, 0.48, 0.13, 0.13, 0.08);
-        mesh(spirit, gem, gold, side * 0.63, 0, 0, 0.46, 0.9, 0.83);
-      }
-      ring(spirit, "#ffdf74", 0, 0.95, 0, 0.54, 0.14);
-    }
-  }
+  const makeDefense = toyShop(chisel);
   function build(g, b) {
     // Rank bands persist after the short upgrade animation ends.
     if (b.level >= 2) {
@@ -2363,133 +1703,48 @@ export function createView(root, mapId = 0, sound = () => {}) {
         mesh(g, gem, color, x, 0.99, z, 0.32, 0.6, 0.32);
       }
     }
-    if (b.type >= 13) return specialDefense(g, b);
-    let c = [
-      0xf6b531,
-      0xeb4419,
-      0x37cdff,
-      wood,
-      gold,
-      stone,
-      wood,
-      0xb37af4,
-      0xff5636,
-      0x8057ff,
-      0x6dffc4,
-      0x4ee577,
-      0x56cefa,
-    ][b.type];
-    if ([3, 6].includes(b.type)) {
-      for (let i = -1; i <= 1; i++) {
-        box(g, wood, i * 0.55, 0.59, 0, 0.53, 1.2, 0.7);
-        cyl(g, stone, i * 0.55, 1.48, 0, 0.7, 0.61, 0, 4);
-      }
-      box(g, iron, 0, 0.75, 0, 1.88, 0.33, 0.81);
-    } else {
-      cyl(g, dark, 0, 0.17, 0, 1.76, 0.35);
-      cyl(g, stone, 0, 0.68, 0, 1.43, 1, 0.76);
-      cyl(g, iron, 0, 1.21, 0, 1.68, 0.36);
-      cyl(g, gold, 0, 1.42, 0, 1.56, 0.11);
-      const crown = (g.userData.crown = group(g));
-      const core = mesh(crown, gem, c, 0, 1.97, 0, 1.18, 1.49, 1.18);
-      if ([0, 4].includes(b.type)) {
-        // Keep the rail and the limbs above the socket so the draw reads
-        // from the steep play camera, including when aiming down-screen.
-        core.scale.set(0.9, 0.8, 0.9);
-        core.position.y = 1.62;
-        const reach = b.type === 4 ? 1.42 : 1.12;
-        box(crown, iron, 0, 1.95, 0.12, 0.42, 0.22, 2.18);
-        if (b.type === 4)
-          for (const side of [-1, 1])
-            box(crown, gold, side * 0.24, 2.03, -0.48, 0.12, 0.19, 1.21);
-        const bolt = (g.userData.bolt = group(crown, 0, 2.18, 0));
-        box(bolt, "#ffedba", 0, 0, 0.59, 0.095, 0.095, 1.25);
-        mesh(bolt, gem, "#ffbd42", 0, 0, 1.32, 0.33, 0.26, 0.61);
-        for (let k of [-1, 1]) {
-          const limb = group(crown, 0, 2.09, 0.61);
-          const cord = box(crown, "#fff0bd", 0, 2.15, 0, 1, 0.052, 0.052);
-          limb.userData = { side: k, reach, cord };
-          (g.userData.limbs ??= []).push(limb);
-          box(limb, wood, (k * reach) / 2, 0, 0, reach, 0.23, 0.24);
-          box(limb, gold, k * reach, 0, 0, 0.18, 0.28, 0.32);
-          if (b.level >= 3)
-            box(
-              limb,
-              b.level === 5 ? gold : stone,
-              k * reach * 0.44,
-              0.04,
-              0.19,
-              reach * 0.81,
-              0.26,
-              0.17,
-            );
-        }
-        recoil(g, b, pose(null));
-      }
-      if ([1, 8].includes(b.type)) {
-        const pipe = group(crown, 0, 1.86, 0.51);
-        pipe.rotation.x = 1.19;
-        if (b.type === 8) {
-          // A forked tail distinguishes Comet from the shorter Blaze.
-          for (const side of [-1, 1]) {
-            const fin = mesh(
-              crown,
-              gem,
-              "#ff985c",
-              side * 0.54,
-              2.12,
-              -0.42,
-              0.38,
-              0.53,
-              1.49,
-            );
-            fin.rotation.y = -side * 0.44;
-            fin.rotation.x = 0.39;
-          }
-        }
-        cyl(pipe, iron, 0, 0, 0, 0.78, 1.22, 1.15);
-        cyl(pipe, b.level >= 3 ? gold : stone, 0, 0.56, 0, 1.02, 0.23);
-        g.userData.flame = mesh(
-          pipe,
-          gem,
-          "#ff8239",
-          0,
-          0.68,
-          0,
-          0.68,
-          0.23,
-          0.68,
-        );
-        if (b.level >= 3)
-          for (const side of [-1, 1])
-            box(pipe, gold, side * 0.48, 0, 0, 0.18, 0.99, 0.45);
-      }
-      if (b.type === 7) {
-        const forks = (g.userData.forks = group(g, 0, 1.48, 0));
+    if (b.type === 5) return toys.hammer(g);
+    if (b.type === 6) {
+      // The brace pivots at the feet. Bright caps keep the three stakes
+      // visible from above, even when the shield faces down the road.
+      box(g, walnut, 0, 0.17, 0, 2.14, 0.34, 1.02);
+      box(g, maple, 0, 0.29, 0, 2.16, 0.07, 1.05);
+      for (const i of [-1, 0, 1]) {
+        const x = i * 0.65,
+          h = i ? 1.24 : 1.55;
+        box(g, lacquer, x, h / 2 + 0.16, 0, 0.61, h, 0.73);
+        box(g, maple, x, h + 0.12, 0, 0.64, 0.16, 0.78);
+        cyl(g, 0xc4762d, x, h + 0.35, 0, 0.84, 0.38, 0.28, 4).rotation.y =
+          Math.PI / 4;
         for (const side of [-1, 1]) {
-          const prong = group(forks, 0.53 * side, 0, 0);
-          prong.rotation.z = -0.32 * side;
-          box(prong, iron, 0, 0.43, 0, 0.24, 1.03, 0.27);
-          mesh(prong, gem, "#e5bdff", 0, 1, 0, 0.37, 0.54, 0.37);
-          if (b.level >= 3)
-            for (const y of [0.4, 0.66])
-              box(prong, gold, 0, y, 0, 0.44, 0.12, 0.44);
+          const d = i ? 0.2 : 0.43;
+          box(
+            g,
+            0xffdc89,
+            x,
+            i ? 0.99 : 1.13,
+            0.38 * side,
+            d,
+            d,
+            0.055,
+          ).rotation.z = Math.PI / 4;
         }
       }
-      if ([2, 9, 12].includes(b.type))
-        ring(crown, "#cfffff", 0, 1.9, 0, 0.85, 0.09);
+      box(g, 0x93512a, 0, 0.57, 0, 2.04, 0.22, 0.86);
+      return;
     }
-    if (b.type === 5) {
-      const rotor = group(g, 0, 1.85, 0);
-      g.userData.rotor = rotor;
-      for (const a of [0, Math.PI / 2])
-        box(rotor, cream, 0, 0, 0, 2.91, 0.16, 0.31).rotation.y = a;
+    if (b.type === 3) {
+      // retired wall in old saves
+      for (const side of [-1, 0, 1])
+        box(g, wood, side * 0.55, 0.65, 0, 0.53, 1.3, 0.76);
+      box(g, iron, 0, 0.8, 0, 1.83, 0.33, 0.86);
+      return;
     }
-    if (b.type === 6) box(g, gold, 0, 1, 0, 2, 0.13, 0.93);
-    if (b.type === 11)
-      for (const k of [-1, 1]) ball(g, 0x4ed688, k * 0.5, 1.86, 0, 0.68);
-    for (let i = 1; i < b.level; i++)
-      cyl(g, gold, 0, 0.31 + i * 0.25, 0, 1.62, 0.11);
+    makeDefense(
+      g,
+      b,
+      heroes.findIndex((h) => h.kit.includes(b.type)),
+    );
   }
 
   const weather = new T.BufferGeometry();
@@ -2658,10 +1913,36 @@ export function createView(root, mapId = 0, sound = () => {}) {
       time = animationTime(performance.now());
     const { source, kind } = cue,
       m = models.get(f.attacker ? "o" + f.attacker : source);
+    f.defenseType = cue.tower;
     const line = f.tx != null;
     f.angle = line
       ? Math.atan2(f.tx - f.x, f.tz - f.z)
       : (s.players.find((p) => "p" + p.id === source)?.angle ?? 0);
+    if (kind === "ram" || kind === "brace" || kind === "hammer") {
+      // The server already finished the wind-up. Present contact immediately,
+      // even if another attack was queued in this snapshot.
+      shot = null;
+      const b = s.builds.find((v) => Math.hypot(v.x - f.x, v.z - f.z) < 0.04);
+      const defender = b && models.get("o" + b.id);
+      if (kind === "hammer") {
+        if (defender) defender.contactAt = time;
+        areas.push({ x: f.x, z: f.z, r: f.r, at: time });
+        f.angle = b?.angle ?? 0;
+      } else if (m) {
+        const dx = f.x - m.g.position.x,
+          dz = f.z - m.g.position.z;
+        const angle = Math.atan2(dx, dz);
+        const collision = { time, angle, blocked: kind === "brace" };
+        m.collision = collision;
+        if (defender) defender.collision = collision;
+        // Put chips at the meeting point of the horns and shield.
+        f.x -= dx * 0.36;
+        f.z -= dz * 0.36;
+        f.angle = angle;
+      }
+      present(kind, f, cue, time);
+      return;
+    }
     const sweep = kind === "sweep" && cue.hero === 1;
     if (sweep && !line && shot?.sweep && source === shot.source) {
       shot.f.r = f.r;
@@ -2724,9 +2005,28 @@ export function createView(root, mapId = 0, sound = () => {}) {
           m?.mob ? m.type : undefined,
         );
         if (m) {
+          // A rally point can own several soldiers. Only animate the one
+          // nearest the attack origin, including in compressed snapshots.
+          if (m.squad && line) {
+            let distance = 1.4,
+              actor;
+            for (const member of m.squad) {
+              if (!member.visible) continue;
+              const d = Math.hypot(
+                member.position.x + m.g.position.x - f.x,
+                member.position.z + m.g.position.z - f.z,
+              );
+              if (d < distance) {
+                actor = member;
+                distance = d;
+              }
+            }
+            if (actor)
+              Object.assign(actor.userData, { plan, at: time, aim: f.angle });
+          }
           m.fired = time;
           m.plan = plan;
-          if (m.body.userData.flame || m.body.userData.forks)
+          if (m.tower && m.type === 7)
             particles.emit(
               "charge",
               {
@@ -2736,7 +2036,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
                 angle: f.angle,
                 height: m.body.scale.y,
                 wind: plan.wind,
-                arc: !!m.body.userData.forks,
+                arc: true,
               },
               time,
             );
@@ -2776,7 +2076,12 @@ export function createView(root, mapId = 0, sound = () => {}) {
     present(kind, f, cue, time);
   }
   function present(kind, f, cue, time) {
-    if (kind !== "damage") sound(kind, { ...cue, x: f.x, z: f.z });
+    if (kind !== "damage")
+      sound(cue.tower === 11 && kind === "heal" ? "bell" : kind, {
+        ...cue,
+        x: f.x,
+        z: f.z,
+      });
     if (kind === "crush" || kind === "shatter" || kind === "thud") {
       if (kind === "crush") particles.emit("clash", f, time);
       return;
@@ -2814,6 +2119,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       el.onanimationend = () => el.remove();
       return;
     }
+    if (kind === "ram" || kind === "brace") shake(2.7);
+    if (kind === "hammer") shake(1.7);
     if (kind === "ultimate" || kind === "impact")
       shake(kind === "impact" ? 2 : 2.5);
     if (kind === "blast" || kind === "impact" || kind === "meteor")
@@ -2844,7 +2151,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
     previewType,
     blind = ring(guide, "#ff886a", 0, 0.12, 0, CATAPULT_MIN_RANGE, 0.035),
     range = ring(guide, "#fcf5aa", 0, 0.1, 0, 1, 0.009);
-  let arrows = biome.entrances.map(({ routes }) => {
+  const footprint = custom && ring(guide, "#85ffd1", 0, 0.43, 0, 1.18, 0.16);
+  if (footprint) {
+    footprint.renderOrder = 20;
+    Object.assign(footprint.material, {
+      depthTest: false,
+      depthWrite: false,
+      transparent: true,
+    });
+  }
+  let arrows = (custom ? [] : biome.entrances).map(({ routes }) => {
     const path = paths[routes[0]];
     let [x, z] = path[0],
       g = group(scene, x, 0, z);
@@ -2920,29 +2236,34 @@ export function createView(root, mapId = 0, sound = () => {}) {
   overlay.frustumCulled = false;
   overlay.count = 0;
   scene.add(overlay);
-  function showCoverage(target, k, r, heading) {
+  function showCoverage(target, k, r, heading, link) {
     overlay.count = 0;
     if (k === 3) return;
     for (const p of samples) {
+      if (biome.open && !biome.open.includes(p.lane)) continue;
       const dx = p.x - target.x,
         dz = p.z - target.z,
         d = Math.hypot(dx, dz);
       if (
-        d >= r ||
+        (d >= r && k !== 9) ||
+        (k === 9 && !(link ? onBeam(target, link, p, arcReach) : d < 2)) ||
         ((isTrap(k) || isBarrier(k) || k === 5) &&
           separateLevels(biome, target, p)) ||
         (k === 16 && d < CATAPULT_MIN_RANGE) ||
-        (k === 4 && Math.cos(Math.atan2(dx, dz) - heading) <= BALLISTA_CONE_COS)
+        (directional(k) && !inArc(k, heading, dx, dz))
       )
         continue;
+      // A thinner violet strip shows the single-target reach of each
+      // Obelisk. Mint remains the full crossing, shared with simulation.
+      const fringe = k === 9 && link && !onBeam(target, link, p);
       const blocked = directFire(k) && !clearShot(biome, target, p);
       mark.position.set(p.x, roadHeight(biome, p) + 0.18, p.z);
       mark.scale.set(
-        blocked ? 0.088 : 0.2,
+        blocked ? 0.088 : fringe ? 0.11 : 0.2,
         0.024,
         blocked ? 0.42 : p.len * 0.78,
       );
-      tint.setHex(blocked ? 0xff5236 : 0x50ffda);
+      tint.setHex(blocked ? 0xff5236 : fringe ? 0xc884ff : 0x50ffda);
       for (let i = 0; i <= (blocked ? 1 : 0); i++) {
         mark.rotation.y = p.angle + (blocked ? (i ? -0.78 : 0.78) : 0);
         mark.updateMatrix();
@@ -2982,35 +2303,176 @@ export function createView(root, mapId = 0, sound = () => {}) {
   tide.material.transparent = true;
   tide.material.opacity = 0.52;
   const marks = [],
-    arc = group(guide);
-  // Match the game cone and mark its center so even an empty lane is easy to aim at.
-  const spread = Math.acos(BALLISTA_CONE_COS);
-  const sector = new T.RingGeometry(
-    0.06,
-    1,
-    48,
-    1,
-    -Math.PI / 2 - spread,
-    spread * 2,
-  );
+    arcs = new Map();
   const fillMat = new T.MeshBasicMaterial({
     color: 0xffdc7d,
     opacity: 0.18,
     transparent: true,
     depthWrite: false,
   });
-  shapes.set("aim", sector);
   materials.set("aim", fillMat);
-  const fillCone = new T.Mesh(sector, fillMat);
-  fillCone.rotation.x = -Math.PI / 2;
-  fillCone.position.y = 0.098;
-  arc.add(fillCone);
-  for (let k of [-1, 1]) {
-    box(arc, "#fff6c9", k * 0.045, 0.16, 0.78, 0.022, 0.02, 0.16).rotation.y =
-      -k * 0.66;
-    const beam = group(arc);
-    beam.rotation.y = k * spread;
-    box(beam, "#ffe592", 0, 0.14, 0.5, 0.012, 0.04, 1);
+  for (const k of [1, 4, 15, 28]) {
+    const arc = group(guide);
+    arcs.set(k, arc);
+    if (k === 15) {
+      const blade = new T.Mesh(cube, fillMat);
+      blade.position.set(0, 0.14, 0.5);
+      blade.scale.set(2.7, 0.02, 1);
+      arc.add(blade);
+      for (const side of [-1, 1])
+        box(arc, "#ffe592", 1.35 * side, 0.16, 0.5, 0.052, 0.04, 1);
+      continue;
+    }
+    const spread = Math.acos(arcCos(k));
+    const sector = new T.RingGeometry(
+      0.06,
+      1,
+      48,
+      1,
+      -Math.PI / 2 - spread,
+      spread * 2,
+    );
+    shapes.set("aim" + k, sector);
+    const cone = new T.Mesh(sector, fillMat);
+    cone.rotation.x = -Math.PI / 2;
+    cone.position.y = 0.098;
+    arc.add(cone);
+    for (const side of [-1, 1]) {
+      box(
+        arc,
+        "#fff6c9",
+        side * 0.045,
+        0.16,
+        0.78,
+        0.022,
+        0.02,
+        0.16,
+      ).rotation.y = -side * 0.66;
+      const beam = group(arc);
+      beam.rotation.y = side * spread;
+      box(beam, "#ffe592", 0, 0.14, 0.5, 0.012, 0.04, 1);
+    }
+  }
+  const rally = group(guide);
+  ring(rally, "#68e7ff", 0, 0.16, 0, rallyRange, 0.02);
+  const flag = group(rally);
+  box(flag, gold, 0, 0.85, 0, 0.09, 1.6, 0.09);
+  box(flag, "#65f6ff", 0.36, 1.37, 0, 0.7, 0.47, 0.08);
+  const tether = box(guide, "#dd9fff", 0, 0.55, 0, 0.16, 0.12, 1);
+  function connect(beam, a, b) {
+    beam.visible = !!b;
+    if (!b) return;
+    const dx = b.x - a.x,
+      dz = b.z - a.z;
+    beam.position.set(dx / 2, 0.55, dz / 2);
+    beam.rotation.y = Math.atan2(dx, dz);
+    beam.scale.z = Math.hypot(dx, dz);
+  }
+  function soldiers(m, g, o, time) {
+    const units = (m.squad ??= []);
+    while (units.length < (o.troops?.length || 0)) {
+      const u = group(g);
+      if (o.type === 23) {
+        box(u, 0x43345b, 0, 0, 0, 0.56, 0.48, 1.05);
+        box(u, 0x8255a6, 0, 0.22, 0.54, 0.55, 0.52, 0.5);
+        const paws = [];
+        const tail = box(u, 0x8255a6, 0, 0.24, -0.66, 0.18, 0.19, 0.72);
+        tail.rotation.x = 0.61;
+        for (const side of [-1, 1]) {
+          cyl(u, iron, side * 0.17, 0.57, 0.51, 0.23, 0.33, 0, 4);
+          box(u, "#98faff", side * 0.15, 0.28, 0.8, 0.09, 0.07, 0.04);
+          for (const z of [-0.29, 0.29])
+            paws.push([
+              box(u, iron, side * 0.17, -0.35, z, 0.14, 0.43, 0.18),
+              side * Math.sign(z),
+            ]);
+        }
+        u.userData.move = (gait, load, hit) => {
+          for (const [leg, side] of paws) leg.rotation.x = side * gait * 0.74;
+          tail.rotation.y = 0.46 * gait;
+          u.rotation.x = 0.32 * load - 0.33 * hit;
+        };
+      } else if (o.type === 22) {
+        const arms = [];
+        box(u, stone, 0, 0.17, 0, 0.93, 0.96, 0.75);
+        box(u, iron, 0, 0.83, 0, 0.7, 0.55, 0.6);
+        for (const side of [-1, 1]) {
+          const shoulder = group(u, side * 0.64, 0.61, 0.13);
+          arms.push(shoulder);
+          box(shoulder, stone, 0, -0.48, 0, 0.42, 1.1, 0.68);
+          box(shoulder, iron, 0, -0.92, 0, 0.61, 0.46, 0.79);
+          box(shoulder, "#83f7ff", 0, -0.92, 0.4, 0.28, 0.12, 0.05);
+          box(u, "#83f7ff", side * 0.14, 0.85, 0.31, 0.18, 0.09, 0.05);
+          box(u, iron, side * 0.23, -0.47, 0, 0.34, 0.48, 0.46);
+        }
+        u.userData.move = (gait, load, hit) => {
+          u.rotation.x = -0.26 * load + 0.4 * hit;
+          arms.forEach(
+            (arm, j) =>
+              (arm.rotation.x =
+                (j ? 1 : -1) * 0.36 * gait - 2.38 * load - 1.09 * hit),
+          );
+        };
+      } else {
+        const archer = o.type === 21,
+          ghost = o.type === 25;
+        skeleton(u, ghost ? "#ff86ff" : "#80eaff");
+        const weapon = group(u, 0.34, 0.08, 0.26);
+        if (archer) {
+          for (const sign of [-1, 1])
+            box(
+              weapon,
+              gold,
+              0,
+              0.27 * sign,
+              0.06,
+              0.11,
+              0.64,
+              0.11,
+            ).rotation.x = -sign * 0.52;
+          box(weapon, cream, 0, 0, -0.14, 0.04, 1.06, 0.04);
+          weapon.rotation.z = 0.39;
+        } else if (ghost) {
+          gem(weapon, 0xcb78ff, 0, 0.39, 0, 0.32, 0.93, 0.39);
+          box(u, 0x683496, 0, 0.17, -0.21, 0.61, 0.91, 0.21);
+        } else {
+          box(weapon, 0x615397, 0, 0, 0, 0.47, 0.58, 0.13);
+          box(weapon, cream, -0.63, 0.29, 0, 0.11, 0.93, 0.13);
+        }
+        u.userData.move = (gait, load, hit) => {
+          weapon.position.z = 0.26 + 0.23 * load - 0.15 * hit;
+          weapon.rotation.x = archer ? 0 : -1.11 * load + 1.26 * hit;
+          u.rotation.z = 0.14 * gait;
+        };
+      }
+      units.push(u);
+    }
+    for (const [i, u] of units.entries()) {
+      const v = o.troops?.[i];
+      u.visible = !!v && v.hp > 0;
+      if (!u.visible) continue;
+      const dx = v.x - o.x - u.position.x,
+        dz = v.z - o.z - u.position.z;
+      const gap = Math.hypot(dx, dz);
+      const { plan, at, aim, move } = u.userData;
+      const { load, strike: hit } = pose(plan, time - at, settings.reduced);
+      if (plan && time - at < plan.end) u.rotation.y = aim;
+      else if (gap > 0.03) u.rotation.y = Math.atan2(dx, dz);
+      const gait = settings.reduced
+        ? 0
+        : Math.min(1, gap * 6) * Math.sin(time * 0.025 + i);
+      move(gait, load, hit);
+      const t = gap > 2 || settings.reduced ? 1 : 0.55;
+      u.position.x += dx * t;
+      u.position.z += dz * t;
+      u.position.y =
+        (o.type === 22 ? 0.76 : 0.59) +
+        (settings.reduced
+          ? 0
+          : Math.min(0.1, gap) * Math.sin(time * 0.025 + i)) +
+        floorHeight(biome, v.x, v.z) -
+        floorHeight(biome, o.x, o.z);
+    }
   }
   const huntLine = ring(scene, "#ffd668", 0, 0.115, 0, huntRadius, 0.016);
   const lockOn = group(scene);
@@ -3208,6 +2670,21 @@ export function createView(root, mapId = 0, sound = () => {}) {
     seal;
   function draw(s, id, type, point, selected, online, heading, relocating) {
     renderer.info.reset();
+    const allowed = type >= 0 && spot(s, point, relocating);
+    if (custom) {
+      if (biome !== (s.board ?? maps[s.map])) {
+        biome = s.board ?? maps[s.map];
+        renderer.shadowMap.needsUpdate = true;
+        scenery.resize(frame, zoom);
+      }
+      custom.update(s, biome, settings.reduced);
+      footprint.visible = type >= 0;
+      footprint.material.color.setHex(allowed ? 0x85ffd1 : 0xff5646);
+      if (custom.clearSites?.(s.builds, allowed ? point : null)) {
+        renderer.shadowMap.needsUpdate = true;
+        scenery.resize(frame, zoom);
+      }
+    }
     if (
       s.wave < lastWave ||
       ((lastPhase === "Victory" || lastPhase === "Defeat") &&
@@ -3333,12 +2810,20 @@ export function createView(root, mapId = 0, sound = () => {}) {
       const { zone, red, timer, ping, volley, inner } = m.userData;
       zone.visible = a.kind >= CHALLENGE && a.kind < 10;
       red.visible = a.kind < 2;
-      volley.visible = inner.visible = a.kind === 3 || a.kind >= 10;
+      volley.visible = a.kind === 3 || a.kind >= 10;
+      inner.visible = volley.visible && a.kind !== 12;
       ping.visible =
         a.kind === 2 &&
         !s.players.some(
           (p) => p.slot === a.slot && p.field?.x === a.x && p.field.z === a.z,
         );
+      if (a.kind >= 12) {
+        const tint =
+          a.kind === 13 ? "#bcff57" : a.kind === 14 ? "#ff7e31" : "#ffda81";
+        if (!materials.has(tint))
+          materials.set(tint, new T.MeshBasicMaterial({ color: tint }));
+        volley.material = materials.get(tint);
+      } else volley.material = materials.get("#db81ff");
       const end = a.kind === FROST ? SAFE_EYE / a.r : 0.09;
       timer.scale.setScalar(
         a.kind === 2
@@ -3349,7 +2834,15 @@ export function createView(root, mapId = 0, sound = () => {}) {
                   ? 0.85
                   : a.kind === 11
                     ? 4
-                    : castDuration(a.kind)),
+                    : a.kind === 12
+                      ? (impactDelay[
+                          s.builds.find((b) => b.id === a.source)?.type
+                        ] ?? 0.8)
+                      : a.kind === 13
+                        ? 1.4
+                        : a.kind === 14
+                          ? 2.4
+                          : castDuration(a.kind)),
       );
     });
     heroPosition = followTarget(
@@ -3359,8 +2852,6 @@ export function createView(root, mapId = 0, sound = () => {}) {
       online && !settings.reduced && zoom > 1 && !scouting,
     );
     if (zoom > 1 && !scouting) positionCamera();
-    crystal.rotation.y = time * 0.001;
-    crystal.position.y = 2.55 + 0.16 * Math.sin(time * 0.003);
     portals.forEach((m, i) => {
       const on = biome.entrances[i].routes.some((r) => gatePlan.routes[r]);
       const build = s.phase === "Build";
@@ -3443,6 +2934,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
           }
           if (mob) {
             enemy(body, o);
+            custom?.equip?.(body, o);
             for (let i = 0; i < portals.length; i++) {
               const [x, z] = biome.entrances[i].start;
               if (Math.hypot(o.x - x, o.z - z) < 1.6) portals[i].last = time;
@@ -3611,8 +3103,52 @@ export function createView(root, mapId = 0, sound = () => {}) {
               o.oil > 0 && (settings.reduced || time >= (m.oilAt ?? 0));
         }
         if (mob) health(m, o.hp, time, settings.reduced);
+        // The Trebuchet and Meteor telegraph before damage. Drive their
+        // throwing arms from the shared warning clock in solo and co-op.
+        if (tower && (o.type === 8 || o.type === 16)) {
+          const pending = s.marks.find(
+            (v) => v.kind === 12 && v.source === o.id,
+          );
+          if (m.payload) m.payload.visible = false;
+          if (pending) {
+            const duration = impactDelay[o.type] * 1000;
+            m.fired = time - (duration - pending.warning * 1000);
+            m.plan ??= {
+              wind: duration - 320,
+              follow: duration - 240,
+              end: duration + 90,
+            };
+            if (
+              !settings.reduced &&
+              pending.warning <= 0.28 &&
+              pending.warning > 0
+            ) {
+              const meteor = o.type === 8;
+              const shot = (m.payload ??= ball(
+                g,
+                meteor ? "#ff7430" : 0x48394d,
+                0,
+                0,
+                0,
+                meteor ? 1.1 : 0.8,
+              ));
+              const t = 1 - pending.warning / 0.28;
+              const height =
+                floorHeight(biome, pending.x, pending.z) -
+                floorHeight(biome, o.x, o.z);
+              shot.position.set(
+                (pending.x - o.x) * t,
+                (meteor ? 2.45 : 3.32) * (1 - t) +
+                  4 * t * (1 - t) * (meteor ? 5.3 : 3.7) +
+                  t * (height + 0.3),
+                (pending.z - o.z) * t,
+              );
+              shot.visible = true;
+            }
+          }
+        }
+        if (mob) custom?.animate?.(body, o);
         const motionPose = pose(m.plan, time - m.fired, settings.reduced);
-        const action = motionPose.strike;
         if (body.userData.huntBadge) body.userData.huntBadge.visible = !s.hunt;
         if (body.userData.guardRing)
           body.userData.guardRing.visible = !o.broken;
@@ -3644,11 +3180,13 @@ export function createView(root, mapId = 0, sound = () => {}) {
         const { x: gx, z: gz } = g.position;
         g.position.y = mob
           ? roadHeight(biome, o, gx, gz)
-          : deckHeight(biome, o) || floorHeight(biome, gx, gz);
+          : (tower && biome.roof?.(o.x, o.z)) ||
+            deckHeight(biome, o) ||
+            floorHeight(biome, gx, gz);
         if (!mob)
           body.rotation.y = coin
             ? time * 0.004
-            : tower && o.type === 4 && selected?.id === o.id
+            : tower && directional(o.type) && selected?.id === o.id
               ? selected.angle
               : o.angle;
         body.position.y =
@@ -3746,9 +3284,37 @@ export function createView(root, mapId = 0, sound = () => {}) {
           body.position.y += surge * 0.36 * Math.sin(surge * Math.PI);
           // Keep the health bar against the near edge of the foundation.
           // The moving crown can otherwise cover it or point at another tower.
-          if (body.userData.crown) bar.position.set(0, 0.48, 1.57);
+          if (body.userData.drive) bar.position.set(0, 0.48, 1.57);
           else bar.position.y = 2.91 + 0.12 * (o.level - 1);
-          recoil(body, o, motionPose);
+          recoil(
+            body,
+            o,
+            motionPose,
+            settings.reduced ? 0 : time,
+            settings.reduced ? 0 : time - m.fired,
+            m.plan,
+          );
+          if (m.collision) bracePose(m, time, settings.reduced);
+          if (o.type === 9) {
+            const line = (m.beam ??= box(
+              g,
+              "#c58aff",
+              0,
+              0.55,
+              0,
+              0.09,
+              0.09,
+              1,
+            ));
+            connect(line, o, !o.hex && partner(s.builds, o, rangeOf(o, biome)));
+          }
+          if (summons(o.type)) soldiers(m, g, o, time);
+          if (body.userData.hammer) {
+            const wind = s.marks.find(
+              (v) => v.kind === 12 && v.source === o.id,
+            );
+            windHammer(m, wind, time, settings.reduced);
+          }
           const pet = body.userData.pet;
           if (pet && o.pet) {
             const dx = o.pet.x - o.x - pet.position.x,
@@ -3764,14 +3330,14 @@ export function createView(root, mapId = 0, sound = () => {}) {
                 : Math.hypot(o.pet.x - o.x, o.pet.z - o.z) < 0.5
                   ? 2.12
                   : 1.13) +
-              0.13 * Math.sin(time * 0.006 + o.id);
+              (settings.reduced ? 0 : 0.13 * Math.sin(time * 0.006 + o.id));
             pet.userData.wings?.forEach(
               (w, j) =>
-                (w.rotation.z = (j ? 1 : -1) * 0.7 * Math.sin(time * 0.023)),
+                (w.rotation.z =
+                  (j ? 1 : -1) *
+                  (settings.reduced ? 0.11 : 0.7 * Math.sin(time * 0.023))),
             );
           }
-          if (body.userData.rotor)
-            body.userData.rotor.rotation.y = time * 0.007 - action * 2.7;
         }
         if (mob) {
           const entry = settings.reduced
@@ -3788,7 +3354,38 @@ export function createView(root, mapId = 0, sound = () => {}) {
             if (m.weight > 0.45 && lastStep < Math.floor(m.stride / Math.PI))
               sound("tread", { x: gx, z: gz });
           }
-          enemyPose(m, o, motionPose, warning, time, settings.reduced);
+          enemyPose(
+            m,
+            o,
+            motionPose,
+            warning,
+            time,
+            settings.reduced,
+            o.channel > 0 ? 1 - o.channel / siegeTime : 0,
+          );
+          if (o.type === CHARGER) {
+            ramPose(m, o, time, settings.reduced);
+            // Trigger from travel even with reduced motion. Stop when
+            // interrupted instead of playing a fixed-length gallop.
+            if (o.rushing && travel > 0 && travel < 2)
+              m.hoofTravel = (m.hoofTravel ?? 0) + travel;
+            if (o.rushing && m.hoofTravel >= 0.73) {
+              m.hoofTravel %= 0.73;
+              sound("hoof", { x: gx, z: gz });
+              if (!settings.reduced)
+                particles.emit(
+                  "hoof",
+                  {
+                    x: gx - 0.65 * Math.sin(o.angle),
+                    z: gz - 0.65 * Math.cos(o.angle),
+                    y: g.position.y,
+                    color: 0xffd39a,
+                  },
+                  time,
+                  o.angle,
+                );
+            }
+          }
           if (o.stun > 0) body.rotation.z += 0.15;
         }
         if (mob && body.userData.wings) {
@@ -3810,6 +3407,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
         let ratio = coin ? 1 : visibleHp / o.max;
         fill.scale.x = 1.4 * ratio;
         fill.position.x = -0.7 * (1 - ratio);
+        custom?.position?.(s,o,m,body,g,bar);
       }
     if (notices.length) announce(notices);
     for (let [key, m] of models)
@@ -3891,13 +3489,16 @@ export function createView(root, mapId = 0, sound = () => {}) {
       lockOn.scale.setScalar(marked.type === 3 ? 1.65 : 1);
     }
     guide.visible = type >= 0 || !!selected;
-    overlay.visible = guide.visible && s.phase === "Build";
+    overlay.visible =
+      guide.visible && (s.phase === "Build" || s.scrambleUntil > s.time);
     if (guide.visible) {
       let target = type >= 0 ? point : selected;
       if (bridgePad(biome, target)) target = { ...target, deck: true };
       guide.position.set(
         target.x,
-        deckHeight(biome, target) || floorHeight(biome, target.x, target.z),
+        biome.roof?.(target.x, target.z) ||
+          deckHeight(biome, target) ||
+          floorHeight(biome, target.x, target.z),
         target.z,
       );
       const moving = relocating && s.builds.find((b) => b.id === relocating);
@@ -3908,15 +3509,27 @@ export function createView(root, mapId = 0, sound = () => {}) {
       range.scale.setScalar(radius);
       const inspected = type >= 0 ? type : selected.type;
       blind.visible = inspected === 16;
-      arc.visible = inspected === 4;
-      arc.scale.setScalar(radius);
-      arc.rotation.y =
-        type >= 0 ? heading : (selected.heading ?? selected.angle);
-      if (overlay.visible)
-        showCoverage(target, inspected, radius, arc.rotation.y);
-      range.material.color.set(
-        type >= 0 && !spot(s, point, relocating) ? 0xff3939 : 0xfff6ae,
-      );
+      const yaw = type >= 0 ? heading : (selected.heading ?? selected.angle);
+      for (const [k, arc] of arcs) {
+        arc.visible = k === inspected;
+        arc.scale.set(k === 15 ? 1 : radius, 1, radius);
+        arc.rotation.y = yaw;
+      }
+      const link =
+        inspected === 9 &&
+        partner(
+          s.builds,
+          type >= 0 ? { ...target, owner: id, id: relocating } : selected,
+          radius,
+        );
+      connect(tether, target, link);
+      rally.visible = type < 0 && summons(inspected);
+      const post = (rally.visible && selected.rally) || target;
+      flag.position.set(post.x - target.x, 0.1, post.z - target.z);
+      range.position.x = post.x - target.x;
+      range.position.z = post.z - target.z;
+      if (overlay.visible) showCoverage(post, inspected, radius, yaw, link);
+      range.material.color.set(type >= 0 && !allowed ? 0xff3939 : 0xfff6ae);
       if (type !== previewType) {
         if (preview) guide.remove(preview);
         preview = group(guide);
@@ -3926,7 +3539,8 @@ export function createView(root, mapId = 0, sound = () => {}) {
       if (preview) preview.rotation.y = heading;
     }
     actors.sync(camera);
-    scenery.prepare(cullScenery, frame);
+    movingScenery?.sync(camera);
+    scenery.prepare(cull, frame);
     renderer.render(scene, camera);
   }
   function listKind(o) {
@@ -3954,7 +3568,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       scouting = null;
       positionCamera();
     },
-    mapId,
+    mapId: boardId,
     setSpeed,
     quality,
     preferences,
@@ -3983,6 +3597,7 @@ export function createView(root, mapId = 0, sound = () => {}) {
       weather.dispose();
       motes.material.dispose();
       tide.material.dispose();
+      custom?.dispose?.();
       scenery.dispose();
       sun.shadow.dispose();
       renderer.dispose();

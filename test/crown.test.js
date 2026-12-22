@@ -9,7 +9,8 @@ function encounter() {
   join(s, 1, "A", { hero: 0 });
   join(s, 2, "B", { hero: 3 });
   for (const x of [1, -8, -3])
-    act(s, s.players[0], { op: "place", type: 3, x, z: 1 });
+    act(s, s.players[0], { op: "place", type: 0, x, z: 1 });
+  for (const b of s.builds) b.cd = 30;
   s.wave = 8;
   for (const p of s.players) act(s, p, { op: "ready" });
   s.next = 100;

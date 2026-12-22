@@ -40,22 +40,31 @@ function battle(type, ...enemies) {
   return { s, b, step: () => tick(s, {}, 0.05) };
 }
 
-test("five exclusive options each, common Wall, and each new pair fits the shared purse", () => {
+test("five exclusive options each, no shared Wall, and each new pair fits the shared purse", () => {
   const unique = new Set();
   for (const [i, h] of heroes.entries()) {
     const s = fresh();
     join(s, 1, h.name, { hero: i });
     join(s, 2, "Friend", { hero: (i + 1) % heroes.length });
-    assert.equal(h.kit[3], 3);
+    assert.equal(h.kit.length, 5);
+    assert.match(
+      act(s, s.players[0], { op: "place", type: 3, x: 0, z: 0 }),
+      /class/,
+    );
     for (const type of h.kit) if (type !== 3) unique.add(type);
-    const low = place(s, h.kit[4]);
+    const low = place(s, h.kit[3]);
     assert.ok(low.spent <= 25);
-    const high = place(s, h.kit[5], 3);
+    const high = place(s, h.kit[4], 3);
     assert.ok(high.spent >= 95);
     assert.equal(s.gold, i === 4 ? 55 : 50);
     s.gold = 19;
     assert.equal(
-      act(s, s.players[1], { op: "place", type: 3, x: -3, z: 0 }),
+      act(s, s.players[1], {
+        op: "place",
+        type: heroes[(i + 1) % heroes.length].kit[0],
+        x: -3,
+        z: 0,
+      }),
       "Need more gold",
     );
     assert.equal(
@@ -85,7 +94,7 @@ test("five exclusive options each, common Wall, and each new pair fits the share
   assert.equal(unique.size, 30);
 });
 
-test("Spikes pulse once across a group and skip flyers", () => {
+test("Briar Snares pulse once across a group and skip flyers", () => {
   const { s, step } = battle(
     13,
     foe(1, 1),
@@ -101,7 +110,7 @@ test("Spikes pulse once across a group and skip flyers", () => {
   );
 });
 
-test("Roost prefers flyers, synchronizes pursuit and returns between waves", () => {
+test("Falconry prefers flyers, synchronizes pursuit and returns between waves", () => {
   const bird = foe(2, 4, 7),
     ground = foe(1, 1);
   const { s, b, step } = battle(14, ground, bird);
@@ -120,27 +129,32 @@ test("Roost prefers flyers, synchronizes pursuit and returns between waves", () 
   step();
   assert.deepEqual(b.pet, { x: 0, z: 0 });
 });
-test("Decoy redirects ground enemies but cannot lure a boss or flyer", () => {
-  const mob = foe(1, 2.5),
-    boss = foe(2, 2.6, 3),
-    flyer = foe(3, 2, 7);
-  mob.speed = 1;
-  const { b, step } = battle(15, mob, boss, flyer);
+test("Pikes pierce a narrow line and miss flyers and the reverse side", () => {
+  const { s, b, step } = battle(
+    15,
+    foe(1, 2),
+    foe(2, 3),
+    foe(3, 1, 7),
+    foe(4, -1),
+  );
+  b.heading = Math.PI / 2;
   step();
-  assert.equal(mob.lure, b.id);
-  assert.ok(mob.x < 2.5 && mob.z === 0);
-  assert.equal(boss.lure, undefined);
-  assert.equal(flyer.lure, undefined);
+  assert.deepEqual(
+    s.enemies.map((e) => 5000 - e.hp),
+    [32, 32, 0, 0],
+  );
 });
-test("Catapult needs a target outside its inner ring and splashes ground enemies", () => {
+test("Trebuchet needs a target outside its inner ring and splashes ground enemies", () => {
   const { s, b, step } = battle(16, foe(1, 1), foe(2, 5, 7));
   step();
   assert.ok(b.cd <= 0);
   s.enemies.push(foe(3, 5), foe(4, 6));
   step();
+  assert.equal(s.enemies[2].hp, 5000);
+  for (let i = 0; i < 16; i++) step();
   assert.deepEqual(
     s.enemies.map((e) => 5000 - e.hp),
-    [0, 0, 115, 115],
+    [0, 0, 133, 133],
   );
 });
 test("Well pulls once per immunity period and leaves bosses in place", () => {
@@ -154,7 +168,7 @@ test("Well pulls once per immunity period and leaves bosses in place", () => {
   assert.equal(mob.x, 1.85);
   assert.equal(boss.x, 3);
 });
-test("Prism ramps damage on a single target, caps and resets on switching", () => {
+test("Lens ramps damage on a single target, caps and resets on switching", () => {
   const first = foe(1, 3),
     second = foe(2, 4);
   const { b, step } = battle(18, first, second);
@@ -173,43 +187,35 @@ test("Prism ramps damage on a single target, caps and resets on switching", () =
   step();
   assert.equal(second.hp, 4977);
 });
-test("Bramble stops movement, permits attacks and wears off sooner on bosses", () => {
+test("Hourglass rewinds ground troops once per lock and slows bosses", () => {
   const mob = foe(1, 2.5),
     boss = foe(2, 2.6, 3),
-    flyer = foe(3, 2, 7),
-    melee = foe(4, 1);
-  mob.speed = 2;
-  melee.cd = 0;
-  const { b, step } = battle(19, mob, boss, flyer, melee);
+    flyer = foe(3, 2, 7);
+  const { b, step } = battle(19, mob, boss, flyer);
   step();
-  assert.equal(mob.x, 2.5);
-  assert.ok(mob.root > boss.root && boss.root > 0);
-  assert.equal(flyer.root, undefined);
-  assert.ok(b.hp < b.max);
-  const root = mob.root;
+  assert.ok(mob.z < 0);
+  assert.ok(boss.slow > 0);
+  assert.equal(boss.z, 0);
+  assert.equal(flyer.hp, 5000);
+  const z = mob.z;
   b.cd = 0;
   step();
-  assert.ok(mob.root < root);
+  assert.equal(mob.z, z);
 });
-test("Guardian sweeps ground foes and repairs only the most damaged living defense", () => {
-  const { s, b, step } = battle(20, foe(1, 1), foe(2, 2), foe(3, 1, 7));
+test("Sanctuary repairs only another living defense, even without an enemy", () => {
+  const { s, b, step } = battle(20);
   s.gold = 300;
-  const wall = place(s, 3, -3),
-    lost = place(s, 3, 4);
+  const neighbor = place(s, 10, -3),
+    lost = place(s, 10, 4);
   lost.hp = 0;
-  wall.hp = 10;
+  neighbor.hp = 10;
   b.hp = 100;
   step();
-  assert.deepEqual(
-    s.enemies.map((e) => 5000 - e.hp),
-    [75, 75, 0],
-  );
-  assert.equal(wall.hp, 24);
+  assert.equal(neighbor.hp, 24);
   assert.equal(b.hp, 100);
   assert.ok(!s.builds.includes(lost));
 });
-
-test("Spikes, Bramble and Oil wear once per effective pulse and ignore all hostile targeting", () => {
+test("Snare, Hourglass and Oil wear once per effective pulse and ignore all hostile targeting", () => {
   for (const type of [13, 19, 29]) {
     const melee = foe(31, 0.5),
       siege = foe(32, 1, 8),

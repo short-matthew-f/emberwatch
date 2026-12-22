@@ -1,3 +1,4 @@
+import { trials } from "./trial-list.js";
 import { sets, patternMaps } from "./sets.js";
 import { budgets } from "./difficulty.js";
 import { itinerary } from "./night.js";
@@ -39,6 +40,14 @@ const hints = [
 ];
 export const chapterName = (id) => "Chapter " + (chapters.indexOf(id) + 1);
 
+function trialLinks(hero) {
+  const links = trials.map(
+    ([id, name], i) =>
+      `<a id="${id}Trial" href="ferry.html?map=${id}&amp;hero=${hero}"><small>${String(i + 1).padStart(2, "0")}</small>${name}</a>`,
+  );
+  return `<section class="trialMaps"><div><strong>Changing maps</strong> · Solo trials <a id="mapAtlas" href="atlas.html?hero=${hero}">Map atlas ↗</a></div><div class="trialLinks" role="navigation" aria-label="Changing maps">${links.join("")}</div></section>`;
+}
+
 export function journey(
   record,
   map,
@@ -46,6 +55,7 @@ export function journey(
   action,
   invite = false,
   night = false,
+  hero = 0,
 ) {
   const choosing = action !== "travel";
   const header = choosing
@@ -82,6 +92,7 @@ export function journey(
       : `<span>${count || "All maps open · No campaign credit"}</span>`;
   return `<section class="expeditionSetup">
  <div class="routeHead">${header}${summary}</div>
+ ${!record && !night && action === "enter" ? trialLinks(hero) : ""}
  ${record ? `<div class="chapters" role="group" aria-label="Campaign chapters">${route}</div>` : ""}
  ${choosing ? '<div class="dispatch"><div class="routePreview"></div><div class="routeInfo"><div id="mapTitle"></div><p id="status" aria-live="polite"></p></div></div>' : ""}
  <div class="journey"><label>Map<select id="map">${chapters.map((id, i) => `<option value="${id}" ${id === map ? "selected" : ""} ${canStart(record, id, 0) ? "" : "disabled"}>${record ? i + 1 + ". " : ""}${maps[id].name}${!canStart(record, id, 0) ? " · Locked" : record?.[id] ? " ✓" : ""}</option>`).join("")}</select></label>

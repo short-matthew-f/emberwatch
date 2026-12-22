@@ -51,7 +51,11 @@ export const perchRadius = 1.26,
 export function elevationProfile(map, id) {
   Object.assign(map, { perches: [] }, features[id]);
 }
+function onHill([cx, cz, w, d], x, z) {
+  return Math.hypot((x - cx) / w, (z - cz) / d);
+}
 export function highGround(map, x, z) {
+  if (map.hill && onHill(map.hill, x, z) <= 0.84) return true;
   for (const [a, b] of map.perches)
     if ((a - x) ** 2 + (b - z) ** 2 <= perchRadius ** 2) return true;
   return false;
@@ -71,6 +75,12 @@ export function bridgeHeight(map, x, z) {
   return b.height * Math.min(1, (b.span - Math.abs(x)) / (b.span - b.flat));
 }
 export function floorHeight(map, x, z) {
+  if (map.surface) return map.surface(x,z);
+  if (map.hill)
+    return (
+      perchHeight *
+      Math.max(0, Math.min(1, (1 - onHill(map.hill, x, z)) / 0.16))
+    );
   const t = map.trench;
   if (t && inCut(map, x, z))
     return (
@@ -154,6 +164,7 @@ export function keepOffRamps(map, p, fromZ = p.z) {
     p.z = b.z + (fromZ < b.z ? -1 : 1) * (b.half + 0.02);
 }
 export function pickBuildSite(map, p) {
+  if (map.pickRoof) return map.pickRoof(p);
   const b = map.bridge;
   if (
     b &&
@@ -182,7 +193,7 @@ export function slideAlongCut(map, p, fromX, fromZ) {
 // At this fixed ortho angle, y units above ground project 0.75*y north.
 // Along a fixed x the slopes are shallow enough for a unique inverse.
 export function unprojectFloor(map, p) {
-  if (!map.trench && !map.perches.length) return p;
+  if (!map.hill && !map.trench && !map.perches.length) return p;
   const screenZ = p.z;
   if (!floorHeight(map, p.x, screenZ)) return p;
   let lo = screenZ - (map.trench?.depth ?? 0),

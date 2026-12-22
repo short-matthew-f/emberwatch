@@ -59,6 +59,7 @@ try {
       [2, 18, 7, 5.3],
       [1, 16, 9, 1],
       [3, 11, 0, 6.9],
+      [3, 12, 0, 0.6],
     ]) {
       const reason = act(s, s.players[owner], { op: "place", type, x, z });
       if (reason) throw Error(reason);
@@ -240,6 +241,8 @@ try {
   assert.ok(cues.some((c) => c[1] === "arrow" && c[2]?.source === "p1"));
   for (const kind of [
     "arrow",
+    "volley",
+    "bolt",
     "sweep",
     "lightning",
     "spirit",

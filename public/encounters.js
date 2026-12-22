@@ -71,7 +71,9 @@ export const encounters = [
 export const isBoon = (kind) => kind === SIPHON || kind === BLOOM;
 export const castDuration = (kind) => (kind === BLOOM ? 2.2 : 1.7);
 export function markerColor(map, kind) {
-  if (kind === 2) return "#ffdf7c";
+  if (kind === 13) return "#bcff57";
+  if (kind === 14) return "#ff7e31";
+  if (kind === 2 || kind === 12) return "#ffdf7c";
   if (kind === 3) return "#dc87ff";
   return kind >= CHALLENGE ? encounters[map].color : "#ff6552";
 }

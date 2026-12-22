@@ -161,7 +161,7 @@ export function mountMeters(hud, touch) {
     const cap = limit(s);
     const { open, used, pairOpen, canLend, offered, pairBlocked, paired } =
       slotInfo(s, p, cap);
-    const light = towers[heroes[p.hero].kit[4]].name;
+    const light = towers[heroes[p.hero].kit[3]].name;
     const build = s.phase === "Build";
     if (s.personal) {
       value(slotOpen, open + " open");

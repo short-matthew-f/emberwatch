@@ -1,4 +1,6 @@
 import { heroes } from "./campaign.js";
+import { RAM_HIT, RAM_BLOCK, RAM_LAUNCH } from "./threats.js";
+import { HAMMER_SLAM } from "./emplacements.js";
 import { towers } from "./game.js";
 
 // Existing combat frames carry positions, colors and radii. Only use the
@@ -7,6 +9,9 @@ import { towers } from "./game.js";
 export const reactions = new Map([
   [0xaffff7, "Steam"],
   [0xff973e, "Ignite ×2"],
+  [0xff9941, "Flash fire ×4"],
+  [0xc884ff, "Crush ×1.75"],
+  [0x68eaff, "Resonance"],
   [0xff6942, "Meltdown ×3"],
   [0xf4a2ff, "Rupture ×2"],
   [0x7bf6ff, "Deep freeze"],
@@ -14,9 +19,9 @@ export const reactions = new Map([
 ]);
 const casts = ["arrow", "sweep", "lightning", "spirit", "beam", "lob"];
 const attacks = [
+  "arrow",
+  "volley",
   "bolt",
-  "fire",
-  "ice",
   null,
   "pierce",
   "rotor",
@@ -29,7 +34,7 @@ const attacks = [
   "ice",
   "spikes",
   "arrow",
-  "decoy",
+  "pierce",
   "lob",
   "rift",
   "beam",
@@ -40,16 +45,21 @@ const attacks = [
   "spirit",
   "sweep",
   "rift",
+  "bolt",
   "lob",
   "fire",
   "pulse",
-  "ice",
   "lob",
 ];
 const fieldColors = new Set([
-  0x68eaff, 0xffcc55, 0xdf75ff, 0x53ff99, 0xff6633, 0x99ffee,
+  0xff9483, 0xffca57, 0xc884ff, 0x68eaff, 0xffcc55, 0xdf75ff, 0x53ff99,
+  0xff6633, 0x99ffee,
 ]);
 const direct = new Map([
+  [RAM_HIT, "ram"],
+  [RAM_BLOCK, "brace"],
+  [RAM_LAUNCH, "gallop"],
+  [HAMMER_SLAM, "hammer"],
   [0xff774b, "fire"],
   [0x72eaff, "ice"],
   [0xaffff7, "steam"],
@@ -97,13 +107,23 @@ export function combatCue(f, s) {
       }
     return { kind, source, hero: index };
   }
+  if (f.color === 0x83ffa3) {
+    const sanctuary = s.builds.find(
+      (b) => b.type === 20 && Math.hypot(b.x - f.x, b.z - f.z) < 0.04,
+    );
+    if (sanctuary)
+      return { kind: "heal", source: "o" + sanctuary.id, tower: 20 };
+  }
   const special = towers.findIndex((t) => t.tint === f.color);
   if (special >= 13 || fieldColors.has(f.color)) {
     const b = s.builds.find(
       (b) =>
         (special < 0 || b.type === special) &&
-        Math.hypot((b.pet?.x ?? b.x) - f.x, (b.pet?.z ?? b.z) - f.z) <
-          (b.pet ? 1.3 : 0.04),
+        (Math.hypot((b.pet?.x ?? b.x) - f.x, (b.pet?.z ?? b.z) - f.z) <
+          (b.pet ? 1.3 : 0.04) ||
+          b.troops?.some(
+            (u) => u?.hp > 0 && Math.hypot(u.x - f.x, u.z - f.z) < 1.3,
+          )),
     );
     const type = b?.type ?? special;
     if ([16, 26, 27, 30].includes(type) && !shot) return { kind: "blast" };

@@ -1,3 +1,5 @@
+import { CHARGER, WINDUP, HEX_CAST } from "./threats.js";
+
 // Local presentation only. A stride follows distance rather than animation
 // time, so standing, turning, slow effects and rushing share one animation.
 export function walk(m, o, dt, time, travel, reduced) {
@@ -118,13 +120,18 @@ export function strike(
       for (const limb of limbs) {
         const side = limb.userData.side;
         const string = limb.userData.string;
-        const pull = 0.44 * load - 0.1 * hit;
-        string.position.z = -0.38 - pull / 2;
-        string.scale.y = Math.hypot(0.88, pull);
-        string.rotation.x = side * Math.atan2(pull, 0.88);
-        limb.rotation.x = side * (-0.14 * load + 0.09 * hit);
+        const flex = -0.14 * load + 0.09 * hit;
+        limb.rotation.x = side * flex;
+        // Flex the wood independently, then join its tip to the nock in
+        // local limb space so the string cannot slide through the arrow.
+        const nock = -0.38 - 0.49 * load + 0.11 * hit;
+        const dz = nock * Math.cos(flex) + 0.38;
+        const dy = 0.88 - nock * Math.sin(flex);
+        string.position.set(0, side * (0.88 - dy / 2), -0.38 + dz / 2);
+        string.scale.y = Math.hypot(dy, dz);
+        string.rotation.x = -side * Math.atan2(dz, dy);
       }
-      arrow.position.z = 1.04 - 0.53 * load;
+      arrow.position.z = 1.295 - 0.49 * load + 0.11 * hit;
       arrow.visible = !spent;
       break;
     case 1:
@@ -158,7 +165,8 @@ export function strike(
   const lift = cast * 1.15,
     brace = Math.min(1, load + hit + cast);
   grip.rotation.set(pitch - lift, yaw, roll - lift * 0.36);
-  grip.position.z = o.hero === 1 ? 0.27 * hit : 0;
+  grip.position.z = o.hero === 0 ? 0.43 * load : o.hero === 1 ? 0.27 * hit : 0;
+  grip.position.y = 1.15 + (o.hero === 0 ? 0.229 * load : 0);
   const gait = o.moving && !reduced ? Math.sin(time * 0.016) : 0;
   for (const joint of joints) {
     const side = joint.userData.sign;
@@ -167,6 +175,7 @@ export function strike(
       joint.rotation.x = stride + side * brace * 0.22;
       joint.rotation.z = side * brace * 0.26;
     } else if (side === -1) {
+      joint.position.y = grip.position.y;
       joint.position.z = grip.position.z;
       joint.rotation.copy(grip.rotation);
       joint.rotation.x += stride;
@@ -178,6 +187,26 @@ export function strike(
       );
     }
   }
+  body.userData.drawBow?.();
+  const { head, mantle, tail, shield, focus } = body.userData;
+  if (head) {
+    head.rotation.x = 0.13 * load - 0.12 * hit;
+    head.rotation.y = -twist * 0.56;
+  }
+  if (mantle)
+    mantle.forEach(
+      (a, i) =>
+        (a.rotation.z = (i ? 1 : -1) * (0.17 * load + 0.75 * hit + 0.9 * cast)),
+    );
+  if (body.userData.scarf)
+    body.userData.scarf.rotation.x = 0.2 + 0.17 * gait + 0.35 * hit;
+  if (tail) tail.rotation.y = 0.39 * gait - 0.47 * twist;
+  if (shield) {
+    shield.position.z = 0.62 + 0.31 * load;
+    shield.rotation.y = -0.32 * load + 0.27 * hit;
+  }
+  if (focus)
+    focus.rotation.y = (reduced ? 0 : time * 0.00095) + load * 0.89 + cast * 2;
   cape.rotation.x = 0.42 + 0.37 * Math.abs(gait) + 0.52 * hit - 0.15 * load;
   cape.rotation.z = twist * 0.49;
   body.rotation.y += twist;
@@ -185,56 +214,88 @@ export function strike(
   body.position.y = body.position.y * (1 - brace) + cast * 0.21 - 0.09 * load;
 }
 
-export function recoil(body, o, { load, strike, spent }) {
-  const { crown, thrower, limbs, bolt, flame, forks, stone } = body.userData;
-  if (crown) {
-    const mechanical = limbs || o.type === 1 || o.type === 8;
-    crown.position.y = mechanical ? 0.04 * load : 0.36 * load - 0.12 * strike;
-    crown.position.z = mechanical ? -0.44 * strike : 0;
-    crown.rotation.x = mechanical ? -0.12 * strike : 0;
-    crown.rotation.y = mechanical ? 0 : load * 1.18 - strike * 0.58;
-    if (limbs) {
-      const nock = -0.21 - 0.82 * load + 0.47 * strike;
-      bolt.visible = !spent;
-      bolt.position.z = nock;
-      for (const limb of limbs) {
-        const { side, reach, cord } = limb.userData;
-        const bend = 0.46 + 0.41 * load - 0.28 * strike;
-        limb.rotation.y = side * bend;
-        const dx = side * Math.cos(bend) * reach;
-        const dz = limb.position.z - Math.sin(bend) * reach - nock;
-        cord.position.x = dx / 2;
-        cord.position.z = nock + dz / 2;
-        cord.rotation.y = -Math.atan2(dz, dx);
-        cord.scale.x = Math.hypot(dx, dz);
-      }
-    } else if (flame) {
-      flame.scale.y = 0.23 + load * 0.91 + strike * 1.32;
-      flame.scale.x = flame.scale.z = 0.68 + load * 0.23;
-    } else if (!mechanical)
-      crown.scale.setScalar(1 + 0.14 * load - 0.09 * strike);
-    if (forks) forks.scale.x = 1 - 0.24 * load + 0.3 * strike;
-  } else if (thrower) {
-    thrower.rotation.x = -0.58 * load + 1.6 * strike;
-    stone.visible = !spent;
-  } else if (o.type === 13) body.scale.y *= 1 + strike * 0.85;
-  else if (!o.delay) body.scale.y *= 1 + strike * 0.2 - load * 0.09;
+export function recoil(body, o, pose, time = 0, age = 0, plan) {
+  const drive = body.userData.drive;
+  if (drive) drive(pose, time, o, age, plan);
+  else if (!o.delay && !body.userData.hammer)
+    body.scale.y *= 1 + pose.strike * 0.12 - pose.load * 0.06;
 }
 
-export function enemyPose(m, o, attack, warning, time, reduced) {
+// The head loads against the front hooves. Recoil is a temporary render
+// offset along the impact normal, never a displacement of the path follower.
+export function ramPose(m, o, time, reduced) {
+  const { body, collision } = m;
+  const head = body.userData.ramHead;
+  if (head) head.rotation.x = 0;
+  if (reduced) return;
+  const age = time - (collision?.time ?? -Infinity);
+  if (age >= 0 && age < 470) {
+    const t = age / 470;
+    const kick = Math.sin(Math.PI * Math.sqrt(t)) * (1 - t);
+    const push =
+      (collision.blocked ? 0.7 : 0.36) * kick -
+      0.14 * Math.max(0, 1 - age / 65);
+    body.position.x -= Math.sin(collision.angle) * push;
+    body.position.z -= Math.cos(collision.angle) * push;
+    body.position.y += 0.24 * kick;
+    body.rotation.x -= 0.36 * kick;
+    if (head) head.rotation.x = 0.28 * Math.max(0, 1 - age / 80) - 0.42 * kick;
+  } else if (o.windup > 0) {
+    const load = 1 - o.windup / WINDUP;
+    const paw = Math.sin(load * Math.PI * 5) ** 2;
+    body.position.x -= Math.sin(o.angle) * load * 0.28;
+    body.position.z -= Math.cos(o.angle) * load * 0.28;
+    body.position.y += 0.055 * paw;
+    if (head) head.rotation.x = 0.47 * load + 0.06 * paw;
+    for (const foot of body.userData.feet ?? []) {
+      if (foot.userData.rest > 0 && foot.userData.side > 0) {
+        foot.position.y += paw * 0.18;
+        foot.position.z -= paw * 0.28;
+      }
+    }
+  } else if (head)
+    head.rotation.x =
+      (o.rushing ? 0.26 : 0) - 0.055 * Math.cos(m.stride * 2) * m.weight;
+}
+
+export function bracePose(m, time, reduced) {
+  const { body, collision } = m;
+  const t = (time - collision.time) / 360;
+  const kick =
+    reduced || t < 0 || t >= 1 ? 0 : Math.sin(2 * Math.PI * t) * (1 - t) ** 2;
+  const tilt = (collision.blocked ? 0.18 : 0.33) * kick;
+  const along = collision.angle - body.rotation.y;
+  body.rotation.x = tilt * Math.cos(along);
+  body.rotation.z -= tilt * Math.sin(along);
+  body.position.x = Math.sin(collision.angle) * tilt;
+  body.position.z = Math.cos(collision.angle) * tilt;
+  if (!kick && (reduced || t >= 1)) delete m.collision;
+}
+
+export function enemyPose(m, o, attack, warning, time, reduced, channel = 0) {
   const body = m.body;
   const boss = o.type === 3,
     heavy = boss || o.type === 2;
   let { load, strike } = attack;
   if (!reduced && !(o.stun > 0)) {
     if (warning > 0) {
-      load = Math.max(load, Math.max(0, 1 - warning / 1.6));
+      // Begin the downswing before impact. At warning expiry the boss
+      // reaches the strike pose instead of snapping there in a single tick.
+      const release = Math.max(0, 1 - warning / 0.164);
+      const snap = release * release * (3 - 2 * release);
+      load = Math.max(load, Math.max(0, 1 - warning / 1.6) * (1 - snap));
+      strike = Math.max(strike, snap);
       m.release = time + warning * 1000;
     } else if (boss && time >= m.release)
       strike = Math.max(strike, 1 - (time - m.release) / 290);
-    if (o.windup > 0) load = Math.max(load, 1 - o.windup / 2.4);
-    if (o.rushing) strike = 1;
-  } else load = strike = 0;
+    if (o.windup > 0 && o.type !== CHARGER)
+      load = Math.max(load, 1 - o.windup / HEX_CAST);
+    if (channel > 0) load = Math.max(load, Math.min(1, channel));
+    if (o.rushing) strike = o.type === CHARGER ? 0.14 : 1;
+  } else {
+    load = strike = 0;
+    delete m.release;
+  }
   body.rotation.x += -0.26 * load + 0.39 * strike;
   body.rotation.z += m.side * (load * 0.15 - strike * 0.12);
   body.position.y -= load * (heavy ? 0.18 : 0.08);
@@ -246,6 +307,14 @@ export function enemyPose(m, o, attack, warning, time, reduced) {
       hand.position.z += weight * (0.69 * strike - 0.3 * load);
       hand.rotation.x = weight * (-0.46 * load + 0.32 * strike);
     }
+  body.userData.perform?.(
+    reduced || o.stun > 0 ? 0 : time,
+    load,
+    strike,
+    m.weight * Math.sin(m.stride),
+    m.stride,
+    m.weight,
+  );
   // Resist small hits, buckle under large ones. Project world-space
   // momentum onto the target's pitch and roll axes.
   const age = Math.max(0, time - (m.holdUntil ?? m.hurt));

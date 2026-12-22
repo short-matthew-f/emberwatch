@@ -68,7 +68,7 @@ if (params)
       t.upgrades[i + 2] = 5 * Math.round((t.basePrice * params[i]) / 5);
   }
 
-export function runWave(s, seed, activity, skills = false) {
+export function runWave(s, seed, activity, skills = false, respond) {
   let downs = 0;
   const old = Math.random;
   Math.random = random(seed);
@@ -97,7 +97,10 @@ export function runWave(s, seed, activity, skills = false) {
             const d = g.distance(target, p);
             k.x = d > 1 ? (target.x - p.x) / d : 0;
             k.z = d > 1 ? (target.z - p.z) / d : 0;
-          } else bot.drive(s, p, k, p.slot, 11);
+          } else {
+            bot.drive(s, p, k, p.slot, 11);
+            respond?.(s, p, k);
+          }
           if (
             skills &&
             !p.dash &&

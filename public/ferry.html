@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ferry Landing · Emberwatch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="ferry.css" />
+  </head>
+  <body>
+    <main id="game">
+      <div id="nightfall" hidden></div>
+      <div id="hud">
+        <header>
+          <div id="economy" class="bar"></div>
+          <section class="bar" id="map">
+            <h1>Ferry Landing</h1>
+            <b id="stage"></b><small id="wave"></small>
+          </section>
+          <div class="bar" id="options">
+            <button id="zoom" title="Zoom or return to overview">+</button
+            ><button id="sound">Sound</button><button id="speed">1×</button
+            ><button id="menu">Pause</button>
+          </div>
+        </header>
+        <section id="warning" hidden aria-live="polite"></section>
+        <div id="places"></div><button id="operate" hidden></button>
+        <nav class="bar" id="rack"></nav>
+        <div id="toast" hidden role="status"></div>
+        <section id="inspect" class="bar" hidden></section>
+        <div id="reserve" class="bar" hidden></div>
+        <footer>
+          <div id="portrait" class="bar"></div>
+          <div id="actions" class="bar">
+            <button id="skill"></button><button id="dash"></button
+            ><button id="auto"></button>
+          </div>
+          <button id="go"></button>
+        </footer>
+      </div>
+    </main>
+    <dialog>
+      <h2>Ferry Landing</h2>
+      <p id="result"></p>
+      <button id="resume">Resume</button>
+      <p>
+        Defend the objectives for eight waves. Move with WASD or tap open ground.
+        Hold the mouse to aim, tap Shift for auto-attack and press Space to
+        dash. Scroll to zoom. Drag with the middle button to pan.
+      </p>
+      <p>
+        Pick a defense and click to build. Drag to aim it. Select a tower to
+        upgrade or move it. Right-click to cancel. The horn gives you 12 seconds
+        of free moves. Rescued towers stay in hand.
+      </p>
+      <p id="coastHelp" hidden></p>
+      <p id="hearthHelp" hidden>
+        Defend both crystals. The north column picks the opposite bank from you
+        when its first soldier arrives. Press E or tap Ride at a gold post to
+        cross. The cliff falls on wave 4. From wave 6 attackers that hit one
+        crystal cross the bridge to attack the other.
+      </p>
+      <p id="dyeHelp" hidden>
+        Defend both yards. Scout within 9 to reveal silhouettes. Cloth blocks
+        long shots in both directions. Short attacks inside 4.5 still work.
+        Press E or tap Cut beside a rack to drop one cloth per wave. Wave 5
+        burns the rest in 20 seconds.
+      </p>
+      <p id="marketHelp" hidden>
+        Gold roofs give ranged towers +4 reach. On waves 4 and 6, move your
+        biggest investment before the red line locks. Ties go to the oldest
+        tower. The Collector leaves a road behind him. Get inside his ring and
+        press E or tap Knock loose to reclaim your tower now. If he escapes, it
+        returns after the wave.
+      </p>
+      <h3>Start a new solo test</h3>
+      <form action="ferry.html">
+        <select aria-label="Map" name="map">
+          <option value="ferry">Ferry Landing</option>
+          <option value="kiln">Kiln Yard</option>
+          <option value="pond">Mill Pond</option>
+          <option value="market">Market Cross</option>
+          <option value="hearths">Twin Hearths</option>
+          <option value="dye">The Dyeworks</option>
+        </select>
+        <select aria-label="Hero" name="hero"></select>
+        <select aria-label="Starting wave" name="wave">
+          <option value="1">Wave 1 · Orchard roads</option>
+          <option value="4">Wave 4 · Spring tide</option>
+          <option value="6">Wave 6 · Ferry aground</option>
+        </select>
+        <button>New run</button>
+      </form>
+      <p>
+        Starting later gives extra gold for setup. No saves or campaign rewards.
+      </p>
+      <a href="atlas.html">Map atlas</a> · <a href="/">Return to Emberwatch</a>
+    </dialog>
+    <script type="module" src="ferry-play.js"></script>
+  </body>
+</html>

@@ -1,7 +1,7 @@
 export const infusions = ["Uninfused", "Cinder", "Rime"];
 export const elementColors = [0, 0xff774b, 0x72eaff];
 export const infusionHint =
-  "Level 4 · Free between waves. Every 3s, mark up to three foes within 4 units (5 at level 5). Cinder adds 8% defense damage for 2.5s. Rime slows for 0.8s. Overlap opposite marks for a steam burst.";
+  "Level 4 · Free between waves. Mark up to 3 foes within 4 units every 3s. Level 5 marks 5 within 5 units every 2s. Cinder adds 8% defense damage for 2.5s. Rime slows for 0.8s. Overlap opposite marks for a steam burst.";
 export function infuse(s, p, b, a) {
   if (
     s.phase !== "Build" ||
@@ -38,7 +38,7 @@ export function pulse(s, b, p, hit, effect, sameFloor) {
       if (b.element === 2) e.slow = Math.max(e.slow || 0, 0.8);
     }
     effect(s, b, elementColors[b.element], 0, e);
-    if (++count === 3) break;
+    if (++count === (b.level === 5 ? 5 : 3)) break;
   }
-  b.nextPulse = s.time + (count ? 3 : 0.2);
+  b.nextPulse = s.time + (count ? (b.level === 5 ? 2 : 3) : 0.2);
 }

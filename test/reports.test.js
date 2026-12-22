@@ -171,7 +171,7 @@ test(
         assert.equal(summary.totals.spent, 35);
         assert.equal(summary.waves[0].clears, 0);
         assert.equal(
-          summary.towers.find((v) => v.name === "Blaze").canceled,
+          summary.towers.find((v) => v.name === "Volley Platform").canceled,
           1,
         );
         assert.ok(!JSON.stringify(summary).includes("DoNotStore"));

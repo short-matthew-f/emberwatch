@@ -57,7 +57,9 @@ try {
         const d = map.diversion;
         const p = state.players[0];
         state.wave = 1;
-        const [x, z] = id === 2 ? [-7, -1.55] : [8, -7.25];
+        // Keep the Longbow downstream so it cannot kill the column before
+        // four troops reach the switch we are trying to observe.
+        const [x, z] = id === 2 ? [-7, -1.55] : [11, -7];
         const place = act(state, p, { op: "place", type: 0, x, z });
         if (place) throw Error(place);
         act(state, p, {

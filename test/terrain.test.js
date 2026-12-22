@@ -51,7 +51,7 @@ test("Movement slides along a shelf, construction rejects both rock and open air
 });
 function shot(type, x, z, enemyType = 0, opts = {}) {
   const s = fresh(1);
-  join(s, 1, "Ranger");
+  join(s, 1, "Tester", { hero: type === 8 ? 2 : type === 10 ? 3 : 0 });
   const p = s.players[0];
   s.gold = 500;
   assert.equal(act(s, p, { op: "place", type, x, z }), undefined);
@@ -81,7 +81,7 @@ function shot(type, x, z, enemyType = 0, opts = {}) {
     ...opts.enemy,
   };
   s.enemies.push(e);
-  tick(s, {}, 0.05);
+  for (let i = 0; i < (type === 8 ? 15 : 1); i++) tick(s, {}, 0.05);
   return s;
 }
 test("The Mines gallery blocks direct ground fire. Moving, lobbing or targeting flyers works", () => {
@@ -90,18 +90,18 @@ test("The Mines gallery blocks direct ground fire. Moving, lobbing or targeting 
   assert.equal(clearShot(m, { x: -5, z: 0 }, { x: -10, z: 0 }), false);
   assert.equal(shot(0, -10, 0).defenseDamage, 0);
   assert.ok(shot(0, -5, 4).defenseDamage > 0);
-  assert.ok(shot(1, -10, 0).defenseDamage > 0);
+  assert.ok(shot(8, -10, 0).defenseDamage > 0);
   assert.ok(shot(0, -10, 0, 7).defenseDamage > 0);
 });
 test("Only a successful combination labels damage in multiplayer frames", () => {
   for (const slow of [0, 1]) {
-    const s = shot(2, -5, 2, 0, {
+    const s = shot(10, -5, 2, 0, {
       build: { branch: 3, level: 3 },
       enemy: { slow },
     });
     const frame = unpack(JSON.parse(pack(s)));
     assert.equal(
-      frame.fx.some((f) => reactions.get(f.color) === "Deep freeze"),
+      frame.fx.some((f) => reactions.get(f.color) === "Spirit ×1.65"),
       !!slow,
     );
   }

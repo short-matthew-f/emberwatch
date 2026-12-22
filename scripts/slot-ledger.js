@@ -121,7 +121,7 @@ for (let map = 0; map < 8; map++)
           skip = false;
         p.mana = 100;
         if (move < 35 || !b) {
-          const type = heroes[p.hero].kit[pick([0, 1, 2, 3, 4, 4, 4, 4, 4, 5])];
+          const type = heroes[p.hero].kit[pick([0, 1, 2, 3, 3, 3, 3, 3, 3, 4])];
           cmd = { op: "place", type, ...pick(sites) };
           cost = towers[type].price;
         } else if (move < 44) {

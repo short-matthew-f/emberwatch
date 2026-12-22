@@ -21,22 +21,22 @@ try {
   await page.click("#solo");
   for (const [i, h] of heroes.entries()) {
     await page.click('[data-h="' + i + '"]');
-    assert.equal(await page.locator(".kitItem").count(), 6);
+    assert.equal(await page.locator(".kitItem").count(), 5);
     assert.match(await page.locator(".kitItem").last().textContent(), /95|100/);
   }
   await page.click('[data-h="1"]');
   await page.click("#enter");
   await page.waitForSelector("#ready");
-  assert.equal(await page.locator("#tray button").count(), 6);
-  await page.keyboard.press("6");
+  assert.equal(await page.locator("#tray button").count(), 5);
+  await page.keyboard.press("5");
   await page.mouse.move(700, 406);
-  await page.waitForSelector('#tray button.active[data-type="5"]');
+  await page.waitForSelector('#tray button.active[data-type="4"]');
   await page.screenshot({ path: "/tmp/tower-range.jpg" });
   await page.mouse.click(700, 406);
   await page.waitForFunction(() =>
     document.querySelector("#gold").textContent.endsWith(" 70"),
   );
-  await page.click('#tray button[data-type="4"]');
+  await page.click('#tray button[data-type="3"]');
   await page.mouse.click(640, 347);
   await page.waitForFunction(() =>
     document.querySelector("#gold").textContent.endsWith(" 50"),
@@ -45,7 +45,7 @@ try {
   await page.keyboard.press("Escape");
   await page.click("#exit");
   console.log(
-    "Six defenses, keyboard and click placement, shared prices and affordability OK",
+    "Five defenses, keyboard and click placement, shared prices and affordability OK",
   );
 
   // Check the actual renderer against a four-hero room with all new towers.
@@ -53,9 +53,9 @@ try {
   s.gold = 920;
   for (const [i, h] of heroes.slice(0, 4).entries()) {
     join(s, i + 1, h.name, { hero: i });
-    for (const slot of [4, 5]) {
+    for (const slot of [3, 4]) {
       const x = (i - 1.5) * 4.5,
-        z = slot === 4 ? 3 : 0;
+        z = slot === 3 ? 3 : 0;
       assert.equal(
         act(s, s.players[i], { op: "place", type: h.kit[slot], x, z }),
         undefined,
@@ -110,7 +110,7 @@ try {
     const p = s.players[index];
     p.x = index ? 2 : -2;
     p.z = 3.6;
-    for (const [column, slot] of [4, 0, 1, 2, 5].entries()) {
+    for (const [column, slot] of [3, 0, 1, 2, 4].entries()) {
       const x = (index ? 1 : -1) * (2.1 + column * 2.55);
       const z = [1.6, 0, 1.6, -1.3, 1.6][column];
       assert.equal(
@@ -119,6 +119,11 @@ try {
       );
     }
   }
+  const post = s.builds.find((b) => b.type === 24);
+  assert.equal(
+    act(s, s.players[0], { op: "rally", id: post.id, x: -2, z: -3 }),
+    undefined,
+  );
   frame();
   await page.waitForSelector("#ready");
   await page.waitForSelector("#heroHud .art4");
@@ -140,10 +145,10 @@ try {
   }
   frame();
   await page.waitForTimeout(400);
+  assert.ok(post.troops.some((u) => u.hp > 0));
+  await page.screenshot({ path: "/tmp/roster-combat.jpg", quality: 93 });
   assert.deepEqual(errors, []);
-  console.log(
-    "All eighteen specialist tower models, combat and compact layouts OK",
-  );
+  console.log("Specialist models, rally, combat and compact layouts OK");
 } finally {
   await browser.close();
 }

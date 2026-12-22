@@ -13,12 +13,12 @@ const pages = [
       [
         "◆",
         "Armored Brutes",
-        "Expect blue armor from the first wave in the opening Adventure chapters. A tower hit, a clash with a wall or the Warden’s Earthshatter breaks it. Until then, Brutes push past heroes and resist most hero damage.",
+        "Watch for blue armor when Brutes arrive. A tower hit, a clash with an Iron Barricade or Stone Titan or the Warden’s Earthshatter breaks it. Until then, Brutes push past heroes and resist most hero damage.",
       ],
       [
         "»",
         "Charger",
-        "An orange windup signals a rush for double damage. Slow, root or stun the Charger to cancel it. A wall stops the rush without taking damage and stuns the Charger.",
+        "An orange windup signals a rush for double damage. Slow, root or stun the Charger to cancel it. An Iron Barricade or Stone Titan stops the rush without taking damage and stuns the Charger.",
       ],
       [
         "◇",
@@ -29,6 +29,26 @@ const pages = [
         "T",
         "Disrupt",
         "Select a tower and choose Disrupt to focus on casting Hexers and charging enemies, then Healers and Heralds.",
+      ],
+      [
+        "N",
+        "Campaign formations",
+        "From wave 4, scout the named attack and its gate time. Move defenses for free before readying up. Runners sprint over the last 8 units unless slowed.",
+      ],
+      [
+        "4",
+        "Hold the line",
+        "From wave 4 in Campaign, Iron Barricades and Titans intercept nearby Saboteurs. Enemies striking a blocker at close range take 25% more damage for 1.25s. Bosses are immune.",
+      ],
+      [
+        "◆",
+        "Armored columns",
+        "From Campaign wave 4, armor blunts the first ordinary tower shot. Warden strikes, acid, Briar Snares and Trebuchets bypass it. Rangers hit Healers, Heralds and Hexers 35% harder. Burn or acid cuts healing by 75%.",
+      ],
+      [
+        "◇",
+        "Divided assaults",
+        "From Campaign wave 4, Wraiths resist distant towers until within 8 units of their objective. Slow, root or stun them. Heroes and Summoner defenses always hit at full strength.",
       ],
       [
         "4",
@@ -67,14 +87,14 @@ const pages = [
         "Press P or tap the speed beside the enemy count to switch between 1× and 2×. Your choice carries into the next wave. Co-op stays at 1×.",
       ],
       [
-        "1–6",
+        "1–5",
         "Build",
-        "Wall is on 4. Your two specialist defenses are on 5 and 6. Only the Ballista turns. Drag from its base to aim, then release. Drag it again to turn it or press R. Right-click to cancel.",
+        "Your light defense is on 4. Drag to aim Volley, Ballista, Pikes or Flame. Drag an existing tower to turn it, or drag from a Summoner tower to set a rally point during build or battle. Right-click cancels.",
       ],
       [
         "T",
         "Targeting",
-        "Select a defense to repair or upgrade it. Spikes, Bramble and Oil are safe from attacks and spend 8 HP each time they trigger.",
+        "Select a defense to repair or upgrade it. Snares, Hourglasses and Oil Sprayers are safe from attacks and spend 8 HP each time they trigger.",
       ],
       [
         "3",
@@ -110,7 +130,7 @@ const pages = [
       [
         "♜",
         "Defense slots",
-        "In Personal Gold, everyone has a protected share. The remainder is open to all. Your first two light defenses (key 5) share one slot. Select the slot count below your gold during Build to lend space. A borrowed slot returns when the defense or its last paired light is gone.",
+        "In Personal Gold, everyone has a protected share. The remainder is open to all. Your first two light defenses (key 4) share one slot. Select the slot count below your gold during Build to lend space. A borrowed slot returns when the defense or its last paired light is gone.",
       ],
       [
         "Lv 3",
@@ -228,7 +248,7 @@ export function fieldGuide(root, map = 0) {
       entries = [
         ["N", "Scout the next wave", maps[map].desc],
         [
-          "1–6",
+          "1–5",
           "Build",
           "Each placement costs 10 mana plus gold. Upgrades cost 5 mana plus gold. Move for free between waves. Gold terraces extend ranged reach by 2. Grey rocks block construction.",
         ],

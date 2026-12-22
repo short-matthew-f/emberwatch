@@ -1,5 +1,15 @@
+import { finishBoard } from "./carved.js";
 import { uploadInstances } from "./instances.js";
 import * as T from "./three.module.js";
+
+// Decorative pieces on the playable tabletop maps can yield to a defense.
+// Mark the whole object so leaves, shadows, wheels etc. clear together.
+export function decoration(parent, x, z, radius) {
+  const g = new T.Group();
+  g.userData.decoration = { x, z, radius, hidden: false };
+  parent.add(g);
+  return g;
+}
 
 // Bake static transforms once. One draw per geometry and shading mode, even
 // for a forest of differently colored trees. A tile holds contiguous ranges of
@@ -9,7 +19,8 @@ export function batchScenery(world, scene, materials) {
   const groups = new Map(),
     batches = [],
     bounds = new T.Box3();
-  const casters = new Set();
+  const casters = new Set(),
+    props = new Set();
   world.traverse((m) => {
     if (!m.isMesh) return;
     if (m.scale.y > 0.45) casters.add(m.geometry.uuid + m.material.uuid);
@@ -17,19 +28,25 @@ export function batchScenery(world, scene, materials) {
   world.traverse((m) => {
     if (!m.isMesh) return;
     const shadow = casters.has(m.geometry.uuid + m.material.uuid);
-    const style = m.material.transparent ? m.material.uuid : m.material.type;
+    const style =
+      m.userData.finish ??
+      (m.material.transparent ? m.material.uuid : m.material.type);
     const key = m.geometry.uuid + style + shadow;
     if (!groups.has(key))
       groups.set(key, { shadow, style, tiles: new Map(), count: 0 });
     const batch = groups.get(key);
     const pos = m.matrixWorld.elements;
     // Ground projection for the fixed orthographic angle (52 high, 39 back).
+    const prop = m.parent.userData.decoration;
+    if (prop) props.add(prop);
     const tileKey =
+      prop ??
       Math.floor(pos[12] / 3) +
-      "," +
-      Math.floor((pos[14] - 0.75 * pos[13]) / 3);
+        "," +
+        Math.floor((pos[14] - 0.75 * pos[13]) / 3);
     if (!batch.tiles.has(tileKey))
       batch.tiles.set(tileKey, {
+        prop,
         items: [],
         left: Infinity,
         right: -Infinity,
@@ -53,6 +70,7 @@ export function batchScenery(world, scene, materials) {
     if (!materials.has(key)) {
       const material = first.material.clone();
       material.color.set(0xffffff);
+      if (first.userData.finish) finishBoard(material, style);
       materials.set(key, material);
     }
     const mesh = new T.InstancedMesh(first.geometry, materials.get(key), count);
@@ -84,16 +102,17 @@ export function batchScenery(world, scene, materials) {
   world.clear();
   // Preserve the complete island for the first (baked shadow) pass. Subsequent
   // camera moves only upload new instance data when a tile enters or exits.
-  return function cull(x, z, frame, full) {
+  function cull(x, z, frame, full) {
     for (const { mesh, chunks, matrices, colors } of batches) {
       let changed = false;
       for (const tile of chunks) {
         const visible =
-          full ||
-          (tile.right >= x - frame.halfWidth &&
-            tile.left <= x + frame.halfWidth &&
-            tile.far >= z - frame.halfDepth &&
-            tile.near <= z + frame.halfDepth);
+          !tile.prop?.hidden &&
+          (full ||
+            (tile.right >= x - frame.halfWidth &&
+              tile.left <= x + frame.halfWidth &&
+              tile.far >= z - frame.halfDepth &&
+              tile.near <= z + frame.halfDepth));
         if (tile.visible !== visible) {
           changed = true;
           tile.visible = visible;
@@ -116,7 +135,37 @@ export function batchScenery(world, scene, materials) {
       mesh.count = count;
       uploadInstances(mesh);
     }
-  };
+  }
+  if (props.size) {
+    let prevX,
+      prevZ,
+      previous = [];
+    cull.clearSites = (builds, hover) => {
+      // Moving between two clear spots keeps the terrain cache intact.
+      if (
+        prevX === hover?.x &&
+        prevZ === hover?.z &&
+        builds.length === previous.length &&
+        builds.every((b, i) => b.x === previous[i].x && b.z === previous[i].z)
+      )
+        return false;
+      prevX = hover?.x;
+      prevZ = hover?.z;
+      previous = builds.map(({ x, z }) => ({ x, z }));
+      let changed = false;
+      for (const prop of props) {
+        const near = (p) =>
+          (p.x - prop.x) ** 2 + (p.z - prop.z) ** 2 < prop.radius ** 2;
+        const hidden = (hover && near(hover)) || builds.some(near);
+        if (prop.hidden !== hidden) {
+          prop.hidden = hidden;
+          changed = true;
+        }
+      }
+      return changed;
+    };
+  }
+  return cull;
 }
 
 // The camera translates without rotating. Render a small border around the

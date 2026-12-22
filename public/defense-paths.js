@@ -63,9 +63,15 @@ export function upgradeButtons(b, battle, helperId) {
       )
       .join("");
   }
+  const benefit =
+    b.level === 3
+      ? "Unlock a free Cinder or Rime infusion"
+      : b.level === 4
+        ? "Infusion reaches 5 foes within 5 units every 2 seconds"
+        : "";
   return (
     (b.level < 5
-      ? `<button data-op="upgrade">Upgrade ● ${cost}</button>`
+      ? `<button data-op="upgrade" title="${benefit}">Upgrade ● ${cost}</button>`
       : "") +
     (!battle && helperId === undefined
       ? `<button data-op="paths">${b.level === 1 ? "Preview paths" : "Change path"}</button>`

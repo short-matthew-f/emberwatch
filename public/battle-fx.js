@@ -265,6 +265,47 @@ export function battleFX(scene) {
       glow(c, tx ?? x, 1, tz ?? z, 1.4, 0.48);
       return;
     }
+    if (k === "hoof") {
+      if (!low) sparks(x, (f.y || 0) + 0.12, z, t, c, 3, 0.66, 0.52);
+      return;
+    }
+    if (k === "hammer" || k === "brace" || k === "ram") {
+      const slam = k === "hammer",
+        floor = f.y || 0;
+      const X = x + (slam ? 1.27 * Math.sin(e.angle) : 0),
+        Z = z + (slam ? 1.27 * Math.cos(e.angle) : 0);
+      const h = floor + (slam ? 0.28 : 0.94);
+      const flash = Math.max(0, 1 - age / 145);
+      if (flash) glow(0xffe4a8, X, h, Z, 4.4 * flash, 2);
+      if (t < 0.69)
+        ring(c, x, z, (slam ? f.r : 1.5) * (1 - u ** 4), t * 1.6, floor + 0.14);
+      if (slam && t < 0.38)
+        ring(0xfff3bf, x, z, f.r * (1 - u * u), -0.6, floor + 0.19);
+      // Chunks of maple follow short ballistic arcs, with the smaller
+      // flecks travelling farther. Reuse the existing instance buffers.
+      const count = low ? 5 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = i * 2.4 + e.angle,
+          d = 0.25 + t * (1.4 + (i % 4) * 0.59);
+        const height = h + t * (2.65 + (i % 3) * 0.92 - 6.1 * t);
+        if (height < floor + 0.08) continue;
+        const size = (0.11 + 0.028 * (i % 3)) * u;
+        piece(
+          line,
+          [0x934b27, 0xffdd95, 0xe39953][i % 3],
+          X + Math.sin(a) * d,
+          height,
+          Z + Math.cos(a) * d,
+          size,
+          size * 2.3,
+          size * 0.7,
+          a + t * 10,
+          a,
+          t * 13,
+        );
+      }
+      return;
+    }
     if (k === "scatter") {
       sparks(x, (f.y || 0) + 0.5, z, t, c, low ? 3 : 8, f.r * 1.8, 1.1);
       if (!low) glow(c, x, 1, z, 1.65 * u, 0.68);
@@ -333,7 +374,20 @@ export function battleFX(scene) {
       const sx = rain ? tx - 0.8 : x,
         sz = rain ? tz - 0.6 : z,
         sy = rain ? ty + 4 : y;
-      const height = lob ? 3.5 : fire ? 1.5 : k === "spirit" ? 0.68 : 0.24;
+      // Both shells detonate on the same clock. A short barrel fires
+      // high while the cannon drives its heavier shot down the lane.
+      const height =
+        f.defenseType === 30
+          ? 0.52
+          : lob
+            ? 3.5
+            : fire
+              ? f.defenseType === 28
+                ? 0.32
+                : 1.5
+              : k === "spirit"
+                ? 0.68
+                : 0.24;
       const X = sx + (tx - sx) * q,
         Z = sz + (tz - sz) * q,
         Y = sy + (ty - 0.17 - sy) * q + 4 * height * q * (1 - q);
@@ -341,7 +395,11 @@ export function battleFX(scene) {
         const w = lob ? 0.65 : fire ? 0.46 : k === "spirit" ? 0.33 : 0.19;
         piece(
           shard,
-          lob ? (f.flask ? 0xbeff46 : 0x523e39) : 0xfff6cf,
+          lob
+            ? f.flask || f.defenseType === 27
+              ? 0xbeff46
+              : 0x523e39
+            : 0xfff6cf,
           X,
           Y,
           Z,

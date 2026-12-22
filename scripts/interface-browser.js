@@ -138,7 +138,7 @@ try {
   await p.keyboard.press("q");
   await p.waitForSelector("#burst.cooling");
   assert.equal(await p.locator(".waveTrack .now").count(), 1);
-  assert.equal(await p.locator("#tray svg.emblem").count(), 6);
+  assert.equal(await p.locator("#tray svg.emblem").count(), 5);
   assert.deepEqual(errors, []);
   console.log(
     "Menu, accessible settings, guide, eight previews, touch widths, defense tips, HUD and cooldowns passed.",

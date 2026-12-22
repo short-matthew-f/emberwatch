@@ -2,6 +2,10 @@
 
 A real-time, one-to-four-player tower defense game. Six heroes, eight maps, eight-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
+## Changing maps in solo Free Play
+
+Start the local game with `npm start` and choose **Solo → Free Play**. The links above the normal map selector open [Ferry Landing](art/ferry/README.md), [Kiln Yard](art/kiln/README.md), [Mill Pond](art/pond/README.md), [Market Cross](art/market/README.md), [Twin Hearths](art/hearths/README.md) and [The Dyeworks](art/dye/README.md). [Maps 7–12](art/road-to-light/README.md) add Harvest Road, The Glasshouse, Salt Pans, The Shipyard, Beacon Shore and The Dead Lighthouse. [Maps 13–18](art/final-six/README.md) finish the set with The Roundhouse, Old Man Hill, The Thaw, The Long Bridge, The Buried Palace and The Lantern Fair. All eighteen are standalone eight-wave trials with a level-one version of your chosen hero. They leave your saves and campaign progress untouched. **Pause** lets you jump to the map changes. The [map atlas](art/atlas/README.md) shows the layouts and transitions for boards 4–18 and links directly to each trial.
+
 ## Playing with friends
 
 In the hero picker, choose **Save · Main → Switch to Friends** to start six level-one heroes. Each save has its own campaign progress, equipment and solo checkpoint on this browser. Switch back from **Save · Friends** to continue your original heroes. Switching keeps both saves. Settings imports and exports apply to the active save.
@@ -10,12 +14,12 @@ In the hero picker, choose **Save · Main → Switch to Friends** to start six l
 
 ## The watch · v4.8.0-beta.1
 
-Choose a hero for how you want to fight. All six can play solo. Friends can choose the same hero.
+Choose a hero for how you want to fight. All six can play solo. Friends can choose the same hero. See [all 30 defenses, opening combinations and balance results](playtests/tower-kits.md).
 
 | Hero | What to do in combat | Tradeoff |
 | --- | --- | --- |
 | Ranger | Aim at a caster to interrupt siege and hexes. Automatic towers in range focus your marked enemy. | Keep moving when melee troops close in. |
-| Warden | Stand in front of the line. Intercept Chargers, break plates with a swing and shield nearby walls. Earthshatter mends blockers. | Aim Ballistas carefully. Many other defenses only hit ground units. |
+| Warden | Stand in front of the line. Intercept Chargers, break plates with a swing and shield nearby barricades. Earthshatter mends blockers. | Aim Ballistas carefully. Many other defenses only hit ground units. |
 | Arcanist | Lead a pack with the cursor and press Q. A meteor lands after 0.85s. A ping takes priority. Chain lightning punishes burning foes. | Both caster and towers are fragile. |
 | Mystic | Walk through damaged towers to repair them. Q cleanses and mends a remote group at your ping. Target the Crystal to restore 16 HP. | Burst damage depends on slows and stuns. |
 | Summoner | Ping a spare gate before or after Q to station your skeletons. They hold it until recast, defeat or wave end. | Unassigned skeletons normally last six seconds. |
@@ -25,7 +29,7 @@ Choose a hero for how you want to fight. All six can play solo. Friends can choo
 
 **Build and recover.** Placement costs 10 mana and an upgrade costs 5. Marked stone plinths block foundations. Move for free between waves and confirm a sale with a second click. Desktop auto-attack starts on and remembers your Shift toggle. Solo 2× carries across waves. Watch for the alert and arrow when a defense falls or a base takes damage.
 
-**Tower prices** favor placing a defense early. For example, Bolt costs 35 gold to place. Upgrades cost 45, 90, 130 and 190. The level 3 path still brings the total to 170 gold. Reaching level 5 costs 490 in all. Saved defenses retain their actual purchase totals for sale refunds.
+**Tower prices** favor placing a defense early. For example, the Longbow Perch costs 35 gold to place. Upgrades cost 45, 90, 115 and 160. The level 3 path still brings the total to 170 gold. Reaching level 5 costs 445 in all. Saved defenses retain their actual purchase totals for sale refunds.
 
 **Adventure** repairs 35 HP at each surviving objective between waves. The host can retry a lost wave with the same roster. This restores the build phase, including team contributions and wallets. A Game Night party has one such retry across all five stages. A full restart remains available.
 
@@ -47,7 +51,7 @@ Campaign and Free Play aim for 60–90 seconds of fighting per wave. Reinforceme
 
 **Adventure waves 6–8** arrive in tighter groups with longer gaps to recover. Expect Chargers under the Wyverns, Saboteurs and Wraiths among the Royal Guard, and armored columns ahead of the boss. The columns use existing spawn slots.
 
-Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Ballista, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed Ballista to turn it. Right-click or Escape cancels. The wheel still zooms.
+Emberfall Keep and Frostspire Pass have longer approaches and two extra elevated build sites each. To aim a Volley Platform, Great Ballista, Pike Battery or Flame Projector, press where you want its base, drag to preview the firing arc, then release to build. Drag a placed directional tower to turn it. Drag a Summoner structure to move the troops’ rally point. Right-click or Escape cancels. The wheel still zooms.
 
 ### Campaign balance and gear
 
@@ -101,7 +105,7 @@ New rooms default to **Personal Gold** in Campaign, Free Play and Game Night. Ch
 - At level 2, **Fund Lv 3** reserves the full gold cost. The builder chooses the path and spends 5 mana. You can withdraw your gold until then. Selling or losing the defense releases unused funding in full, as does either player leaving permanently.
 - Selling returns 80% of the build and upgrade costs, rounded down once per defense. The panel shows how much each contributor gets back. Repairs and path changes add no resale value. The team splits any share owed to a player who permanently left.
 - The game reserves an equal number of slots for each builder. Anyone can use the remainder. With four players and nine slots, each builder has two reserved slots and the party has one flexible slot.
-- In Personal Gold, your first two light defenses (key **5**, Spikes, Decoy, Well, Bramble, Bones or Oil) share one slot. You pay for both. A third uses another slot. Even on a full field you can replace a missing half. Solo and Shared Gold keep one slot per defense.
+- In Personal Gold, your first two light defenses (key **4**, Snare, Pikes, Well, Hourglass, Garrison or Oil) share one slot. You pay for both. A third uses another slot. Even on a full field you can replace a missing half. Solo and Shared Gold keep one slot per defense.
 - If a builder leaves permanently, a teammate takes control of both halves of their pair. Together they still occupy one slot. The replacement player can start sharing a slot between their own lights once either inherited half is gone. Inherited singles use one slot each.
 - During Build select the slot count below your gold to lend one unused protected slot at a time to the team. Personal and shared slots are used first. You can take back an unused offer. A used slot returns when the defense is sold or destroyed, or when the last light in a pair is gone. A reconnect keeps loans. A new player, permanent departure or new map resets them without removing existing defenses on the field.
 - Pickups, wave rewards, beacons, hunts and Rush bonuses split evenly, whoever collects the coins or lands the last hit. Leftover coins rotate through the roster.
@@ -115,7 +119,14 @@ Run `npm run test:gold` with a local server for four browser clients. Run `npm r
 
 ### Tower combinations
 
-Choose an existing path at level 3. From level 4, select a defense and choose **Infuse** between waves. Changing or clearing the infusion is free. It stays with the tower through path changes and solo checkpoint recovery. Every three seconds an infused defense can mark up to three enemies within 4 units, increasing to 5 units at level 5. Walls, traps and support towers also project this effect.
+- **Arcanist** · Place two of your own Obelisks within link range. Mint road markings show where both stones sweep every crossing. The thin violet strip shows where each end can strike one more target for half the crossing damage. Pull a group with Gravity Well to slow it and increase Meteor Crucible damage by 75% for 1.5s.
+- **Warden** · Catch Brutes with a Warhammer. From campaign wave four, each slammed target takes 25% extra damage for 1.25s. A Harpoon can follow up on the pin.
+- **Mystic** · Winter Shrine stacks chill. A Resonance Bell hits slowed targets for 165% damage, rising to 210% and 255% with the second and third chill stacks. Sanctuary cleanses one nearby hex per pulse.
+- **Alchemist** · Oil Sprayer primes one quadruple hit from a Flame Projector. The Volatile Cannon can trigger secondary blasts from burning targets even after the oil is gone. A shot can still trigger at most three secondary blasts.
+
+The [tower balance study](playtests/tower-tactics.md) compares four bot strategies. Run `npm run balance:kits` to repeat it on the current build.
+
+Choose an existing path at level 3. From level 4, select a defense and choose **Infuse** between waves. Changing or clearing the infusion is free. It stays with the tower through path changes and solo checkpoint recovery. Level 4 marks up to three enemies within 4 units every three seconds. Level 5 marks up to five within 5 units every two seconds. Walls, traps and support towers also project this effect.
 
 - **Cinder** increases defense damage against marked enemies by 8% for 2.5 seconds.
 - **Rime** slows targets for 0.8 seconds and leaves a cold mark for 2.5 seconds.
@@ -232,7 +243,7 @@ In the ten matched network cases, acknowledgements reduced the 95th-percentile p
 
 ## Living battlefields · v4.0.0-beta.1
 
-Try a Bolt tower on the inside of the western bend in Hollow Mines. Slide it along the bend before building. **Mint dashes** mark the road it can hit. **Red crosses** mark ground targets inside its reach that a raised shelf hides. A single step can open a second firing lane. Shelves also block movement and construction. Lobbed shots can clear them, and flyers can be targeted above them.
+Try a Longbow Perch on the inside of the western bend in Hollow Mines. Slide it along the bend before building. **Mint dashes** mark the road it can hit. **Red crosses** mark ground targets inside its reach that a raised shelf hides. A single step can open a second firing lane. Shelves also block movement and construction. Lobbed shots can clear them, and flyers can be targeted above them.
 
 Starting on wave three in Hollow Mines, Frostspire Pass, Sunken Citadel and Skyreach Temple, check the gate marked **!**. A siege Invoker stops on the orange rune for three seconds. Shoot it during the cast to interrupt it. Rangers can interrupt it on approach. Killing it also works. A completed cast costs 110 base HP, increasing to 220 on Adventure waves 6–8 after the Keep. In the Mines, match the freight track with **Y** before waves 2–5 or intercept the protected convoy yourself. Lowering the Frostspire drawbridge speeds up the rear ice roads while the diversion is active.
 
@@ -253,54 +264,53 @@ Select an active gate during the build phase for a list of incoming enemies, spa
 Times start when combat begins. The preview updates when the party changes or everyone agrees to Rush. It covers scheduled spawns, including elite traits, optional hunts and both branches of the Moonrift center gate. The bosses in Hollow Mines and Skyreach Temple can summon extra enemies during combat.
 
 - **Armored convoy** appears from wave four. A Healer keeps behind a Brute on the same road and holds its pulse until a nearby enemy is injured. The pulse restores 10% health in solo and 14% in co-op. Use Disrupt to target the Healer or catch both enemies in an area attack.
-- **Ghost vanguard** joins from wave five. A Herald speeds up a Wraith that can cross barricades. Stop the Herald early or slow the pair and cover the road behind the wall.
+- **Ghost vanguard** joins from wave five. A Herald speeds up a Wraith that can cross barricades. Stop the Herald early or slow the pair and cover the road behind the barricade.
 
 These formations use existing troops. They take different gates and stay on opposite fronts on maps with two objectives. No additional enemies, rewards or network messages are required.
 
 ## Tower paths · v3.8.0-beta.1
 
-Every defense now has three level 3 paths. **Armory → Skills** lets you browse all six defenses for the selected hero. Select a defense you control during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
+Every defense now has three level 3 paths. **Armory → Skills** lets you browse all five defenses for the selected hero. Select a defense you control during a build phase to compare its paths side by side. Level 1 lets you preview. At level 2, **Choose path** buys the level 3 upgrade for the displayed gold and 5 mana. During combat the three purchase buttons appear directly on the tower panel.
 
-- The first two paths combine a shorter firing cycle or longer range with a kit-specific action every two seconds. Ranger towers slow or mark, Warden towers mend or interrupt, and Arcanist towers ignite or fork. Mystic towers heal or cleanse, Summoner towers harvest souls or chill, and Alchemist towers oil or strip armor. Wall and Bulwark retain **Thorns** and **Fortify**.
-- The third path is unique to each defense. Try Comet upstream of a Rift with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Reactor with Meltdown.
+- The first two paths combine a shorter firing cycle or longer range with a kit-specific action every two seconds. Ranger towers slow or mark, Warden towers mend or interrupt, and Arcanist towers ignite or fork. Mystic towers heal or cleanse, Summoner towers harvest souls or chill, and Alchemist towers oil or strip armor. Iron Barricades retain **Thorns** and **Fortify**.
+- The third path is unique to each defense. Try a Meteor Crucible upstream of a Leyline Obelisk with Rupture to double its pulse damage against burning enemies. On a short road, place Oil with Caustic tar before a Volatile Cannon with Meltdown.
 - At levels 3–5 use **Change path** between waves for half the original build price, rounded up. In Personal Gold only the owner can change paths. In Shared Gold any teammate can spend the shared gold. The defense keeps its level, health percentage rounded down to whole HP (minimum 1), owner, targeting, damage and kills. Changing paths adds nothing to resale value.
 
 <details>
-<summary>All 31 signature forms</summary>
+<summary>All 30 signature forms</summary>
 
 | Hero | Defense | Form | Effect |
 | --- | --- | --- | --- |
-| Ranger | Bolt | Splitshot | Bolt hits a second target in range for 75% damage. |
-| Ranger | Blaze | Wildfire | Blaze reaches 3.3 units from impact instead of 2.4. Catches groups on adjacent roads. |
-| Ranger | Frost | Deep freeze | Stun already slowed enemies for 0.55s before refreshing the slow. |
-| Ranger | Spikes | Giant slayer | Spikes deal double damage to Brutes and bosses. Wear stays at 8 HP per trigger. |
-| Ranger | Roost | Talon | The falcon marks its prey for 2s. Marked targets take 10% more damage from all sources. |
-| Warden | Ballista | Harpoon | Ballista pins the lead target for 0.8s. Bosses slow instead. |
-| Warden | Rotor | Whirlwind | Deal 75% extra sweep damage when at least three ground enemies are in reach. |
-| Warden | Bulwark | Shield bash | Every sweep stuns ground enemies for 0.55s. Stops charging foes. |
-| Warden | Decoy | Siren | Slow ground enemies for 1.6s with every lure. Bosses slow even though they resist the lure. |
-| Warden | Catapult | Quake | Stun every ground enemy caught in the blast for 0.7s. Bosses recover sooner. |
-| Arcanist | Arc | Sun arc | Arc trades chains for a double hit and a 2s burn. Deals 30% extra impact damage to bosses. |
-| Arcanist | Comet | Meteor | Direct hits deal double damage. Nearby enemies still take normal splash and burn. |
-| Arcanist | Rift | Rupture | Deal double pulse damage to burning enemies. Pair with Comet or Sun arc. |
-| Arcanist | Well | Vortex | Pull twice as far toward the center. Deal double damage to bosses instead of moving them. |
-| Arcanist | Prism | Refraction | At three or more charges, split a second beam to a nearby foe for 60% of the charged hit. |
-| Mystic | Spirit | Bloom | Spirit heals the most wounded nearby hero by 6 HP per shot, or hits 40% harder if nobody needs healing. |
-| Mystic | Grove | Orchard | Each healing pulse also repairs the most damaged defense in range for 18 HP. |
-| Mystic | Chill | Winter veil | Nearby defenses take 20% less damage from attacks. Multiple veils do not stack. |
-| Mystic | Bramble | Thicket | Root ordinary enemies for 1.4s and bosses for 0.45s. Wear stays at 8 HP per trigger. |
-| Mystic | Guardian | Sanctuary | Every sweep repairs up to three damaged defenses in reach for 14 HP each. |
-| Summoner | Crypt | Reaper | Crypt hits 38% harder above half health, then splashes 75% damage below half. |
-| Summoner | Golem | Granite | Regenerate 36 HP per second during battle instead of 12. Holds long engagements. |
-| Summoner | Wisp | Frost nova | Chill foes within 2.8 units of impact and splash 80% damage instead of 40%. |
-| Summoner | Bones | Gravedigger | The skeleton deals double damage to targets below half health. |
-| Summoner | Lich | Soul link | Each enemy drained also restores 5 HP to the most wounded hero in range, up to 25 HP per pulse. |
-| Alchemist | Flask | Vitriol | Flask coats its whole splash in acid for 2s, amplifying follow-up hits. |
-| Alchemist | Acid | Solvent | Acid slows targets for 1.25s and lasts 4s instead of 2s. |
-| Alchemist | Still | Backdraft | Coat unoiled targets for 3s after each hit. The next fire hit can ignite them for double damage. |
-| Alchemist | Oil | Caustic tar | Also coat enemies in acid for 2s. They take 12% more damage while coated. |
-| Alchemist | Reactor | Meltdown | Igniting oil deals triple damage instead of double. Place Oil before the blast zone. |
-| All heroes | Wall | Living stone | Recover 2% of maximum HP per second during battle. Best against steady chip damage. |
+| Ranger | Longbow Perch | Splitshot | Longbow hits a second target in range for 75% damage. |
+| Ranger | Volley Platform | Broadheads | Every arrow in the cone deals 40% more damage. |
+| Ranger | Hunter’s Blind | Quarry | Repeated hits on the marked target build up to 45% extra damage instead of 30%. |
+| Ranger | Briar Snare | Giant slayer | Briar Snares deal double damage to Brutes and bosses. Wear stays at 8 HP per trigger. |
+| Ranger | Falconry | Talon | The falcon marks its prey for 2s. Marked targets take 10% more damage from all sources. |
+| Warden | Great Ballista | Harpoon | Ballista pins the lead target for 0.8s. Hits on rooted or pinned targets gain 30% damage. Bosses slow instead. |
+| Warden | Warhammer | Aftershock | Deal 75% extra slam damage when at least three ground enemies are in reach. |
+| Warden | Iron Barricade | Shield bash | Every sweep stuns ground enemies for 0.55s. Stops charging foes. |
+| Warden | Pike Battery | Barbed points | Slow ground enemies for 1.6s with every thrust. |
+| Warden | Trebuchet | Quake | Stun every ground enemy caught in the blast for 0.7s. Bosses recover sooner. |
+| Arcanist | Arc Spire | Sun arc | Arc trades chains for a double hit and a 2s burn. Deals 30% extra impact damage to bosses. |
+| Arcanist | Meteor Crucible | Meteor | Direct hits deal double damage. Nearby enemies still take normal splash and burn. |
+| Arcanist | Leyline Obelisk | Rupture | Deal double pulse damage to burning enemies. Pair with Meteor Crucible or Sun arc. |
+| Arcanist | Gravity Well | Vortex | Pull twice as far toward the center. Deal double damage to bosses instead of moving them. |
+| Arcanist | Astral Lens | Refraction | At three or more charges, split a second beam to a nearby foe for 60% of the charged hit. |
+| Mystic | Spirit Lantern | Bloom | Spirit heals the most wounded nearby hero by 6 HP per shot, or hits 40% harder if nobody needs healing. |
+| Mystic | Resonance Bell | Orchard | Each damaging pulse also repairs the most damaged defense in range for 18 HP. |
+| Mystic | Winter Shrine | Winter veil | Nearby defenses take 20% less damage from attacks. Multiple veils do not stack. |
+| Mystic | Hourglass | Lost time | Rewind enemies up to 4 units instead of 2.4. Bosses are slowed. |
+| Mystic | Sanctuary | Restoration | Repair up to three other defenses per pulse instead of one. |
+| Summoner | Grave Archers | Reaper | Archers hit 38% harder above half health, then splash 75% damage below half. |
+| Summoner | Stone Titan | Granite | Regenerate 36 HP per second during battle instead of 12. Holds long engagements. |
+| Summoner | Hound Kennel | Frost nova | Hound attacks chill nearby foes and splash 80% damage within 2.8 units. |
+| Summoner | Bone Garrison | Gravedigger | The skeleton deals double damage to targets below half health. |
+| Summoner | Necromancer’s Crypt | Soul link | Each raised warrior restores 5 HP to a nearby wounded hero on hit. |
+| Alchemist | Venom Dispenser | Vitriol | Venom coats its whole cloud in acid for 2s, amplifying follow-up hits. |
+| Alchemist | Acid Mortar | Solvent | Acid slows targets for 1.25s and lasts 4s instead of 2s. |
+| Alchemist | Flame Projector | Backdraft | Coat unoiled targets for 3s after each hit. The next fire hit can ignite them for double damage. |
+| Alchemist | Oil Sprayer | Caustic tar | Also coat enemies in acid for 2s. They take 12% more damage while coated. |
+| Alchemist | Volatile Cannon | Meltdown | Igniting oil deals triple damage instead of double. Place Oil before the blast zone. |
 
 </details>
 
@@ -346,7 +356,7 @@ Use `node scripts/tower-share.js 1867 0 "Heroes only" "Two towers" "One tower ea
 - **Weapons** appear side by side when selecting a replacement, previewing a forged weapon or comparing a boss drop. Select an equipped weapon to preview its next temper rank and the actual change after stat caps before spending shards.
 - **Co-op** requires every player to press **G** or tap Ready each wave. Repeat to withdraw before the last player confirms. An offline seat blocks starting until the player returns or the seat expires.
 - **Camera** follows the same interpolated hero position you see in solo play. Online movement prediction now uses server tick timing to smooth over variations in packet arrival.
-- **Ground traps** include Spikes, Bramble and Oil. They cannot be targeted, hexed or damaged by attacks. Hitting a group costs 8 HP once per trigger. Empty lanes and flying targets cost nothing. Inspect the remaining triggers and repair a trap before the last one fires. Upgrading restores its health. Decoys still draw attacks.
+- **Ground traps** include Briar Snare, Hourglass and Oil Sprayer. They cannot be targeted, hexed or damaged by attacks. Hitting a group costs 8 HP once per trigger. Empty lanes and flying targets cost nothing. Inspect the remaining triggers and repair a trap before the last one fires. Upgrading restores its health. Decoys still draw attacks.
 - **Adventure** in the first four campaign chapters has earlier armored enemies, shorter spawn intervals, tougher troops and stronger bosses. The extra Brutes replace ordinary enemies and pay the same gold as the enemies they replace. Other modes retain their wave schedules.
 
 Run `npm run --silent balance:opening` for per-run CSV results across two seeds, four opening chapters, 16 team compositions and three play styles. Each map starts with independently rolled gear from earlier chapters. The two-tower strategy uses no upgrades. The six-site strategy upgrades defenses and attacks intermittently. The hero IDs follow the order on the selection screen. These simulations compare strategies. Human win rates may differ. Use `npm run test:advancement`, `npm run test:forge` and `npm run test:rewards` with a running server and Playwright to check the menus.
@@ -365,7 +375,7 @@ Run `npm run test:rewards` against a running server with Playwright installed fo
 
 Scout with **N** before the wave. These enemies replace regular troops, so the total number of enemies and the gold budget stay the same. They appear in Campaign, Game Night, Free Play and Endless.
 
-- **Charger · wave 2 onward.** When a Charger reaches the last 14 units around its objective, an orange ring contracts for 1.3 seconds. It then rushes along the road at 2.65 times its normal speed. The first hit deals double damage. A slow, root or stun cancels the rush. A wall absorbs the hit and stuns it for 1.6 seconds. Every hero can build a Wall on **4**. Twin-boss waves keep their usual ground troops in the Charger slots.
+- **Charger · wave 2 onward.** When a Charger reaches the last 14 units around its objective, an orange ring contracts for 1.3 seconds. It then rushes along the road at 2.65 times its normal speed. The first hit deals double damage. A slow, root or stun cancels the rush. An Iron Barricade or Stone Titan absorbs the hit and stuns it for 1.6 seconds. Every hero can build a Wall on **4**. Twin-boss waves keep their usual ground troops in the Charger slots.
 - **Hexer · wave 4 onward.** A pink line points to a defense. Hold the ring until it closes after 2.4 seconds. Mint means someone is guarding it. You can also defeat or stun the Hexer, or pull it more than nine units away from the defense. A missed cast silences the defense for three seconds. Step into the pink ring to restore it immediately. Each Hexer gets one attempt. Basic Walls cannot be hexed. Free Play allows starting directly at the last chapter, so its twin-boss finales get one Hexer instead of two.
 - **Disrupt.** Inspect a targeting tower and choose **Disrupt** or cycle orders with **T**. Try it on one tower with a good view of the approach. Keep another on **First** to catch enemies that get through. Switching orders costs nothing.
 
@@ -451,12 +461,12 @@ The signature skill stays on **Q**. The second combat skill uses **B** or its HU
 
 | Hero | Level 8 · B | Level 14 · alternate B | Level 3 tower option |
 |---|---|---|---|
-| Ranger | Heartseeker targets the toughest nearby foe | Briar net snares a group | Bolt → Splitshot hits a second target |
+| Ranger | Heartseeker targets the toughest nearby foe | Briar net snares a group | Longbow Perch → Splitshot hits a second target |
 | Warden | Rally guards allies and repairs structures | Fault line stuns a line of enemies | Ballista → Harpoon pins its lead target |
 | Arcanist | Gravity well groups and burns enemies | Discharge casts from nearby defenses | Arc → Sun arc focuses on one target and burns it |
 | Mystic | Springtide heals, revives and slows | Ice echo deals double damage to slowed or frozen foes | Spirit → Bloom heals an ally or deals extra damage |
-| Summoner | Soul harvest drains health and collects souls | Grave call commands a strike or prepares the next legion | Crypt → Reaper hits healthy foes harder and splashes against wounded foes |
-| Alchemist | Pitch flood coats a pack in oil | Flash boil ignites oil and applies acid | Flask → Vitriol splashes acid |
+| Summoner | Soul harvest drains health and collects souls | Grave call commands a strike or prepares the next legion | Grave Archers → Reaper hits healthy foes harder and splashes against wounded foes |
+| Alchemist | Pitch flood coats a pack in oil | Flash boil ignites oil and applies acid | Venom Dispenser → Vitriol spreads acid |
 
 At **level 12**, equip a Charm and choose its rune in Skills. Every successful B cast triggers it. Wind refreshes Dash, Bell readies two nearby defenses and Tide heals nearby heroes. The rune stays on that particular Charm when you take it off. Binding a different rune replaces the old one for free.
 
@@ -604,45 +614,36 @@ Choose **Play Solo** or **Multiplayer**. Pick a hero and start with Emberfall Ke
 
 | Hero     | Combat                                           | Q skill                                             | Class defenses and gold prices                            |
 | -------- | ------------------------------------------------ | --------------------------------------------------- | --------------------------------------------------------- |
-| Ranger   | High crit chance, every third hit pierces a line | Arrow storm hits nearby enemies                     | Bolt 50, Blaze 75, Frost 60, Spikes 25, Roost 145         |
-| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter breaks plates, pushes, stuns and grants armor    | Ballista 55, Rotor 75, Bulwark 55, Decoy 25, Catapult 145 |
-| Arcanist | Chain to two more foes or focus lightning on one | Aim Meteor shower at a road or a ping. Impact after 0.85s| Arc 55, Comet 75, Rift 55, Well 35, Prism 135             |
-| Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit 50, Grove 65, Chill 55, Bramble 30, Guardian 140   |
-| Summoner | Collect souls and fire ranged bolts | Raise three skeletons. Ping a post to hold it for the wave | Crypt 40, Golem 55, Wisp 65, Bones 20, Lich 140 |
-| Alchemist | Cycle through acid, oil and fire with splash damage | Catalyst leaves a pool and detonates oil in tower range | Flask 55, Acid 55, Still 70, Oil 25, Reactor 145 |
+| Ranger   | High crit chance, every third hit pierces a line | Arrow storm hits nearby enemies                     | Longbow Perch 35, Volley Platform 55, Hunter’s Blind 40, Briar Snare 20, Falconry 100 |
+| Warden   | Close-range sweeps, 35% damage resistance        | Earthshatter breaks plates, pushes, stuns and grants armor    | Great Ballista 40, Warhammer 55, Iron Barricade 40, Pike Battery 20, Trebuchet 100 |
+| Arcanist | Chain to two more foes or focus lightning on one | Aim Meteor shower at a road or a ping. Impact after 0.85s| Arc Spire 40, Meteor Crucible 55, Leyline Obelisk 40, Gravity Well 25, Astral Lens 95 |
+| Mystic   | Heal nearby allies, +30% against slow or stun    | Time freeze stops enemies and restores party health | Spirit Lantern 35, Resonance Bell 45, Winter Shrine 40, Hourglass 20, Sanctuary 100 |
+| Summoner | Collect souls and fire ranged bolts | Raise three skeletons. Ping a post to hold it for the wave | Grave Archers 30, Stone Titan 40, Hound Kennel 45, Bone Garrison 15, Necromancer’s Crypt 100 |
+| Alchemist | Cycle through acid, oil and fire with splash damage | Catalyst leaves a pool and detonates oil in tower range | Venom Dispenser 40, Acid Mortar 40, Flame Projector 50, Oil Sprayer 20, Volatile Cannon 100 |
 
 All six are available from level one with no required picks. Solo players get the same roster as a room of four. There are 15 different four-hero parties with distinct picks and 126 when you count duplicates.
 
-All heroes can build Walls and recover health beside either crystal. Duplicate heroes are welcome. To cover a missing role, try these tactics.
+All heroes can recover health beside either crystal. Duplicate heroes are welcome. To cover a missing role, try these tactics.
 
-- **Ranger** can clear a crowd by aiming down a long approach. Every third hit continues past the target for 85% damage. Pair Frost and Blaze to catch groups.
-- **Warden** can defend a lane alone. His sweep reaches 4.9 units, or 5.7 with Vanguard. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Rotor and Bulwark only affect ground enemies.
+- **Ranger** can clear a crowd by aiming down a long approach. Every third hit continues past the target for 85% damage. Pair a Briar Snare and Volley Platform to catch groups.
+- **Warden** can defend a lane alone. His sweep reaches 4.9 units, or 5.7 with Vanguard. Earthshatter halves incoming damage for three seconds on top of passive resistance. Aim Ballistas along a road to pierce multiple foes. They can target flying enemies in any direction. Warhammer and Iron Barricade only affect ground enemies.
 - **Arcanist** can finish a lone boss. If lightning finds no second enemy, part of the jump damage hits the first target instead. This also works for Arc towers.
-- **Mystic** can set up its own bonus damage with Chill or Time freeze. Chill adds 12% damage to nearby defenses, once regardless of overlap. Spirit towers hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
+- **Mystic** can set up its own bonus damage with Winter Shrine or Time freeze. The Shrine adds 12% damage to nearby defenses, once regardless of overlap. Resonance Bells hit slowed foes for 65% extra damage. Basic attacks heal the caster and nearby allies.
 
 - **Summoner** collects up to three souls from kills within 10 units. Spend them with Q for 15% more skeleton damage per soul. You can cast with zero souls. Your skeletons cleave around the nearest target. Ping a position to station them there after the marker fades. Each Summoner controls a separate group. Legion attacks count as hero damage against armor.
-- **Alchemist** coats enemies in acid (green ring) for 12% more damage from all sources. Oil (purple ring) slows foes and doubles the next fire flask, Still or Reactor hit. Catalyst deals double damage to enemies with either coating and consumes both. Run your own combo with Flask attacks or set one up with towers.
+- **Alchemist** coats enemies in acid (green ring) for 12% more damage from all sources. Oil (purple ring) slows foes and doubles the next fire flask, Flame Projector or Volatile Cannon hit. Catalyst deals double damage to enemies with either coating and consumes both. Run your own combo with Flask attacks or set one up with towers.
 
 ### Opening choices
 
-Keys 1–3 build the original class defenses. Key 4 is always a Wall for 30 gold. Key 5 buys a low-cost defense and 6 buys the most expensive one. The Summoner pair costs 160 gold and the others each cost 170 gold, the entire solo or Shared Gold starting budget at Emberfall Keep. In co-op, consider splitting defenses across lanes. For example, a Ranger and Warden can open with Spikes, Frost, Ballista and a Wall.
-
-| Hero     | Key 5                                                                                  | Key 6                                                                                                                                      |
-| -------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Ranger   | Spikes repeatedly hit ground enemies. Place them where a Wall holds a crowd.           | Roost sends a falcon to hunt enemies within range. It prioritizes flyers and deals 50% extra damage to them.                               |
-| Warden   | Decoy diverts ordinary ground foes for 1.35 seconds. Bosses ignore the lure.           | Catapult hits groups on the ground up to 10 units away. Put the Decoy outside the red inner ring so the Catapult can aim at the group.     |
-| Arcanist | Well pulls smaller enemies together for a Comet strike. Bosses resist the pull.        | Prism builds up to 2.5× damage after six consecutive hits. Switching targets resets the bonus. Place it where tough enemies stay in range. |
-| Mystic   | Bramble briefly roots ground enemies. They can still attack, and bosses escape sooner. | Guardian sends a spirit that strikes groups on the ground and restores 14 health to the most damaged nearby defense on each hit.           |
-| Summoner | Bones sends a skeleton after nearby ground enemies. | Lich drains a crowd, restoring 4 HP per target to itself. |
-| Alchemist | Oil slows ground enemies and sets up an ignition. | Reactor blasts a cluster and ignites oil for double damage. |
+Use keys 1–5. Key 4 is your light defense. Key 5 is your most expensive one. In co-op, a Warden can stop the front rank with an Iron Barricade while a Ranger aims a Volley Platform through the group. See [all 30 defenses, opening combinations and balance results](playtests/tower-kits.md).
 
 Companions share their home tower's slot and upgrades and return home between waves. The server controls their movement and targeting in co-op.
 
 ### First night in v2.8
 
-Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend gold on upgrades as well as replacements. The first **armored Brute** takes the center road in wave one. Cover both flanks before wave two.
+Start with Adventure at Emberfall Keep. Cover the crossroads with a few towers, then spend gold on upgrades as well as replacements. Watch the scout forecast for the first **armored Brute**. Cover both flanks before wave two.
 
-Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a wall breaks the armor permanently and removes the stun protection immediately. Every hero has both options. The Warden intercepts Brutes and breaks armor with a swing or Earthshatter. Alchemist acid also strips plates. A cheap Wall across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
+Brutes with blue shoulder plates push past heroes. In the first four Adventure chapters they resist 86% of hero damage on wave one, 90% on waves two and three and 92% afterward. Elsewhere they resist 80% on wave three and 92% afterward. While armored, they take one full stun, then ignore further stuns for three seconds after it ends. A single damaging defense hit or a strike against a Barricade or Titan breaks the armor permanently and removes the stun protection immediately. The Warden intercepts Brutes and breaks armor with a swing or Earthshatter. Alchemist acid also strips plates. An Iron Barricade across the road buys time to finish the Brute. A ranged tower set to Heavy can strip armor before the Brute reaches your line. Look for the blue plates disappearing and a flash on contact.
 
 Enemy health scales with party size, map and wave. The additional co-op health reaches its full value on wave four. On maps with two objectives, cover both approaches before wave three. Brutes now take roads to both crystals.
 
@@ -685,19 +686,19 @@ The team signals use the existing marker rows with an optional numeric call. Unm
 
 Press **N** or click **Scout wave** during a build phase. The forecast shows which gates are active, how many enemies of each kind are coming, and where the team has built defenses. Gold dots mark towers. Roads show ground routes. Wyverns fly directly to their objective. Boss summons depend on time in battle and are extra. Counts adjust to the party size before the wave starts. Select a gate to ping it for everyone.
 
-Select a defense to see health, lifetime damage and kills. A cyan ring marks its most recent living target or the enemy its companion is chasing. Damage counts actual HP removed, including splash, chain hits and lingering Comet damage. Blocking, slowing, healing and other support effects can be valuable even when the damage counter is low.
+Select a defense to see health, lifetime damage and kills. A cyan ring marks its most recent living target or the enemy its companion is chasing. Damage counts actual HP removed, including splash, chain hits and lingering Meteor damage. Blocking, slowing, healing and other support effects can be valuable even when the damage counter is low.
 
-Sixteen defenses aim at individual targets. Use the buttons or press **T** to change orders for free, even in combat. Any teammate can do this. Orders survive moves and upgrades.
+Sixteen defenses offer target selection. Use the buttons or press **T** to change orders for free, even in combat. In Personal Gold, only the builder can change orders. Orders survive moves and upgrades.
 
 | Order  | Behavior                                                                                                                                |
 | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Auto   | Preserves the tower's usual behavior. Most fire at the nearest enemy. Prism holds a lock and Roost favors flyers.                       |
+| Auto   | Preserves the tower's usual behavior. Most fire at the nearest enemy. Astral Lens holds a lock and Falconry favors flyers.                       |
 | First  | Targets the shortest remaining route to the enemy's own objective. Useful against leaks near any base.                       |
 | Heavy  | Favors the highest maximum HP, even as the enemy takes damage. Useful for sustained attacks on bosses.                                  |
-| Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Bolt, Blaze, Ballista, Arc, Comet, Spirit, Prism, Crypt, Flask, Acid and Reactor. |
+| Flyers | Attacks airborne enemies first, then takes the nearest ground target. Available on Longbow, Ballista, Spire, Meteor, Lantern, Lens, Archers, Venom, Acid and Cannon. |
 | Disrupt | Focuses casting Hexers, then winding up or rushing Chargers, then Healers and Heralds. Falls back to the nearest eligible enemy. |
 
-Orders respect range, directional restrictions and the Catapult's inner ring. Area effects and passive defenses have no target selector. Try a Bolt on First near the crystal, a Prism on Heavy at a junction, and leave nearby splash towers on Auto.
+Orders respect range, directional restrictions and the Trebuchet's inner ring. Area effects and passive defenses have no target selector. Try a Longbow on First near the crystal, a Lens on Heavy at a junction, and leave nearby splash towers on Auto.
 
 ### Camera and minimap
 
@@ -719,8 +720,9 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Second skill          | B after unlocking or drafting a second skill |
 | Dash and evade        | Space while moving                                                           |
 | Solo wave speed       | P or the speed button by the enemy count. Speed persists between waves            |
-| Build                 | 1–6, then click the ground. Hold Shift when clicking for repeated placements |
-| Turn a Ballista       | Drag while placing it or drag the built tower. R turns it in 45° steps       |
+| Build                 | 1–5, then click the ground. Hold Shift when clicking for repeated placements |
+| Aim a directional tower | Drag during placement or drag the tower. R turns it in 45° steps       |
+| Rally troops | Drag a Summoner structure toward the desired position within five units |
 | Scout wave            | N during a build phase. Click an active gate button to ping it               |
 | Target priority       | T while inspecting a defense that aims at individual enemies                 |
 | Inspect               | Click a defense to upgrade or repair. Move and sell between waves            |
@@ -734,7 +736,7 @@ When zoomed in, drag the minimap to scout a lane. Its white outline shows the ar
 | Ready                 | G. All players must be ready                                                 |
 | Settings              | Escape with nothing selected. Solo pauses. Online play continues             |
 
-Online parties use personal wallets by default and can choose Shared Gold. Campaign and Game Night set budgets per map. Free Play allows 18 defenses. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Walls can retaliate or gain extra durability. The maximum defense level is five.
+Online parties use personal wallets by default and can choose Shared Gold. Campaign and Game Night set budgets per map. Free Play allows 18 defenses. Each hero has 100 mana. Construction costs 10 mana plus gold, and upgrades use 5 mana plus gold. Mana regenerates faster while building. During combat, newly placed towers take 1.5 seconds to come online. Collect coins immediately or wait until wave end. At defense level three choose faster attacks, more range or a special form on eligible towers. Iron Barricades can retaliate or gain extra durability. The maximum defense level is five.
 
 ### Large expeditions
 
@@ -758,7 +760,7 @@ A boss approaches the Ward first, followed by another at the Crystal. Each shiel
 
 ### Expedition guide
 
-- **Emberfall Keep** has three roads that meet at a junction above the crystal courtyard. Build on either side of the junction and keep a wall in reserve for the stone approach. Stand by the crystal itself to heal.
+- **Emberfall Keep** has three roads that meet at a junction above the crystal courtyard. Build on either side of the junction and keep a blocker in reserve for the stone approach. Stand by the crystal itself to heal.
 - **Hollow Mines** has a western switchback and an eastern tunnel behind the crystal. Look for a spot that covers both legs of the switchback, then leave enough gold for the eastern merge.
 - **Frostspire Pass** slows movement in the northern half. Take advantage of the choke point.
 - **Sunken Citadel** has a western Ward, a quick route down the sluice and a long canal behind the Crystal. Floods slow towers in the lower courtyard for seven seconds at a time. Check how far an uphill tower can reach down that road.
@@ -794,7 +796,7 @@ Choose **Paths** on the hero selection screen, or open **Armory → Paths** with
 | Alchemist | Volcanist | Wide Mouth or Quick Mix | Flashpoint increases Catalyst damage against coated foes |
 | Alchemist | Distiller | Solvent or Tar | Resin coats targets with oil after Catalyst |
 
-Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can split duties. A Trapper with Barbed Trail can cover a junction with Spikes, while a Hawkeye with Finisher shoots wounded enemies from a distance. Defense perks follow the builder. Both Rangers keep their full tower kits.
+Open **Party Camp** with **C** to see everyone’s choices. Two Rangers can split duties. A Trapper with Barbed Trail can cover a junction with Briar Snares, while a Hawkeye with Finisher shoots wounded enemies from a distance. Defense perks follow the builder. Both Rangers keep their full tower kits.
 
 ### Saves and rewards
 

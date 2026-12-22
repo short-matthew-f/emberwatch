@@ -135,7 +135,7 @@ export function refreshSlots(root, s, player, cap) {
         : info.offered
           ? "Take back an unused offer to build."
           : "The remaining slots belong to teammates. Ask them to lend one.");
-  const light = towers[heroes[player.hero].kit[4]].name;
+  const light = towers[heroes[player.hero].kit[3]].name;
   find("lightHelp").classList.toggle("ready", info.pairOpen);
   find("lightHelp").textContent = info.pairBlocked
     ? "Your seat’s pair is still on the field. When either half is gone, your first two lights can share a slot."
@@ -143,7 +143,7 @@ export function refreshSlots(root, s, player, cap) {
       ? `${light} · No extra slot needed. Pay the usual gold and mana.`
       : info.paired
         ? `Your first two lights share one slot. Each extra ${light} needs its own.`
-        : `${light} (5) · Your first two light defenses share one slot. Pay for each separately.`;
+        : `${light} (4) · Your first two light defenses share one slot. Pay for each separately.`;
   find("loanCounts").textContent =
     info.offered +
     " offered · " +

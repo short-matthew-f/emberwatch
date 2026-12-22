@@ -154,6 +154,34 @@ try {
   }
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.keyboard.press("n");
+  const group = page.locator(".ordersBrief");
+  assert.match(await group.innerText(), /Armored column/);
+  assert.doesNotMatch(await page.innerText("#plan"), /A Hexer can silence/);
+  for (const [width, height] of [
+    [390, 844],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+    assert.ok(
+      await page
+        .locator("#panel")
+        .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      `Formation preview overflow at ${width}`,
+    );
+    await shot("formation-" + width);
+  }
+  await group.locator("button").first().click();
+  await page.waitForSelector(".gateQueue");
+  assert.equal(
+    await page
+      .locator(".gateQueue small")
+      .filter({ hasText: /^Column$/ })
+      .count(),
+    6,
+  );
+  await page.click(".gateActions [data-inspect]");
   await page.click("#voteRush");
   await page.click("#voteRush");
   await page.waitForSelector(".agreed");

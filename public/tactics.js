@@ -1,3 +1,4 @@
+import { formations, waveFormation } from "./formations.js";
 import { slotsUsed, slotInfo } from "./economy.js";
 import { chapterTip } from "./fronts.js";
 import { waveTheme, waveCount } from "./waves.js";
@@ -41,13 +42,15 @@ export function targeting(b) {
   if (!choices.length) return "";
   const current = b.priority || 0;
   const note =
-    current === 0 && [14, 23].includes(b.type)
+    current === 0 && [14, 21].includes(b.type)
       ? towers[b.type].name + " hunts flyers first"
       : current === 0 && b.type === 18
         ? "Stay on one target to build charge"
-        : current === 0 && [20, 24].includes(b.type)
-          ? "Nearest ground foe to the companion"
-          : advice[current];
+        : current === 0 && b.type === 23
+          ? "Hunt ground foes closest to their goal"
+          : current === 0 && [22, 24, 25].includes(b.type)
+            ? "Nearest ground foe to the companion"
+            : advice[current];
   return `<div class="orders"><div role="group" aria-label="Target priority"><strong>Target <kbd>T</kbd></strong>${choices.map((i) => `<button data-op="priority" data-mode="${i}" aria-pressed="${current === i}">${names[i]}</button>`).join("")}</div><small>${note}</small></div>`;
 }
 export const gates = ["Left", "Center", "Right"];
@@ -170,7 +173,7 @@ export const enemies = [
   ["Herald", "Speeds up nearby troops", "#ffd26e", "M5 22V3m0 1h14l-3 5 3 5H5"],
   [
     "Charger",
-    "Slow it or block with a wall",
+    "Slow it or block with a Barricade or Titan",
     RUSH_COLOR,
     "M3 5l7 7-7 7m9-14 7 7-7 7",
   ],
@@ -348,6 +351,84 @@ export function siegeBriefing(s) {
       : "";
   return `<b>Siege · ${gateNames(s)[rune.lane]} gate${crossing}.</b> Use a basic attack during the Invoker’s 3s cast at the orange rune to save ${siegeDamage(s)} base HP. `;
 }
+// Derive gate names and departure times from the physical entrance
+// queues, including rear roads, rather than the three logical fronts.
+function formationGroups(s, lanes) {
+  const key = waveFormation(s);
+  if (!key) return [];
+  const units = lanes
+    .flatMap((g, gate) =>
+      g.queue
+        .filter((e) => e.formation === key)
+        .map((e) => ({ gate, slot: e.slot, at: e.at })),
+    )
+    .sort((a, b) => b.slot - a.slot);
+  const groups = [];
+  for (let i = 0; i < units.length; i += formations[key].troops.length) {
+    const group = units.slice(i, i + formations[key].troops.length);
+    groups.push({
+      slots: group.map((e) => e.slot),
+      gates: [...new Set(group.map((e) => e.gate))],
+      at: Math.ceil(group[0].at),
+    });
+  }
+  return groups;
+}
+function formationBrief(s, lanes) {
+  const key = waveFormation(s);
+  if (!key) return "";
+  const group = formations[key];
+  const orders = formationGroups(s, lanes).map(({ gates, at }) => {
+    const links = gates
+      .map(
+        (i) =>
+          `<button class="gateLink" data-inspect="${i}">${gateNames(s)[i]} ›</button>`,
+      )
+      .join(" ");
+    return `<span>${at}s · ${links}</span>`;
+  });
+  return orders.length
+    ? `<div class="formationNote ordersBrief"><b>${group.name}</b>${orders.join(" ")}<div>${group.tip}</div></div>`
+    : "";
+}
+
+// Recompute only when a wave changes. The HUD consumes the existing
+// spawn countdown, so online play needs no extra messages or timers.
+export function formationCaller() {
+  let previous, calls;
+  return (s) => {
+    const key = waveFormation(s);
+    if (!key || s.phase !== "Battle") return "";
+    if (
+      !previous ||
+      previous.map !== s.map ||
+      previous.wave !== s.wave ||
+      previous.roll !== s.roll ||
+      previous.count !== s.players.length ||
+      previous.mode !== s.mode
+    ) {
+      previous = {
+        map: s.map,
+        wave: s.wave,
+        roll: s.roll,
+        count: s.players.length,
+        mode: s.mode,
+      };
+      calls = new Map();
+      for (const { gates, slots } of formationGroups(
+        s,
+        gateForecast(s).gates,
+      )) {
+        const message =
+          formations[key].name +
+          " · " +
+          gates.map((i) => gateNames(s)[i]).join(" / ");
+        for (const slot of slots) calls.set(slot - 1, message);
+      }
+    }
+    return calls.get(s.left) || "";
+  };
+}
 export function battlePlan(s, id) {
   const { total, gates: lanes, routes } = gateForecast(s);
   const gates = gateNames(s);
@@ -395,15 +476,15 @@ export function battlePlan(s, id) {
     waveTheme(s)?.tip ||
     escortTip ||
     (s.wave === 1 && lanes.some((g) => g.types[2])
-      ? "A Brute is coming. Break its blue armor with a tower hit or a wall across the road."
+      ? "A Brute is coming. Break its blue armor with a tower hit or a Barricade or Titan across the road."
       : "") ||
     (s.wave === 2
-      ? "Chargers rush after a short windup. Slow or stun them, or let them crash into a wall."
-      : s.wave === 4
+      ? "Chargers rush after a short windup. Slow or stun them, or let them crash into a Barricade or Titan."
+      : s.wave === 4 && lanes.some((g) => g.types[HEXER])
         ? "A Hexer can silence a defense for 3s. Stand in the pink ring to protect it, or set a tower to Disrupt."
         : "") ||
     (s.wave === 3
-      ? "Brutes resist repeated stuns. Break their blue armor with a tower hit or a wall across the road."
+      ? "Brutes resist repeated stuns. Break their blue armor with a tower hit or a Barricade or Titan across the road."
       : lanes.some((g) => g.types[3])
         ? encounters[s.map].tip
         : s.map === 6
@@ -420,7 +501,7 @@ export function battlePlan(s, id) {
                     ? "Use First to catch runners slipping past the front line."
                     : "Place a ranged defense beside the center road. Save space near the crystal.");
   return `<div class="reportIntro">${maps[s.map].name} <span>◆</span> ${total} enemies <span>◆</span> ${s.players.length} ${s.players.length === 1 ? "hero" : "heroes"}${targets ? ` <b><span>◆</span> ${targets}</b>` : ""}</div>
- ${waveRecap(s)}${rushOffer(s, id)}${orders}${buildAdvice(s, lanes, id)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
+ ${formationBrief(s, lanes)}${waveRecap(s)}${rushOffer(s, id)}${orders}${buildAdvice(s, lanes, id)}<div class="planBody${split ? " splitGates" : ""}"><section>${chart(s, lanes, routes)}<div class="gatePings">${columns.map((g, i) => `<button data-gate="${i}" ${g.count ? "" : "disabled"}>Ping ${gates[i].toLowerCase()}</button>`).join("")}</div></section>
  <table><thead><tr><th>Enemy</th>${gates
    .slice(0, columns.length)
    .map(

@@ -1,0 +1,16 @@
+group,all,available,normalWins,heavyWins,gained,lost,earlyBreachNormal,earlyBreachHeavy,destroyedNormal,destroyedHeavy,timeouts
+all,96,72,62,62,4,4,12.22,10.69,2.64,2.82,0
+Emberfall Keep,12,6,6,6,0,0,0,0,2,3.67,0
+Hollow Mines,12,6,6,6,0,0,0,0,0.5,0,0
+Frostspire Pass,12,6,6,6,0,0,0,0,0.33,0.83,0
+Sunken Citadel,12,12,12,12,0,0,64.17,64.17,0,0.33,0
+Skyreach Temple,12,6,6,6,0,0,18.33,0,0,0,0
+Sunfall Vale,12,12,11,10,0,1,0,0,5,4.5,0
+Moonrift Bastion,12,12,3,4,4,3,0,0,2.58,1.83,0
+The Ashen Crown,12,12,12,12,0,0,0,0,6.83,8,0
+Ranger,16,8,6,6,0,0,13.75,0,3.5,3.88,0
+Warden,16,8,6,8,2,0,13.75,13.75,3.25,2,0
+Arcanist,16,16,15,14,0,1,6.88,13.75,1.63,1.69,0
+Mystic,16,16,14,15,1,0,13.75,6.88,1.5,2.13,0
+Summoner,16,16,15,13,0,2,13.75,13.75,2.63,3.38,0
+Alchemist,16,8,6,6,1,1,13.75,13.75,5.5,5.13,0

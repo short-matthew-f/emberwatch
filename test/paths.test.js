@@ -170,6 +170,7 @@ test("Trapper applies Barbed Trail to groups and never roots bosses", () => {
   assert.ok(s.enemies.every((e) => e.slow > 1.4));
   assert.equal(b.damage, 2 * Math.round(towers[13].damage * 1.18));
   s.enemies[1].type = 3;
+  delete s.enemies[1].root;
   burst();
   assert.equal(s.enemies[0].root, 1.5);
   assert.ok(!s.enemies[1].root);
@@ -202,11 +203,11 @@ test("Hammerfall checks each swept foe's stun individually", () => {
   );
 });
 test("Bastion boosts repairs to owned defenses and shields allied walls", () => {
-  const { s, b, other, burst } = fight(1, 5, { type: 3, friend: true });
+  const { s, b, other, burst } = fight(1, 5, { type: 6, friend: true });
   s.enemies = [foe(1, 1, { stun: 0 })];
   tick(s, {}, 0.05);
   assert.equal(b.max - b.hp, 10);
-  assert.equal(b.damage, 18);
+  assert.equal(b.damage, 18 + towers[6].damage);
   b.hp = other.hp = 20;
   burst();
   assert.equal(b.hp, 20 + 2 * Math.ceil(b.max * 0.18));
@@ -214,7 +215,7 @@ test("Bastion boosts repairs to owned defenses and shields allied walls", () => 
 });
 test("Rampart and Sanctuary work solo near a defense and wear off at range", () => {
   for (const [hero, spec, type] of [
-    [1, 6, 5],
+    [1, 6, 4],
     [3, 5, 10],
   ]) {
     const { s, p, b } = fight(hero, spec, { type });
@@ -268,7 +269,7 @@ test("Runesmith chains Arc damage through burning packs and readies only owned t
 test("Fireburst catches targets outside the original Comet blast", () => {
   const { s } = fight(2, 6, { type: 8 });
   s.enemies = [foe(1), foe(4)];
-  tick(s, {}, 0.05);
+  step(s, 15);
   assert.ok(s.enemies.every((e) => e.burn > 0));
 });
 test("Frostweaver self-chills on the third hit, shatters and slows bosses with Icebound", () => {
@@ -286,7 +287,7 @@ test("Frostweaver self-chills on the third hit, shatters and slows bosses with I
 });
 test("Lifekeeper repairs owned defenses, doubles low-health healing and preserves longer guards", () => {
   const { s, p, ally, b, other, burst } = fight(3, 6, {
-    type: 3,
+    type: 10,
     friend: true,
   });
   b.hp = 40;
@@ -356,7 +357,7 @@ test("Pinion aims at the nearest living enemy by default, or the caster on an em
   assert.equal(solo.p.field, undefined);
 });
 test("Marshal protects another builder's wall and Rally heals living allies", () => {
-  const { s, p, other, burst } = fight(1, 10, { type: 3, friend: true });
+  const { s, p, other, burst } = fight(1, 10, { type: 6, friend: true });
   other.hp = 40;
   burst();
   s.enemies = [foe(other.x, other.z, { stun: 0 })];
@@ -428,7 +429,7 @@ test("Ferryman transports the legion, spends souls and earns only one back per p
 });
 test("Botanist heals and coats after Catalyst, including Graft repairs or Briars slow", () => {
   for (const spec of [9, 10]) {
-    const { s, p, b, burst } = fight(5, spec, { type: 3 });
+    const { s, p, b, burst } = fight(5, spec, { type: 27 });
     b.hp = 30;
     burst();
     p.hp = 20;

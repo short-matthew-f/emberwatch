@@ -80,15 +80,15 @@ export const runes = [
 export const forms = {
   0: {
     name: "Splitshot",
-    text: "Bolt hits a second target in range for 75% damage.",
+    text: "Longbow hits a second target in range for 75% damage.",
   },
   1: {
-    name: "Wildfire",
-    text: "Blaze reaches 3.3 units from impact instead of 2.4. Catches groups on adjacent roads.",
+    name: "Broadheads",
+    text: "Every arrow in the cone deals 40% more damage.",
   },
   2: {
-    name: "Deep freeze",
-    text: "Stun already slowed enemies for 0.55s before refreshing the slow.",
+    name: "Quarry",
+    text: "Repeated hits on the marked target build up to 45% extra damage instead of 30%.",
   },
   3: {
     name: "Living stone",
@@ -96,11 +96,11 @@ export const forms = {
   },
   4: {
     name: "Harpoon",
-    text: "Ballista pins the lead target for 0.8s. Bosses slow instead.",
+    text: "Pin the lead foe for 0.8s. Deal 30% more damage while it is rooted or pinned. Bosses slow instead.",
   },
   5: {
-    name: "Whirlwind",
-    text: "Deal 75% extra sweep damage when at least three ground enemies are in reach.",
+    name: "Aftershock",
+    text: "Deal 75% extra slam damage when at least three ground enemies are in reach.",
   },
   6: {
     name: "Shield bash",
@@ -116,7 +116,7 @@ export const forms = {
   },
   9: {
     name: "Rupture",
-    text: "Deal double pulse damage to burning enemies. Pair with Comet or Sun arc.",
+    text: "Deal double pulse damage to burning enemies. Pair with Meteor Crucible or Sun arc.",
   },
   10: {
     name: "Bloom",
@@ -124,7 +124,7 @@ export const forms = {
   },
   11: {
     name: "Orchard",
-    text: "Each healing pulse also repairs the most damaged defense in range for 18 HP.",
+    text: "Each damaging pulse also repairs the most damaged defense in range for 18 HP.",
   },
   12: {
     name: "Winter veil",
@@ -132,15 +132,15 @@ export const forms = {
   },
   13: {
     name: "Giant slayer",
-    text: "Spikes deal double damage to Brutes and bosses. Wear stays at 8 HP per trigger.",
+    text: "Briar Snares deal double damage to Brutes and bosses. Wear stays at 8 HP per trigger.",
   },
   14: {
     name: "Talon",
     text: "The falcon marks its prey for 2s. Marked targets take 10% more damage from all sources.",
   },
   15: {
-    name: "Siren",
-    text: "Slow ground enemies for 1.6s with every lure. Bosses slow even though they resist the lure.",
+    name: "Barbed points",
+    text: "Slow ground enemies for 1.6s with every thrust.",
   },
   16: {
     name: "Quake",
@@ -155,16 +155,16 @@ export const forms = {
     text: "At three or more charges, split a second beam to a nearby foe for 60% of the charged hit.",
   },
   19: {
-    name: "Thicket",
-    text: "Root ordinary enemies for 1.4s and bosses for 0.45s. Wear stays at 8 HP per trigger.",
+    name: "Lost time",
+    text: "Rewind enemies up to 4 units instead of 2.4. Bosses are slowed.",
   },
   20: {
-    name: "Sanctuary",
-    text: "Every sweep repairs up to three damaged defenses in reach for 14 HP each.",
+    name: "Restoration",
+    text: "Repair up to three other defenses per pulse instead of one.",
   },
   21: {
     name: "Reaper",
-    text: "Crypt hits 38% harder above half health, then splashes 75% damage below half.",
+    text: "Archers hit 38% harder above half health, then splash 75% damage below half.",
   },
   22: {
     name: "Granite",
@@ -172,7 +172,7 @@ export const forms = {
   },
   23: {
     name: "Frost nova",
-    text: "Chill foes within 2.8 units of impact and splash 80% damage instead of 40%.",
+    text: "Hound attacks chill nearby foes and splash 80% damage within 2.8 units.",
   },
   24: {
     name: "Gravedigger",
@@ -180,11 +180,11 @@ export const forms = {
   },
   25: {
     name: "Soul link",
-    text: "Each enemy drained also restores 5 HP to the most wounded hero in range, up to 25 HP per pulse.",
+    text: "Each raised warrior restores 5 HP to a nearby wounded hero on hit.",
   },
   26: {
     name: "Vitriol",
-    text: "Flask coats its whole splash in acid for 2s, amplifying follow-up hits.",
+    text: "Venom coats its whole cloud in acid for 2s, amplifying follow-up hits.",
   },
   27: {
     name: "Solvent",

@@ -259,7 +259,7 @@ export function inBasin(map, x, z, margin = 0) {
       ((x - cx) / (a + margin)) ** 2 + ((z - cz) / (b + margin)) ** 2 < 1,
   );
 }
-export const directFire = (k) => [0, 4, 7, 10, 18, 21, 27].includes(k);
+export const directFire = (k) => [0, 1, 4, 7, 10, 15, 18, 28].includes(k);
 export function onShelf(map, x, z, margin = 0) {
   return map.shelves.some(
     ([w, n, e, s]) =>
@@ -290,7 +290,9 @@ export function landscape(map, id) {
   elevationProfile(map, id);
   map.shelves = shelves[id];
   map.basins = basins[id] || [];
-  const profile = profiles[id];
+  setCoast(map, profiles[id]);
+}
+export function setCoast(map, profile) {
   map.profile = profile;
   map.halfX = Math.max(...profile.flatMap((row) => row.slice(1)));
   map.halfZ = profile.at(-1)[0];
@@ -329,6 +331,7 @@ export function constrain(map, point) {
       point.z = z + (d ? dz / d : 0);
     }
   }
+  map.bank?.(point);
   const [lo, hi] = coast(map, point.z);
   point.x = Math.max(lo + 1, Math.min(hi - 1, point.x));
   for (const [w, n, e, s] of map.shelves) {

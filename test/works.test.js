@@ -267,3 +267,22 @@ test("Music follows the fight, boss and victory without restarting between bosse
   s.phase = "Victory";
   assert.equal(mood(s), 4);
 });
+
+test("The fifth level increases infusion targets, radius and pulse frequency", () => {
+  for (const level of [4, 5]) {
+    const s = room(1),
+      b = { level, x: 0, z: 0, element: 1 };
+    s.time = 10;
+    s.enemies = [1, 2, 3, 3.5, 4.9, 5.1].map((x) => ({ x, z: 0, hp: 100 }));
+    pulse(
+      s,
+      b,
+      null,
+      () => {},
+      () => {},
+      () => true,
+    );
+    assert.equal(s.enemies.filter((e) => e.tag).length, level === 4 ? 3 : 5);
+    assert.equal(b.nextPulse, level === 4 ? 13 : 12);
+  }
+});

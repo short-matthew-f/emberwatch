@@ -1,0 +1,15 @@
+batch,price,n,even,focus,stack,gained,lost,sensitive
+core,current,112,84,85,72,4,3,18
+core,cheap,112,84,90,77,6,0,20
+core,steps,112,86,89,72,7,4,27
+core,premium,112,81,87,73,10,4,27
+core,half,112,81,85,70,7,3,22
+core,core,112,86,89,72,7,4,27
+core,early,112,86,88,73,3,1,17
+kits,current,112,88,89,,4,3,7
+kits,cheap,112,92,93,,3,2,5
+kits,steps,112,87,95,,9,1,10
+kits,premium,112,85,95,,12,2,14
+kits,half,112,84,90,,7,1,8
+kits,core,112,85,92,,8,1,9
+kits,early,112,89,93,,4,0,4

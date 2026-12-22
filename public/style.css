@@ -593,19 +593,42 @@ meter::-webkit-meter-optimum-value {
   display: block;
   width: 100%;
   aspect-ratio: 1;
-  background-image: url(party.png);
-  background-size: 201% 201%;
+  --figure: url(carved-hero-0.webp);
+  --wash: #b66a38;
+  --face: 55% 31%;
+  background-image:
+    var(--figure), radial-gradient(ellipse at 52% 39%, var(--wash), #15212f 83%);
+  background-size:
+    243% auto,
+    cover;
+  background-position: var(--face), center;
   background-repeat: no-repeat;
   flex-shrink: 0;
 }
-.art1 {
-  background-position: 100% 0;
+.portrait.art1 {
+  --figure: url(carved-hero-1.webp);
+  --wash: #5887b9;
+  --face: 48% 35%;
 }
-.art2 {
-  background-position: 0 100%;
+.portrait.art2 {
+  --figure: url(carved-hero-2.webp);
+  --wash: #855bb7;
+  --face: 43% 42%;
 }
-.art3 {
-  background-position: 100% 100%;
+.portrait.art3 {
+  --figure: url(carved-hero-3.webp);
+  --wash: #3f9263;
+  --face: 47% 45%;
+}
+.portrait.art4 {
+  --figure: url(carved-hero-4.webp);
+  --wash: #6363b5;
+  --face: 43% 42%;
+}
+.portrait.art5 {
+  --figure: url(carved-hero-5.webp);
+  --wash: #b85c2e;
+  --face: 44% 32%;
 }
 .classcard b {
   font: clamp(14px, 1.6vw, 21px) Cap;
@@ -1653,6 +1676,47 @@ meter::-webkit-meter-optimum-value {
   font-size: 14px;
   color: #c9d9eb;
   gap: 6px;
+}
+.trialMaps {
+  grid-column: 1/-1;
+  font-size: 13px;
+  color: #bacddc;
+  text-align: left;
+}
+.trialMaps strong {
+  font: 15px Cap;
+  color: #ffdf95;
+}
+.trialMaps a { color: #ffda84; }
+.trialMaps #mapAtlas {float: right;}
+.trialMaps .trialLinks {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0,1fr));
+  gap: 4px;
+  margin-top: 6px;
+}
+.trialMaps .trialLinks a {
+  display:flex;
+  align-items:center;
+  gap:6px;
+  background:#0b1d2c;
+  padding:6px;
+  border:1px solid #6c87954d;
+  border-radius:5px;
+  text-decoration:none;
+  color:#fff1d2;
+}
+.trialMaps .trialLinks a:is(:hover,:focus-visible) {
+  border-color:#ffe19e;
+  background:#27475a;
+}
+.trialMaps small {color:#79dfdd;font-variant-numeric:tabular-nums;}
+@media(max-width:1020px){
+  .trialMaps .trialLinks {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .trialMaps .trialLinks a {min-height:36px;}
+}
+@media(max-width:540px){
+  .trialMaps .trialLinks {grid-template-columns:repeat(2,minmax(0,1fr));}
 }
 .routeHead > span {
   text-align: right;

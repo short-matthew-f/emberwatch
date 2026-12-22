@@ -242,7 +242,7 @@ test("Night choices override campaign gates and cannot be replaced by external e
 });
 test("Invalid tower path IDs do not consume resources", () => {
   const { p, s, tower } = setup(3);
-  const wall = tower(3);
+  const wall = tower(10);
   act(s, p, { op: "upgrade", id: wall.id });
   const gold = s.gold;
   assert.ok(act(s, p, { op: "upgrade", id: wall.id, branch: 4 }));

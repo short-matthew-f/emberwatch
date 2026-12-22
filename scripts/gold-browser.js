@@ -127,17 +127,23 @@ try {
   await host.dblclick('#actions [data-op="sell"]');
   await all((p, i) => balance(p, [38, 77, 61, 70][i]));
   // Spend both protected slots and the common one, then build two
-  // paid Spikes on a single borrowed slot. Only the last sale returns it.
+  // Briar Snares on a single borrowed slot. Only the last sale returns it.
   await give(host, "Ash");
   await host.click('[data-give="25"]');
   await balance(guest, 102);
+  await give(helper, "Ash");
+  await helper.click('[data-give="50"]');
+  await balance(guest, 152);
   await host.click("#slots");
   await host.click("#lendSlot");
   await slots(guest, "4 open");
   for (const [i, x] of [390, 435, 480, 525, 570].entries()) {
-    await guest.keyboard.press(i < 3 ? "4" : "5");
+    await guest.keyboard.press(i < 3 ? "1" : "4");
     await guest.mouse.click(x, 300);
-    await balance(guest, 102 - (i + 1) * 20);
+    await balance(
+      guest,
+      152 - Math.min(3, i + 1) * 35 - Math.max(i - 2, 0) * 20,
+    );
     await slots(guest, ["3 open", "2 open", "1 open", "0 open", "0 open"][i]);
     if (i === 3) {
       await guest.waitForSelector("#wallet.pairOpen");
@@ -145,7 +151,7 @@ try {
       await guest.click("#slots");
       assert.match(
         await guest.innerText("#lightHelp"),
-        /Spikes · No extra slot/,
+        /Briar Snare · No extra slot/,
       );
       await guest.keyboard.press("Escape");
     }
@@ -158,12 +164,12 @@ try {
     await guest.mouse.click(x, 300);
     await guest.waitForSelector('#actions:has-text("Slot lent by Fern")');
     await guest.dblclick('#actions [data-op="sell"]');
-    await balance(guest, 2 + (i + 1) * 16);
+    await balance(guest, 7 + (i + 1) * 16);
     await slots(host, i === 0 ? "1 open" : "2 open");
   }
   await all((p) => p.keyboard.press("g"));
   await all((p) => p.waitForSelector("#hud.fighting"));
-  await all((p, i) => balance(p, [13, 34, 61, 70][i]));
+  await all((p, i) => balance(p, [13, 39, 11, 70][i]));
   assert.deepEqual(errors, []);
   console.log(
     "Four wallets, light pairs, automatic slot returns, gifts, teammate upgrade, funded path, reconnect, split sale and battle passed",

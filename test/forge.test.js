@@ -171,7 +171,8 @@ function arena(origin, type = 0) {
   p.hp = 60;
   p.skill = 4;
   p.shots = 4;
-  for (const x of [-3, 0]) act(s, p, { op: "place", x, z: 1, type: 3 });
+  for (const x of [-3, 0]) act(s, p, { op: "place", x, z: 1, type: 0 });
+  for (const b of s.builds) b.cd = 30;
   s.builds[0].hp = 50;
   s.builds[1].hp = 150;
   act(s, p, { op: "ready" });
@@ -209,7 +210,7 @@ test("each relic activates on its advertised condition and respects recharge", (
       1000 - s.enemies[0].hp,
       Math.round(base * (id === 0 ? 2 : id === 5 ? 1 : 1.5)),
     );
-    assert.equal(s.builds[0].hp, id === 1 ? 80 : 50);
+    assert.equal(s.builds[0].hp, id === 1 ? 59 : 50);
     assert.equal(s.builds[1].hp, 150);
     assert.equal(s.enemies[1].slow > 0, id === 2);
     assert.ok(s.enemies.at(-1).slow <= 0);
@@ -240,7 +241,7 @@ test("Awakened relics repair, recharge, replenish mana and stun only eligible ta
     }
     attack();
     assert.equal(p.shots, 5);
-    assert.equal(s.builds[0].hp, id === 3 ? 86 : 50);
+    assert.equal(s.builds[0].hp, id === 3 ? 60 : 50);
     assert.equal(p.overdrive, id === 4 ? 1.5 : 0);
     assert.equal(p.mana, id === 6 ? 56.15 : 50.15);
     assert.equal(s.enemies[0].stun > 0, id === 7);

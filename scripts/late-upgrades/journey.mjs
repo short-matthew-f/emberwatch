@@ -12,6 +12,8 @@ import {
   kit,
   chapters,
 } from "./lab.mjs";
+import { position } from "./tactics.mjs";
+import { adapt, intercept } from "./adapt.mjs";
 import { build, probe } from "./build.mjs";
 import { prepare } from "./prepare.mjs";
 import {
@@ -24,6 +26,10 @@ import {
   route,
 } from "./profiles.mjs";
 
+const comparisons = ["standard", "starters", "tactical", "aimed"].includes(
+  suite,
+);
+const aiming = suite === "tactical" || suite === "aimed";
 const seeds = suite === "moonrift" ? [1867, 3734, 5601, 7468] : [12923, 41621];
 const lineups = [
   "0",
@@ -129,12 +135,33 @@ function test(
     }
     const samples =
       style === "probe" && wave >= 6 ? probe(s, battleSeed, true) : undefined;
-    const result = runWave(s, battleSeed, activity, true);
+    const adaptive = aiming || suite === "adaptive" || suite === "screen";
+    if (adaptive) adapt(s);
+    if (aiming) position(s);
+    const defenses = comparisons
+      ? s.builds.map((b) => [b.type, b.level, b.id])
+      : undefined;
+    const result = runWave(
+      s,
+      battleSeed,
+      activity,
+      true,
+      adaptive || suite === "intercept" ? intercept : undefined,
+    );
     if (samples)
       for (const k of Object.keys(result))
         assert.equal(samples[0][k], result[k]);
     assert.notEqual(s.phase, "Battle", "Wave timed out");
-    records.push({ wave, fours, maxed, gold, lateCost, ...result, samples });
+    records.push({
+      wave,
+      fours,
+      maxed,
+      gold,
+      lateCost,
+      defenses,
+      ...result,
+      samples,
+    });
   }
   if (late) assert(beforeJoin, "Party failed before the guest joined");
   const damage = s.players.map((p, i) => p.damage - (beforeJoin?.[i] ?? 0));
@@ -166,6 +193,21 @@ for (const seed of seeds) {
         team,
         (_, n) => builds[(n + i + seeds.indexOf(seed) * 2) % 4],
       );
+      // Repeat the six solo heroes and all three quartets across the
+      // campaign. Alternate solo seeds and run both seeds for co-op.
+      if (
+        (comparisons ||
+          ["formations", "intercept", "adaptive", "screen"].includes(suite)) &&
+        (team.length === 4 ||
+          (team.length === 1 && seed === seeds[(map + i + mode) % 2]))
+      )
+        test(step, team, seed, roles);
+      if (
+        (comparisons || suite === "middle") &&
+        (team.length === 2 || team.length === 3) &&
+        seed === seeds[(map + i + mode) % 2]
+      )
+        test(step, team, seed, roles);
       // Matched 224 Adventure cases per strategy, plus the two harder tiers.
       if (suite === "campaign") {
         test(step, team, seed, roles);

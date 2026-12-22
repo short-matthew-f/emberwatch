@@ -93,9 +93,28 @@ try {
       .locator("#dash")
       .evaluate((el) => el.classList.contains("cooling"))),
   );
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await page.click("#exit");
+  await page.click("#solo");
+  await page.click('[data-h="4"]');
+  await page.click("#enter");
+  await page.waitForSelector("#ready");
+  await page.keyboard.press("4");
+  await mouse.click(640, 400);
+  const [garrison] = await builds();
+  assert.equal(garrison.type, 24);
+  await start(720, 400);
+  await cancel();
+  assert.deepEqual(await builds(), [garrison]);
+  await start(840, 400);
+  await mouse.up();
+  const [post] = await builds();
+  assert.ok(post.rally.x > post.x + 1);
+  assert.ok(Math.hypot(post.rally.x - post.x, post.rally.z - post.z) <= 5.001);
   assert.deepEqual(errors, []);
   console.log(
-    "Preview, release, turning, movement, right-click, Escape, R and wheel zoom passed.",
+    "Preview, release, turning, movement, right-click, Escape, R, wheel zoom and saved rally points passed.",
   );
 } finally {
   await browser.close();

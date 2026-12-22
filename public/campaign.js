@@ -17,86 +17,88 @@ import { storeDrop, statCaps, relicId, relics, packSize } from "./forge.js";
 export const heroes = [
   {
     name: "Ranger",
-    role: "Marksman",
+    role: "Hunter",
     skill: "Arrow storm",
     ability: "Rain arrows over nearby foes",
     style:
-      "Hunt casters. Aim to focus towers and interrupt hexes or siege. Fragile in melee.",
+      "Mark the biggest threat. Cover long roads with bows and hunt casters yourself.",
     hp: 120,
     reach: 10,
     delay: 0.27,
     power: 29,
-    kit: [0, 1, 2, 3, 13, 14],
+    kit: [0, 1, 2, 13, 14],
     color: 0xffb347,
   },
   {
     name: "Warden",
-    role: "Vanguard",
+    role: "Engineer",
     skill: "Earthshatter",
     ability: "Stun Brutes, break armor and repair nearby walls",
     style:
-      "Intercept Chargers and shield nearby blockers. Few towers hit flyers.",
+      "Hold a choke with iron and pikes. Aim Ballistas down the road to cover flyers.",
     hp: 220,
     reach: 4.9,
     delay: 0.42,
     power: 50,
-    kit: [4, 5, 6, 3, 15, 16],
+    kit: [4, 5, 6, 15, 16],
     color: 0x77bcff,
   },
   {
     name: "Arcanist",
-    role: "Spellcaster",
+    role: "Architect",
     skill: "Meteor shower",
     ability: "Aim or ping a road. Meteor lands after 0.85s",
-    style: "Chain lightning hits burning foes harder. Protect fragile towers.",
+    style:
+      "Link Obelisks across roads. Pull enemies into delayed meteors and chain lightning.",
     hp: 95,
     reach: 8.5,
     delay: 0.52,
     power: 34,
-    kit: [7, 8, 9, 3, 17, 18],
+    kit: [7, 8, 9, 17, 18],
     color: 0xd682ff,
   },
   {
     name: "Mystic",
-    role: "Support",
+    role: "Timekeeper",
     skill: "Time freeze",
     ability:
       "Freeze foes. Cleanse near you or a ping. Cast by the Crystal to mend it",
-    style: "Walk the line to repair towers. Needs slows to deal burst damage.",
+    style:
+      "Rewind a rush and keep defenses standing. Chill groups for stronger Bell pulses.",
     hp: 135,
     reach: 9.5,
     delay: 0.36,
     power: 29,
-    kit: [10, 11, 12, 3, 19, 20],
+    kit: [10, 11, 12, 19, 20],
     color: 0x75ffc7,
   },
 
   {
     name: "Summoner",
-    role: "Soulbinder",
+    role: "Commander",
     skill: "Raise legion",
     ability: "Raise skeletons for 6s. Ping to station them for the wave",
     style:
-      "Cover two gates with cheap summons. Stay near kills to collect souls.",
+      "Drag from each tower to rally its troops. Stay near kills to collect souls.",
     hp: 120,
     reach: 9,
     delay: 0.34,
     power: 32,
-    kit: [21, 22, 23, 3, 24, 25],
+    kit: [21, 22, 23, 24, 25],
     color: 0x63daff,
   },
   {
     name: "Alchemist",
-    role: "Brewer",
+    role: "Chemist",
     skill: "Catalyst",
     ability: "Detonate coated foes, then leave an oil pool. Ping to aim",
     style:
-      "Strip plates with acid. Oil needs a fire hit to ignite. Plan around bends.",
+      "Strip armor with acid. Ignite oil and set off chain reactions in poison clouds.",
     hp: 115,
     reach: 8.5,
     delay: 0.42,
     power: 36,
-    kit: [26, 27, 28, 3, 29, 30],
+    kit: [26, 27, 28, 29, 30],
     color: 0xb8ef4a,
   },
 ];
@@ -682,6 +684,9 @@ for (const [id, map] of maps.entries()) {
       path.length - (id === 0 ? 2 : 1),
     ),
   );
+  indexRoads(map, id);
+}
+export function indexRoads(map, id) {
   // Roads sharing a start use one portal, marker and chronological queue.
   map.entrances = [];
   map.gateForRoute = map.paths.map(([start], route) => {
@@ -714,10 +719,10 @@ for (const [id, map] of maps.entries()) {
       return [dz / d, -dx / d];
     }),
   );
-  const [x, z] = map.paths[1].at(-1);
+  const [x, z] = map.paths[map.coreRoute ?? 1].at(-1);
   map.core = { x, z };
   // Road endpoints are the source of truth for ground troops and flyers.
-  map.sites = [
+  map.sites = map.objectives ?? [
     { key: "ward", name: "Ward", point: map.ward, max: 850, color: "#ffce7e" },
     {
       key: "hp",
@@ -741,6 +746,10 @@ for (const [id, map] of maps.entries()) {
     return site.point;
   });
 }
+// Isolated local playtests can register extra terrain without adding chapters,
+// reward origins, travel destinations or server-supported maps.
+export const battlefields = maps.slice();
+
 export function profile() {
   return {
     xp: 0,

@@ -1,0 +1,5 @@
+# The Rent Collector
+
+Imagegen design reference for Market Cross.
+
+Create one wide landscape game art turnaround sheet of an original villain piece, THE RENT COLLECTOR for the wooden tabletop tower defense game Emberwatch. No text. Three views of same miniature on warm ivory: front, side, and larger top down 54-degree gameplay orthographic action pose. A menacing stocky short-legged biped tax collector charging like an angry bull. Carved ebony body, massive ox head with sweeping ivory horns and brass nose ring, plumed crimson merchant cap, rich scarlet lacquer coat with a large bright gold coin medallion, two enormous brass gauntlets with wood articulated fists to smash houses, and a square empty strapped upright wooden basket strapped onto his back to carry stolen defense towers. Angry little glowing amber eyes. Sculptural low polygon carved boardgame toy with large chunky separated masses, beveled cut facets, painted natural wood grain, visible pegs. Readable at 50 pixels, restrained details, warm ambient shadows, no base, whole silhouette clearly visible, plenty of breathing room, no scenery or labels.

@@ -20,7 +20,7 @@ export const paths = [
       sigil: "snare",
       text: "Your defenses deal 18% more damage to slowed enemies.",
       forks: [
-        ["Barbed Trail", "Spikes slow every enemy they hit for 1.5s."],
+        ["Barbed Trail", "Briar Snares slow every enemy they hit for 1.5s."],
         ["Outposts", "Defenses 6 or more units from you deal 10% more damage."],
       ],
       mastery: [
@@ -50,7 +50,7 @@ export const paths = [
       forks: [
         [
           "Spite",
-          "Foes striking your Wall or Bulwark take 18 damage per tower level.",
+          "Foes striking your Iron Barricade take 18 damage per tower level.",
         ],
         [
           "Rampart",

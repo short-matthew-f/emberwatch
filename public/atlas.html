@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2320dcef' stroke='%23ffde96' stroke-width='2' d='M16 2L27 15L16 30L5 15Z'/%3E%3Cpath fill='%23fff' d='M16 4L16 16L7 15Z'/%3E%3C/svg%3E"
+    />
+    <title>Map atlas · Emberwatch</title>
+    <link rel="stylesheet" href="atlas.css" />
+  </head>
+  <body>
+    <header>
+      <a href="/" title="Return to Emberwatch">‹ <span>Emberwatch</span></a>
+      <div id="navigation">
+        <button id="prev" aria-label="Previous map">‹</button>
+        <select id="maps" aria-label="Map"></select>
+        <button id="next" aria-label="Next map">›</button>
+      </div>
+      <button id="audio" aria-pressed="true">Sound</button>
+    </header>
+    <main id="stage">
+      <div id="table">
+        <canvas aria-label="Map transition preview"></canvas
+        ><canvas id="buildMap" aria-hidden="true" hidden></canvas
+        ><svg id="paths" aria-hidden="true"></svg>
+        <div id="footprint" hidden></div>
+        <div id="labels"></div>
+      </div>
+      <a id="playMarket" href="ferry.html?map=market" hidden
+        >Play Market Cross ↗</a
+      >
+      <div id="meta"></div>
+      <div id="legend">
+        <span>Road</span><span>Water</span><span>Air</span><span>Tunnel</span>
+      </div>
+      <div id="tools">
+        <button
+          id="build"
+          aria-pressed="false"
+          title="Try test towers on the nearest settled layout (B)"
+        >
+          Build space
+        </button>
+        <button
+          id="routes"
+          aria-pressed="true"
+          title="Show routes and markers (R)"
+        >
+          Routes
+        </button>
+        <button id="out" aria-label="Zoom out">−</button
+        ><button id="fit">Fit</button
+        ><button id="in" aria-label="Zoom in">+</button>
+      </div>
+      <div id="dark" hidden>The lanterns go out</div>
+    </main>
+    <footer>
+      <div id="controls">
+        <button id="play">▶ Play</button>
+        <input
+          type="range"
+          id="time"
+          aria-label="Transition time"
+          min="0"
+          step=".01"
+        />
+        <output id="clock" for="time"></output>
+      </div>
+      <div id="steps" aria-label="Wave layouts"></div>
+      <p id="caption" aria-live="polite"></p>
+    </footer>
+    <script type="module" src="atlas-player.js"></script>
+  </body>
+</html>

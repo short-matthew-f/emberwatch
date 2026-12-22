@@ -124,7 +124,7 @@ try {
   )[0];
   await page.goto(local);
   await page.waitForSelector("table");
-  assert.match(await page.textContent("body"), /Bolt/);
+  assert.match(await page.textContent("body"), /Longbow/);
   assert.equal(await page.locator(".cards b").first().textContent(), "2");
   assert.equal(await page.locator(".pace").count(), 8);
   await page.screenshot({ path: join(dir, "dashboard.png"), fullPage: true });

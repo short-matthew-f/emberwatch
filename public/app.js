@@ -1,3 +1,4 @@
+import { directional, summons, rallyRange } from "./emplacements.js";
 import { chapterTip } from "./fronts.js";
 import {
   startReport,
@@ -108,7 +109,13 @@ import {
 import { pending, offers } from "./night.js";
 import { renown, techniques } from "./watch.js";
 import { towerPaths, pathPanel, upgradeButtons } from "./defense-paths.js";
-import { targeting, battlePlan, waveRecap, huntGate } from "./tactics.js";
+import {
+  targeting,
+  battlePlan,
+  waveRecap,
+  huntGate,
+  formationCaller,
+} from "./tactics.js";
 import { controls, timeline, decoder, unpack, soloFrame } from "./net.js";
 import { compactDecoder, inputPacket } from "./wire.js";
 import {
@@ -220,6 +227,7 @@ let voices,
   panDrag,
   drawScout,
   drawGates,
+  formationCall,
   updateMeters,
   previous = "",
   touchX = 0,
@@ -996,10 +1004,10 @@ function camp(multi = false, invite = "") {
  <section class="biography"><div class="heroFocus"><p>${h.style}</p><p><strong>${h.skill}</strong> · ${h.ability}</p></div>
  <div class="heroActions" ${nightChoice ? 'style="display:none"' : ""}><button id="loadout">${icon("guardian")}Armory</button><button id="choosePath">${icon("paths")}Paths</button><button id="rosters" aria-label="Switch saves or reset hero">Save · ${friends ? "Friends" : "Main"}</button></div>
  ${updates.length ? `<div class="campUpgrades">${updates.map((c) => `<button data-advance="${c.tab}">✦ ${c.label}</button>`).join("")}</div>` : ""}
- <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].name}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
+ <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].short}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
  <div id="kitTip" role="status" hidden></div></section>
  ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
- ${journey(record, mapId, mode, multi ? "create" : "enter", joining, nightChoice)}`,
+ ${journey(record, mapId, mode, multi ? "create" : "enter", joining, nightChoice, selected)}`,
   );
   panel.classList.add("wide", "routePanel");
   const refreshGold =
@@ -1658,6 +1666,7 @@ async function begin() {
     mountDiversion(hud, map, send) ?? mountWorks(hud, s.map, send);
   updateCrown = map.ward ? crownDisplay(hud, send, s.map) : null;
   drawScout = mountScout(hud, view);
+  formationCall = formationCaller();
   drawGates = mountGates(hud, (lane) => scoutWave(lane));
   updateSignals = mountSignals(hud);
   $("#tactical").title = map.name + " · Tactical map [M]";
@@ -1701,7 +1710,7 @@ async function begin() {
         endAim();
         relocating = tower.id;
         choice = tower.type;
-        if (choice === 4) heading = tower.heading ?? tower.angle;
+        if (directional(choice)) heading = tower.heading ?? tower.angle;
         chosen = null;
         return;
       }
@@ -1821,6 +1830,7 @@ function send(a) {
       "works",
       "infuse",
       "rotate",
+      "rally",
       "loadout",
       "travel",
       "warp",
@@ -2360,7 +2370,9 @@ function updateUI(b, point) {
   const helping = b && s.personal && b.owner !== id;
   const shares = b && !battle && b.contributions ? saleShares(s, b) : null;
   const notes = [];
-  if (b?.type === 4 && !helping) notes.push("Drag the tower to aim");
+  if (summons(b?.type) && !helping)
+    notes.push("Drag from the tower to rally within 5 units");
+  if (directional(b?.type) && !helping) notes.push("Drag the tower to aim");
   if (helping)
     notes.push(
       (b.inherited != null ? "Managed by " : "Built by ") +
@@ -2459,7 +2471,8 @@ function updateUI(b, point) {
       (p.hero === 4 && p.legion && aimControl + " to station your skeletons") ||
       (p.hero === 2 &&
         s.marks.some((m) => m.kind === 10 && m.slot === p.slot) &&
-        "Meteor falling · Keep them in the violet ring"));
+        "Meteor falling · Keep them in the violet ring") ||
+      (!sovereigns && formationCall(s)));
   label(
     "#hint",
     p.dead
@@ -2500,7 +2513,7 @@ function updateUI(b, point) {
                 ? " · Need " +
                   (towers[choice].price - goldOf(s, p)) +
                   " more gold"
-                : choice === 4
+                : directional(choice)
                   ? aimDrag
                     ? " · Release to place"
                     : " · Drag to aim"
@@ -2564,7 +2577,7 @@ function updateUI(b, point) {
                   ? "Optional · Kill ◆ before it enters the gold circle"
                   : (s.wave === 3 || (opening(s) && s.wave < 3)) &&
                       (!battle || s.enemies.some((e) => e.plated))
-                    ? "Break blue armor with a tower hit or a wall"
+                    ? "Break blue armor with a tower hit or a Barricade or Titan"
                     : s.map === 7 && s.enemies.some((e) => e.shielded)
                       ? "Get within 10 units to break each boss shield"
                       : sovereigns
@@ -2721,7 +2734,12 @@ function loop(time) {
     choice,
     point,
     b && aimDrag?.towerId === b.id
-      ? { ...b, angle: aimDrag.angle, heading: aimDrag.angle }
+      ? {
+          ...b,
+          angle: aimDrag.angle,
+          heading: aimDrag.angle,
+          rally: aimDrag.rally ?? b.rally,
+        }
       : b,
     !!ws,
     aimDrag?.angle ?? heading,
@@ -2819,7 +2837,7 @@ window.onkeydown = (e) => {
       !e.ctrlKey && !e.altKey && !e.metaKey && !aimDrag && !panDrag && !fire;
   keys[k] = true;
   if (movementKeys.includes(k)) keyInput();
-  if (/^[1-6]$/.test(k)) choose(+k - 1);
+  if (/^[1-5]$/.test(k)) choose(+k - 1);
   const side = jumpKeys.indexOf(k.toUpperCase());
   if (side >= 0 && maps[s.map].jumps?.[side] && !e.repeat) jump(side);
   if (k === "y" && !maps[s.map].diversion && s.phase === "Build")
@@ -2855,9 +2873,9 @@ window.onkeydown = (e) => {
   }
   if (k === "r" && !aimDrag) {
     const b = s.builds.find((t) => t.id === chosen);
-    if (b?.type === 4 && (!s.personal || b.owner === id))
+    if (directional(b?.type) && (!s.personal || b.owner === id))
       send({ op: "rotate", id: b.id });
-    else if (choice === 4) heading += Math.PI / 4;
+    else if (directional(choice)) heading += Math.PI / 4;
   }
   if (k === "f") {
     const { x, z } = view.pick(mx, my);
@@ -2895,6 +2913,7 @@ function startAim(e, anchor, tower) {
     startY: my,
     anchor: { x: anchor.x, z: anchor.z },
     towerId: tower?.id,
+    squad: summons(tower?.type),
     angle: tower?.heading ?? tower?.angle ?? heading,
     repeated: e.shiftKey,
     dragged: false,
@@ -2905,6 +2924,17 @@ function updateAim(cursor) {
   const d = aimDrag;
   if (!d.dragged && Math.hypot(mx - d.startX, my - d.startY) < 6) return;
   d.dragged = true;
+  if (d.squad) {
+    const t = Math.min(
+      1,
+      rallyRange / Math.max(0.001, distance(d.anchor, cursor)),
+    );
+    d.rally = {
+      x: d.anchor.x + (cursor.x - d.anchor.x) * t,
+      z: d.anchor.z + (cursor.z - d.anchor.z) * t,
+    };
+    return;
+  }
   if (distance(d.anchor, cursor) > 0.15)
     d.angle = Math.atan2(cursor.x - d.anchor.x, cursor.z - d.anchor.z);
 }
@@ -2979,7 +3009,7 @@ game.onpointerdown = (e) => {
   my = e.clientY;
   const point = view.pick(mx, my);
   if (choice >= 0) {
-    if (choice === 4) startAim(e, point);
+    if (directional(choice)) startAim(e, point);
     else placeAt(point, e.shiftKey);
     return;
   }
@@ -2989,7 +3019,10 @@ game.onpointerdown = (e) => {
       distance({ x: point.x, z: point.z + 0.95 }, t) < 0.86,
   );
   chosen = tower?.id;
-  if (tower?.type === 4 && (!s.personal || tower.owner === id))
+  if (
+    (directional(tower?.type) || summons(tower?.type)) &&
+    (!s.personal || tower.owner === id)
+  )
     startAim(e, tower, tower);
   fire = !chosen;
 };
@@ -3014,7 +3047,8 @@ window.onpointerup = window.onpointercancel = (e) => {
   const d = aimDrag;
   endAim();
   if (d.towerId) {
-    if (d.dragged) send({ op: "rotate", id: d.towerId, heading: d.angle });
+    if (d.rally) send({ op: "rally", id: d.towerId, ...d.rally });
+    else if (d.dragged) send({ op: "rotate", id: d.towerId, heading: d.angle });
   } else {
     heading = d.angle;
     placeAt(d.anchor, d.repeated);
@@ -3045,7 +3079,7 @@ function renderTray(refresh = false) {
             " range"
           : "");
       return `<button data-type="${i}" aria-pressed="false" aria-label="${i + 1} ${t.name}, ${t.price} gold. ${summary}" style="--accent:#${(t.tint ?? 0xe0ba74).toString(16)}">
-       <small>${i + 1}</small>${emblem(type)}<span>${t.name}</span><b>● ${t.price}</b><aside class="towerTip" aria-hidden="true"><strong>${t.name}</strong> · ${summary}</aside>
+       <small>${i + 1}</small>${emblem(type)}<span>${t.short}</span><b>● ${t.price}</b><aside class="towerTip" aria-hidden="true"><strong>${t.name}</strong> · ${summary}</aside>
        </button>`;
     })
     .join("");

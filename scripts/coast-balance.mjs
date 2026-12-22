@@ -1,0 +1,254 @@
+import {
+  startCoast,
+  coastIds,
+  useCoast,
+  canLaunch,
+  turns,
+} from "../public/coast.js";
+import { battlefields as maps, heroes } from "../public/campaign.js";
+import {
+  act,
+  tick,
+  limit,
+  placementBlock,
+  distance,
+  repair,
+  upgrade,
+  towers,
+} from "../public/game.js";
+import { returnTower } from "../public/shift.js";
+import assert from "node:assert/strict";
+
+function attempt(id, h, seed, mode) {
+  let r = seed;
+  Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const s = startCoast(id, h),
+    p = s.players[0],
+    active = mode !== "idle";
+  const send = (op, props = {}) => act(s, p, { op, ...props });
+  const wait = () => {
+    for (let j = 0; j < 200; j++) tick(s, {}, 0.05);
+  };
+  // Look for legal sites around occupied objectives, facing across the goal.
+  function targets() {
+    const m = maps[s.map];
+    if (id === "shore")
+      return m.sites.filter(
+        (v) =>
+          s[v.key] &&
+          v.number > 1 &&
+          v.number < 5 &&
+          (mode !== "pair" || v.number !== 3),
+      );
+    if (id === "light") return m.stage === 1 ? m.sites : m.sites.slice(0, 1);
+    return m.sites.filter((v) => turns(s).some((i) => m.goals[i] === v.point));
+  }
+  function spot(v) {
+    const { x, z } = v.point;
+    for (let i = 0; i < 64; i++) {
+      const a = ((i % 8) * Math.PI) / 4 + 0.19,
+        d = 3 + Math.floor(i / 8) * 2;
+      const q = {
+        x: x + d * Math.sin(a),
+        z: z + d * Math.cos(a),
+        heading: a - Math.PI,
+      };
+      if (!placementBlock(s, q)) {
+        if (mode === "approach") {
+          const m = maps[s.map],
+            lane = m.paths[m.goals.indexOf(v.point)],
+            [u, w] = lane.at(-2);
+          const size = Math.hypot(u - x, w - z);
+          q.heading = Math.atan2(
+            x - q.x + (5 * (u - x)) / size,
+            z - q.z + (5 * (w - z)) / size,
+          );
+        }
+        return q;
+      }
+    }
+  }
+  function build() {
+    const goals = targets();
+    const count = (v) =>
+      s.builds.filter((b) => distance(b, v.point) < 11).length;
+    for (let i = 0; i < maps[s.map].capacity; i++) {
+      const v = goals.slice().sort((a, b) => count(a) - count(b))[0];
+      if (!v) return;
+      const q = spot(v);
+      if (!q) return;
+      if (s.hand.length) {
+        assert.equal(returnTower(s, p, s.hand[0], q, q.heading), undefined);
+        continue;
+      }
+      if (s.phase === "Battle" || s.builds.length >= limit(s)) return;
+      const type =
+        heroes[h].kit[
+          mode === "heavy"
+            ? [0, 0, 4, 1, 0, 4][count(v) % 6]
+            : ["mixed", "evacuate", "pair"].includes(mode)
+              ? [0, 1, 0, 2, 0, 1][count(v) % 6]
+              : 0
+        ];
+      if (s.gold < towers[type].price) return;
+      if (p.mana < 10) wait();
+      assert.equal(send("place", { ...q, type }), undefined);
+    }
+  }
+  for (let wave = 1; wave <= 8; wave++) {
+    if (
+      wave === 1 &&
+      id === "shore" &&
+      ["evacuate", "pair", "heavy", "escort"].includes(mode)
+    ) {
+      for (const v of [1, 2, 5, 4]) {
+        const goal = maps[s.map].sites[v - 1].point;
+        for (let k = 0; k < 600 && distance(p, goal) > 6; k++)
+          tick(s, { 1: { x: goal.x - p.x, z: goal.z - p.z } }, 0.05);
+        if (v === 1 || v === 5) assert.equal(useCoast(s), undefined);
+      }
+      assert.equal(s.saved.length, 2);
+    }
+    wait();
+    build();
+    wait();
+    for (const b of s.builds)
+      if (b.hp < b.max * 0.55 && s.gold >= repair(b))
+        send("repair", { id: b.id });
+    for (let i = 1; i < 5; i++)
+      for (const b of s.builds)
+        if (b.level === i && s.gold >= upgrade(b))
+          send("upgrade", { id: b.id });
+    let interactions = 0;
+    if (
+      active &&
+      (id === "roundhouse" ||
+        (id === "hill" && wave === 6) ||
+        (id === "thaw" && [4, 6].includes(wave)) ||
+        (id === "palace" && wave === 5))
+    ) {
+      if (!useCoast(s, p)) interactions++;
+    }
+    send("ready");
+    let n = 0,
+      rescued = 0,
+      target;
+    const shifted = new Set();
+    while (s.phase === "Battle") {
+      if (active) {
+        if (s.hand.length) {
+          const n = s.hand.length;
+          build();
+          rescued += n - s.hand.length;
+        }
+        // Use a realistic fraction of the free move window to cover a
+        // drifting crystal. At most one adjustment every two seconds.
+        if (
+          id === "thaw" &&
+          s.scrambleUntil &&
+          n % 40 === 0 &&
+          shifted.size < 4
+        ) {
+          const candidates = s.builds
+            .filter((b) => !shifted.has(b.id))
+            .map((b) => {
+              const goal = targets().sort(
+                (a, c) => distance(a.point, b) - distance(c.point, b),
+              )[0];
+              return { b, goal, range: distance(b, goal.point) };
+            })
+            .sort((a, b) => b.range - a.range);
+          if (candidates.length && candidates[0].range > 5) {
+            const { b, goal } = candidates[0],
+              q = spot(goal);
+            if (q && !send("move", { ...q, id: b.id })) shifted.add(b.id);
+          }
+        }
+        const boss = s.enemies.find((e) => e.type === 3);
+        if (n % 10 === 0) {
+          const closest = s.enemies
+            .slice()
+            .sort((a, b) => distance(a, p) - distance(b, p))[0];
+          if (
+            (id === "harvest" && closest && distance(closest, p) < 50) ||
+            (id === "pans" &&
+              (s.broken !== undefined || maps[s.map].stage === 2)) ||
+            (id === "yard" && canLaunch(s) && s.time >= 5) ||
+            (id === "fair" && wave === 4 && s.time >= 2 && !s.lantern) ||
+            (id === "bridge" &&
+              maps[s.map].stage &&
+              s.enemies.some(
+                (e) => e.route === 0 && e.index === 4 && e.x > -22,
+              )) ||
+            (id === "light" && boss)
+          ) {
+            if (!useCoast(s, boss ?? closest)) interactions++;
+          }
+          const m = maps[s.map];
+          let nearest = Infinity;
+          for (const e of s.enemies) {
+            const v = m.goals[e.route],
+              d = distance(e, v);
+            if (d < nearest) {
+              nearest = d;
+              target = v;
+            }
+          }
+          if (boss && id === "glass") target = { x: boss.x + 5, z: boss.z - 5 };
+        }
+        if (p.skill <= 0 && s.enemies.some((e) => distance(p, e) < 7))
+          send("burst");
+      }
+      const move = target && distance(target, p) > 1;
+      tick(
+        s,
+        {
+          1: {
+            x: move ? target.x - p.x : 0,
+            z: move ? target.z - p.z : 0,
+            auto: true,
+            fire: active,
+          },
+        },
+        0.05,
+      );
+      assert.ok(
+        ++n < 6000,
+        [id, h, seed, wave, mode, s.enemies.length].join(" "),
+      );
+    }
+    console.log(
+      [
+        id,
+        heroes[h].name,
+        seed,
+        mode,
+        wave,
+        s.phase,
+        n / 20,
+        s.lastWave.lost,
+        rescued,
+        interactions,
+        ...["hp", "spire", "ward", "east", "cape"].map((key) =>
+          maps[s.map].sites.some((v) => v.key === key) ? s[key] : "",
+        ),
+      ].join(","),
+    );
+    if (s.phase === "Defeat") break;
+  }
+}
+const random = Math.random;
+try {
+  console.log(
+    "board,hero,seed,policy,wave,result,seconds,lost,rescued,actions,first,second,third,fourth,fifth",
+  );
+  for (const id of process.env.BOARD?.split(",") ?? coastIds)
+    for (const mode of (process.env.POLICIES ?? "idle,active,mixed").split(","))
+      for (const seed of [1867, 3734, 5601, 7468].slice(
+        0,
+        +(process.env.SEEDS ?? 4),
+      ))
+        for (const h of heroes.keys()) attempt(id, h, seed, mode);
+} finally {
+  Math.random = random;
+}

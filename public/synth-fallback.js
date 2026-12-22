@@ -43,6 +43,18 @@ export function synthFallback(ctx, destination) {
       return true;
     }
     switch (kind) {
+      case "hammer":
+      case "brace":
+      case "ram":
+        if (!ready(kind, 0.18)) break;
+        voice(0, 196, kind === "hammer" ? 53 : 84, 0.38, 0.44);
+        voice(0.005, 1460, 210, 0.19, 0.28, "noise");
+        voice(0.01, 346, 148, 0.16, 0.17, "triangle");
+        break;
+      case "hoof":
+      case "gallop":
+        if (ready("hoof", 0.12)) voice(0, 205, 93, 0.13, 0.18);
+        break;
       case "arrival":
       case "phase":
         if (!ready("boss", 0.65)) break;
@@ -70,6 +82,11 @@ export function synthFallback(ctx, destination) {
         if (!ready("arc", 0.105)) break;
         voice(0, 5700, 550, 0.13, 0.2, "noise");
         voice(0.012, 980, 112, 0.17, 0.063, "triangle");
+        break;
+      case "bell":
+        if (!ready("bell", 0.38)) break;
+        voice(0, 392, 389, 0.46, 0.084);
+        voice(0.009, 1049, 1043, 0.28, 0.035);
         break;
       case "spirit":
       case "heal":

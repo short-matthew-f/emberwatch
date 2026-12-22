@@ -172,9 +172,9 @@ test("Only the owner chooses a funded path, and updates preserve every payer", (
   }
   assert.equal(b.level, 5);
   assert.equal(b.branch, 2);
-  assert.deepEqual(balances(s), [455, 125, 400]);
+  assert.deepEqual(balances(s), [455, 170, 400]);
   act(s, owner, { op: "sell", id });
-  assert.deepEqual(balances(s), [483, 417, 472]);
+  assert.deepEqual(balances(s), [483, 426, 472]);
 });
 function fundedRoom() {
   const s = room(3);
@@ -336,12 +336,12 @@ test("All staged prices keep path investment intact and reward early constructio
     assert.equal(costs[0], 5 * Math.round((price * 0.7) / 5));
     assert.equal(costs[1], 5 * Math.round((price * 0.9) / 5));
     assert.equal(costs[0] + costs[1] + costs[2], price * 3.4, t.name);
-    assert.equal(costs[3], 5 * Math.round((price * 2.6) / 5));
-    assert.equal(costs[4], 5 * Math.round((price * 3.8) / 5));
+    assert.equal(costs[3], 5 * Math.round((price * 2.3) / 5));
+    assert.equal(costs[4], 5 * Math.round((price * 3.2) / 5));
   }
   assert.deepEqual(
     [towers[0].price, ...towers[0].upgrades],
-    [35, 45, 90, 130, 190],
+    [35, 45, 90, 115, 160],
   );
 });
 
@@ -351,15 +351,16 @@ test("Every hero can finish and replace their own light pair on a full field", (
     const owner = s.players[0];
     owner.hero = hero;
     earn(s, 2400);
-    const light = kit[4];
+    const light = kit[3];
     assert.deepEqual(kit.filter(isLight), [light]);
-    for (const x of [-9, -6]) assert.equal(place(s, 0, x, 0, 3), undefined);
+    for (const x of [-9, -6])
+      assert.equal(place(s, 0, x, 0, kit[0]), undefined);
     assert.equal(place(s, 0, -3, 0, light), undefined);
     for (const i of [1, 2, 3])
-      for (const z of [0, 3]) assert.equal(place(s, i, 3 * i, z, 3), undefined);
+      for (const z of [0, 3]) assert.equal(place(s, i, 3 * i, z, 0), undefined);
     assert.equal(slotsUsed(s), 9);
     assert.match(place(s, 1, 0, 0, 13), /limit/);
-    assert.match(place(s, 0, 0, 0, 3), /limit/);
+    assert.match(place(s, 0, 0, 0, kit[0]), /limit/);
     const gold = owner.gold;
     assert.equal(place(s, 0, 0, 0, light), undefined);
     assert.equal(owner.gold, gold - towers[light].price);
@@ -481,16 +482,16 @@ test("Regrouping four borrowed lights always releases exactly one loan on a sale
   assert.equal(info(s, a).lent, 0);
 });
 
-// A full Keep with four pairs, four Walls and one shared Wall.
+// A full Keep with four pairs, four Longbows and one shared Longbow.
 function pairedKeep() {
   const s = room();
   earn(s, 4000);
   for (const i of [0, 1, 2, 3]) {
     const x = -9 + 3 * i;
     for (const z of [0, 3]) assert.equal(place(s, i, x, z, 13), undefined);
-    assert.equal(place(s, i, 3 + (i % 3) * 3, i === 3 ? 3 : 0, 3), undefined);
+    assert.equal(place(s, i, 3 + (i % 3) * 3, i === 3 ? 3 : 0, 0), undefined);
   }
-  assert.equal(place(s, 0, 6, 3, 3), undefined);
+  assert.equal(place(s, 0, 6, 3, 0), undefined);
   assert.equal(slotsUsed(s), 9);
   return s;
 }
@@ -556,7 +557,7 @@ test("A replacement can lend the first slot freed without spending it twice", ()
   assert.equal(lend(s, replacement), undefined);
   assert.equal(info(s, replacement).open, 0);
   assert.ok(lend(s, replacement, 1));
-  assert.equal(place(s, 0, wall.x, wall.z, 3), undefined);
+  assert.equal(place(s, 0, wall.x, wall.z, 0), undefined);
   assert.equal(s.builds.at(-1).lender, replacement.id);
   assert.equal(slotsUsed(s), 9);
 });
@@ -571,7 +572,7 @@ test("Breaking an inherited pair restores the replacement's own pair and returns
   earn(s, 4000);
   const [owner, newcomer] = s.players;
   assert.equal(lend(s, owner), undefined);
-  for (const x of [0, 3, 6, 9]) assert.equal(place(s, 1, x, 3, 3), undefined);
+  for (const x of [0, 3, 6, 9]) assert.equal(place(s, 1, x, 3, 0), undefined);
   assert.equal(place(s, 1, 0, 0, 13), undefined);
   assert.equal(info(s, newcomer).pairOpen, false);
   assert.equal(place(s, 1, 3, 0, 13), undefined);
@@ -589,7 +590,7 @@ test("Breaking an inherited pair restores the replacement's own pair and returns
   assert.equal(info(s, s.players[1]).pairBlocked, true);
 });
 
-test("A level-five Bolt uses the builder's Craft even when a guest pays for both late upgrades", () => {
+test("A level-five Longbow uses the builder's Craft even when a guest pays for both late upgrades", () => {
   for (const bonus of [0, 75]) {
     const s = room(2);
     earn(s, 600);
@@ -603,7 +604,7 @@ test("A level-five Bolt uses the builder's Craft even when a guest pays for both
     assert.equal(act(s, owner, { ...buy, branch: 3 }), undefined);
     assert.equal(act(s, guest, buy), undefined);
     assert.equal(act(s, guest, buy), undefined);
-    assert.equal(b.spent, 490);
+    assert.equal(b.spent, 445);
     for (const p of s.players) act(s, p, { op: "ready" });
     s.enemies = [
       {

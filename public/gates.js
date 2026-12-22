@@ -1,3 +1,4 @@
+import { formations } from "./formations.js";
 import { eligible, windowSeconds } from "./diversions.js";
 import { objectiveFor, roadTime } from "./game.js";
 import { maps } from "./campaign.js";
@@ -17,6 +18,14 @@ const goal = (s, lane, entry) =>
     (site) => site.point === objectiveFor(s, { lane, route: entry.route }),
   ).name;
 function formationNote(g) {
+  const order = g.queue.find((e) => formations[e.formation]);
+  const group = formations[order?.formation];
+  const brief = group
+    ? `<b>${group.name} · ${stamp(order.at)}</b> ${group.tip} `
+    : "";
+  return brief + escortNote(g);
+}
+function escortNote(g) {
   if (g.queue.some((e) => e.formation === "convoy"))
     return "<b>Armored convoy</b> A Healer follows a Brute. Set a tower to Disrupt to pick off the Healer.";
   if (g.queue.some((e) => e.formation === "vanguard"))
@@ -34,9 +43,9 @@ function arrivals(s, i, g) {
           ? "◆ Hunt"
           : e.formation === "convoy"
             ? "Convoy"
-            : e.formation
+            : e.formation === "vanguard"
               ? "Vanguard"
-              : "";
+              : (formations[e.formation]?.label ?? "");
       return `<li><time>${stamp(e.at)}</time>${symbol(e.type)}<span>${elite ? `<b style="color:${elite.color}">${elite.name} </b>` : ""}${name}${flag ? ` <small>${flag}</small>` : ""}</span><em>${goal(s, i, e)}</em></li>`;
     })
     .join("");
@@ -106,6 +115,11 @@ export function gateThreat(g) {
   const types = kinds(g);
   if (!types.length) return "";
   if (!g.types[3] && g.queue.some((e) => e.siege)) return "Siege";
+  const group = g.queue.find((e) => formations[e.formation]);
+  if (!g.types[3] && group)
+    return (
+      formations[group.formation].label + " · " + Math.ceil(group.at) + "s"
+    );
   const specialists = types.filter((k) => k > 1);
   const k = g.types[3]
     ? 3

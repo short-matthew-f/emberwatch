@@ -5,7 +5,12 @@ import { closeSync, mkdirSync, mkdtempSync, openSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import assert from "node:assert/strict";
-const workers = Number(process.argv[2] ?? Math.min(8, availableParallelism()));
+const formations = process.argv[2] === "formations";
+const towers = process.argv[2] === "towers";
+const workers = Number(
+  process.argv[formations || towers ? 3 : 2] ??
+    Math.min(8, availableParallelism()),
+);
 assert(
   Number.isInteger(workers) && workers >= 1 && workers <= 32,
   "Choose 1 to 32 workers",
@@ -25,16 +30,15 @@ async function run(script, args, out) {
   assert.equal(code, 0, script + " " + args.join(" "));
 }
 const files = [];
-for (const suite of [
-  "campaign",
-  "solo",
-  "friends",
-  "arrival",
-  "replay",
-  "probe",
-  "moonrift",
-]) {
-  for (const plan of suite === "moonrift" ? ["game"] : ["current", "game"]) {
+const suites = towers
+  ? ["standard", "starters", "tactical", "aimed"]
+  : formations
+    ? ["formations", "middle", "intercept", "adaptive", "screen"]
+    : ["campaign", "solo", "friends", "arrival", "replay", "probe", "moonrift"];
+for (const suite of suites) {
+  for (const plan of towers || formations || suite === "moonrift"
+    ? ["game"]
+    : ["current", "game"]) {
     console.log("Running " + suite + " / " + plan);
     await Promise.all(
       Array.from({ length: workers }, (_, i) => {
@@ -45,5 +49,9 @@ for (const suite of [
     );
   }
 }
-await run("compare", files);
-await run("gear", [], "playtests/journey-gear.csv");
+if (towers) await run("tower-summary", files);
+else if (formations) await run("formation-summary", files);
+else {
+  await run("compare", files);
+  await run("gear", [], "playtests/journey-gear.csv");
+}

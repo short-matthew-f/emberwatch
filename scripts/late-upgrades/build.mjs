@@ -1,11 +1,29 @@
 import assert from "node:assert/strict";
-import { g, runWave, heroes, goldOf, slotsUsed } from "./lab.mjs";
+import {
+  g,
+  runWave,
+  heroes,
+  goldOf,
+  slotsUsed,
+  style as suite,
+} from "./lab.mjs";
+import { loadOrder } from "./tactics.mjs";
 const { act, towers } = g;
 const decks = {
   line: [0, 2, 1, 0, 1, 2, 0, 2, 1, 0, 1, 2],
-  mixed: [0, 4, 4, 2, 5, 0, 1, 0, 4, 0, 1, 2],
-  heavy: [0, 5, 2, 4, 4, 0, 1, 2, 1, 0, 1, 2],
+  mixed: [0, 3, 3, 2, 4, 0, 1, 0, 3, 0, 1, 2],
+  heavy: [0, 4, 2, 3, 3, 0, 1, 2, 1, 0, 1, 2],
 };
+// Try each hero's signature setup before filling spare slots. Indices are
+// positions in that hero's kit, including a pair of Obelisks for the Arcanist.
+const openings = [
+  [0, 3, 1, 2, 4, 0, 3, 0, 4, 0, 1, 0],
+  [0, 2, 3, 1, 4, 0, 3, 0, 4, 0, 1, 0],
+  [0, 2, 2, 3, 1, 4, 0, 0, 4, 0, 1, 0],
+  [0, 2, 1, 3, 4, 0, 1, 0, 3, 0, 1, 0],
+  [0, 3, 1, 2, 4, 0, 3, 0, 4, 0, 1, 0],
+  [0, 3, 2, 1, 4, 0, 3, 0, 4, 0, 1, 0],
+];
 // Keep the sites and order identical across price and damage variants.
 export function build(s, sites, seed, style) {
   const n = s.players.length;
@@ -16,6 +34,17 @@ export function build(s, sites, seed, style) {
     repairs = 0,
     changes = 0;
   const start = s.gold;
+  const tactics = suite === "tactical";
+  const single = suite === "starters" || suite === "aimed";
+  const decksByOwner = s.players.map((p) => {
+    const deck =
+      n === 1
+        ? "mixed"
+        : ["heavy", "mixed", "line", "mixed"][(p.slot + seed) % n];
+    if (single) return decks[deck].map(() => 0);
+    if (tactics) return [...loadOrder(s, p), ...decks[deck]].slice(0, 12);
+    return suite === "screen" ? openings[p.hero] : decks[deck];
+  });
   for (let j = 0; j < 12; j++)
     for (const p of sequence) {
       if (
@@ -23,11 +52,8 @@ export function build(s, sites, seed, style) {
         s.builds.some((b) => b.owner === p.id && b.order === j)
       )
         continue;
-      const deck =
-        n === 1
-          ? "mixed"
-          : ["heavy", "mixed", "line", "mixed"][(p.slot + seed) % n];
-      const type = heroes[p.hero].kit[decks[deck][j]];
+      const order = decksByOwner[p.slot];
+      const type = heroes[p.hero].kit[order[j]];
       if (towers[type].price > goldOf(s, p)) continue;
       const site = sites.findIndex(
         (pt, k) => !s.builds.some((b) => b.site === k) && g.spot(s, pt),
@@ -79,7 +105,12 @@ export function build(s, sites, seed, style) {
       if (!b || g.upgrade(b) > goldOf(s, p)) break;
       if (anchor) b.anchor = true;
       const cost = g.upgrade(b);
-      const err = act(s, p, { op: "upgrade", id: b.id, branch: 3 });
+      const branch =
+        (tactics || suite === "aimed") &&
+        [1, 4, 5, 11, 12, 16, 18, 25, 26, 30].includes(b.type)
+          ? 2
+          : 3;
+      const err = act(s, p, { op: "upgrade", id: b.id, branch });
       assert(!err, err);
       upgrades += cost;
       changes++;

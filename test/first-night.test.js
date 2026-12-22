@@ -27,7 +27,7 @@ test("All three opening roads see Brutes, the forecast teaches their counter, an
   for (const map of [0, 1, 2, 3]) {
     const s = room(4, 0, map);
     assert.ok(forecast(s).gates.every((g) => g.types[2] > 0));
-    assert.match(battlePlan(s), /blue armor.+tower hit.+wall/);
+    assert.match(battlePlan(s), /blue armor.+tower hit.+Barricade.+Titan/);
     s.wave = 1;
     assert.ok(forecast(s).total > 16);
     assert.ok(forecast(s).gates.every((g) => !g.types[2]));
@@ -51,11 +51,17 @@ test("Packs have a gap in co-op. Solo and split objectives retain their spacing"
     else assert.equal(s.next, pause);
   }
 });
-test("Blue armor reduces hero hits and lets the Brute pass heroes until it strikes a wall", (t) => {
+test("Blue armor reduces hero hits and lets the Brute pass heroes until it strikes a Barricade", (t) => {
   t.mock.method(Math, "random", () => 0.9);
   const s = room(),
     p = s.players[0];
-  act(s, p, { op: "place", type: 3, x: 0, z: 1 });
+  join(s, 2, "Ally", { hero: 1 });
+  s.players[1].x = 12;
+  assert.equal(
+    act(s, s.players[1], { op: "place", type: 6, x: 0, z: 1 }),
+    undefined,
+  );
+  s.builds[0].cd = 10;
   const e = launch(s);
   Object.assign(e, { x: 0, z: -3, offset: 0, index: 2 });
   Object.assign(p, { x: 0, z: -2 });
@@ -70,7 +76,7 @@ test("Blue armor reduces hero hits and lets the Brute pass heroes until it strik
   e.z = 0;
   tick(s, {}, 0.05);
   assert.equal(e.plated, false);
-  assert.ok(s.builds[0].hp < towers[3].life);
+  assert.ok(s.builds[0].hp < towers[6].life);
   const hp = e.hp;
   p.cd = 0;
   tick(s, input, 0.05);

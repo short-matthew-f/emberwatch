@@ -9,10 +9,11 @@ import {
   HEX_RADIUS,
   threatHint,
 } from "../public/threats.js";
+import { combatCue } from "../public/combat.js";
 import { battlePlan } from "../public/tactics.js";
 function fight(type, build = 0) {
   const s = fresh();
-  join(s, 1, "Rowan", { hero: 0 });
+  join(s, 1, "Rowan", { hero: build === 6 ? 1 : 0 });
   const [p] = s.players;
   s.wave = 5;
   assert.equal(act(s, p, { op: "place", type: build, x: 0, z: 1 }), undefined);
@@ -73,6 +74,30 @@ test("Twin bosses bring one Hexer in Free Play, two on the Crown and six more in
       assert.deepEqual(forecast(s), forecast(remote(s)));
     }
 });
+test("A charge carries one launch and one correct impact through the co-op frame", () => {
+  for (const [type, kind] of [
+    [0, "ram"],
+    [6, "brace"],
+  ]) {
+    const { s, e, step } = fight(CHARGER, type);
+    const cues = [];
+    for (let i = 0; i < 36; i++) {
+      step();
+      if (!s.fx.length) continue;
+      const frame = remote(s);
+      for (const f of frame.fx) {
+        const cue = combatCue(f, frame).kind;
+        if (["gallop", "ram", "brace", "hurt"].includes(cue)) cues.push(cue);
+        if (cue === kind) assert.equal(f.attacker, e.id);
+      }
+    }
+    assert.deepEqual(cues, ["gallop", kind]);
+    e.cd = 0;
+    e.stun = 0;
+    step();
+    assert.equal(s.fx.filter((f) => combatCue(f, s).kind === "hurt").length, 1);
+  }
+});
 test("Charger telegraphs before rushing and doubles only its first hit", () => {
   const { s, e, b, step } = fight(CHARGER);
   step(10);
@@ -90,7 +115,7 @@ test("Charger telegraphs before rushing and doubles only its first hit", () => {
   assert.equal(b.max - b.hp, 63);
 });
 test("A wall absorbs a rush and stuns the Charger", () => {
-  const { b, e, step } = fight(CHARGER, 3);
+  const { b, e, step } = fight(CHARGER, 6);
   step(36);
   assert.equal(b.hp, b.max);
   assert.ok(e.stun > 1);
@@ -99,13 +124,20 @@ test("A wall absorbs a rush and stuns the Charger", () => {
 test("Slow, root and stun can each cancel a rush during windup or in motion", () => {
   for (const status of ["slow", "root", "stun"])
     for (const elapsed of [8, 27]) {
-      const { e, step } = fight(CHARGER);
+      const { s, e, step } = fight(CHARGER);
       step(elapsed);
+      s.fx = [];
       e[status] = 0.8;
       step();
+      assert.ok(
+        s.fx.every((f) => !["ram", "brace"].includes(combatCue(f, s).kind)),
+      );
       assert.equal(e.windup, undefined);
       assert.equal(e.rushing, undefined);
       step(18);
+      assert.ok(
+        s.fx.every((f) => !["ram", "brace"].includes(combatCue(f, s).kind)),
+      );
       assert.equal(e.windup, undefined);
       assert.equal(e.rushing, undefined);
     }
@@ -153,7 +185,7 @@ test("Stun, killing the caster, losing the tower and pulling the caster away all
   }
 });
 test("Hex state expires on its own or at wave end and never affects ordinary walls", () => {
-  const plain = fight(HEXER, 3);
+  const plain = fight(HEXER, 6);
   plain.step(50);
   assert.equal(plain.b.hex, undefined);
   const { s, b, e, step } = fight(HEXER);

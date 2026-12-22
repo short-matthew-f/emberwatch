@@ -74,8 +74,8 @@ try {
     const film = create(9);
     await film.mix.ready;
     let peakVoices = 0;
-    for (const [time, kind, event] of cues) {
-      film.mix.play(kind, event || {}, hero, time / 1000);
+    for (const [time, kind, event, listener = hero] of cues) {
+      film.mix.play(kind, event || {}, listener, time / 1000);
       peakVoices = Math.max(peakVoices, film.mix.stats().voices);
     }
     const stereo = await film.ctx.startRendering();

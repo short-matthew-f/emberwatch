@@ -79,21 +79,29 @@ const server = http.createServer(async (req, res) => {
   const file = req.url.split("?")[0].slice(1) || "index.html";
   try {
     if (!/^[\w.-]+$/.test(file)) throw Error();
-    const gzip =
+    const acceptsGzip =
       compressed &&
       /\.(js|css|html)$/.test(file) &&
       /\bgzip\b(?!\s*;\s*q=0(?:\.0*)?(?:,|$))/.test(
         req.headers["accept-encoding"] || "",
       );
-    const url = new URL(
-      gzip
-        ? "gz/" + file + ".gz"
-        : Object.hasOwn(files, file)
-          ? "node_modules/" + files[file]
-          : "public/" + file,
+    // A local edit can outlive a precompressed build. Never mix an old
+    // browser simulation with the current server or save format.
+    const source = new URL(
+      Object.hasOwn(files, file)
+        ? "node_modules/" + files[file]
+        : "public/" + file,
       import.meta.url,
     );
-    const info = await stat(url);
+    const packed =
+      acceptsGzip && new URL("gz/" + file + ".gz", import.meta.url);
+    const [raw, cached] = await Promise.all([
+      stat(source),
+      packed && stat(packed).catch(() => null),
+    ]);
+    const gzip = cached && cached.mtimeMs >= raw.mtimeMs;
+    const url = gzip ? packed : source;
+    const info = gzip ? cached : raw;
     const etag = '"' + info.mtimeMs + "-" + info.size + '"';
     res.setHeader("Vary", "Accept-Encoding");
     res.setHeader("Cache-Control", "public, no-cache");
@@ -114,6 +122,7 @@ const server = http.createServer(async (req, res) => {
           css: "text/css",
           html: "text/html",
           png: "image/png",
+          webp: "image/webp",
           woff2: "font/woff2",
           svg: "image/svg+xml",
         }[file.split(".").pop()] || "application/octet-stream",

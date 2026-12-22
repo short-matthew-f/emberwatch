@@ -95,9 +95,10 @@ test("only applicable modes are accepted, shared with allies and free to switch 
     .filter((i) => priorities(i).length);
   assert.deepEqual(
     selectable,
-    [0, 1, 4, 7, 8, 10, 14, 16, 18, 20, 21, 23, 24, 26, 27, 30],
+    [0, 4, 7, 8, 10, 14, 16, 18, 21, 22, 23, 24, 25, 26, 27, 30],
   );
   for (let t = 0; t < towers.length; t++) {
+    if (t === 3) continue;
     const { s, b } = setup(t, 0, []);
     join(s, 22, "Teammate");
     const p = s.players.at(-1);
@@ -183,7 +184,8 @@ test("authority counts only damage dealt, including chain, splash and delayed fi
     mob(2, 3, 0, { hp: 12 }),
   ]);
   burn.step();
-  burn.step();
+  assert.equal(burn.b.damage, 0);
+  for (let i = 0; i < 15; i++) burn.step();
   assert.equal(burn.b.kills, 2);
   assert.equal(burn.b.damage, 63);
   assert.equal(burn.s.defenseDamage, 63);

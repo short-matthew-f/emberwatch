@@ -79,9 +79,9 @@ function crossing(type, x, z, lanes, offset = 0) {
   tick(s, {}, 0.05);
   return s;
 }
-test("A Bolt can hit beyond normal reach from a terrace", () => {
-  assert.ok(crossing(0, -13.5, -6, [0], 8).defenseDamage > 0);
-  assert.equal(crossing(0, -11.5, -6, [0], 8).defenseDamage, 0);
+test("A Longbow can hit beyond normal reach from a terrace", () => {
+  assert.ok(crossing(0, -13.5, -6, [0], 10).defenseDamage > 0);
+  assert.equal(crossing(0, -11.5, -6, [0], 10).defenseDamage, 0);
 });
 test("Underpass traps ignore bridge traffic even in a mixed crowd, remote clients see both levels", () => {
   assert.equal(spot(fresh(4), { x: 4, z: -6 }), false);

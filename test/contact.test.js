@@ -110,3 +110,31 @@ test("target, attacker and boss cast IDs survive multiplayer alongside bridge fl
   assert.equal(enemyHit.r, 0.8);
   assert.equal(frame.marks.at(-1).source, 44);
 });
+
+test("A stopped charge kicks back along its approach and the wall settles without drift", async () => {
+  const { ramPose, bracePose } = await import("../public/motion.js");
+  const collision = { time: 1100, angle: Math.PI / 2, blocked: true };
+  const model = () => ({
+    collision,
+    body: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0 },
+      userData: { ramHead: { rotation: { x: 0 } } },
+    },
+  });
+  const ram = model(),
+    wall = model();
+  ramPose(ram, {}, 1180, false);
+  bracePose(wall, 1180, false);
+  assert.ok(ram.body.position.x < -0.3);
+  assert.ok(wall.body.position.x > 0);
+  assert.ok(Math.abs(wall.body.position.z) < 0.0001);
+  bracePose(wall, 1500, false);
+  assert.equal(wall.body.position.x, 0);
+  assert.equal(wall.collision, undefined);
+  const quiet = model();
+  ramPose(quiet, {}, 1180, true);
+  bracePose(quiet, 1180, true);
+  assert.deepEqual(quiet.body.position, { x: 0, y: 0, z: 0 });
+  assert.equal(quiet.body.userData.ramHead.rotation.x, 0);
+});

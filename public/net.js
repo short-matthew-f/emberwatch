@@ -107,6 +107,9 @@ export function snapshot(s, inputs) {
       if (b.funding) row[20] = [b.funding.id, b.funding.amount];
       if (b.lender != null) row[21] = b.lender;
       if (b.inherited != null) row[22] = b.inherited;
+      if (b.rally) row[23] = [q(b.rally.x), q(b.rally.z)];
+      if (b.troops?.length)
+        row[24] = b.troops.map((u) => (u.hp > 0 ? [q(u.x), q(u.z)] : null));
       return row;
     }),
     s.phase,
@@ -177,7 +180,11 @@ export function snapshot(s, inputs) {
           ((e.elite || 0) << 3) |
           (e.marked ? 32 : 0) |
           (e.broken ? 64 : 0) |
-          (e.markUntil > s.time || e.focusUntil > s.time ? 128 : 0) |
+          (e.markUntil > s.time ||
+          e.focusUntil > s.time ||
+          e.huntedUntil > s.time
+            ? 128
+            : 0) |
           (e.engaged ? 256 : 0) |
           (e.towerGuard ? 16384 : 0) |
           (e.freight ? 32768 : 0) |
@@ -561,7 +568,17 @@ export function unpack([
         funding,
         lender,
         inherited,
+        rally,
+        troops,
       ]) => ({
+        ...(rally ? { rally: { x: rally[0] / 100, z: rally[1] / 100 } } : {}),
+        ...(troops
+          ? {
+              troops: troops.map(
+                (u) => u && { x: u[0] / 100, z: u[1] / 100, hp: 1 },
+              ),
+            }
+          : {}),
         ...(inherited != null ? { inherited } : {}),
         ...(lender != null ? { lender } : {}),
         ...(contributions ? { contributions } : {}),

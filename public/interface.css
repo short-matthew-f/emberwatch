@@ -211,6 +211,12 @@ nav button:hover {
   width: 100%;
   height: auto;
   min-height: 100%;
+  background-size:
+    119% auto,
+    cover;
+  background-position:
+    50% 0,
+    center;
   border-radius: 0;
   transition: transform 0.3s;
   filter: saturate(0.86);
@@ -224,8 +230,8 @@ nav button:hover {
   background: linear-gradient(
     #0002,
     transparent 23%,
-    transparent 43%,
-    #050d1c88 66%,
+    transparent 50%,
+    #050d1c75 68%,
     #060d1cf7 91%
   );
 }
@@ -304,7 +310,7 @@ nav button:hover {
 }
 .loadoutStrip {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
   grid-column: 1/-1;
 }
@@ -916,7 +922,7 @@ button .emblem {
 #slotTeam {
   font-size: 0.93em;
 }
-#hud #wallet.pairReady + #tray button[data-type="4"]:after {
+#hud #wallet.pairReady + #tray button[data-type="3"]:after {
   content: "2 in 1";
   position: absolute;
   top: 0.2em;
@@ -928,7 +934,7 @@ button .emblem {
   background: #102134e8;
   border-radius: 3px;
 }
-#hud #wallet.pairOpen + #tray button[data-type="4"]:after {
+#hud #wallet.pairOpen + #tray button[data-type="3"]:after {
   content: "Fits";
   background: #96f2dc;
   color: #092932;
@@ -940,7 +946,7 @@ button .emblem {
   }
 }
 #hud button#slots:is(:hover, :focus-visible),
-#hud #wallet.pairOpen + #tray button[data-type="4"] {
+#hud #wallet.pairOpen + #tray button[data-type="3"] {
   border-color: #74ead7;
   color: #abffef;
 }
@@ -1046,7 +1052,7 @@ span#slots:before {
   padding: 0.48em 0.2em 0.4em;
   border-radius: 6px;
 }
-#hud #tray button:nth-child(n + 5) {
+#hud #tray button:nth-child(n + 4) {
   border-color: color-mix(in srgb, var(--accent) 50%, #0d182b);
 }
 #hud #tray .emblem {
@@ -1829,14 +1835,6 @@ span#slots:before {
   }
 }
 
-.portrait.art4,
-.portrait.art5 {
-  background-image: url(companions.png);
-  background-size: 201% 100%;
-}
-.portrait.art5 {
-  background-position: 100% 0;
-}
 #panel .heroes {
   grid-template-columns: repeat(6, minmax(0, 1fr));
 }
@@ -1856,6 +1854,18 @@ span#slots:before {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 6px;
   }
+  #panel.routePanel .classcard .portrait {
+    height: 100%;
+    background-size:
+      auto 118%,
+      cover;
+    background-position:
+      50% 24%,
+      center;
+  }
+  #panel.routePanel .classcard:before {
+    background: linear-gradient(transparent 54%, #061023cf 89%);
+  }
   #panel.routePanel .classcard {
     height: clamp(82px, min(14vh, 28vw), 130px);
     padding-bottom: 5px;
@@ -1871,9 +1881,7 @@ span#slots:before {
   #panel.routePanel .classcard {
     height: clamp(78px, 10vh, 97px);
   }
-  #panel.routePanel .classcard .portrait {
-    top: -6%;
-  }
+
   #panel.routePanel .heroFocus p {
     font-size: 12px;
   }
@@ -2951,4 +2959,19 @@ span#slots:before {
 }
 #hud #actions .maintain button[data-op="move"] {
   order: -1;
+}
+
+/* The Emberfall board uses the same teal and maple as the toy pieces. */
+#game.carved #hud {
+  --glass: linear-gradient(145deg, #204a46fc, #0b2629fa 80%);
+  --inlay:
+    inset 0 0 0 3px #21130e80, inset 0 0 0 4px #ffdf9d38, 0 4px 12px #260f0c66;
+  --line: #c6935a;
+}
+#game.carved
+  #hud
+  #tray
+  button:not(:is(.active, .short, .guided, :hover, :focus-visible)) {
+  background: linear-gradient(150deg, #275851, #0a2828 85%);
+  border-color: #d49a5570;
 }

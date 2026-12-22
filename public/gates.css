@@ -321,3 +321,18 @@
     font-size: 10px;
   }
 }
+
+#plan .ordersBrief {
+  padding: 7px 12px;
+  background: linear-gradient(100deg, #463a5675, #172c4155);
+}
+#plan .ordersBrief .gateLink {
+  font: inherit;
+  margin-right: 8px;
+}
+
+#plan .ordersBrief > span {
+  display: inline-block;
+  color: #a8dcd7;
+  margin-left: 5px;
+}

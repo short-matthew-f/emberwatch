@@ -26,7 +26,11 @@ export function batchActors(scene, materials) {
     let batch = membership.get(part);
     if (!batch) {
       const mat = part.material;
-      const style = mat.transparent ? mat.uuid : mat.type;
+      const style = mat.transparent
+        ? mat.uuid
+        : mat.vertexColors
+          ? "carved"
+          : mat.type;
       const key = part.geometry.id + ":" + style + ":" + part.receiveShadow;
       batch = batches.get(key);
       if (!batch) {
