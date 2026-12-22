@@ -197,6 +197,21 @@ export function roads(k, map, overlay) {
       ball(m, gold, d * 1.74, 3.55, 0, 0.88);
     }
     box(m, red, 0, 2.93, 0, 4.68, 0.65, 0.73);
+    const crest = group(m, 0, 3.54, 0);
+    const tile = map.id === 15 ? 0xd8fafb : map.id === 18 ? 0xab1653 : 0x154454;
+    box(crest, gold, 0, 0, 0, 5.43, 0.22, 1.97);
+    for (const d of [-1, 1]) {
+      box(crest, tile, 0, 0.42, d * 0.52, 5.62, 0.41, 1.36).rotation.x =
+        d * 0.55;
+      box(crest, gold, d * 2.57, 0.73, 0, 0.28, 0.46, 2.14);
+      cyl(crest, gold, d * 2.28, -0.69, 0, 0.18, 1.58);
+      ball(crest, "#ff7732", d * 2.28, -1.44, 0, 1.06, 1.43, 1.06);
+      cyl(crest, gold, d * 2.28, -2.15, 0, 0.53, 0.23);
+      k.glow(m, d * 2.28, 0.74, 0, 6.3);
+    }
+    box(crest, gold, 0, 0.89, 0, 5.64, 0.22, 0.26);
+    box(crest, red, 0, 0.38, 1.02, 1.47, 1.47, 0.36).rotation.z = 0.785;
+    box(crest, "#ffdd6b", 0, 0.38, 1.24, 0.83, 0.83, 0.14).rotation.z = 0.785;
     // The two doors share one D label in the atlas.
     if (map.id === 17 && gate === "D") {
       if (x < 0)

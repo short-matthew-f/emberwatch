@@ -1,3 +1,4 @@
+import { riverTrim, dormer } from "./tabletop.js";
 import { decoration } from "./scenery.js";
 import { tide } from "./tide.js";
 import { stages, huts, landing, mooring, changing } from "./ferry.js";
@@ -86,6 +87,7 @@ export function ferryBoard(tools) {
         box(house, teak, d * 1.72, 1.46, a * 1.48, 0.29, 2.05, 0.31);
       box(house, blue, d * 1.18, 1.47, 1.57, 0.64, 0.86, 0.2);
     }
+    dormer(house, box, 2.93, blue);
     box(house, oak, 0, 3.5, 0, 4.67, 0.27, 0.35);
     box(house, oak, 0, 1, 1.59, 0.96, 1.89, 0.16);
     box(house, 0xd5ba87, 1.21, 3, -0.54, 0.7, 1.9, 0.75);
@@ -176,6 +178,7 @@ export function ferryBoard(tools) {
     seed = 425;
     const batch = group(scene),
       g = group(batch);
+    riverTrim(g, tools, 56.52, 38.1, -0.79, blue);
     for (let n = -54; n <= 54; n++)
       grain(
         box(g, n % 2 ? 0x582f22 : 0x653821, 0, -3.32, n * 7, 270, 0.56, 6.96),

@@ -166,6 +166,7 @@ export function intercept(s, p) {
   const pos = collectorPosition(m, s.time);
   if (Math.hypot(pos.x - p.x, pos.z - p.z) > 6)
     return "Get within the gold ring to knock it loose";
+  s.watch.recovered = m.loot.id;
   release(s);
   m.caught = s.time;
   s.fx.push({ ...pos, r: 3, color: 0xffda68 });

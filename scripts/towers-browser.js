@@ -18,6 +18,65 @@ try {
     console.error(err);
   });
   await page.goto(process.env.URL || "http://localhost:3000/");
+  // A normal wave may never produce a kill within range of the Crypt.
+  // Trigger the real raise-on-kill path, then render it on a fresh view
+  // for each mode so cached soldier models can't mask a construction error.
+  for (const mode of ["solo", "peer", "harvest"]) {
+    const troops = await page.evaluate(async (mode) => {
+      const { fresh, join, act, tick } = await import("/game.js");
+      const { heroes } = await import("/campaign.js");
+      const { createView } = await import("/view.js");
+      const { snapshot, unpack } = await import("/net.js");
+      const trial =
+        mode === "harvest" && (await import("/coast-hud.js")).trials.harvest;
+      const s = trial ? trial.start(4, 1) : fresh();
+      if (!trial) join(s, 1, "Ember", { hero: 4 });
+      s.gold = 1000;
+      const send = (action) => {
+        const error = act(s, s.players[0], action);
+        if (error) throw new Error(error);
+      };
+      for (const [i, type] of heroes[4].kit.entries())
+        send({ op: "place", type, x: 3 * i, z: 0 });
+      send({ op: "ready" });
+      const step = () => tick(s, {}, 0.05);
+      while (!s.enemies.length && s.time < 5) step();
+      const crypt = s.builds.find((b) => b.type === 25);
+      const root = document.body.appendChild(document.createElement("div"));
+      const view = createView(root, s.map, undefined, trial?.scene);
+      const draw = () => {
+        const state = mode === "peer" ? unpack(snapshot(s)) : s;
+        view.draw(state, 1, -1, { x: 0, z: 0 }, null, mode === "peer");
+        return state.builds.map(
+          (b) => b.troops?.filter((u) => u?.hp > 0).length ?? 0,
+        );
+      };
+      try {
+        const before = draw();
+        Object.assign(s.enemies[0], { x: crypt.x, z: crypt.z + 1, hp: 0 });
+        step();
+        const raised = draw();
+        step();
+        return [before, raised, draw()];
+      } finally {
+        view.dispose();
+        root.remove();
+      }
+    }, mode);
+    assert.deepEqual(
+      troops,
+      [
+        [2, 1, 2, 3, 0],
+        [2, 1, 2, 3, 1],
+        [2, 1, 2, 3, 1],
+      ],
+      mode,
+    );
+    console.log(
+      mode,
+      "rendered all five Summoner squads through the first ghost",
+    );
+  }
   await page.click("#solo");
   for (const [i, h] of heroes.entries()) {
     await page.click('[data-h="' + i + '"]');

@@ -1,0 +1,224 @@
+import { battlefields as maps } from "./campaign.js";
+import { changing } from "./shift.js";
+import { mark, street } from "./market.js";
+import { turns } from "./coast.js";
+import { floorHeight, roadHeight } from "./elevation.js";
+import { enemies } from "./tactics.js";
+import { towers } from "./game.js";
+import { opportunity } from "./trial-actions.js";
+
+export function previewPaths(s, id) {
+  if (!changing(s)) return [];
+  if (id === "market") return [street(mark(s))];
+  // startBoard registers the layouts in transition order.
+  const current = maps[s.map],
+    next = maps[s.map + 1];
+  const open = (m) =>
+    m.open ?? (m.trial ? turns(s, m) : m.paths.map((_, i) => i));
+  const old = new Set(
+    open(current).map((i) => JSON.stringify(current.paths[i])),
+  );
+  const routes = new Set(open(next));
+  if (next.trial)
+    for (const e of current.plan(s.wave, s).queue) routes.add(e.route);
+  const paths = [...routes].map((i) => next.paths[i]).filter(Boolean);
+  const added = paths.filter((p) => !old.has(JSON.stringify(p)));
+  // The cloth burns away on unchanged roads. The harvest fans across
+  // a field, so trace its boundaries and center instead of all 12 rows.
+  const show = added.length ? added : paths;
+  if (id === "harvest" && show.length >= 10)
+    return [show[0], show[5], show.at(-1)];
+  if (id === "fair" && next.stage === 1) return show.map((p) => p.slice(0, 2));
+  return show;
+}
+function siteName(map, id, key) {
+  if (id === "hearths" || id === "dye") {
+    const sides = id === "hearths" ? ["West", "East"] : ["North", "South"];
+    return sides[Number(key === "spire")] + " crystal";
+  }
+  if (map.sites.length === 1 && !map.trial) return "Crystal";
+  const n = map.sites.find((v) => v.key === key)?.number;
+  return (id === "shore" ? "Village" : "Crystal") + (n ? " " + n : "");
+}
+const name = (map, type) =>
+  type === 3 ? map.boss : (enemies[type]?.[0] ?? "Enemy");
+export function defeatReason(s, id) {
+  const hit = s.watch.fallen;
+  if (!hit)
+    return id === "shore"
+      ? "Flood · Fewer than two villages survived wave " + s.wave
+      : "Defeat · Wave " + s.wave;
+  const map = maps[s.map];
+  return `${siteName(map, id, hit.key)} fell to ${name(map, hit.type)} on wave ${hit.wave}${id === "shore" ? " · Two villages must survive" : ""}`;
+}
+export function objectiveRule(map, id) {
+  if (id === "shore") return "Keep at least two villages standing";
+  return map.sites.length > 1 ? "Lose any crystal and the run ends" : "";
+}
+function track(path, project) {
+  const points = path.map(([x, z]) => project({ x, z }));
+  const line = points.map((p) => p.join(",")).join(" ");
+  let arrows = "";
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1],
+      [u, v] = points[i];
+    if (Math.hypot(x - u, y - v) < 60) continue;
+    arrows += `<path transform="translate(${(x + u) / 2} ${(y + v) / 2}) rotate(${(Math.atan2(v - y, u - x) * 180) / Math.PI})" d="M-4 -5L2 0L-4 5"/>`;
+  }
+  return `<g><polyline points="${line}" stroke="#442223" stroke-width="6"/><polyline points="${line}" stroke="#ffcd5b" stroke-width="3" stroke-dasharray="7 8"/><circle cx="${points[0][0]}" cy="${points[0][1]}" r="5" fill="#ffcb54" stroke="#492220" stroke-width="2"/>${arrows}</g>`;
+}
+export function trialDisplay(id, html, sound) {
+  let buildKey,
+    paths,
+    frameKey,
+    rune,
+    lastHorn = -Infinity,
+    lastLost = -Infinity;
+  const alerts = new Map();
+  let lost, stopped, highlight;
+  return function draw(s, map, f, inspecting) {
+    const w = innerWidth,
+      h = innerHeight,
+      now = performance.now(),
+      build = s.phase === "Build";
+    const project = (o, y = floorHeight(map, o.x, o.z)) => [
+      Math.round(w * 0.5 * (1 + (o.x - f.x) / f.halfWidth)),
+      Math.round(h * 0.5 * (1 + (o.z - 0.75 * y - f.z) / f.halfDepth)),
+    ];
+    const key = build
+      ? [
+          s.map,
+          s.wave,
+          s.dikes,
+          s.pruned,
+          s.sealed,
+          s.lullaby,
+          s.points,
+          s.broken,
+          id === "market" && JSON.stringify(mark(s)),
+          ...map.sites.map((v) => s[v.key]),
+        ].join(":")
+      : null;
+    if (key !== buildKey) {
+      buildKey = key;
+      frameKey = null;
+      paths = build ? previewPaths(s, id) : [];
+      rune = build ? map.plan(s.wave, s).rune : null;
+    }
+    const plan = build ? null : s.round?.plan;
+    const target = build ? rune : plan?.rune;
+    const casting = s.enemies.find((e) => e.channel > 0);
+    const showRune =
+      target &&
+      (build ||
+        s.enemies.some((e) => e.rune) ||
+        plan.queue.some((e, i) => i >= plan.total - s.left && e.rune));
+    let icons = "";
+    if (showRune) {
+      const [x, y] = project(target);
+      icons += `<g transform="translate(${x} ${y})"><path d="M0 -15L15 0L0 15L-15 0Z" fill="#601638" stroke="#ffdfa7" stroke-width="2"/><path d="${enemies[8][3]}" transform="translate(-12 -12)" stroke="#ffe7bb" stroke-width="2"/></g>`;
+    }
+    for (const e of s.enemies) {
+      if (!e.attackingSite && !e.rune) continue;
+      const [x, y] = project(e, roadHeight(map, e) + (e.type === 7 ? 2 : 1));
+      icons += `<g transform="translate(${x} ${y})"><circle r="12" fill="${e.rune ? "#601638" : "#a81326"}" stroke="#ffe5b9" stroke-width="2"/><path d="${enemies[e.type]?.[3] ?? ""}" transform="translate(-9 -9) scale(.75)" stroke="white" stroke-width="2"/></g>`;
+    }
+    const notices = [];
+    const area = (pt, r, tint) => {
+      const [x, y] = project(pt);
+      icons += `<ellipse cx="${x}" cy="${y}" rx="${(r * w) / 2 / f.halfWidth}" ry="${(r * h) / 2 / f.halfDepth}" stroke="${tint}" fill="${tint}" fill-opacity=".15" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+    };
+    if (!build && s.watch.wake?.until > s.time)
+      area(s.watch.wake, 12, "#8eeeff");
+    if (s.dyePool?.wave === s.wave && (build || s.dyePool.until > s.time))
+      area(s.dyePool, 14, "#fa93ff");
+    if (!build && s.watch.frostUntil > s.time)
+      for (const b of s.builds)
+        if (s.watch.frost.has(b.id)) area(b, 2.5, "#99ecff");
+    if (!build && s.watch.rapidUntil > s.time) {
+      const prize = s.builds.find((b) => b.id === s.watch.prize);
+      if (prize) area(prize, 2.8, "#ffd179");
+    }
+    const reward = s.watch.reward;
+    if (!build && reward && highlight?.reward !== reward) {
+      if (!highlight || now - highlight.start > 950) sound("boon", reward);
+      highlight = { reward, start: now };
+    }
+    if (!build && reward && now - highlight.start < 1650) {
+      const [x, y] = project(reward);
+      const tint = "#" + reward.color.toString(16).padStart(6, "0");
+      notices.push(
+        `<span class="dangerTag stopped" style="left:${Math.max(w * 0.22, Math.min(w * 0.78, x))}px;top:${Math.max(h * 0.26, Math.min(h * 0.75, y - 40))}px;border-color:${tint}">${reward.text}</span>`,
+      );
+    }
+    let active = false;
+    if (!build) {
+      for (const site of map.sites) {
+        const hit = s.watch.hits[site.key];
+        if (!hit) continue;
+        if (alerts.get(site.key)?.hit !== hit) {
+          alerts.set(site.key, { hit, until: now + 2300 });
+          if (now - lastHorn > 1350) {
+            sound("breach");
+            lastHorn = now;
+          }
+        }
+        if (alerts.get(site.key).until <= now) continue;
+        active = true;
+        const [x, y] = project(site.point);
+        const clamp = (a, l, u) => Math.max(l, Math.min(u, a));
+        const cx = clamp(x, Math.min(w * 0.34, 165), w - 98),
+          cy = clamp(y - 47, Math.min(h * 0.32, 145), h - 95);
+        const angle = Math.atan2(y - cy, x - cx);
+        notices.push(
+          `<span class="dangerTag" style="left:${cx}px;top:${cy}px"><i style="transform:rotate(${angle}rad)"></i>${siteName(map, id, site.key)} · ${name(map, hit.type)}${hit.hp ? "" : " · Lost"}</span>`,
+        );
+        icons += `<ellipse cx="${x}" cy="${y}" rx="25" ry="20" stroke="#ff5545" stroke-width="3"/>`;
+      }
+      if (s.watch.interrupted && stopped?.event !== s.watch.interrupted) {
+        stopped = { event: s.watch.interrupted, until: now + 1550 };
+        sound("shatter", stopped.event);
+      }
+      if (stopped?.until > now && stopped.event === s.watch.interrupted) {
+        const [x, y] = project(stopped.event);
+        notices.push(
+          `<span class="dangerTag stopped" style="left:${x}px;top:${y - 33}px">Cast broken${stopped.event.count ? " · " + stopped.event.count + " stunned" : ""}</span>`,
+        );
+      }
+      if (s.watch.lost && lost?.event !== s.watch.lost) {
+        lost = { event: s.watch.lost, until: now + 2600 };
+        if (now - lastLost > 1100) {
+          sound("lost");
+          lastLost = now;
+        }
+      }
+    }
+    document.getElementById("game").classList.toggle("breached", active);
+    // Geometry can remain still for the entire build phase.
+    const camera = paths.length
+      ? [w, h, f.x, f.z, f.halfWidth, f.halfDepth].join(",")
+      : "";
+    if (camera !== frameKey) {
+      frameKey = camera;
+      html("routes", paths.map((path) => track(path, project)).join(""));
+    }
+    html("threats", icons);
+    html("alarms", notices.join(""));
+    const caption = casting
+      ? "Interrupt now · " + casting.channel.toFixed(1) + "s"
+      : showRune && (build || s.scrambleUntil || s.enemies.some((e) => e.rune))
+        ? "Hit the Invoker at the diamond · 3s to stun the group"
+        : "";
+    html(
+      "signal",
+      [
+        caption || (build && !inspecting ? opportunity(id, s.wave) : ""),
+        !build && lost?.until > now && lost.event === s.watch.lost
+          ? towers[lost.event.type].short + " destroyed"
+          : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    );
+  };
+}

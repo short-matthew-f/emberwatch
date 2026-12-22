@@ -1,3 +1,4 @@
+import { payoff } from "./trial-actions.js";
 // Opt-in solo board. Registration happens only in the standalone playtest.
 // All stages share route indices so a troop already marching keeps its road.
 import { indexRoads } from "./campaign.js";
@@ -157,8 +158,17 @@ function updateStage(s) {
     if (boat) {
       boat.root = Math.max(boat.root || 0, 8);
       s.holdBoat = false;
+      s.watch.wake = { x: boat.x, z: boat.z, until: s.time + 11 };
+      payoff(s, boat, "Undertow · 11s", 0x59ecff, 1, 12);
     }
   }
+  const wake = s.watch.wake;
+  if (wake?.until > s.time)
+    for (const e of s.enemies)
+      if (e.route === 2 && distance(e, wake) < 12) {
+        e.slow = Math.max(e.slow, 2);
+        e.exposed = Math.max(e.exposed || 0, 10);
+      }
 }
 export function cutRope(s, p) {
   if (

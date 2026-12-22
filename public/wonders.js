@@ -1,3 +1,4 @@
+import { payoff } from "./trial-actions.js";
 import { battlefields as maps } from "./campaign.js";
 import { distance, moveTower, placementBlock } from "./game.js";
 import { changing, rescue } from "./shift.js";
@@ -42,11 +43,19 @@ function cutBoats(s) {
     r = p.ride;
   if (!r || r.cut || r.time < 0.85) return;
   r.cut = true;
+  let sunk = 0;
   for (const e of s.enemies) {
     if (!rowing(e) || distance(e, p) > 16) continue;
     if (e.type === 3) e.stun = Math.max(e.stun, 2);
-    else e.hp = 0;
+    else if (e.hp > 0) {
+      e.hp = 0;
+      sunk++;
+    }
     s.fx.push({ x: e.x, z: e.z, r: 3, color: 0x8afaff });
+  }
+  if (sunk >= 3) {
+    s.ropeAt -= 6;
+    payoff(s, p, "Grapnel · Rope ready 6s sooner", 0xffcb45, sunk);
   }
   s.fx.push({ x: p.x, z: p.z, r: 16, color: 0xffd668 });
 }
@@ -112,11 +121,60 @@ export function useWonder(s, aim, book) {
 }
 export function beforeShift(s, m, book) {
   if (m.trial === "bridge" && m.stage) cutBoats(s);
+  if (m.trial === "palace" && s.sealed && m.stage === 2 && !s.watch.collapse) {
+    const path = 5 - s.sealed;
+    const pack = s.enemies.filter(
+      (e) => e.route === path && e.hp > 0 && e.type !== 3,
+    );
+    if (pack.length >= 5) {
+      s.watch.collapse = true;
+      for (const e of pack) {
+        e.stun = Math.max(e.stun, 3);
+        e.hp = Math.max(1, e.hp - Math.round(e.max * 0.4));
+      }
+      payoff(
+        s,
+        pack[2],
+        "Sandfall · Stair column buried",
+        0xffb868,
+        pack.length,
+        9,
+      );
+    }
+  }
+  if (m.trial === "fair" && m.stage === 1 && s.lantern && !s.watch.finale) {
+    const routes = book.stages[1].paths;
+    const pack = s.enemies.filter(
+      (e) => e.hp > 0 && (routes[e.route].gate || "A") === s.lantern,
+    );
+    if (pack.length >= 4) {
+      s.watch.finale = true;
+      for (const e of pack) {
+        e.stun = Math.max(e.stun, 1.5);
+        e.hp = Math.max(1, e.hp - Math.round(e.max * 0.55));
+        s.fx.push({ x: e.x, z: e.z, color: 0xff60ca, r: 3 });
+      }
+      payoff(
+        s,
+        pack[1],
+        "Fireworks · Gate " + s.lantern,
+        0xff8ede,
+        pack.length,
+        8,
+      );
+    }
+  }
   if (!changing(s) || s.time + 1e-8 < 8) return;
   if (m.trial === "thaw") {
     for (const b of s.builds) {
       const a = iceAnchor(b, book, m.stage, s.poles);
-      if (a) moveTower(b, onIce(a, book, (m.stage + 1) * 8, s.poles));
+      if (a) {
+        moveTower(b, onIce(a, book, (m.stage + 1) * 8, s.poles));
+        if (s.poles?.[m.stage + 1] === quadrant(a.d, a.s)) {
+          (s.watch.frost ??= new Set()).add(b.id);
+          s.watch.frostUntil = s.time + 35;
+        }
+      }
     }
   }
 }

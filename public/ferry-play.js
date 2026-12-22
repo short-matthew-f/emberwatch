@@ -1,3 +1,5 @@
+import { trialDisplay, defeatReason, objectiveRule } from "./trial-display.js";
+import { opportunity } from "./trial-actions.js";
 import { boardAudio } from "./board-audio.js";
 import {
   startFerry,
@@ -13,6 +15,7 @@ import {
   act,
   tick,
   towers,
+  towerRole,
   upgrade,
   repair,
   distance,
@@ -39,6 +42,7 @@ import {
 import { kilnBoard } from "./kiln-board.js";
 import {
   startKiln,
+  onGlass,
   stageNames as kilnNames,
   stoke,
   stoker,
@@ -109,10 +113,18 @@ const kiln = id === "kiln",
 const board = boards[id],
   stageNames = board.names;
 const coastal = !!board.book;
-if (coastal) {
-  $("game").classList.add("coastal");
+if (coastal) $("game").classList.add("coastal");
+const help =
+  board.help ??
+  {
+    ferry:
+      "On waves 4 and 5, stand by the west mooring and press E or tap Cut rope to stall a boat for eight seconds. Use it once per wave.",
+    kiln: "Stand at the east bellows and press E or tap Stoke. The east kiln stays lit and defenses in its glow fire 30% faster.",
+    pond: "On waves 1–3, press E at the winch to arm the sails. They clear nearby flyers for 12 seconds from first contact. Once the church opens, use E at its doors to delay the next arrivals by eight seconds.",
+  }[id];
+if (help) {
   $("coastHelp").hidden = false;
-  $("coastHelp").textContent = board.help;
+  $("coastHelp").textContent = help;
 }
 for (const [key, trial] of Object.entries(trials))
   document.querySelector("[name=map]").add(new Option(trial.book.name, key));
@@ -141,7 +153,8 @@ function unlock() {
 }
 for (const event of ["pointerdown", "keydown"])
   window.addEventListener(event, unlock, { once: true });
-const view = createView($("game"), s.map, sound, board.scene);
+const view = createView($("game"), s.map, sound, board.scene, id);
+const display = trialDisplay(id, html, sound);
 const canvas = view.canvas;
 const menu = document.querySelector("dialog");
 const keys = new Set();
@@ -197,6 +210,7 @@ function pace(next) {
 }
 function ready() {
   if (s.phase !== "Build") return;
+  $("toast").hidden = true;
   clear();
   action("ready");
   if (changing(s) && zoom > 1) focus(1);
@@ -207,15 +221,49 @@ function focus(next) {
   view.zoom(zoom);
   $("zoom").textContent = zoom === 1 ? "+" : "−";
 }
+let cleared = 0,
+  clean = 0,
+  streak = 0,
+  best = 0;
+function recap() {
+  const { wave, lost } = s.lastWave;
+  const damage = s.watch.damage;
+  cleared++;
+  if (damage) streak = 0;
+  else {
+    clean++;
+    streak++;
+    best = Math.max(best, streak);
+  }
+  const result = damage
+    ? `${damage} HP lost`
+    : streak > 1
+      ? `${streak} waves without a breach`
+      : "No breaches";
+  return `Wave ${wave} clear · ${result}${lost ? " · " + lost + (lost === 1 ? " defense lost" : " defenses lost") : ""}`;
+}
 function pause() {
   keys.clear();
   fire = false;
   walkTo = drag = null;
   const done = ["Defeat", "Victory"].includes(s.phase);
   $("resume").hidden = done;
-  $("result").textContent = done
-    ? s.phase + " · Wave " + s.wave + " · " + s.kills + " defeated"
-    : "Paused · Solo map test";
+  $("record").textContent = cleared
+    ? `${clean} / ${cleared} cleared without a breach · Best streak ${best}`
+    : "";
+  $("record").hidden = !cleared;
+  $("rules").textContent = [
+    objectiveRule(maps[s.map], id),
+    opportunity(id, s.wave),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  $("result").textContent =
+    s.phase === "Defeat"
+      ? defeatReason(s, id)
+      : done
+        ? s.phase + " · Wave " + s.wave + " · " + s.kills + " defeated"
+        : "Paused · Solo map test";
   menu.showModal();
   audio?.visibility(true);
   ctx?.suspend();
@@ -262,7 +310,7 @@ form.elements.wave.value = String(s.wave);
 $("rack").innerHTML = hero.kit
   .map(
     (k, i) =>
-      `<button data-type="${k}" title="${towers[k].desc}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<span>● ${towers[k].price}</span></button>`,
+      `<button data-type="${k}" title="${towerRole(k)} · ${towers[k].desc}${directional(k) ? " · Drag to aim" : ""}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<small>${towerRole(k)}</small><span>● ${towers[k].price}</span></button>`,
   )
   .join("");
 $("rack").onclick = (e) => {
@@ -273,7 +321,7 @@ $("inspect").onclick = (e) => {
   const b = e.target.closest("button");
   const op = b?.dataset.op;
   if (op === "cancel") return clear();
-  if (!b || !selected) return;
+  if (!b || !selected || e.detail > 1) return;
   if (op === "move") return build(selected.type, selected);
   if (
     action(op, { id: selected.id, branch: +b.dataset.branch || undefined }) &&
@@ -353,7 +401,10 @@ $("places").onclick = (e) => {
   if (id === "pans") {
     const error = switchDike(s, +b.textContent - 1);
     if (error) show(error);
-    else sound("board-snap");
+    else {
+      sound("board-snap");
+      labels(maps[s.map]);
+    }
   } else if (id === "palace")
     interact(false, { x: b.textContent === "Seal W" ? -1 : 1, z: 0 });
   else if (id === "fair") {
@@ -571,8 +622,11 @@ function step() {
   if (phase !== s.phase) {
     pace(1);
     clear();
-    if (s.phase === "Build") sound("reward");
-    else pause();
+    const summary = s.phase !== "Defeat" && recap();
+    if (s.phase === "Build") {
+      sound("reward");
+      show(summary);
+    } else pause();
   }
   if (selected && !s.builds.includes(selected)) clear();
   if (
@@ -588,8 +642,8 @@ function html(id, content) {
   if (cache[id] !== content) {
     $(id).innerHTML = content;
     cache[id] = content;
+    $(id).toggleAttribute("hidden", !content);
   }
-  $(id).hidden = !content;
 }
 function labels(map) {
   const f = view.frame();
@@ -851,9 +905,9 @@ function marketNotice(map, build, free) {
     "",
     "Four streets · Gold roofs give +4 reach",
     "Watch for runners from opposite streets",
-    "Next wave · He targets your most expensive tower",
+    "Wave 4 · He targets your most expensive tower",
     "",
-    "Next wave · Steer the second charge",
+    "Wave 6 · Steer the second charge",
     "",
     "Armored columns and demolition crews",
     "Closing bell · Guard both breaches",
@@ -907,48 +961,53 @@ function hud() {
             ? "Mooring under strain · South pier opens"
             : "Ferry grounding · South pier opens";
   const opening = pond && s.wave === 4 ? "to lakebed" : "to change";
-  html(
-    "warning",
-    coastal
-      ? coastNotice(s, map)
-      : paired
-        ? countryNotice(map, build, free)
-        : market
-          ? marketNotice(map, build, free)
-          : free
-            ? `${stageNames[map.stage]} · Free moves for ${seconds(s.scrambleUntil - s.time)}s<small>${tip}${s.repaired ? " · Crystal +" + s.repaired : ""}</small>`
-            : changing(s)
-              ? what +
-                `<small>${build ? "8s after wave start" : seconds(changeAt - s.time) + "s " + opening} · 12s of free moves</small>`
-              : build && [1, 2, 3, 5].includes(s.wave)
-                ? pond
+  let notice = coastal
+    ? coastNotice(s, map)
+    : paired
+      ? countryNotice(map, build, free)
+      : market
+        ? marketNotice(map, build, free)
+        : free
+          ? `${stageNames[map.stage]} · Free moves for ${seconds(s.scrambleUntil - s.time)}s<small>${tip}${s.repaired ? " · Crystal +" + s.repaired : ""}</small>`
+          : changing(s)
+            ? what +
+              `<small>${build ? "8s after wave start" : seconds(changeAt - s.time) + "s " + opening} · 12s of free moves</small>`
+            : build && [1, 2, 3, 5].includes(s.wave)
+              ? pond
+                ? [
+                    "",
+                    "Pink flight paths · Turn the sails near the mill",
+                    "The dam is leaking · Watch the old bridge",
+                    "Wave 4 · The dam will break",
+                    "",
+                    "Wave 6 · The church doors open",
+                  ][s.wave]
+                : kiln
                   ? [
                       "",
-                      "Pink flight paths · Turn the sails near the mill",
-                      "The dam is leaking · Watch the old bridge",
-                      "Next wave · The dam will break",
+                      "Build in the glow for faster attacks",
+                      "The Great Kiln is cracking",
+                      "Wave 4 · Escape the slag",
                       "",
-                      "Next wave · The church doors open",
+                      "Wave 6 · B crosses the glass",
                     ][s.wave]
-                  : kiln
-                    ? [
-                        "",
-                        "Build in the glow for faster attacks",
-                        "The Great Kiln is cracking",
-                        "Next wave · Escape the slag",
-                        "",
-                        "Next wave · B crosses the glass",
-                      ][s.wave]
-                    : [
-                        "",
-                        "Two roads meet at the fish arch",
-                        "The river is rising near Eel Marsh",
-                        "Next wave · The marsh road floods",
-                        "",
-                        "Next wave · The ferry runs aground",
-                      ][s.wave]
-                : "",
-  );
+                  : [
+                      "",
+                      "Two roads meet at the fish arch",
+                      "The river is rising near Eel Marsh",
+                      "Wave 4 · The marsh road floods",
+                      "",
+                      "Wave 6 · The ferry runs aground",
+                    ][s.wave]
+              : "";
+  if (build) {
+    const rule = objectiveRule(map, id);
+    if (s.wave === 8)
+      notice =
+        `Boss · ${map.boss}` + (notice ? `<small>${notice}</small>` : "");
+    if (rule) notice += `<small>${rule}</small>`;
+  }
+  html("warning", notice);
   $("warning").classList.toggle("scramble", free);
   html(
     "portrait",
@@ -996,29 +1055,46 @@ function hud() {
   let info = "";
   const blocked = choice >= 0 && placementBlock(s, point, moving?.id);
   if (b) {
-    const buttons =
+    const cost = upgrade(b);
+    const paths =
       b.level === 2
         ? towerPaths(b.type)
             .map(
               ({ name, text }, i) =>
-                `<button data-op="upgrade" data-branch="${i + 1}" title="${text}">${name} ${upgrade(b)}</button>`,
+                `<button data-op="upgrade" data-branch="${i + 1}">${name} ${cost}<small>${text}</small></button>`,
             )
             .join("")
-        : b.level < 5
-          ? `<button data-op="upgrade">Upgrade ${upgrade(b)}</button>`
+        : "";
+    const rate = kiln ? map.fireRate(s, b) : 1;
+    const extra =
+      rate > 1
+        ? ` · +${Math.round(100 * (rate - 1))}% rate`
+        : market
+          ? ` · ${b.spent} gold`
           : "";
-    info = `<div>${towers[b.type].short} · L${b.level}<small>${Math.ceil(b.hp)} / ${b.max} HP${market ? " · " + b.spent + " gold" : ""}</small></div>${canMove ? '<button data-op="move">Move free</button>' : ""}${buttons}${repair(b) > 0 ? '<button data-op="repair">Repair ' + repair(b) + "</button>" : ""}${build || (market && canBait(s)) ? '<button data-op="sell">Sell</button>' : ""}`;
+    // A branch choice opens above the row, leaving Move, Repair and Sell
+    // fixed and no live purchase underneath the previous Upgrade button.
+    info = `${paths ? `<div class="paths">${paths}</div>` : ""}
+      <div class="towerStats">${towers[b.type].short} · L${b.level}<small>${Math.ceil(b.hp)} / ${b.max} HP${extra}</small></div>
+      <button data-op="move" ${canMove ? "" : "disabled"}>Move free</button>
+      <button data-op="upgrade" ${paths || b.level >= 5 ? "disabled" : ""}>${paths ? "Pick a path" : b.level >= 5 ? "Max level" : "Upgrade " + cost}</button>
+      <button data-op="repair" ${repair(b) ? "" : "disabled"}>${repair(b) ? "Repair " + repair(b) : "Full HP"}</button>
+      <button data-op="sell" ${build || (market && canBait(s)) ? "" : "disabled"}>Sell</button>`;
   } else if (choice >= 0) {
     info =
       (moving ? "Move " : "") +
       towers[choice].short +
       " · " +
-      (blocked ||
-        (directional(choice) ? "Open · drag to aim" : "Open · place here"));
+      towerRole(choice) +
+      " · " +
+      (directional(choice) ? "Drag to aim · " : "") +
+      (blocked || "Open · release to place");
     const bonus = heightBonus(map, { type: choice, ...point });
+    if (kiln && s.stoked && map.stage === 2 && onGlass(point) && !blocked)
+      info += " · Scorch";
     if (!blocked && bonus) info += " · +" + bonus + " reach";
   }
-  if (kiln && info && !blocked) {
+  if (kiln && !b && info && !blocked) {
     const rate = map.fireRate(s, b ?? point);
     if (rate > 1) info += " · +" + Math.round(100 * (rate - 1)) + "% fire rate";
   }
@@ -1029,6 +1105,7 @@ function hud() {
       : "",
   );
   labels(map);
+  display(s, map, view.frame(), !!info);
 }
 let last = performance.now(),
   acc = 0;

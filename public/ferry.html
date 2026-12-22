@@ -10,7 +10,11 @@
   <body>
     <main id="game">
       <div id="nightfall" hidden></div>
+      <svg id="routes" class="overlay" aria-hidden="true" hidden></svg>
+      <svg id="threats" class="overlay" aria-hidden="true" hidden></svg>
       <div id="hud">
+        <div id="alarms" role="alert" hidden></div>
+        <div id="signal" hidden></div>
         <header>
           <div id="economy" class="bar"></div>
           <section class="bar" id="map">
@@ -24,7 +28,8 @@
           </div>
         </header>
         <section id="warning" hidden aria-live="polite"></section>
-        <div id="places"></div><button id="operate" hidden></button>
+        <div id="places"></div>
+        <button id="operate" hidden></button>
         <nav class="bar" id="rack"></nav>
         <div id="toast" hidden role="status"></div>
         <section id="inspect" class="bar" hidden></section>
@@ -42,16 +47,25 @@
     <dialog>
       <h2>Ferry Landing</h2>
       <p id="result"></p>
+      <p id="record" hidden></p>
       <button id="resume">Resume</button>
       <p>
-        Defend the objectives for eight waves. Move with WASD or tap open ground.
-        Hold the mouse to aim, tap Shift for auto-attack and press Space to
-        dash. Scroll to zoom. Drag with the middle button to pan.
+        Defend the objectives for eight waves. Move with WASD. On touchscreens,
+        tap open ground to walk. Hold the mouse to aim, tap Shift for
+        auto-attack and press Space to dash. Scroll to zoom. Drag with the
+        middle button to pan.
       </p>
       <p>
         Pick a defense and click to build. Drag to aim it. Select a tower to
         upgrade or move it. Right-click to cancel. The horn gives you 12 seconds
         of free moves. Rescued towers stay in hand.
+      </p>
+      <p id="rules"></p>
+      <p>
+        Gold dashes show incoming routes before the terrain changes. Red badges
+        mark attackers at a crystal. If an Invoker heads for a diamond, cover it
+        with a tower or hit the caster during its three-second windup. A broken
+        cast stuns nearby enemies.
       </p>
       <p id="coastHelp" hidden></p>
       <p id="hearthHelp" hidden>

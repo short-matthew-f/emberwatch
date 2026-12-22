@@ -1,3 +1,4 @@
+import { payoff } from "./trial-actions.js";
 import { formations } from "./formations.js";
 import { battlefields as maps } from "./campaign.js";
 import { constrain, inland } from "./terrain.js";
@@ -61,6 +62,8 @@ export function startBoard(stages, hero, wave, x, z) {
   const s = fresh(maps.indexOf(stages[stage]));
   s.wave = wave;
   s.hand = [];
+  // Local trial feedback. Never sent in room snapshots or match reports.
+  s.watch = { hits: {} };
   s.gold = 170 + (wave - 1) * 100;
   join(s, 1, "Ember", { hero, level: 1 });
   Object.assign(s.players[0], { x, z });
@@ -121,6 +124,12 @@ export function returnTower(s, p, b, point, heading) {
   s.builds.push(b);
   // Same targeting and direction rules as an ordinary move.
   moveTower(b, { ...point, heading });
+  if (s.phase === "Battle" && s.watch.recovered === b.id) {
+    delete s.watch.recovered;
+    s.watch.prize = b.id;
+    s.watch.rapidUntil = s.time + 16;
+    payoff(s, b, "Reclaimed · Haste and armor 16s", 0xffcd51);
+  }
 }
 
 export function rescue(s, b) {

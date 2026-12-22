@@ -6,6 +6,10 @@ A real-time, one-to-four-player tower defense game. Six heroes, eight maps, eigh
 
 Start the local game with `npm start` and choose **Solo → Free Play**. The links above the normal map selector open [Ferry Landing](art/ferry/README.md), [Kiln Yard](art/kiln/README.md), [Mill Pond](art/pond/README.md), [Market Cross](art/market/README.md), [Twin Hearths](art/hearths/README.md) and [The Dyeworks](art/dye/README.md). [Maps 7–12](art/road-to-light/README.md) add Harvest Road, The Glasshouse, Salt Pans, The Shipyard, Beacon Shore and The Dead Lighthouse. [Maps 13–18](art/final-six/README.md) finish the set with The Roundhouse, Old Man Hill, The Thaw, The Long Bridge, The Buried Palace and The Lantern Fair. All eighteen are standalone eight-wave trials with a level-one version of your chosen hero. They leave your saves and campaign progress untouched. **Pause** lets you jump to the map changes. The [map atlas](art/atlas/README.md) shows the layouts and transitions for boards 4–18 and links directly to each trial.
 
+Gold dashes preview the routes affected by a change. On Mill Pond and Old Man Hill, look for a diamond and interrupt the Invoker to stun its escort. [Forward defense tests](playtests/forward.md) compare keeping towers at home with moving one or two to the new road.
+
+Each of the other sixteen boards rewards a different move. Look for the tip above the abilities before a wave, or open Pause. The [tactical guide and balance checks](playtests/opportunities.md) cover all sixteen moves, comparisons with defensive play, and the limits of the scripted runs.
+
 ## Playing with friends
 
 In the hero picker, choose **Save · Main → Switch to Friends** to start six level-one heroes. Each save has its own campaign progress, equipment and solo checkpoint on this browser. Switch back from **Save · Friends** to continue your original heroes. Switching keeps both saves. Settings imports and exports apply to the active save.

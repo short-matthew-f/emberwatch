@@ -121,8 +121,19 @@ export function molten(s, b) {
     Math.abs(b.z - great.z) <= halfWidth(b.x) + 0.4
   );
 }
+export function onGlass(b) {
+  return (
+    b.x >= great.x && b.x <= end && Math.abs(b.z - great.z) <= halfWidth(b.x)
+  );
+}
 function updateStage(s) {
   advanceBoard(s, stages);
+  if (s.stoked && maps[s.map].stage === 2) {
+    const glass = (s.watch.glass ??= new Set());
+    // A move off the cooled stream removes the bonus immediately.
+    glass.clear();
+    for (const b of s.builds) if (onGlass(b)) glass.add(b.id);
+  }
   if (
     s.wave === 4 &&
     maps[s.map].stage === 1 &&

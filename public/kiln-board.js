@@ -1,3 +1,4 @@
+import { riverTrim, dormer } from "./tabletop.js";
 import {
   stages,
   ovens,
@@ -74,6 +75,7 @@ export function kilnBoard({
         side * 0.54;
       box(hut, oak, 0, 1.95, side * 1.94, 4.69, 0.26, 0.23);
     }
+    dormer(hut, box, 2.63, iron);
     box(hut, 0xe48946, 0, 3.13, 0, 4.84, 0.23, 0.3);
     if (i % 3) {
       box(hut, brick, 1.36, 2.27, -0.8, 0.87, 4.5, 0.87);
@@ -155,6 +157,7 @@ export function kilnBoard({
   function sculpt(map) {
     const batch = group(scene),
       g = group(batch);
+    riverTrim(g, { group, box, cyl, ball }, 56, 37.55, -0.16, 0x952c1e);
     for (let n = -54; n <= 54; n++)
       grain(
         box(g, n % 2 ? 0x582f22 : 0x653821, 0, -3.32, n * 7, 270, 0.56, 6.96),

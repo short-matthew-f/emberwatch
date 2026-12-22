@@ -14,7 +14,7 @@ export function uploadInstances(mesh) {
 // Keep the articulated models for animation. Only their batched meshes enter
 // the render scene. Actor parts use solid flat-lit or unlit colors, plus a
 // separate translucent material for ground shadows.
-export function batchActors(scene, materials) {
+export function batchActors(scene, materials, cast = false) {
   const root = new T.Group();
   const frustum = new T.Frustum();
   const projection = new T.Matrix4();
@@ -71,6 +71,7 @@ export function batchActors(scene, materials) {
         mesh.matrixAutoUpdate = false;
         mesh.frustumCulled = false; // Already tested each part above.
         mesh.receiveShadow = parts[0].receiveShadow;
+        mesh.castShadow = cast && material.isMeshLambertMaterial === true;
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
         mesh.setColorAt(0, material.color);
         mesh.instanceColor.setUsage(T.DynamicDrawUsage);

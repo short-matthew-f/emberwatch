@@ -17,12 +17,12 @@ export const ease = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 export const phase = (t, a, b) => ease((t - a) / (b - a));
 export const mix = (a, b, p) => a + (b - a) * p;
 
-export function workshop(scene, map) {
+export function workshop(scene, map, cast = false) {
   const materials = new Map(),
     geos = new Map(),
     actions = [],
     labels = [];
-  const actors = batchActors(scene, materials),
+  const actors = batchActors(scene, materials, cast),
     root = actors.root;
   let seed = map.id * 9137;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -257,6 +257,13 @@ export function workshop(scene, map) {
         cyl(root, oak, x, 0.08, z, 2.5, 0.42, 1, 8);
         cyl(root, gold, x, 0.34, z, 1.6, 0.29, 1, 8);
         box(root, oak, x, 0.52, z, 1, 0.06, 0.22).rotation.y = 0.7;
+        // A brass rosette with a cabochon in the province's enamel.
+        const stud = group(root, x, 0.55, z);
+        stud.userData.surface = "ignore";
+        cyl(stud, gold, 0, 0, 0, 3.25, 0.38, 0.82, 8);
+        cyl(stud, oak, 0, 0.22, 0, 2.23, 0.24, 1, 8);
+        ball(stud, accent, 0, 0.47, 0, 1.89, 1.2, 1.89);
+        ball(stud, "#ffecaf", -0.29, 0.96, 0.16, 0.39);
       }
   }
   function waves(g = root, y = 0.06, n = 235, x = 0, z = 0, w = 118, d = 78) {
@@ -363,6 +370,20 @@ export function workshop(scene, map) {
           "ground";
     } else {
       box(m, oak, 0, 5.05, 0, 5.94, 0.32, 0.38);
+      // Projecting dormer and lit panes only on non-buildable roofs.
+      const detail = group(m, -0.6, 4.55, 1.68);
+      detail.userData.surface = "ignore";
+      box(detail, cream, 0, 0, 0, 1.47, 1.39, 1.67);
+      box(detail, oak, 0, 0, 0.87, 1.16, 1.18, 0.13);
+      for (const d of [-1, 1]) {
+        box(detail, "#ffd982", d * 0.24, 0, 0.95, 0.36, 0.83, 0.1);
+        box(detail, teal, d * 0.49, 0.81, 0, 1.31, 0.26, 2.24).rotation.z =
+          -d * 0.56;
+        box(detail, gold, d * 0.49, 0.81, 1.11, 1.33, 0.28, 0.12).rotation.z =
+          -d * 0.56;
+      }
+      cyl(detail, gold, 0, 1.2, 0.68, 0.3, 0.46);
+      glow(detail, 0, -0.4, 1.02, 4.5, 3.7);
       box(m, stone, 1.49, 4.3, -0.93, 0.86, 2.23, 0.86);
       box(m, oak, 1.49, 5.52, -0.93, 0.99, 0.31, 0.99);
     }
@@ -463,6 +484,14 @@ export function workshop(scene, map) {
     cyl(g, gold, 0, 1, 0, 4.5, 0.44, 0.82);
     cyl(g, teal, 0, 1.34, 0, 3.83, 0.43);
     ring(g, "#a3ffff", 0, 1.6, 0, 1.81, 0.12);
+    shade(g, 0, 0.24, 0, 8.6);
+    for (let i = 0; i < 6; i++) {
+      const prong = group(g);
+      prong.rotation.y = (PI * i) / 3;
+      box(prong, gold, 0, 1.35, 2, 0.57, 1.89, 0.58).rotation.x = 0.29;
+      ball(prong, "#fff4a8", 0, 2.23, 2.25, 0.43);
+      box(prong, "#2deaff", 0, 1.09, 2.32, 0.28, 0.62, 0.17);
+    }
     const jewel = mesh(
       g,
       shape("gem", () => new T.OctahedronGeometry(0.5)),
@@ -474,9 +503,34 @@ export function workshop(scene, map) {
       5.57,
       3.1,
     );
-    mesh(g, jewel.geometry, 0x008ab9, 0, 3.48, 0.24, 3.08, 5.15, 3.03);
+    const face = mesh(
+      g,
+      jewel.geometry,
+      0x00bde5,
+      0,
+      3.48,
+      0.14,
+      3.23,
+      5.45,
+      3.23,
+    );
+    shine(g, 0, 2.68, 0, 8.2);
+    const glint = mesh(
+      g,
+      jewel.geometry,
+      "#ebffff",
+      -0.58,
+      4.25,
+      0.92,
+      0.4,
+      1.66,
+      0.5,
+    );
     animate((t) => {
-      jewel.rotation.y = t * 1.4;
+      face.rotation.y = t * 0.95;
+      glint.position.y = face.position.y = 3.76 + sin(t * 3) * 0.26;
+      glint.position.y += 0.56;
+      jewel.rotation.y = face.rotation.y + 0.24;
       jewel.position.y = 3.76 + sin(t * 3) * 0.26;
     });
     labels.push({ g, text: n, kind: "core" });

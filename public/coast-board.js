@@ -50,7 +50,7 @@ export function coastBoard(
   const index = coastIds.indexOf(id),
     book = books[index],
     scale = book.width / 120;
-  const k = workshop(scene, book);
+  const k = workshop(scene, book, true);
   k.play = true;
   [
     harvest,
@@ -90,7 +90,7 @@ export function coastBoard(
   const marker = k.group(live);
   k.ring(marker, "#97ffeb", 0, 0.12, 0, 2.18, 0.067);
   for (const dir of [-1, 1])
-    k.box(marker, "#fff3ae", dir * 0.58, 5.2, 0, 0.41, 1.85, 0.41).rotation.z =
+    k.box(marker, "#fff3ae", dir * 0.58, 6.3, 0, 0.41, 1.85, 0.41).rotation.z =
       -dir * 0.74;
   const bale = k.group(live),
     roll = k.group(bale);
@@ -171,6 +171,17 @@ export function coastBoard(
   let lastAmbient;
   return {
     objectives: true,
+    // Cache shadow depth between changes. Quantize the moving landscape
+    // independently of ambient lights, rides and the beam.
+    shadowKey() {
+      return [
+        Math.round(iceTime * 6),
+        camera.right,
+        camera.top,
+        Math.floor(camera.position.x),
+        Math.floor(camera.position.z),
+      ].join("/");
+    },
     cull() {},
     update(s, m, reduced) {
       const t = boardClock(s, m);

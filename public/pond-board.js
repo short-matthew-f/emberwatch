@@ -1,3 +1,4 @@
+import { riverTrim, dormer } from "./tabletop.js";
 import { decoration } from "./scenery.js";
 import {
   airways,
@@ -84,12 +85,15 @@ export function pondBoard(tools) {
       box(h, 0x885037, -1.18, 2.35, 0, 2.34, 0.4, 3.67).rotation.z = 0.43;
     } else {
       roof(h, 2.55, 4.38, 4, i % 3 ? red : teal);
+      dormer(h, box, 2.63, i % 3 ? teal : red);
+      box(h, brass, 1.1, 4.12, -0.65, 0.88, 0.2, 0.95);
       box(h, oak, 1.1, 2.89, -0.65, 0.66, 2.34, 0.72);
     }
   }
   function sculpt(map) {
     const batch = group(scene),
       g = group(batch);
+    riverTrim(g, tools, 62, 41.52, -0.16, teal);
     let seed = 4981;
     const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     for (let i = -54; i <= 54; i++)

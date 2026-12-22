@@ -79,7 +79,7 @@ export function coastAction(s, map) {
         ? "Lead [E]"
         : "";
     case "light":
-      return s.wave === 8 && !build ? "Light [E]" : "";
+      return s.wave >= 4 && !build ? "Light [E]" : "";
   }
 }
 const tips = {
@@ -252,7 +252,15 @@ export function coastNotice(s, map) {
       : "Light the Long Dark · Aim [E] or tap Light";
   if (build) {
     if (s.wave + 1 === map.changeWave && s.lullaby !== map.changeWave)
-      return "Next wave · " + changes[id][stage] + "<small>" + tip + "</small>";
+      return (
+        "Wave " +
+        map.changeWave +
+        " · " +
+        changes[id][stage] +
+        "<small>" +
+        tip +
+        "</small>"
+      );
     if (id === "pans" && !stage)
       return (
         dikes.filter((_, i) => s.dikes & (1 << i)).length +

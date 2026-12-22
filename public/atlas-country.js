@@ -413,10 +413,27 @@ export function harvest(k) {
       const x = i * 10.7,
         z = j * 8.8;
       const f = group(g, x, 0, z),
-        wheat = pick([gold, 0xe19725, 0xedc342, 0xa8aa43, 0xd39837]);
+        wheat = pick([0xd29b35, 0xcf7a21, 0xeaba40, 0x99a649, 0xb7a53e]);
       box(f, wheat, 0, 0.08, 0, 10.45, 0.15, 8.5);
-      for (let n = -3; n <= 3; n++)
-        box(f, 0xffda68, n * 1.46, 0.24, 0, 0.26, 0.19, 7.76);
+      // Short rows run across the contour, with broken ends and cut straw.
+      const rows = group(f);
+
+      const cross = sin(37 * i + 51 * j) > 0.31;
+      if (cross) rows.rotation.y = PI / 2;
+      for (let n = -3; n <= 3; n++) {
+        const h = sin(31 * i + 27 * j + n * 18);
+        const straw = wheat + (h > 0.35 ? 0x091310 : 0x050d09);
+        box(
+          rows,
+          straw,
+          n * (cross ? 1.12 : 1.42),
+          0.158,
+          h * 0.3,
+          0.41,
+          0.033,
+          (cross ? 8.51 : 6.84) + h * 0.56,
+        );
+      }
       if (
         Math.abs(j) > 1 &&
         i !== 0 &&
@@ -490,6 +507,28 @@ export function harvest(k) {
       for (const y of [1.2, 7.64])
         cyl(m, maple, 0, y, 0, 6.29 - y * 0.21, 0.62);
       box(m, teal, 0, 1.66, 2.93, 1.7, 3, 0.64);
+      const detail = group(m);
+      detail.userData.surface = "ignore";
+      // Painted shingles and an arched mill window on the existing tower.
+      for (let i = 0; i < 3; i++)
+        cyl(
+          detail,
+          [0xbc3518, 0xd7491b, 0xfb7821][i],
+          0,
+          8.25 + i * 0.94,
+          0,
+          6.34 - i * 1.85,
+          1.16,
+          0.53,
+          10,
+        );
+      cyl(detail, gold, 0, 7.92, 0, 5.99, 0.23);
+      for (const sign of [-1, 1]) {
+        const window = group(detail);
+        window.rotation.y = sign * 1.04;
+        box(window, oak, 0, 5.38, 2.26, 1.24, 1.76, 0.33);
+        box(window, "#ffde6c", 0, 5.38, 2.44, 0.74, 1.22, 0.14);
+      }
       k.flag(m, 0, 10.62, 0, red, 0.86);
       const sails = group(m, 0, 6, 3.3);
       k.ball(sails, gold, 0, 0, 0.19, 1.86);

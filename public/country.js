@@ -1,3 +1,4 @@
+import { payoff } from "./trial-actions.js";
 import { battlefields as maps, indexRoads } from "./campaign.js";
 import { startBoard, advanceBoard, planPacks } from "./shift.js";
 import { setCoast } from "./terrain.js";
@@ -51,6 +52,17 @@ export function rideRope(s, p) {
   if (p.dead || p.ride) return "Wait for the landing";
   const r = ropes.find((o) => distance(p, o) < 6.5);
   if (!r) return "Stand by a gold rope post";
+  if (
+    s.phase === "Battle" &&
+    s.forkUntil > s.time &&
+    s.watch.relay !== s.forkUntil
+  ) {
+    s.watch.relay = s.forkUntil;
+    p.dash = 0;
+    p.skill = 0;
+    p.mana = Math.min(100, p.mana + 25);
+    payoff(s, r, "Relay · Skill and dash ready", 0xffe079);
+  }
   p.ride = { from: r.x, z: r.z, progress: 0 };
   p.x = r.x;
   p.z = r.z;
@@ -158,6 +170,12 @@ export function cutScreen(s, p) {
   const c = nextScreen(s, p);
   if (!c) return "Move within 8 of a cloth rack";
   s.cutWave = s.wave;
+  s.dyePool = {
+    x: c.x,
+    z: c.z,
+    wave: s.wave,
+    until: Infinity,
+  };
   (s.cutIds ??= []).push(c.id);
   s.screens.splice(s.screens.indexOf(c), 1);
   s.fx.push({ x: c.x, z: c.z, r: 3, color: 0xffc178 });
@@ -171,6 +189,7 @@ function covered(s, e) {
 }
 export function hidden(s, e) {
   return (
+    !(e.inkedUntil > s.time) &&
     !!s.screens &&
     (s.players[0].dead || distance(e, s.players[0]) > 9) &&
     covered(s, e)
@@ -189,6 +208,19 @@ export function visible(s, eye, target) {
   });
 }
 function updateDye(s) {
+  const pool = s.dyePool;
+  if (pool?.wave === s.wave && pool.until > s.time) {
+    for (const e of s.enemies)
+      if (distance(e, pool) < 14) {
+        e.inkedUntil = s.time + 7;
+        e.exposed = Math.max(e.exposed || 0, 7);
+        if (!s.watch.ink) {
+          pool.until = s.time + 20;
+          s.watch.ink = true;
+          payoff(s, e, "Stained · +25% damage", 0xf399ff);
+        }
+      }
+  }
   if (s.wave === 5 && s.screens) {
     for (let i = s.screens.length - 1; i >= 0; i--)
       if (s.time >= s.screens[i].start + 1.95) s.screens.splice(i, 1);

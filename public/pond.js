@@ -3,6 +3,7 @@ import { bendRoad, setCoast } from "./terrain.js";
 import { distance } from "./game.js";
 import { startBoard, advanceBoard, planPacks, rescue } from "./shift.js";
 
+import { siegePacks } from "./trial-siege.js";
 export const stageNames = ["Mill road", "The empty lake", "Drowned parish"];
 export const mill = { x: 22, z: 12 },
   winch = { x: 27, z: 10 },
@@ -84,6 +85,13 @@ function plan(wave) {
     }
     if (e.route === 2 && i % 6 === 1) e.type = 2;
     if (e.route === 3) e.type = [9, 0, 1, 0, 1, 4][i % 6];
+  }
+  for (const e of round.queue)
+    if (e.type !== 3)
+      e.health *= [1, 1.12, 1.18, 1.24, 1.18, 1.1, 0.95, 0.81][wave - 1];
+  if (wave >= 4 && wave <= 7) {
+    const route = wave < 6 ? 2 : 3;
+    siegePacks(round, roads[route], route, route - 1);
   }
   return round;
 }

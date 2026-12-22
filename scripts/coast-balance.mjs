@@ -19,10 +19,28 @@ import {
 import { returnTower } from "../public/shift.js";
 import assert from "node:assert/strict";
 
+import { startFerry, mooring, cutRope } from "../public/ferry.js";
+import { startKiln, stoker, stoke } from "../public/kiln.js";
+import { startMarket, intercept, collectorPosition } from "../public/market.js";
+import {
+  startHearth,
+  startDye,
+  ropes,
+  cutScreen,
+  rideRope,
+} from "../public/country.js";
+const inland = {
+  ferry: startFerry,
+  kiln: startKiln,
+  market: startMarket,
+  hearths: startHearth,
+  dye: startDye,
+};
 function attempt(id, h, seed, mode) {
   let r = seed;
   Math.random = () => (r = (r * 16807) % 2147483647) / 2147483647;
-  const s = startCoast(id, h),
+  const s = inland[id] ? inland[id](h) : startCoast(id, h),
+    tactics = mode === "tactics" || mode === "combined",
     p = s.players[0],
     active = mode !== "idle";
   const send = (op, props = {}) => act(s, p, { op, ...props });
@@ -32,6 +50,7 @@ function attempt(id, h, seed, mode) {
   // Look for legal sites around occupied objectives, facing across the goal.
   function targets() {
     const m = maps[s.map];
+    if (inland[id]) return m.sites;
     if (id === "shore")
       return m.sites.filter(
         (v) =>
@@ -84,11 +103,13 @@ function attempt(id, h, seed, mode) {
       if (s.phase === "Battle" || s.builds.length >= limit(s)) return;
       const type =
         heroes[h].kit[
-          mode === "heavy"
-            ? [0, 0, 4, 1, 0, 4][count(v) % 6]
-            : ["mixed", "evacuate", "pair"].includes(mode)
-              ? [0, 1, 0, 2, 0, 1][count(v) % 6]
-              : 0
+          mode === "combined"
+            ? [0, 1, 0, 4][count(v) % 4]
+            : mode === "heavy"
+              ? [0, 0, 4, 1, 0, 4][count(v) % 6]
+              : ["mixed", "evacuate", "pair"].includes(mode)
+                ? [0, 1, 0, 2, 0, 1][count(v) % 6]
+                : 0
         ];
       if (s.gold < towers[type].price) return;
       if (p.mana < 10) wait();
@@ -99,7 +120,9 @@ function attempt(id, h, seed, mode) {
     if (
       wave === 1 &&
       id === "shore" &&
-      ["evacuate", "pair", "heavy", "escort"].includes(mode)
+      ["evacuate", "pair", "heavy", "escort", "tactics", "combined"].includes(
+        mode,
+      )
     ) {
       for (const v of [1, 2, 5, 4]) {
         const goal = maps[s.map].sites[v - 1].point;
@@ -108,6 +131,24 @@ function attempt(id, h, seed, mode) {
         if (v === 1 || v === 5) assert.equal(useCoast(s), undefined);
       }
       assert.equal(s.saved.length, 2);
+    }
+    function walk(goal) {
+      for (let j = 0; j < 400 && distance(p, goal) > 1.6; j++)
+        tick(s, { 1: { x: goal.x - p.x, z: goal.z - p.z } }, 0.05);
+    }
+    if (tactics) {
+      if (id === "kiln" && wave === 1) {
+        walk(stoker);
+        stoke(s, p);
+      }
+      if (id === "glass" && wave === 4) useCoast(s);
+      if (id === "ferry" && [4, 5].includes(wave)) walk(mooring);
+      else if (id === "hearths") walk(ropes[p.x > 0 ? 2 : 0]);
+      else if (id === "dye" && s.screens) walk(s.screens.at(-1));
+      else if (id === "bridge") walk({ x: 0, z: 5 });
+      else if (id === "thaw" && [4, 6].includes(wave))
+        walk(maps[s.map].sites[0].point);
+      else if (inland[id]) walk(maps[s.map].core);
     }
     wait();
     build();
@@ -122,12 +163,26 @@ function attempt(id, h, seed, mode) {
     let interactions = 0;
     if (
       active &&
+      mode !== "hold" &&
       (id === "roundhouse" ||
         (id === "hill" && wave === 6) ||
         (id === "thaw" && [4, 6].includes(wave)) ||
         (id === "palace" && wave === 5))
     ) {
       if (!useCoast(s, p)) interactions++;
+    }
+    if (tactics && id === "roundhouse" && wave === 1 && s.builds.length) {
+      const b = s.builds[0];
+      for (const x of [-23, -35])
+        if (
+          !send("move", {
+            id: b.id,
+            x,
+            z: 2,
+            heading: x < -29 ? Math.PI / 2 : -Math.PI / 2,
+          })
+        )
+          break;
     }
     send("ready");
     let n = 0,
@@ -164,23 +219,38 @@ function attempt(id, h, seed, mode) {
             if (q && !send("move", { ...q, id: b.id })) shifted.add(b.id);
           }
         }
+        if (
+          tactics &&
+          id === "kiln" &&
+          wave === 6 &&
+          n === 205 &&
+          s.scrambleUntil &&
+          s.builds.length
+        ) {
+          const b = s.builds[0];
+          assert.equal(
+            send("move", { id: b.id, x: 20, z: 3, heading: -1.25 }),
+            undefined,
+          );
+        }
         const boss = s.enemies.find((e) => e.type === 3);
         if (n % 10 === 0) {
           const closest = s.enemies
             .slice()
             .sort((a, b) => distance(a, p) - distance(b, p))[0];
           if (
-            (id === "harvest" && closest && distance(closest, p) < 50) ||
-            (id === "pans" &&
-              (s.broken !== undefined || maps[s.map].stage === 2)) ||
-            (id === "yard" && canLaunch(s) && s.time >= 5) ||
-            (id === "fair" && wave === 4 && s.time >= 2 && !s.lantern) ||
-            (id === "bridge" &&
-              maps[s.map].stage &&
-              s.enemies.some(
-                (e) => e.route === 0 && e.index === 4 && e.x > -22,
-              )) ||
-            (id === "light" && boss)
+            mode !== "hold" &&
+            ((id === "harvest" && closest && distance(closest, p) < 50) ||
+              (id === "pans" &&
+                (s.broken !== undefined || maps[s.map].stage === 2)) ||
+              (id === "yard" && canLaunch(s) && s.time >= 5) ||
+              (id === "fair" && wave === 4 && s.time >= 2 && !s.lantern) ||
+              (id === "bridge" &&
+                maps[s.map].stage &&
+                s.enemies.some(
+                  (e) => e.route === 0 && e.index === 4 && e.x > -22,
+                )) ||
+              (id === "light" && (boss || (tactics && closest))))
           ) {
             if (!useCoast(s, boss ?? closest)) interactions++;
           }
@@ -193,6 +263,29 @@ function attempt(id, h, seed, mode) {
               nearest = d;
               target = v;
             }
+          }
+          if (tactics) {
+            if (id === "ferry" && [4, 5].includes(wave) && s.cutWave !== wave) {
+              target = mooring;
+              if (s.time > 9 && !cutRope(s, p)) interactions++;
+            }
+            if (id === "market" && s.collector?.loot) {
+              target = collectorPosition(s.collector, s.time);
+              if (!intercept(s, p)) interactions++;
+            }
+            if (id === "hearths" && !p.ride) {
+              target = ropes[p.x > 0 ? 2 : 0];
+              if (s.forkUntil > s.time && !interactions && !rideRope(s, p))
+                interactions++;
+            }
+            if (id === "dye" && s.screens?.length && s.cutWave !== wave) {
+              target = s.screens.at(-1);
+              if (!cutScreen(s, p)) interactions++;
+            }
+            if (id === "bridge" && maps[s.map].stage) target = { x: 0, z: 5 };
+            if (id === "roundhouse" && s.time < 18) target = { x: -29, z: -6 };
+            if (id === "pans" && maps[s.map].stage === 2 && closest)
+              target = closest;
           }
           if (boss && id === "glass") target = { x: boss.x + 5, z: boss.z - 5 };
         }
@@ -229,6 +322,9 @@ function attempt(id, h, seed, mode) {
         s.lastWave.lost,
         rescued,
         interactions,
+        s.watch.damage || 0,
+        s.watch.plays || 0,
+        s.watch.affected || 0,
         ...["hp", "spire", "ward", "east", "cape"].map((key) =>
           maps[s.map].sites.some((v) => v.key === key) ? s[key] : "",
         ),
@@ -240,7 +336,7 @@ function attempt(id, h, seed, mode) {
 const random = Math.random;
 try {
   console.log(
-    "board,hero,seed,policy,wave,result,seconds,lost,rescued,actions,first,second,third,fourth,fifth",
+    "board,hero,seed,policy,wave,result,seconds,lost,rescued,actions,damage,plays,affected,first,second,third,fourth,fifth",
   );
   for (const id of process.env.BOARD?.split(",") ?? coastIds)
     for (const mode of (process.env.POLICIES ?? "idle,active,mixed").split(","))
@@ -248,7 +344,10 @@ try {
         0,
         +(process.env.SEEDS ?? 4),
       ))
-        for (const h of heroes.keys()) attempt(id, h, seed, mode);
+        for (const h of process.env.HERO
+          ? process.env.HERO.split(",").map(Number)
+          : heroes.keys())
+          attempt(id, h, seed, mode);
 } finally {
   Math.random = random;
 }

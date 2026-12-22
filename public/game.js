@@ -1,3 +1,4 @@
+import { payoff, trailHit } from "./trial-actions.js";
 import {
   directional,
   inArc,
@@ -504,6 +505,11 @@ for (const [type, t] of towers.entries())
 export const capacity = 18;
 export const BALLISTA_CONE_COS = 0.15;
 export const CATAPULT_MIN_RANGE = 3.25;
+export function towerRole(type) {
+  if (type === 20) return "Support";
+  if (isBarrier(type)) return "Block";
+  return groundOnly.has(type) ? "Ground" : "Air + ground";
+}
 const groundOnly = new Set([5, 6, 13, 15, 16, 19, 22, 23, 24, 25, 29]);
 export const isBarrier = (type) => type === 3 || type === 6;
 const ranged = new Set([0, 1, 4, 7, 8, 10, 14, 16, 18, 21, 23, 26, 27, 30]);
@@ -821,6 +827,7 @@ export function startIfReady(s) {
     retries.set(s, saved);
   } else retries.delete(s);
   s.phase = "Battle";
+  if (s.watch) s.watch = { hits: {} };
   if (s.personal) s.bank.locked = true;
   if (s.works) s.engine = { next: 0 };
   for (const b of s.builds) {
@@ -1823,7 +1830,9 @@ function spawn(s, add) {
     ...(!add && plan.rank !== undefined ? { formation: plan.formation } : {}),
     ...(plan.freight && !add && s.works !== lane + 1 ? { freight: true } : {}),
     ...(s.campaign && s.mode !== 3 && type === 3 ? { towerGuard: true } : {}),
-    ...(plan.siege && !add ? { siege: true, rune: siegeRune(s) } : {}),
+    ...(plan.siege && !add
+      ? { siege: true, rune: plan.rune ?? siegeRune(s) }
+      : {}),
     ...(elite ? { elite, marked: s.left === huntSlot(s) } : {}),
     defenseFactor: defensePower(s.players.length),
     shielded: s.map === 7 && type === 3,
@@ -1896,6 +1905,20 @@ function assaultGap(s, left, rush) {
   const gap = pace * 0.44;
   return left % pack === 0 ? pace * pack - gap * (pack - 1) : gap;
 }
+// Keep manual aim, explicit priority and the weapon's legal candidate pool.
+function urgent(s, pool, from, reach) {
+  if (!s.watch) return;
+  let best;
+  for (const e of pool) {
+    if (e.hp <= 0 || !(e.attackingSite || e.rune)) continue;
+    const d = distance(e, from);
+    if (d < reach) {
+      best = e;
+      reach = d;
+    }
+  }
+  return best;
+}
 function nearest(arr, p, range) {
   let best;
   for (let e of arr) {
@@ -1963,6 +1986,7 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
   if (e.type === 3 && maps[s.map].bossHit) amount *= maps[s.map].bossHit(s,e,source);
   if (source) {
     if (e.towerGuard || e.freight) return;
+    if (s.watch && (s.watch.frost || s.watch.glass)) trailHit(s, e, source);
     if (e.oil > 0 && [8, 16].includes(source.type)) {
       e.oil = 0;
       e.sprayUntil = 0;
@@ -1979,8 +2003,7 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
     e.engaged = true;
     if (e.rune && !s.campaign) {
       effect(s, e, 0x82ffdf, 1.15);
-      delete e.rune;
-      delete e.channel;
+      interruptSiege(s, e);
     }
   }
   if (source && p?.path === 2) {
@@ -2090,6 +2113,24 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
       num: dmg,
     });
 }
+function interruptSiege(s, e) {
+  if (s.watch) {
+    let count = 0;
+    for (const v of s.enemies) {
+      if (v.hp <= 0 || distance(e, v) > 5) continue;
+      const before = v.stun;
+      stagger(v, 1.5);
+      if (v.stun > before) count++;
+    }
+    s.watch.interrupted = { x: e.x, z: e.z, count };
+    effect(s, e, 0x82ffdf, 5);
+  }
+  delete e.rune;
+  delete e.channel;
+}
+function reclaimed(s, tower) {
+  return s.watch?.prize != null && s.watch.prize === tower.id && s.time < s.watch.rapidUntil;
+}
 function hurt(s, t, dmg, attacker) {
   if (t.owner !== undefined && isTrap(t.type)) return;
   const site = maps[s.map].sites.find((site) => site.point === t);
@@ -2097,6 +2138,18 @@ function hurt(s, t, dmg, attacker) {
     const key = site.key;
     const loss = Math.min(s[key], dmg);
     s[key] -= loss;
+    if (loss && s.watch && attacker) {
+      const strike = {
+        key,
+        type: attacker.type,
+        wave: s.wave,
+        hp: s[key],
+      };
+      s.watch.hits[key] = strike;
+      s.watch.damage = (s.watch.damage ?? 0) + loss;
+      if (!strike.hp && !s.watch.fallen && (maps[s.map].defeated?.(s) ?? true))
+        s.watch.fallen = strike;
+    }
     if (s.round && attacker) {
       s.round.breaches[attacker.lane] += loss;
       // Front totals group northern and rear roads. The forecast needs
@@ -2135,6 +2188,7 @@ function hurt(s, t, dmg, attacker) {
       )
     )
       dmg = Math.ceil(dmg * 0.7);
+    if (reclaimed(s, t)) dmg = Math.ceil(dmg / 2);
     const owner = s.players.find((v) => v.id === t.owner);
     if (owner?.hero === 1 && owner.path === 2) dmg = Math.ceil(dmg * 0.85);
   }
@@ -2629,7 +2683,7 @@ function hero(s, p, i, dt) {
       ? practice
       : null
     : i.auto
-      ? nearest(targets, p, reach)
+      ? urgent(s, targets, p, reach) ?? nearest(targets, p, reach)
       : nearest(
           targets.filter((e) => distance(p, e) < reach),
           { x: i.ax, z: i.az },
@@ -2668,8 +2722,7 @@ function hero(s, p, i, dt) {
   }
   p.shots++;
   if (e.channel > 0 || (p.hero === 0 && e.rune)) {
-    delete e.rune;
-    delete e.channel;
+    interruptSiege(s, e);
     effect(s, e, 0x71ffbd, 1.6);
   }
   if (p.hero === 0) {
@@ -2865,7 +2918,8 @@ function pursuit(s, b, r, dt) {
     ? s.enemies.filter((e) => maps[s.map].visible(s, b, e))
     : s.enemies;
   if (b.priority) target = preferred(s, b, pool, r);
-  else
+  else target = urgent(s, pool, b, r);
+  if (!target && !b.priority)
     for (const e of pool) {
       if (e.hp <= 0 || distance(e, b) >= r) continue;
       const score =
@@ -3092,7 +3146,7 @@ function command(s, b, p, dt, r, dmg) {
     if (titan)
       unit.hp = Math.min(unit.max, unit.hp + dt * (signature ? 36 : 12));
 
-    let target;
+    let target = !b.priority && urgent(s, pool, unit, Infinity);
     if (b.priority)
       target = preferred(
         s,
@@ -3100,7 +3154,7 @@ function command(s, b, p, dt, r, dmg) {
         pool,
         r,
       );
-    else {
+    else if (!target) {
       let best = Infinity;
       for (const e of pool) {
         if (e.hp <= 0) continue;
@@ -3130,6 +3184,7 @@ function command(s, b, p, dt, r, dmg) {
       unit.z += (dest.z - unit.z) * step;
     }
     unit.cd -= dt * (maps[s.map].fireRate?.(s, b) ?? 1);
+    if (reclaimed(s, b)) unit.cd -= dt;
     if (!target) continue;
     assigned.add(target.id);
     primary ??= target.id;
@@ -3199,6 +3254,7 @@ function fire(s, b, dt) {
     clearHex(s, b);
   }
   b.cd -= dt * (maps[s.map].fireRate?.(s, b) ?? 1);
+  if (reclaimed(s, b)) b.cd -= dt;
   if (b.cd > 0 && covers(s, 3, b)) b.cd -= dt * 0.2;
   if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
     b.cd -= dt * 0.25;
@@ -3293,11 +3349,12 @@ function fire(s, b, dt) {
       : candidates;
   let e = petTarget;
   if (!b.pet) {
-    if (k === 2 || k === 9) e = candidates[0];
+    if (k === 2 || k === 9) e = urgent(s, pool, b, r) ?? candidates[0];
     else if (b.priority) e = preferred(s, b, pool, r);
     else {
+      e = urgent(s, pool, b, r);
       if (k === 18)
-        e = pool.find(
+        e ??= pool.find(
           (v) => v.id === b.focus && v.hp > 0 && distance(v, b) < r,
         );
       e ??= pool.find(
@@ -3793,6 +3850,7 @@ export function roadTime(s, route) {
   return (d - outer + outer / (m.marchPace ?? 1)) / speed;
 }
 function march(s, e, dt, near, banners) {
+  if (s.watch) e.attackingSite = false;
   const k = e.type;
   if (e.elite === 3 && e.hp < e.max && (e.regen -= dt) <= 0) {
     heal(e, Math.ceil(e.max * 0.07));
@@ -3923,6 +3981,7 @@ function march(s, e, dt, near, banners) {
   if (!target && distance(objective, e) < (k === 8 ? 4.8 : 1.65))
     target = objective;
   if (target) {
+    if (s.watch && target === objective) e.attackingSite = true;
     e.angle = aim(e, target);
     if (e.cd <= 0) {
       e.cd = k === 3 && e.stage === 3 ? 0.65 : 1;
@@ -4426,6 +4485,16 @@ export function tick(s, inputs, dt) {
       else if (e.hp <= 0) s.hunt = 1;
     }
     if (e.hp <= 0) {
+      if (
+        maps[s.map].trial === "roundhouse" &&
+        e.route === 3 &&
+        e.index < maps[s.map].paths[3].length - 1 &&
+        (s.watch.salvaged ?? 0) < 6
+      ) {
+        s.watch.salvaged = (s.watch.salvaged ?? 0) + 1;
+        earn(s, 6);
+        payoff(s, e, "Siding salvage · +" + s.watch.salvaged * 6 + " gold", 0xffce52);
+      }
       if (e.elite && s.mode === 2) warn(s, e, 3, 1);
       effect(s, e, 0xcd77ff, 1.1);
       for (const p of s.players)
@@ -4489,6 +4558,7 @@ export function tick(s, inputs, dt) {
   for (let i = before - 1; i >= 0; i--) {
     const b = s.builds[i];
     if (b.hp > 0) continue;
+    if (s.watch) s.watch.lost = { type: b.type, x: b.x, z: b.z };
     if (b.funding) returnFunding(s, b);
     removeDefense(s, b);
   }

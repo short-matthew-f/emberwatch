@@ -49,7 +49,10 @@ export function varnish(material, animate) {
      vec2 field=boardPoint.xz;
      float falloff=dot(field/vec2(75.,54.),field/vec2(75.,54.));
      float dab=sin(field.x*.23+cos(field.y*.37))*sin(.29*field.y+.1*field.x);
-     diffuseColor.rgb*=clamp(1.08-.32*falloff+.069*dab,.36,1.1);
+     // Cool stain in recesses, patches of sunlight on the raised relief.
+     float patchLight = smoothstep(-.8,.85,sin(field.x*.106+field.y*.078)+.51*dab);
+     diffuseColor.rgb*=mix(vec3(.72,.83,.97),vec3(1.16,1.1,1.),patchLight);
+     diffuseColor.rgb*=clamp(1.12-.33*falloff+.085*dab,.41,1.12);
      if(boardPoint.y < -5.0) diffuseColor.rgb*=vec3(.39,.41,.47);
      if(boardPoint.y<.82 && boardPoint.y>-.09 && diffuseColor.b>diffuseColor.r*2.3 && diffuseColor.b>diffuseColor.g*.84) {
        float n=field.y*1.55+.68*sin(field.x*.71+field.y*.57+tideClock)+tideClock*1.15;
@@ -59,6 +62,18 @@ export function varnish(material, animate) {
      }
    `,
       );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+       if(boardPoint.y > .35) {
+         vec3 eye = normalize(vViewPosition);
+         float rim = 1.-clamp(dot(eye, normal),0.,1.);
+         float sheen = max(0.,dot(normal,normalize(vec3(-.35,.58,.74))));
+         outgoingLight += vec3(1.,.83,.54)*(.065*rim*rim+.18*pow(sheen,24.));
+       }
+       #include <opaque_fragment>
+      `,
+    );
   };
 }
 

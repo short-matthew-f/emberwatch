@@ -84,11 +84,11 @@ try {
   for (const [n, name] of [
     [5, "Twin Hearths"],
     [6, "The Dyeworks"],
-    [7, null],
+    [7, "Harvest Road"],
   ]) {
     await p.selectOption("#maps", String(n));
-    if (name) await wait("#playMarket", name);
-    else assert.ok(await p.isHidden("#playMarket"));
+    await wait("#playMarket", name);
+    assert.ok(await p.isVisible("#playMarket"));
   }
   await p.selectOption("#maps", "6");
   await p.click("#playMarket");

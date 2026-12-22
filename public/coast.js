@@ -1,3 +1,4 @@
+import { payoff } from "./trial-actions.js";
 import { trials } from "./trial-list.js";
 import {
   useWonder,
@@ -13,6 +14,7 @@ import { distance } from "./game.js";
 import { advanceBoard, changing, startBoard, planPacks } from "./shift.js";
 import { land, dikes, saltTurns, saltRoads } from "./coast-land.js";
 
+import { siegePacks } from "./trial-siege.js";
 export const coastIds = trials.slice(6).map(([id]) => id);
 export const books = atlas.slice(3);
 const keys = ["hp", "spire", "ward", "east", "cape"];
@@ -21,13 +23,13 @@ const settings = [
   // setup, capacity, march speed, enemy health by wave
   [265, 12, 4.9, [0.84, 1.12, 1.2, 1.1, 1.29, 1.14, 1.08, 1.04]],
   [190, 10, 2.7, [1.16, 1.52, 1.6, 1.64, 1.92, 1.63, 1.58, 1.5]],
-  [245, 12, 3.9, [0.96, 1.25, 1.4, 1.25, 1.43, 1.45, 1.46, 1.42]],
-  [245, 12, 3.35, [1.05, 1.18, 1.23, 1.28, 1.48, 1.34, 1.4, 1.35]],
+  [245, 12, 3.9, [0.96, 1.25, 1.4, 1.25, 1.43, 1.45, 1.46, 1.35]],
+  [245, 12, 3.35, [1.05, 1.18, 1.23, 1.28, 1.48, 1.34, 1.4, 1.29]],
   [235, 12, 2, [1.06, 1.4, 1.52, 1.37, 1.54, 1.46, 1.27, 1.19]],
   [200, 10, 2.5, [1.45, 2.1, 2.4, 2.05, 2.56, 2.76, 3.12, 3.42]],
   [200, 10, 3.6, [1.1, 1.5, 1.65, 1.52, 1.85, 1.6, 1.68, 1.66]],
-  [155, 8, 2.55, [1.5, 2.15, 2.48, 2.4, 2.85, 2.72, 2.9, 2.95]],
-  [210, 10, 2.55, [1.1, 1.45, 1.55, 1.4, 1.6, 1.24, 1.35, 1.33]],
+  [155, 8, 2.55, [1.5, 2.35, 2.72, 2.6, 2.92, 2.72, 2.8, 2.5]],
+  [210, 10, 2.55, [1.1, 1.45, 1.55, 1.4, 1.6, 1.24, 1.35, 1.28]],
   [200, 10, 3.25, [1.16, 1.56, 1.74, 1.58, 1.95, 1.88, 2.04, 2.05]],
   [155, 8, 3.2, [1.52, 2.1, 2.48, 2.26, 2.55, 2.27, 2.35, 2.36]],
   [200, 10, 3.2, [1.1, 1.45, 1.6, 1.45, 1.62, 1.53, 1.65, 1.68]],
@@ -260,6 +262,10 @@ function waves(s, m, w, index) {
       ((swap ? 48 : 55) / plan.queue.length) *
       (i % group === group - 1 ? group - (group - 1) * 0.48 : 0.48);
   }
+  if (id === "hill" && stage && w <= 7) {
+    const route = stage === 1 ? 2 : 1;
+    siegePacks(plan, m.paths[route], route, route);
+  }
   if (id === "roundhouse" && s.points === w) divert(plan.queue, 0);
   if (ship) {
     // A column on C gives the player a target before E opens.
@@ -351,6 +357,7 @@ export function useCoast(s, aim) {
       break;
     case "yard":
       if (!canLaunch(s)) return "Launch in the first 8 seconds of wave 4";
+      s.watch.manualLaunch = true;
       launch(s);
       break;
     case "shore": {
@@ -370,6 +377,7 @@ export function useCoast(s, aim) {
     }
     case "light":
       if (!aim || distance(lamp, aim) < 0.5) return "Aim away from the lamp";
+      s.watch.aimed = battle;
       s.beam = Math.atan2(aim.x - lamp.x, aim.z - lamp.z);
       break;
   }
@@ -413,14 +421,81 @@ function advance(s, stages, hit, dt) {
       a = f * f * (3 - 2 * f);
     const z = ((-8 + 39 * a) * 146) / 120;
     for (const e of s.enemies)
-      if (e.route === 3 && Math.abs(e.z - z) < 6) overboard(s, e);
+      if (e.hp > 0 && e.route === 3 && Math.abs(e.z - z) < 6) {
+        overboard(s, e);
+        if (s.watch.manualLaunch) {
+          const w = s.watch;
+          w.crushed = (w.crushed ?? 0) + 1;
+          if (w.crushed === 6) {
+            w.guns = 3;
+            payoff(s, e, "Broadside · 3 salvos armed", 0xffcc6c, 6);
+          }
+        }
+      }
   }
   const index = coastIds.indexOf(id);
   if (index >= 6) beforeShift(s, old, books[index]);
   advanceBoard(s, stages);
   const m = maps[s.map];
   if (index >= 6 && m !== old) afterShift(s, old, m);
+  if (id === "glass" && s.pruned && m.stage === 1 && !s.watch.snared) {
+    const tunnel = books[index].stages[m.stage].paths.findIndex(
+      (p) => p.kind === "tunnel",
+    );
+    const pack = s.enemies.filter((e) => e.route === tunnel && e.hp > 0);
+    if (pack.length >= 4) {
+      s.watch.snared = true;
+      for (const e of pack) {
+        e.root = 5;
+        e.exposed = 12;
+        hit(s, s.players[0], e, e.max * 0.28);
+      }
+      payoff(
+        s,
+        pack[0],
+        "Briars · Tunnel rush snared",
+        0x84ea66,
+        pack.length,
+        9,
+      );
+    }
+  }
+  if (id === "light" && s.wave >= 4 && s.watch.aimed) {
+    let first,
+      count = 0;
+    for (const e of s.enemies)
+      if (e.type !== 3 && e.hp > 0 && lit(s, e)) {
+        if (!(e.exposed > 0)) {
+          count++;
+          first ??= e;
+        }
+        e.exposed = 4;
+      }
+    if (count && !(s.watch.flashAt > t)) {
+      payoff(s, first, "Afterglow · +25% damage", 0xffed97, count);
+      s.watch.flashAt = t + 7;
+    }
+  }
   if (id === "yard") {
+    if (m.stage === 1 && s.watch.guns > 0 && !(s.watch.reload > t)) {
+      const leader = s.enemies.find((e) => e.route === 3 && e.hp > 0);
+      if (leader) {
+        const group = s.enemies.filter(
+          (e) => e.hp > 0 && distance(e, leader) <= 10,
+        );
+        for (const e of group) hit(s, s.players[0], e, 170);
+        s.watch.guns--;
+        s.watch.reload = t + 6;
+        payoff(
+          s,
+          leader,
+          "Broadside · " + group.length + " hit",
+          0xff974e,
+          group.length,
+          10,
+        );
+      }
+    }
     for (const e of s.enemies) {
       if (e.type === 3 || e.type === 7 || e.z < 1) continue;
       if ((e.pullLock > 0 || e.rewindUntil > t) && m.overWater(e.x, e.z))
@@ -434,8 +509,22 @@ function advance(s, stages, hit, dt) {
     for (const e of s.enemies)
       if (e.type !== 7 && !b.hits.has(e.id) && distance(e, b) < 4.7) {
         b.hits.add(e.id);
+        if (b.hits.size === 3) {
+          const neighbors = s.enemies.filter(
+            (v) => v.hp > 0 && v.type !== 7 && distance(v, e) < 12,
+          );
+          for (const v of neighbors) v.burn = Math.max(v.burn, 5);
+          payoff(
+            s,
+            e,
+            "Firebreak · " + neighbors.length + " burning",
+            0xff733c,
+            neighbors.length,
+            12,
+          );
+        }
         e.stun = Math.max(e.stun, e.type === 3 ? 0.3 : 1.4);
-        e.burn = 2;
+        e.burn = Math.max(e.burn, 2);
         hit(s, s.players[0], e, 140 + s.wave * 27);
       }
     if (t - b.start > 4.5) delete s.bale;
@@ -451,17 +540,61 @@ function advance(s, stages, hit, dt) {
     }
     if (s.crack?.until > t)
       for (const e of s.enemies)
-        if (distance(e, s.crack) < 10 && e.type !== 7) e.slow = 1;
+        if (distance(e, s.crack) < 10 && e.type !== 7) {
+          e.slow = 1;
+          if (e.crust !== s.crack) {
+            e.crust = s.crack;
+            e.entered = t;
+          }
+          if (!s.crack.shattered && t - e.entered >= 2) {
+            const group = s.enemies.filter(
+              (v) => v.type !== 7 && v.hp > 0 && distance(v, s.crack) < 10,
+            );
+            if (group.length >= 2) {
+              s.crack.shattered = true;
+              for (const v of group) {
+                v.acid = 5;
+                if (v.type !== 3) v.stun = Math.max(v.stun, 1.5);
+                hit(s, s.players[0], v, 135);
+              }
+              payoff(
+                s,
+                s.crack,
+                "Salt shatter · Armor corroded",
+                0xa2f4ff,
+                group.length,
+                10,
+              );
+            }
+          }
+        } else delete e.crust;
   }
   if (id === "shore") {
     if (m !== old && m.stage === 2) delete s.party;
     escort(s);
     if (t >= (s.shellAt ?? 14)) {
       s.shellAt = t + 13;
-      const target = s.builds.length
-        ? s.builds[(Math.floor(t / 13) + s.wave) % s.builds.length]
-        : s.players[0];
-      s.marks.push({ x: target.x, z: target.z, r: 3.7, warning: 1.6, kind: 0 });
+      if ((s.watch.doused ?? 0) < s.saved.length) {
+        const home = s.saved[s.watch.doused ?? 0] === 1 ? 2 : 4;
+        s.watch.doused = (s.watch.doused ?? 0) + 1;
+        payoff(
+          s,
+          m.sites.find((v) => v.number === home)?.point ?? m.core,
+          "Brigade · Shell doused",
+          0x6af5f6,
+        );
+      } else {
+        const target = s.builds.length
+          ? s.builds[(Math.floor(t / 13) + s.wave) % s.builds.length]
+          : s.players[0];
+        s.marks.push({
+          x: target.x,
+          z: target.z,
+          r: 3.7,
+          warning: 1.6,
+          kind: 0,
+        });
+      }
     }
     // A fallen fire no longer pins attackers. They leave the field without
     // dropping gold. Later columns are sent to surviving villages.

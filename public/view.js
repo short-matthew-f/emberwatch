@@ -1,3 +1,4 @@
+import { weatherFinish, prizeBurst } from "./tabletop.js";
 import { woodcuts } from "./woodcuts.js";
 import { carvings } from "./figures.js";
 import { toyShop } from "./toy-shop.js";
@@ -103,7 +104,7 @@ import {
   towers,
 } from "./game.js";
 export const colors = [0xe63625, 0x22c3e5, 0x94d43d, 0xd678fc];
-export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
+export function createView(root, boardId = 0, sound = () => {}, buildBoard, trialId) {
   let biome = maps[boardId];
   const mapId = biome.theme ?? boardId,
     paths = biome.paths,
@@ -229,7 +230,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
       right: W + 14,
       top: D + 20,
       bottom: -D - 20,
-      far: 175,
+      far: buildBoard ? 300 : 175,
     });
   }
   sun.shadow.camera.updateProjectionMatrix();
@@ -1754,9 +1755,11 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
       : (rand() - 0.5) * (i % 3 === 0 ? W * 2 : D * 2 - 2),
   );
   weather.setAttribute("position", new T.BufferAttribute(dust, 3));
+  const finish = trialId && weatherFinish(trialId, W, D);
+  const burst = trialId && prizeBurst(movingScenery.root, group, mesh, gem);
   const motes = new T.Points(
     weather,
-    new T.PointsMaterial({
+    finish || new T.PointsMaterial({
       size: mapId === 2 ? 0.11 : 0.072,
       color: [
         0xffcf68, 0xc791ff, 0xffffff, 0x87fffc, 0xe8faff, 0xff7047, 0xffec75,
@@ -2433,7 +2436,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
           box(weapon, cream, 0, 0, -0.14, 0.04, 1.06, 0.04);
           weapon.rotation.z = 0.39;
         } else if (ghost) {
-          gem(weapon, 0xcb78ff, 0, 0.39, 0, 0.32, 0.93, 0.39);
+          mesh(weapon, gem, 0xcb78ff, 0, 0.39, 0, 0.32, 0.93, 0.39);
           box(u, 0x683496, 0, 0.17, -0.21, 0.61, 0.91, 0.21);
         } else {
           box(weapon, 0x615397, 0, 0, 0, 0.47, 0.58, 0.13);
@@ -2668,6 +2671,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
   let gateKey = "",
     gatePlan,
     seal;
+  let lastShadowKey;
   function draw(s, id, type, point, selected, online, heading, relocating) {
     renderer.info.reset();
     const allowed = type >= 0 && spot(s, point, relocating);
@@ -2738,7 +2742,12 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
     }
     for (const [index, arrow] of forkGuides.entries())
       arrow.visible = s.phase === "Build" && gatePlan.routes[index ? 3 : 1] > 0;
-    if (!settings.reduced) {
+    if (finish) {
+      motes.visible = !settings.reduced;
+      finish.uniforms.clock.value = time * .001;
+      finish.uniforms.scale.value = renderer.domElement.width / (2 * frame.halfWidth);
+      burst(s, biome, time, settings.reduced);
+    } else if (!settings.reduced) {
       for (let i = 1; i < dust.length; i += 3) {
         const wind = mapId === 2 || mapId === 6 || mapId === 4;
         const drift =
@@ -3407,6 +3416,11 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
         let ratio = coin ? 1 : visibleHp / o.max;
         fill.scale.x = 1.4 * ratio;
         fill.position.x = -0.7 * (1 - ratio);
+        // Enlarge the pieces as the camera pulls back. Combat distances,
+        // picking and the footprints of buildings stay in world units.
+        if (custom && (player || mob))
+          g.scale.setScalar(1 + Math.min(player ? 0.65 : 0.46,
+            Math.max(0, (frame.halfWidth - 36) / 70)));
         custom?.position?.(s,o,m,body,g,bar);
       }
     if (notices.length) announce(notices);
@@ -3541,6 +3555,12 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard) {
     actors.sync(camera);
     movingScenery?.sync(camera);
     scenery.prepare(cull, frame);
+    // Live boards run on the actor layer, after the cached terrain pass.
+    if (custom?.shadowKey) {
+      const key = custom.shadowKey();
+      if (key !== lastShadowKey) renderer.shadowMap.needsUpdate = true;
+      lastShadowKey = key;
+    }
     renderer.render(scene, camera);
   }
   function listKind(o) {
