@@ -2975,3 +2975,6 @@ span#slots:before {
   background: linear-gradient(150deg, #275851, #0a2828 85%);
   border-color: #d49a5570;
 }
+.warLink {color: #ffda8b;white-space:nowrap;font-size:.9em;}
+#warTable {font-size:1.23em;color: #ffdf97;min-height:44px}
+@media(max-height:760px){.menu nav{gap:.56em}.menu nav button{height:2.6em}}

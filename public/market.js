@@ -148,7 +148,7 @@ export function street(m) {
     return [a, goal];
   return [a, b, goal];
 }
-function board(stage, paths, standing) {
+export function board(stage, paths, standing) {
   const b = { ...stages[stage], paths, blocks: standing };
   indexRoads(b);
   return b;

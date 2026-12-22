@@ -191,7 +191,7 @@ export function hidden(s, e) {
   return (
     !(e.inkedUntil > s.time) &&
     !!s.screens &&
-    (s.players[0].dead || distance(e, s.players[0]) > 9) &&
+    s.players.every(p=>p.dead || p.offline || distance(e,p)>9) &&
     covered(s, e)
   );
 }

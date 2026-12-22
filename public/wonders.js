@@ -38,9 +38,8 @@ export function rappel(p, dt) {
     delete p.ride;
   }
 }
-function cutBoats(s) {
-  const p = s.players[0],
-    r = p.ride;
+function cutBoats(s,p) {
+  const r = p.ride;
   if (!r || r.cut || r.time < 0.85) return;
   r.cut = true;
   let sunk = 0;
@@ -60,9 +59,8 @@ function cutBoats(s) {
   s.fx.push({ x: p.x, z: p.z, r: 16, color: 0xffd668 });
 }
 
-export function useWonder(s, aim, book) {
+export function useWonder(s, aim, book, p=s.players[0]) {
   const m = maps[s.map],
-    p = s.players[0],
     battle = s.phase === "Battle";
   switch (m.trial) {
     case "roundhouse":
@@ -120,7 +118,7 @@ export function useWonder(s, aim, book) {
   }
 }
 export function beforeShift(s, m, book) {
-  if (m.trial === "bridge" && m.stage) cutBoats(s);
+  if (m.trial === "bridge" && m.stage) for(const p of s.players)cutBoats(s,p);
   if (m.trial === "palace" && s.sealed && m.stage === 2 && !s.watch.collapse) {
     const path = 5 - s.sealed;
     const pack = s.enemies.filter(

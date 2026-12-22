@@ -160,6 +160,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       zoom,
       biome,
       !!root.querySelector("#hud"),
+      !!buildBoard,
     );
     root.style.setProperty("--tray-width", frame.trayWidth + "px");
     Object.assign(camera, {
@@ -680,20 +681,10 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       ][mapId];
       const mass = group(world, x, 0, z);
       if (mapId === 0) {
-        box(mass, "shade", 0, 0.019, 0, a + 0.32, 0.008, b + 0.32);
-        grain(box(mass, 0x603422, 0, 0.44, 0, a, 0.89, b));
-        grain(box(mass, 0x99582e, 0, 0.934, 0, a - 0.12, 0.14, b - 0.12));
-        grain(box(mass, 0x846346, 0, 1, 0, a - 0.36, 0.1, b - 0.36));
-        for (const side of [-1, 1]) {
-          for (const sideZ of [-1, 1]) {
-            const u = side * (a / 2 - 0.3),
-              v = sideZ * (b / 2 - 0.3);
-            box(mass, maple, u, 0.55, v, 0.65, 1.18, 0.65);
-            cyl(mass, walnut, u, 1.148, v, 0.179, 0.04, 1, 8);
-          }
-          box(mass, maple, 0, 1.062, 0, 0.12, 0.032, 1.24).rotation.y =
-            side * 0.78;
-        }
+        grain(ball(mass, 0x545f61, 0, 0.22, 0, a, 1.24, b));
+        grain(ball(mass, 0x84908d, -0.12*a, 0.64, -0.08*b, a*0.76, 1.93, b*0.78));
+        grain(ball(mass, 0x798077, 0.27*a, 0.51, 0.12*b, a*0.4, 1.23, b*0.59));
+        grain(ball(mass, 0x7d963e, -0.16*a, 1.38, -0.12*b, a*0.45, 0.54, b*0.45));
         continue;
       }
       if (mapId === 6) {
@@ -3422,9 +3413,9 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         fill.position.x = -0.7 * (1 - ratio);
         // Enlarge the pieces as the camera pulls back. Combat distances,
         // picking and the footprints of buildings stay in world units.
-        if (custom && (player || mob))
-          g.scale.setScalar(1 + Math.min(player ? 0.65 : 0.46,
-            Math.max(0, (frame.halfWidth - 36) / 70)));
+        if (custom && (player || mob || tower))
+          g.scale.setScalar(1 + Math.min(player ? 0.95 : mob ? 0.7 : 0.32,
+            Math.max(0, (frame.halfWidth - 28) / 48)));
         custom?.position?.(s,o,m,body,g,bar);
       }
     if (notices.length) announce(notices);

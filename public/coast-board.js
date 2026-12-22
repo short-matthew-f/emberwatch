@@ -264,7 +264,7 @@ export function coastBoard(
       if (previous !== undefined && m.stage !== previous && !reduced)
         shake(id === "light" ? 8 : 5);
       previous = m.stage;
-      const hero = s.players[0];
+      const hero = s.players.find(p=>p.id===s.localSeat)??s.players[0];
       steppingIce.visible =
         id === "thaw" && !hero.dead && m.overWater(hero.x, hero.z);
       if (steppingIce.visible) steppingIce.position.set(hero.x, 0.55, hero.z);
@@ -306,7 +306,7 @@ export function coastBoard(
       }
       walkers.visible = !!s.party;
       if (s.party) {
-        const p = s.players[0];
+        const p = s.players.find(u=>u.id===s.party.guide&&!u.offline)??s.players[0];
         walkers.position.set(p.x, 1.1, p.z);
         walkers.rotation.y = p.angle + Math.PI;
       }

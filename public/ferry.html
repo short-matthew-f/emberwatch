@@ -22,11 +22,15 @@
             <b id="stage"></b><small id="wave"></small>
           </section>
           <div class="bar" id="options">
-            <button id="zoom" title="Zoom or return to overview">+</button
+            <button id="scoutWave">Scout [N]</button
+            ><button id="partyLine" hidden></button
+            ><button id="zoom" title="Zoom or return to overview">+</button
             ><button id="sound">Sound</button><button id="speed">1×</button
             ><button id="menu">Pause</button>
           </div>
         </header>
+        <button id="walk" hidden aria-label="Movement stick">✥</button>
+        <section id="draft" class="bar" hidden></section>
         <section id="warning" hidden aria-live="polite"></section>
         <div id="places"></div>
         <button id="operate" hidden></button>
@@ -37,8 +41,8 @@
         <footer>
           <div id="portrait" class="bar"></div>
           <div id="actions" class="bar">
-            <button id="skill"></button><button id="dash"></button
-            ><button id="auto"></button>
+            <button id="art" hidden></button><button id="skill"></button
+            ><button id="dash"></button><button id="auto"></button>
           </div>
           <button id="go"></button>
         </footer>
@@ -48,12 +52,13 @@
       <h2>Ferry Landing</h2>
       <p id="result"></p>
       <p id="record" hidden></p>
+      <section id="roadPanel" hidden></section>
       <button id="resume">Resume</button>
       <p>
-        Defend the objectives for eight waves. Move with WASD. On touchscreens,
-        tap open ground to walk. Hold the mouse to aim, tap Shift for
-        auto-attack and press Space to dash. Scroll to zoom. Drag with the
-        middle button to pan.
+        Protect the crystals. Scout with N. Press X to ping the map. Move with
+        WASD. On touchscreens, tap open ground to walk. Hold the mouse to aim,
+        tap Shift for auto-attack and press Space to dash. Scroll to zoom. Drag
+        with the middle button to pan.
       </p>
       <p>
         Pick a defense and click to build. Drag to aim it. Select a tower to
@@ -87,28 +92,35 @@
         press E or tap Knock loose to reclaim your tower now. If he escapes, it
         returns after the wave.
       </p>
-      <h3>Start a new solo test</h3>
-      <form action="ferry.html">
-        <select aria-label="Map" name="map">
-          <option value="ferry">Ferry Landing</option>
-          <option value="kiln">Kiln Yard</option>
-          <option value="pond">Mill Pond</option>
-          <option value="market">Market Cross</option>
-          <option value="hearths">Twin Hearths</option>
-          <option value="dye">The Dyeworks</option>
-        </select>
-        <select aria-label="Hero" name="hero"></select>
-        <select aria-label="Starting wave" name="wave">
-          <option value="1">Wave 1 · Orchard roads</option>
-          <option value="4">Wave 4 · Spring tide</option>
-          <option value="6">Wave 6 · Ferry aground</option>
-        </select>
-        <button>New run</button>
-      </form>
-      <p>
-        Starting later gives extra gold for setup. No saves or campaign rewards.
-      </p>
+      <section id="trialForm">
+        <h3>Start a new solo test</h3>
+        <form action="ferry.html">
+          <select aria-label="Map" name="map">
+            <option value="ferry">Ferry Landing</option>
+            <option value="kiln">Kiln Yard</option>
+            <option value="pond">Mill Pond</option>
+            <option value="market">Market Cross</option>
+            <option value="hearths">Twin Hearths</option>
+            <option value="dye">The Dyeworks</option>
+          </select>
+          <select aria-label="Hero" name="hero"></select>
+          <select aria-label="Starting wave" name="wave">
+            <option value="1">Wave 1 · Orchard roads</option>
+            <option value="4">Wave 4 · Spring tide</option>
+            <option value="6">Wave 6 · Ferry aground</option>
+          </select>
+          <button>New run</button>
+        </form>
+        <p>
+          Starting later gives extra gold for setup. No saves or campaign
+          rewards.
+        </p>
+      </section>
       <a href="atlas.html">Map atlas</a> · <a href="/">Return to Emberwatch</a>
+    </dialog>
+    <dialog id="scouting">
+      <button id="closeScout">Back</button>
+      <div id="intel"></div>
     </dialog>
     <script type="module" src="ferry-play.js"></script>
   </body>

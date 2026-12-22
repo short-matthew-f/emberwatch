@@ -1320,6 +1320,7 @@ function armory(h, back = close, initialTab = 0) {
   $(".close").onclick = finish;
   openArmory($("#armory"), h, save, () => persist(h), finish, initialTab);
 }
+$("#warTable").onclick = () => location.assign("realm.html");
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
 const invite = new URL(location.href).searchParams.get("room");
@@ -3103,4 +3104,5 @@ if (seat) {
 } else {
   saveSeat();
   if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
+  else if (new URL(location.href).searchParams.has("camp")) openCamp();
 }

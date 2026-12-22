@@ -59,7 +59,7 @@ export function journey(
 ) {
   const choosing = action !== "travel";
   const header = choosing
-    ? `<div class="playTypes"><button id="campaignPlay" aria-pressed="${!night && !!record}">Campaign</button><button id="nightPlay" aria-pressed="${night}">Game Night</button><button id="freePlay" aria-pressed="${!night && !record}">Free Play</button></div>`
+    ? `<div class="playTypes"><button id="campaignPlay" aria-pressed="${!night && !!record}">Campaign</button><button id="nightPlay" aria-pressed="${night}">Game Night</button><button id="freePlay" aria-pressed="${!night && !record}">Free Play</button></div><a class="warLink" href="realm.html?hero=${hero}&amp;kind=${night?"long":record?"story":"free"}${action==="create"?"&amp;host=1":""}">${night?"The Long Night":"26 maps"} ↗</a>`
     : `<b>${record ? "Campaign" : "Free Play"}</b>`;
   if (night)
     return `<section class="expeditionSetup nightSetup">

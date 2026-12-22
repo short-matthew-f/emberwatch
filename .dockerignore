@@ -4,6 +4,7 @@
 !package-lock.json
 !server.js
 !room-stream.js
+!road-room.js
 !public/
 !public/**
 !scripts/

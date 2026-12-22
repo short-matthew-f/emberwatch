@@ -27,7 +27,7 @@ export function batchScenery(world, scene, materials) {
   });
   world.traverse((m) => {
     if (!m.isMesh) return;
-    const shadow = casters.has(m.geometry.uuid + m.material.uuid);
+    const shadow = !m.material.transparent && casters.has(m.geometry.uuid + m.material.uuid);
     const style =
       m.userData.finish ??
       (m.material.transparent ? m.material.uuid : m.material.type);
@@ -69,6 +69,10 @@ export function batchScenery(world, scene, materials) {
     const key = "terrain-" + style;
     if (!materials.has(key)) {
       const material = first.material.clone();
+      if (material.transparent) {
+        material.onBeforeCompile = first.material.onBeforeCompile;
+        material.customProgramCacheKey = first.material.customProgramCacheKey;
+      }
       material.color.set(0xffffff);
       if (first.userData.finish) finishBoard(material, style);
       materials.set(key, material);

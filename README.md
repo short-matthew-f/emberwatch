@@ -1,8 +1,14 @@
 # Emberwatch
 
-A real-time, one-to-four-player tower defense game. Six heroes, eight maps, eight-wave expeditions and endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+A real-time, one-to-four-player tower defense game. Six heroes, 26 maps, a five-act campaign, branching Long Night runs and classic endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
 
-## Changing maps in solo Free Play
+## Five Acts and The Long Night
+
+Choose **Five Acts · The Long Night** on the title screen to open the [war table](public/realm.html). Campaign follows 17 chapters with branching roads. Free Play opens every board. The Long Night starts everyone together with fresh heroes for five seeded battles. The classic campaign, Game Night and the original map trials remain accessible through Play Solo and Multiplayer.
+
+For co-op, choose **Host party**, start the map and open **Party → Copy invite**. Wait for friends to join before building. They can also enter the six-character code on the war table. These rooms are separate from the original five-character rooms. Use Scout (N) to inspect the incoming lanes, Space to dash, Shift to toggle auto-attack, X to ping and E for the map action. Open the [rules and balance report](playtests/war-table.md) for progression, rewards, recovery and the test commands.
+
+## Original changing maps in solo Free Play
 
 Start the local game with `npm start` and choose **Solo → Free Play**. The links above the normal map selector open [Ferry Landing](art/ferry/README.md), [Kiln Yard](art/kiln/README.md), [Mill Pond](art/pond/README.md), [Market Cross](art/market/README.md), [Twin Hearths](art/hearths/README.md) and [The Dyeworks](art/dye/README.md). [Maps 7–12](art/road-to-light/README.md) add Harvest Road, The Glasshouse, Salt Pans, The Shipyard, Beacon Shore and The Dead Lighthouse. [Maps 13–18](art/final-six/README.md) finish the set with The Roundhouse, Old Man Hill, The Thaw, The Long Bridge, The Buried Palace and The Lantern Fair. All eighteen are standalone eight-wave trials with a level-one version of your chosen hero. They leave your saves and campaign progress untouched. **Pause** lets you jump to the map changes. The [map atlas](art/atlas/README.md) shows the layouts and transitions for boards 4–18 and links directly to each trial.
 

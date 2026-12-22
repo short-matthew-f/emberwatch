@@ -1,4 +1,5 @@
 import { battlefields as maps } from "./campaign.js";
+import { patrons } from "./realm-data.js";
 import { changing } from "./shift.js";
 import { mark, street } from "./market.js";
 import { turns } from "./coast.js";
@@ -40,8 +41,8 @@ function siteName(map, id, key) {
   const n = map.sites.find((v) => v.key === key)?.number;
   return (id === "shore" ? "Village" : "Crystal") + (n ? " " + n : "");
 }
-const name = (map, type) =>
-  type === 3 ? map.boss : (enemies[type]?.[0] ?? "Enemy");
+const name = (map, type, s) =>
+  type === 3 ? (patrons[s.realm?.patron]?.[0] ?? map.boss) : (enemies[type]?.[0] ?? "Enemy");
 export function defeatReason(s, id) {
   const hit = s.watch.fallen;
   if (!hit)
@@ -49,7 +50,7 @@ export function defeatReason(s, id) {
       ? "Flood · Fewer than two villages survived wave " + s.wave
       : "Defeat · Wave " + s.wave;
   const map = maps[s.map];
-  return `${siteName(map, id, hit.key)} fell to ${name(map, hit.type)} on wave ${hit.wave}${id === "shore" ? " · Two villages must survive" : ""}`;
+  return `${siteName(map, id, hit.key)} fell to ${name(map, hit.type, s)} on wave ${hit.wave}${id === "shore" ? " · Two villages must survive" : ""}`;
 }
 export function objectiveRule(map, id) {
   if (id === "shore") return "Keep at least two villages standing";
@@ -104,7 +105,7 @@ export function trialDisplay(id, html, sound) {
       buildKey = key;
       frameKey = null;
       paths = build ? previewPaths(s, id) : [];
-      const preview = build && map.plan(s.wave, s);
+      const preview = build && map.plan?.(s.wave, s);
       rune = preview?.rune;
       plannedMouth = preview?.eruption;
     }
@@ -152,13 +153,15 @@ export function trialDisplay(id, html, sound) {
       const [x, y] = project(pt);
       icons += `<ellipse cx="${x}" cy="${y}" rx="${(r * w) / 2 / f.halfWidth}" ry="${(r * h) / 2 / f.halfDepth}" stroke="${tint}" fill="${tint}" fill-opacity=".15" stroke-width="1.5" stroke-dasharray="5 5"/>`;
     };
+    if (!build && s.watch.fault) area(s.watch.fault,5,"#ff6537");
+    if (!build && s.realm?.aura) area(s.realm.aura,9,"#fff279");
     if (!build && s.watch.wake?.until > s.time)
       area(s.watch.wake, 12, "#8eeeff");
     if (s.dyePool?.wave === s.wave && (build || s.dyePool.until > s.time))
       area(s.dyePool, 14, "#fa93ff");
     if (!build && s.watch.frostUntil > s.time)
       for (const b of s.builds)
-        if (s.watch.frost.has(b.id)) area(b, 2.5, "#99ecff");
+        if ((s.watch.frost.has?.(b.id) ?? s.watch.frost.includes(b.id))) area(b, 2.5, "#99ecff");
     if (!build && s.watch.rapidUntil > s.time) {
       const prize = s.builds.find((b) => b.id === s.watch.prize);
       if (prize) area(prize, 2.8, "#ffd179");
@@ -195,7 +198,7 @@ export function trialDisplay(id, html, sound) {
           cy = clamp(y - 47, Math.min(h * 0.32, 145), h - 95);
         const angle = Math.atan2(y - cy, x - cx);
         notices.push(
-          `<span class="dangerTag" style="left:${cx}px;top:${cy}px"><i style="transform:rotate(${angle}rad)"></i>${siteName(map, id, site.key)} · ${name(map, hit.type)}${hit.hp ? "" : " · Lost"}</span>`,
+          `<span class="dangerTag" style="left:${cx}px;top:${cy}px"><i style="transform:rotate(${angle}rad)"></i>${siteName(map, id, site.key)} · ${name(map, hit.type, s)}${hit.hp ? "" : " · Lost"}</span>`,
         );
         icons += `<ellipse cx="${x}" cy="${y}" rx="25" ry="20" stroke="#ff5545" stroke-width="3"/>`;
       }

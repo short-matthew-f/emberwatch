@@ -162,7 +162,9 @@ function send(c, payload) {
   if (c.readyState === 1 && c.bufferedAmount < 150000)
     c.send(JSON.stringify(payload));
 }
-ws.on("connection", (c) => {
+import { roadConnection, stepRoads } from "./road-room.js";
+ws.on("connection", (c, req) => {
+  if (req.url === "/road") return roadConnection(c);
   c.on("error", () => c.terminate());
   let room,
     id = ++uid,
@@ -449,6 +451,7 @@ function simulate() {
   setTimeout(simulate, wait);
   if (!steps) return;
   sequence += steps;
+  stepRoads(steps,now,sequence);
   for (const r of rooms.values()) {
     if (!r.clients.size) continue;
     for (const id in r.inputs)

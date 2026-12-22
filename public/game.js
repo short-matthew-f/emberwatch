@@ -502,6 +502,7 @@ const attackable = (b) => !isTrap(b.type);
 for (const [type, t] of towers.entries())
   if (isTrap(type))
     t.desc += " · Untargetable · " + trapWear + " HP per trigger";
+import { realmDamage,realmImpact,realmSpawn,realmTick,retaliation,ability,has } from "./realm-combat.js";
 export const capacity = 18;
 export const BALLISTA_CONE_COS = 0.15;
 export const CATAPULT_MIN_RANGE = 3.25;
@@ -576,6 +577,7 @@ export function nightRun(
   return { ...fresh(map), gold, night: { stage, seed } };
 }
 export const limit = (s) =>
+  s.realm ? Math.max(0, s.realm.cap - s.hand.length - Number(!!(s.collector?.loot || s.held))) :
   s.night
     ? itinerary[s.night.stage].cap
     : s.campaign
@@ -786,7 +788,7 @@ export function startIfReady(s) {
   )
     return;
   // One bounded build snapshot per room. Never resend a reward or roll back saves.
-  if ((s.night && !s.night.retried) || (!s.night && s.campaign && !s.mode)) {
+  if (!s.realm && ((s.night && !s.night.retried) || (!s.night && s.campaign && !s.mode))) {
     const {
       wave,
       hp,
@@ -1267,6 +1269,7 @@ export function act(s, p, a) {
     return castArt(s, p);
   if (a.op === "burst" && p.skill <= 0 && s.phase === "Battle") {
     p.skill = skillLength(p);
+    if(s.realm) ability(s,p,"burst",hit);
     const report = stats(s);
     if (report) heroStats(report, p.hero).burst++;
     if (p.sets[2]) {
@@ -1437,7 +1440,8 @@ export function act(s, p, a) {
       }
   }
   if (a.op === "dash" && p.dash <= 0) {
-    p.dash = dashLength(p);
+    p.dash = dashLength(p)*(has(p,9)?.7:1);
+    if(s.realm && s.phase==="Battle")ability(s,p,"dash",hit);
     if (s.phase === "Battle") {
       if (p.sets[1]) {
         p.volley = 3;
@@ -1745,7 +1749,8 @@ export function forecast(s) {
     } while (gap > 0);
     const { lane, type, route, formation, siege } = scheduled(s, n, plan);
     gap = spawnGap(s, n - 1, rush, plan);
-    routes[route]++;
+    routes[route]=(routes[route]||0)+1;
+    if(!gates[lane])gates[lane]={count:0,elites:[0,0,0,0],types:Array(HEXER+1).fill(0),queue:[]};
     gates[lane].count++;
     gates[lane].types[type]++;
     const kind = eliteAt(s, n);
@@ -1791,7 +1796,7 @@ function spawn(s, add) {
       ? 1.3
       : 1;
   const max = Math.round(
-    (plan.health ?? 1) *
+    (s.realm?.strength ?? 1) * (plan.health ?? 1) *
       chapterStrength(s, type) *
       (add ? 1 : formationStrength(s, plan, party)) *
       (waveTheme(s)?.health ?? 1) *
@@ -1855,6 +1860,7 @@ function spawn(s, add) {
       0.075 * Math.min(18, w),
     offset: (Math.random() - 0.5) * 1.15,
   });
+  if(s.realm)realmSpawn(s,s.enemies.at(-1));
   if (add) return;
   // Server-only reference by ID. Faster escorts break away when
   // their own point unit meets opposition, never a different column.
@@ -1942,7 +1948,7 @@ export const skillLength = (p) =>
     p.spec === 4 ? 8 : 10,
   ][p.hero];
 export const dashLength = (p) => (p.hero === 0 && p.spec === 4 ? 2 : 3);
-export const dashing = (p) => p.dash > dashLength(p) - 0.2;
+export const dashing = (p) => p.dash > dashLength(p)*(has(p,9)?.7:1) - 0.2;
 function aim(a, b) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }
@@ -2082,6 +2088,7 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
   }
   const multiplier =
     e.exposed > 0 ? 1.25 : e.type === 3 && e.stage === 2 ? 0.82 : 1;
+  if(s.realm) amount*=realmDamage(s,p,e,source);
   const dmg = Math.round(amount * multiplier * (e.shielded ? 0.35 : 1));
   // Count effective damage once at impact, even if a defense is later
   // destroyed, sold, or its owner leaves. Include lingering burn ticks.
@@ -2105,6 +2112,7 @@ function hit(s, p, e, amount, crit = false, source, reaction = 0) {
     if (e.hp <= dmg) contributor.kills++;
   }
   e.hp -= dmg;
+  if(s.realm && reaction!==0xfeb85e)realmImpact(s,contributor,e,source,dealt,hit,muster);
   if (crit || amount > 30 || reaction)
     s.fx.push({
       x: e.x,
@@ -2135,6 +2143,10 @@ function reclaimed(s, tower) {
 }
 function hurt(s, t, dmg, attacker) {
   if (t.owner !== undefined && isTrap(t.type)) return;
+  if (s.realm && t.owner !== undefined) {
+    if(attacker?.branded || (s.realm.patron===4 && s.realm.aura && attacker && distance(s.realm.aura,attacker)<9)) dmg=Math.ceil(dmg*1.35);
+    retaliation(s,t,attacker,dmg,hit);
+  }
   const site = maps[s.map].sites.find((site) => site.point === t);
   if (site) {
     const key = site.key;
@@ -2616,7 +2628,7 @@ function hero(s, p, i, dt) {
   const h = heroes[p.hero];
   const reach = p.hero === 1 && p.path === 1 ? 5.7 : h.reach;
   p.artTime = Math.max(0, p.artTime - dt);
-  p.skill -= dt;
+  p.skill -= dt * (s.realm?.gift===3?2:1);
   p.cd -= dt;
   p.dash = p.dash <= dt + 1e-8 ? 0 : p.dash - dt;
   p.signal -= dt;
@@ -2723,6 +2735,7 @@ function hero(s, p, i, dt) {
     return;
   }
   p.shots++;
+  if (p.hero===0 && has(p,1) && !(p.shots%5)) { effect(s,p,0xffce68,0,e); hit(s,p,e,dmg); }
   if (e.channel > 0 || (p.hero === 0 && e.rune)) {
     interruptSiege(s, e);
     effect(s, e, 0x71ffbd, 1.6);
@@ -3118,6 +3131,7 @@ function command(s, b, p, dt, r, dmg) {
   b.troops ??= Array.from({ length: [2, 1, 2, 3, 0][k - 21] }, (_, i) =>
     muster(b, i),
   );
+  if (has(p,0) && !crypt) b.troops=b.troops.filter(u=>!u.until || u.until>s.time);
   if (crypt) b.troops = b.troops.filter((u) => u.hp > 0 && u.until > s.time);
   if (!b.troops.length) return;
   const pool = s.enemies.filter(
@@ -3186,6 +3200,8 @@ function command(s, b, p, dt, r, dmg) {
       unit.z += (dest.z - unit.z) * step;
     }
     unit.cd -= dt * (maps[s.map].fireRate?.(s, b) ?? 1);
+    if (b.fed>s.time) unit.cd-=dt;
+    if(has(p,3))unit.cd-=dt*.12;
     if (reclaimed(s, b)) unit.cd -= dt;
     if (!target) continue;
     assigned.add(target.id);
@@ -3256,6 +3272,7 @@ function fire(s, b, dt) {
     clearHex(s, b);
   }
   b.cd -= dt * (maps[s.map].fireRate?.(s, b) ?? 1);
+  if(s.realm && has(s.players.find(p=>p.id===b.owner),3)) b.cd-=dt*.12;
   if (reclaimed(s, b)) b.cd -= dt;
   if (b.cd > 0 && covers(s, 3, b)) b.cd -= dt * 0.2;
   if (b.cd > 0 && s.players.some((p) => p.id === b.owner && p.overdrive > 0))
@@ -3905,6 +3922,7 @@ function march(s, e, dt, near, banners) {
   // Save the heal until an ally in the circle has actually taken damage.
   if (
     k === 5 &&
+    !(s.realm && !s.left && s.time>100) &&
     e.pulse <= 0 &&
     s.enemies.some((v) => v.hp > 0 && v.hp < v.max && distance(e, v) < 4)
   ) {
@@ -4049,6 +4067,9 @@ function march(s, e, dt, near, banners) {
       ? maps[s.map].marchPace
       : 1;
   let speed = e.speed;
+  if(s.realm && !s.left && s.time>100) speed*=1.35;
+  if(s.realm?.hazard===1 && !e.engaged && k!==7)speed*=1.55;
+  if(s.realm?.patron===2 && s.realm.aura && k!==3 && distance(e,s.realm.aura)<9)speed*=1.35;
   if (e.escort) {
     const leader = s.enemies.find((v) => v.id === e.escort);
     if (
@@ -4436,6 +4457,7 @@ export function tick(s, inputs, dt) {
   if (s.phase === "Build") { maps[s.map].buildStep?.(s); return; }
   s.time += dt;
   maps[s.map].updateStage?.(s, hit, dt);
+  if(s.realm)realmTick(s,dt);
   if (maps[s.map].beacons) chargeBeacons(s, dt);
   if (s.map === 5 && s.time >= (s.ash || 5)) {
     s.ash = s.time + 5;
@@ -4487,6 +4509,10 @@ export function tick(s, inputs, dt) {
       else if (e.hp <= 0) s.hunt = 1;
     }
     if (e.hp <= 0) {
+      if(s.realm?.hazard===3 && !e.shade && e.type!==3 && e.id%3===0){
+        e.shade=true;e.hp=Math.ceil(e.max*.22);e.stun=.6;e.burn=0;
+        effect(s,e,0xd183ff,2);continue;
+      }
       if (
         maps[s.map].trial === "roundhouse" &&
         e.route === 3 &&
@@ -4611,7 +4637,7 @@ export function tick(s, inputs, dt) {
     s.beacons = [0, 0];
     s.ash = 5;
     const won = s.wave === waveCount(s) && s.mode !== 3;
-    if (!won && s.campaign && !s.mode && !s.night) {
+    if (!won && !s.realm && s.campaign && !s.mode && !s.night) {
       let repaired = 0;
       for (const site of maps[s.map].sites) {
         const amount = Math.min(site.max - s[site.key], 35);
@@ -4622,8 +4648,8 @@ export function tick(s, inputs, dt) {
     }
     const cleared = won && recordVictory(s.campaign, s.map, s.mode);
     for (const p of s.players) {
-      if (!s.night) {
-        p.reward = { ...loot(s.wave, s.mode, s.map), wave: s.wave };
+      if (!s.night && s.realm?.kind!=="long") {
+        p.reward = { ...loot(s.wave, s.mode, s.realm?.origin ?? s.map), wave: s.wave };
         // The public showcase survives acknowledgement, but never grants gear.
         const { rarity, slot, stat, value, pattern, boss, origin } = p.reward;
         if (rarity >= 2)

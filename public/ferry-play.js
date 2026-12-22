@@ -23,7 +23,7 @@ import {
   heightBonus,
   placementBlock,
 } from "./game.js";
-import { directional } from "./emplacements.js";
+import { directional, summons } from "./emplacements.js";
 import { emblem, crystal } from "./insignia.js";
 import { towerPaths } from "./defense-paths.js";
 import { createView } from "./view.js";
@@ -99,9 +99,26 @@ const boards = {
   kiln: { start: startKiln, names: kilnNames, scene: kilnBoard },
   pond: { start: startPond, names: pondNames, scene: pondBoard },
 };
-const id = Object.hasOwn(boards, params.get("map"))
-  ? params.get("map")
-  : "ferry";
+import { startRoad } from "./road-client.js";
+import { roadHud } from "./road-hud.js";
+import { goldOf, slotInfo } from "./economy.js";
+import { limit, priorities } from "./game.js";
+import { patrons } from "./realm-data.js";
+import { works } from "./works.js";
+import { musicDeck, mood } from "./music.js";
+const road =
+  params.has("party") || params.has("kind")
+    ? await startRoad(params).catch((error) => {
+        document.body.innerHTML =
+          '<main style="padding:3em"><h1>War table</h1><p></p><a href="realm.html">Back to the war table</a></main>';
+        document.querySelector("p").textContent = error.message;
+        throw error;
+      })
+    : null;
+const core = road?.s.realm.core;
+const id =
+  road?.s.realm.id ??
+  (Object.hasOwn(boards, params.get("map")) ? params.get("map") : "ferry");
 const market = id === "market",
   twin = id === "hearths",
   dye = id === "dye",
@@ -111,7 +128,9 @@ $("dyeHelp").hidden = !dye;
 $("marketHelp").hidden = !market;
 const kiln = id === "kiln",
   pond = id === "pond";
-const board = boards[id],
+const board = core
+    ? { names: ["Stronghold"], help: works[road.s.map]?.tip }
+    : boards[id],
   stageNames = board.names;
 const coastal = !!board.book;
 if (coastal) $("game").classList.add("coastal");
@@ -129,15 +148,17 @@ if (help) {
 }
 for (const [key, trial] of Object.entries(trials))
   document.querySelector("[name=map]").add(new Option(trial.book.name, key));
-const s = board.start(
-  Number(params.get("hero")),
-  (board.waves ?? [1, 4, 6]).includes(start) ? start : 1,
-);
+let s =
+  road?.s ??
+  board.start(
+    Number(params.get("hero")),
+    (board.waves ?? [1, 4, 6]).includes(start) ? start : 1,
+  );
 for (const h of document.querySelectorAll("h1,h2"))
   h.textContent = maps[s.map].name;
 document.title = maps[s.map].name + " · Emberwatch";
-const player = s.players[0],
-  hero = heroes[player.hero];
+let player = road?.player ?? s.players[0];
+const hero = heroes[player.hero];
 let ctx,
   audio,
   accent,
@@ -146,7 +167,9 @@ function sound(kind, event) {
   if (kind.startsWith("board-")) accent?.(kind.slice(6));
   else audio?.play(kind, event, player);
 }
+const music = musicDeck(show);
 function unlock() {
+  music.switchTo(mood(s), id);
   if (ctx || !window.AudioContext) return;
   ctx = new AudioContext();
   audio = combatAudio(ctx, () => (muted ? 0 : 0.52));
@@ -154,11 +177,18 @@ function unlock() {
 }
 for (const event of ["pointerdown", "keydown"])
   window.addEventListener(event, unlock, { once: true });
-const view = createView($("game"), s.map, sound, board.scene, id);
+const view = createView(
+  $("game"),
+  s.map,
+  sound,
+  board.scene,
+  core ? undefined : id,
+);
 const display = trialDisplay(id, html, sound);
 const canvas = view.canvas;
 const menu = document.querySelector("dialog");
 const keys = new Set();
+let rallying = false;
 let zoom = 1,
   speed = 1,
   auto = true,
@@ -179,6 +209,7 @@ function show(text) {
   toastTimer = setTimeout(() => ($("toast").hidden = true), 2300);
 }
 function clear() {
+  rallying = false;
   choice = -1;
   selected = moving = drag = null;
   fire = false;
@@ -188,12 +219,17 @@ function effects() {
   s.fx = [];
 }
 function action(op, props = {}) {
-  const why = act(s, player, { op, ...props });
+  const why = road
+    ? road.action({ op, ...props })
+    : act(s, player, { op, ...props });
+  if (op === "retry" && !road.online && !why) {
+    player = road.player;
+    clear();
+    menu.close();
+  }
   effects();
   if (typeof why === "string") {
-    // The live inspector already explains placement errors and updates as
-    // the cursor moves. Keep the toast for gold, slot and other action errors.
-    if (choice < 0 || why !== placementBlock(s, props, moving?.id)) show(why);
+    show(why);
     return false;
   }
   return true;
@@ -211,6 +247,7 @@ function pace(next) {
 }
 function ready() {
   if (s.phase !== "Build") return;
+  if (!$("draft").hidden) return show("Choose a power first");
   $("toast").hidden = true;
   clear();
   action("ready");
@@ -247,10 +284,11 @@ function pause() {
   keys.clear();
   fire = false;
   walkTo = drag = null;
+  controls.showPanel();
   const done = ["Defeat", "Victory"].includes(s.phase);
   $("resume").hidden = done;
   $("record").textContent = cleared
-    ? `${clean} / ${cleared} cleared without a breach · Best streak ${best}`
+    ? `${clean} / ${cleared} cleared without a breach · Best streak ${best} · Hero damage ${Math.round((s.heroDamage * 100) / Math.max(1, s.heroDamage + s.defenseDamage))}%`
     : "";
   $("record").hidden = !cleared;
   $("rules").textContent = [
@@ -264,8 +302,12 @@ function pause() {
       ? defeatReason(s, id)
       : done
         ? s.phase + " · Wave " + s.wave + " · " + s.kills + " defeated"
-        : "Paused · Solo map test";
-  menu.showModal();
+        : road?.online
+          ? "Party · Combat continues"
+          : road
+            ? "Paused"
+            : "Paused · Solo map test";
+  if (!menu.open) menu.showModal();
   audio?.visibility(true);
   ctx?.suspend();
 }
@@ -277,12 +319,20 @@ menu.onclose = () => {
   audio?.visibility(false);
 };
 $("resume").onclick = () => menu.close();
-$("menu").onclick = pause;
+$("menu").onclick = $("partyLine").onclick = pause;
+const controls = roadHud(road, action, html);
+$("scoutWave").onclick = () => {
+  keys.clear();
+  fire = false;
+  controls.scout(s, player);
+};
+$("closeScout").onclick = () => $("scouting").close();
+$("art").onclick = () => action("art");
 $("auto").onclick = () => {
   auto = !auto;
 };
 $("sound").onclick = () => {
-  muted = !muted;
+  music.muted = muted = !muted;
   audio?.refresh();
   $("sound").textContent = muted ? "Muted" : "Sound";
 };
@@ -311,12 +361,12 @@ form.elements.map.onchange = () => {
     }),
   );
 };
-form.elements.map.onchange();
+if (!core) form.elements.map.onchange();
 form.elements.wave.value = String(s.wave);
 $("rack").innerHTML = hero.kit
   .map(
     (k, i) =>
-      `<button data-type="${k}" title="${towerRole(k)} · ${towers[k].desc}${directional(k) ? " · Drag to aim" : ""}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<small>${towerRole(k)}</small><span>● ${towers[k].price}</span></button>`,
+      `<button data-type="${k}" title="${towerRole(k)} · ${towers[k].desc}${directional(k) ? " · Drag to aim" : ""}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<small>${i === 0 ? "Start here" : towerRole(k)}</small><span>● ${towers[k].price}</span></button>`,
   )
   .join("");
 $("rack").onclick = (e) => {
@@ -328,9 +378,20 @@ $("inspect").onclick = (e) => {
   const op = b?.dataset.op;
   if (op === "cancel") return clear();
   if (!b || !selected || e.detail > 1) return;
+  if (op === "rally") {
+    rallying = !rallying;
+    return;
+  }
+  if (op === "priority")
+    return action("priority", { id: selected.id, mode: +b.dataset.mode });
   if (op === "move") return build(selected.type, selected);
   if (
-    action(op, { id: selected.id, branch: +b.dataset.branch || undefined }) &&
+    action(op, {
+      id: selected.id,
+      fromLevel: selected.level,
+      fromBranch: selected.branch,
+      branch: +b.dataset.branch || undefined,
+    }) &&
     op === "sell"
   )
     clear();
@@ -354,6 +415,7 @@ function interact(tap = false, target) {
               .slice()
               .sort((a, b) => distance(a, player) - distance(b, player))[0])
           : point);
+    if (road) return action("operate", { x: aim?.x, z: aim?.z });
     const error = useCoast(s, aim);
     if (error) return show(error);
     sound(
@@ -364,6 +426,13 @@ function interact(tap = false, target) {
           : "board-snap",
     );
     effects();
+    return;
+  }
+  if (road) {
+    if (action("operate", point)) {
+      walkTo = null;
+      sound("board-snap");
+    }
     return;
   }
   if (paired) {
@@ -405,6 +474,7 @@ $("places").onclick = (e) => {
   const b = e.target.closest("button");
   if (!b) return;
   if (id === "pans") {
+    if (road) return action("dike", { index: +b.textContent - 1 });
     const error = switchDike(s, +b.textContent - 1);
     if (error) show(error);
     else {
@@ -421,13 +491,17 @@ $("places").onclick = (e) => {
   } else interact();
 };
 window.addEventListener("keydown", (e) => {
-  if (menu.open || e.ctrlKey || e.altKey || e.metaKey) return;
+  if (menu.open || $("scouting").open || e.ctrlKey || e.altKey || e.metaKey)
+    return;
   const k = e.key.toLowerCase();
   if (k === " ") e.preventDefault();
   if (e.repeat) return;
   keys.add(k);
   if (k === "escape") clear();
   else if (k === "g") ready();
+  else if (k === "n") $("scoutWave").click();
+  else if (k === "b") action("art");
+  else if (k === "x") action("pingMap", point);
   else if (k === "e") interact();
   else if (k === "q") action("burst");
   else if (k === " ") action("dash");
@@ -444,7 +518,8 @@ window.addEventListener("blur", () => {
   walkTo = null;
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && !menu.open) pause();
+  if (document.hidden && !menu.open && !road?.online && !$("scouting").open)
+    pause();
 });
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onwheel = (e) => {
@@ -456,6 +531,10 @@ canvas.onpointerdown = (e) => {
   if (drag || e.button === 2) return clear();
   canvas.setPointerCapture(e.pointerId);
   const anchor = (point = pick(e));
+  if (rallying && selected) {
+    if (action("rally", { ...anchor, id: selected.id })) rallying = false;
+    return;
+  }
   const near = s.builds.find(
     (b) =>
       distance(b, anchor) <
@@ -539,7 +618,9 @@ canvas.onpointerup = (e) => {
     id: moving?.id,
   };
   if (moving && s.hand.includes(moving)) {
-    const why = returnTower(s, player, moving, target, heading);
+    const why = road
+      ? road.action({ op: "return", ...target })
+      : returnTower(s, player, moving, target, heading);
     if (why) return show(why);
   } else if (!action(moving ? "move" : "place", target)) return;
   sound("click");
@@ -550,25 +631,28 @@ function step() {
     phase = s.phase;
   let x = +keys.has("d") - keys.has("a"),
     z = +keys.has("s") - keys.has("w");
+  if (stick) {
+    x = stick.x;
+    z = stick.z;
+  }
   if (x || z || (walkTo && distance(player, walkTo) < 0.35)) walkTo = null;
   if (walkTo) {
     x = walkTo.x - player.x;
     z = walkTo.z - player.z;
   }
-  tick(
-    s,
-    {
-      1: {
-        x,
-        z,
-        fire: fire || (auto && s.phase === "Battle"),
-        auto: !fire,
-        ax: point.x,
-        az: point.z,
-      },
-    },
-    0.05,
-  );
+  const input = {
+    x,
+    z,
+    fire: fire || (auto && s.phase === "Battle"),
+    auto: !fire,
+    ax: point.x,
+    az: point.z,
+  };
+  if (road) road.step(input);
+  else tick(s, { 1: input }, 0.05);
+  if (!road?.online) afterStep(previous, phase);
+}
+function afterStep(previous, phase) {
   effects();
   const mouth = s.round?.plan.eruption;
   if (mouth && s.phase === "Battle") {
@@ -630,13 +714,20 @@ function step() {
     walkTo = drag = null;
     pace(1);
   }
-  if (phase !== s.phase) {
+  if (ctx) music.switchTo(mood(s), id);
+  if (phase !== s.phase && s.phase !== "Battle") {
+    $("scouting").close();
+    if (phase === "Defeat" && s.phase === "Build") {
+      clear();
+      menu.close();
+      return;
+    }
     pace(1);
     clear();
-    const summary = s.phase !== "Defeat" && recap();
+    const summary = s.phase !== "Defeat" && s.lastWave ? recap() : s.phase;
     if (s.phase === "Build") {
       sound("reward");
-      show(summary);
+      show(road?.loot && !road.online ? summary + " · " + road.loot : summary);
     } else pause();
   }
   if (selected && !s.builds.includes(selected)) clear();
@@ -657,6 +748,7 @@ function html(id, content) {
   }
 }
 function labels(map) {
+  if (core || choice >= 0) return html("places", "");
   const f = view.frame();
   const labels = [];
   const add = (text, x, z, kind = "", button = false) => {
@@ -929,11 +1021,24 @@ function hud() {
     build = s.phase === "Build",
     free = s.scrambleUntil > s.time;
   const canMove = free || build || (market && canBait(s));
-  html("stage", market ? waveNames[s.wave - 1] : stageNames[map.stage]);
-  html("wave", `${s.phase} · ${s.wave} / 8`);
+  controls.update(s, player);
+  html(
+    "stage",
+    core
+      ? "Stronghold"
+      : market
+        ? waveNames[s.wave - 1]
+        : stageNames[map.stage],
+  );
+  html(
+    "wave",
+    s.realm?.kind === "long"
+      ? `Act ${s.realm.stage + 1} · Wave ${s.wave} · ${s.realm.turn + 1}/${s.realm.waves.length}`
+      : `${s.phase} · ${s.wave} / 8`,
+  );
   html(
     "economy",
-    `${crystal}${coastal ? map.sites.map((v) => `<div style="color:${v.color}">${s[v.key] || "–"}<small>№ ${v.number}</small></div>`).join("") : `<div>${Math.ceil(s.hp)}${paired ? "" : " / 1000"}<small>${twin ? "West" : dye ? "North" : "Crystal"}</small></div>${paired ? `<div style="color:#ffbce5">${Math.ceil(s.spire)}<small>${twin ? "East" : "South"}</small></div>` : ""}`}<div><strong>${s.gold}</strong><small>Gold</small></div><div>${s.builds.length + s.hand.length + Number(!!(s.collector?.loot || s.held))} / ${map.capacity}<small>Slots</small></div>`,
+    `${crystal}${coastal || core ? map.sites.map((v) => `<div style="color:${v.color}">${s[v.key] || "–"}<small>№ ${v.number ?? v.key}</small></div>`).join("") : `<div>${Math.ceil(s.hp)}${paired ? "" : " / 1000"}<small>${twin ? "West" : dye ? "North" : "Crystal"}</small></div>${paired ? `<div style="color:#ffbce5">${Math.ceil(s.spire)}<small>${twin ? "East" : "South"}</small></div>` : ""}`}<div><strong>${goldOf(s, player)}</strong><small>Gold</small></div><div>${road?.online ? slotInfo(s, player, limit(s)).open : s.builds.length + s.hand.length + Number(!!(s.collector?.loot || s.held))} / ${s.realm?.cap ?? map.capacity}<small>${road?.online ? "Open / team" : "Slots"}</small></div>`,
   );
   const tip = pond
     ? map.stage === 1
@@ -972,50 +1077,68 @@ function hud() {
             ? "Mooring under strain · South pier opens"
             : "Ferry grounding · South pier opens";
   const opening = pond && s.wave === 4 ? "to lakebed" : "to change";
-  let notice = coastal
-    ? coastNotice(s, map)
-    : paired
-      ? countryNotice(map, build, free)
-      : market
-        ? marketNotice(map, build, free)
-        : free
-          ? `${stageNames[map.stage]} · Free moves for ${seconds(s.scrambleUntil - s.time)}s<small>${tip}${s.repaired ? " · Crystal +" + s.repaired : ""}</small>`
-          : changing(s)
-            ? what +
-              `<small>${build ? "8s after wave start" : seconds(changeAt - s.time) + "s " + opening} · 12s of free moves</small>`
-            : build && [1, 2, 3, 5].includes(s.wave)
-              ? pond
-                ? [
-                    "",
-                    "Pink flight paths · Turn the sails near the mill",
-                    "The dam is leaking · Watch the old bridge",
-                    "Wave 4 · The dam will break",
-                    "",
-                    "Wave 6 · The church doors open",
-                  ][s.wave]
-                : kiln
+  let notice = core
+    ? build && s.wave === 1
+      ? "Open with " +
+        towers[hero.kit[0]].short +
+        " near each crystal · Scout [N]"
+      : ""
+    : coastal
+      ? coastNotice(s, map)
+      : paired
+        ? countryNotice(map, build, free)
+        : market
+          ? marketNotice(map, build, free)
+          : free
+            ? `${stageNames[map.stage]} · Free moves for ${seconds(s.scrambleUntil - s.time)}s<small>${tip}${s.repaired ? " · Crystal +" + s.repaired : ""}</small>`
+            : changing(s)
+              ? what +
+                `<small>${build ? "8s after wave start" : seconds(changeAt - s.time) + "s " + opening} · 12s of free moves</small>`
+              : build && [1, 2, 3, 5].includes(s.wave)
+                ? pond
                   ? [
                       "",
-                      "Build in the glow for faster attacks",
-                      "The Great Kiln is cracking",
-                      "Wave 4 · Escape the slag",
+                      "Pink flight paths · Turn the sails near the mill",
+                      "The dam is leaking · Watch the old bridge",
+                      "Wave 4 · The dam will break",
                       "",
-                      "Wave 6 · B crosses the glass",
+                      "Wave 6 · The church doors open",
                     ][s.wave]
-                  : [
-                      "",
-                      "Two roads meet at the fish arch",
-                      "The river is rising near Eel Marsh",
-                      "Wave 4 · The marsh road floods",
-                      "",
-                      "Wave 6 · The ferry runs aground",
-                    ][s.wave]
-              : "";
+                  : kiln
+                    ? [
+                        "",
+                        "Build in the glow for faster attacks",
+                        "The Great Kiln is cracking",
+                        "Wave 4 · Escape the slag",
+                        "",
+                        "Wave 6 · B crosses the glass",
+                      ][s.wave]
+                    : [
+                        "",
+                        "Two roads meet at the fish arch",
+                        "The river is rising near Eel Marsh",
+                        "Wave 4 · The marsh road floods",
+                        "",
+                        "Wave 6 · The ferry runs aground",
+                      ][s.wave]
+                : "";
   if (build) {
+    if (twin && road?.online)
+      notice +=
+        "<small>North targets the bank opposite " +
+        s.players[0].name +
+        "</small>";
+    if (id === "thaw" && changing(s))
+      notice =
+        (s.poles?.[map.stage + 1]
+          ? "Steering " + s.poles[map.stage + 1]
+          : "Stand by your strongest towers · Pole [E] before the split") +
+        "<small>Steered defenses get 35 seconds of frost</small>";
     const rule = objectiveRule(map, id);
     if (s.wave === 8)
       notice =
-        `Boss · ${map.boss}` + (notice ? `<small>${notice}</small>` : "");
+        `Boss · ${patrons[s.realm?.patron]?.[0] ?? map.boss}` +
+        (notice ? `<small>${notice}</small>` : "");
     if (rule) notice += `<small>${rule}</small>`;
   }
   html("warning", notice);
@@ -1026,7 +1149,9 @@ function hud() {
   );
   html(
     "skill",
-    hero.skill +
+    ["➶", "⚒", "ϟ", "☼", "☠", "⚗"][player.hero] +
+      " " +
+      hero.skill +
       (player.skill > 0 ? " " + seconds(player.skill) + "s" : " [Q]"),
   );
   $("skill").disabled = player.skill > 0 || build;
@@ -1043,7 +1168,11 @@ function hud() {
   html(
     "go",
     build
-      ? `Start wave ${s.wave} [G]`
+      ? road?.online
+        ? player.ready
+          ? "Unready [G]"
+          : "Ready [G]"
+        : `Start wave ${s.wave} [G]`
       : s.collector?.loot
         ? "Knock loose [E]"
         : `${s.left + s.enemies.length} remaining`,
@@ -1067,15 +1196,33 @@ function hud() {
   const blocked = choice >= 0 && placementBlock(s, point, moving?.id);
   if (b) {
     const cost = upgrade(b);
-    const paths =
-      b.level === 2
-        ? towerPaths(b.type)
-            .map(
-              ({ name, text }, i) =>
-                `<button data-op="upgrade" data-branch="${i + 1}">${name} ${cost}<small>${text}</small></button>`,
-            )
-            .join("")
+    const helping = player.id !== b.owner;
+    const modes = priorities(b.type),
+      mode = b.priority || 0;
+    const next = modes[(modes.indexOf(mode) + 1) % modes.length];
+    const target =
+      modes.length && !helping
+        ? `<button data-op="priority" data-mode="${next}">Aim · ${["Auto", "First", "Heavy", "Air", "Disrupt"][mode]}</button>`
         : "";
+    const rally =
+      summons(b.type) && !helping
+        ? `<button data-op="rally">${rallying ? "Click nearby ground" : "Rally"}</button>`
+        : "";
+    const paths =
+      b.level === 2 && helping
+        ? b.funding?.id === player.id
+          ? '<button data-op="cancelFunding">Withdraw funding</button>'
+          : b.funding
+            ? "Path funded"
+            : `<button data-op="fundPath">Fund path ${cost}</button>`
+        : b.level === 2
+          ? towerPaths(b.type)
+              .map(
+                ({ name, text }, i) =>
+                  `<button data-op="upgrade" data-branch="${i + 1}">${name} ${cost}<small>${text}</small></button>`,
+              )
+              .join("")
+          : "";
     const rate = kiln ? map.fireRate(s, b) : 1;
     const extra =
       rate > 1
@@ -1087,10 +1234,10 @@ function hud() {
     // fixed and no live purchase underneath the previous Upgrade button.
     info = `${paths ? `<div class="paths">${paths}</div>` : ""}
       <div class="towerStats">${towers[b.type].short} · L${b.level}<small>${Math.ceil(b.hp)} / ${b.max} HP${extra}</small></div>
-      <button data-op="move" ${canMove ? "" : "disabled"}>Move free</button>
+      ${target}${rally}<button data-op="move" ${!helping && canMove ? "" : "disabled"}>Move free</button>
       <button data-op="upgrade" ${paths || b.level >= 5 ? "disabled" : ""}>${paths ? "Pick a path" : b.level >= 5 ? "Max level" : "Upgrade " + cost}</button>
       <button data-op="repair" ${repair(b) ? "" : "disabled"}>${repair(b) ? "Repair " + repair(b) : "Full HP"}</button>
-      <button data-op="sell" ${build || (market && canBait(s)) ? "" : "disabled"}>Sell</button>`;
+      <button data-op="sell" ${!helping && (build || (market && canBait(s))) ? "" : "disabled"}>Sell</button>`;
   } else if (choice >= 0) {
     info =
       (moving ? "Move " : "") +
@@ -1121,16 +1268,63 @@ function hud() {
 let last = performance.now(),
   acc = 0;
 function frame(now) {
-  if (!menu.open) {
+  if (!menu.open && !$("scouting").open) {
     acc += Math.min(0.25, (now - last) / 1000) * speed;
     while (acc >= 0.05 && !menu.open) {
       step();
       acc -= 0.05;
     }
-    view.draw(s, 1, choice, point, selected, false, heading, moving?.id);
+    if (road?.online) s.localSeat = player.id;
+    view.draw(
+      s,
+      player.id,
+      choice,
+      point,
+      selected,
+      !!road?.online,
+      heading,
+      moving?.id,
+    );
     hud();
   }
+
   last = now;
   requestAnimationFrame(frame);
+}
+let stick = null;
+const walk = $("walk");
+walk.hidden = !matchMedia("(pointer:coarse)").matches;
+walk.onpointerdown = (e) => {
+  walk.setPointerCapture(e.pointerId);
+  walk.onpointermove(e);
+};
+walk.onpointermove = (e) => {
+  if (!walk.hasPointerCapture(e.pointerId)) return;
+  const b = walk.getBoundingClientRect();
+  stick = {
+    x: (e.clientX - b.left - b.width / 2) / 30,
+    z: (e.clientY - b.top - b.height / 2) / 30,
+  };
+};
+walk.onlostpointercapture = () => (stick = null);
+if (road?.online) {
+  road.notice = show;
+  road.disconnect = (text) => {
+    pause();
+    $("resume").hidden = true;
+    $("result").textContent = text;
+  };
+  road.update = () => {
+    const previous = s.map,
+      phase = s.phase;
+    s = road.s;
+    player = road.player;
+    if (selected) selected = s.builds.find((b) => b.id === selected.id);
+    if (moving)
+      moving = [...s.hand, ...s.builds].find((b) => b.id === moving.id);
+    afterStep(previous, phase);
+    if (menu.open) controls.showPanel();
+  };
+  if (["Defeat", "Victory"].includes(s.phase)) pause();
 }
 requestAnimationFrame(frame);

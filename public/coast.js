@@ -35,6 +35,7 @@ const settings = [
   [155, 8, 3.2, [1.52, 2.1, 2.48, 2.26, 2.55, 2.27, 2.35, 2.36]],
   [200, 10, 3.2, [1.1, 1.45, 1.6, 1.45, 1.62, 1.53, 1.65, 1.68]],
 ];
+import { earn } from "./economy.js";
 const stagesById = new Map();
 export function coastStages(id) {
   if (stagesById.has(id)) return stagesById.get(id);
@@ -131,7 +132,7 @@ export function coastStages(id) {
       endWave(s) {
         delete s.ropeAt;
         delete s.lantern;
-        if (id === "bridge" && s.players[0].ride) rappel(s.players[0], 2);
+        if (id === "bridge") for(const p of s.players) if(p.ride)rappel(p,2);
         delete s.bale;
         delete s.crack;
         delete s.broken;
@@ -321,14 +322,13 @@ function launch(s) {
   s.launched = s.time;
   s.changeAt = s.time + 8;
 }
-export function useCoast(s, aim) {
+export function useCoast(s, aim, p=s.players[0]) {
   const m = maps[s.map],
-    p = s.players[0],
     battle = s.phase === "Battle";
   if (p.dead || (!battle && s.phase !== "Build")) return "Hero unavailable";
   switch (m.trial) {
     default:
-      return useWonder(s, aim, books[coastIds.indexOf(m.trial)]);
+      return useWonder(s, aim, books[coastIds.indexOf(m.trial)],p);
     case "harvest": {
       if (!battle) return "Roll during combat";
       if (s.baleAt > s.time && s.baleWave === s.wave)
@@ -374,7 +374,7 @@ export function useCoast(s, aim) {
           !s.saved.includes(v.number),
       );
       if (!v) return "Approach village 1 or 5 before the flood";
-      s.party = { from: v.number, to: v.number === 1 ? 2 : 4 };
+      s.party = { ...(s.realm ? {guide:p.id}:{}), from: v.number, to: v.number === 1 ? 2 : 4 };
       break;
     }
     case "light":
@@ -391,11 +391,11 @@ function escort(s) {
     delete s.party;
     return;
   }
-  const p = s.players[0];
+  const p = s.players.find(v=>v.id===s.party.guide&&!v.offline)??s.players[0];
   if (!p.dead && distance(p, target.point) < 8) {
     s.saved.push(s.party.from);
     s[target.key] = Math.min(1000, s[target.key] + 220);
-    s.gold += 55;
+    earn(s,55);
     s.fx.push({ ...target.point, r: 6, color: 0xffdf74 });
     delete s.party;
   }

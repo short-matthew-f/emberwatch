@@ -37,6 +37,10 @@ export function batchActors(scene, materials, terrain = false) {
         const materialKey = "actor-" + style;
         if (!materials.has(materialKey)) {
           const white = mat.clone();
+          if (mat.transparent) {
+            white.onBeforeCompile = mat.onBeforeCompile;
+            white.customProgramCacheKey = mat.customProgramCacheKey;
+          }
           white.color.set(0xffffff);
           materials.set(materialKey, white);
         }

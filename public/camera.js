@@ -7,7 +7,7 @@ export function battleZoom(map) {
 }
 export const maxZoom = (map) => Math.max(2.1, battleZoom(map) + 0.6);
 const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
-export function cameraFrame(width, height, zoom, map, hud = !!map) {
+export function cameraFrame(width, height, zoom, map, hud = !!map, changingBoard = false) {
   const aspect = width / height;
   const x = map?.halfX ?? 19,
     z = map?.halfZ ?? 13;
@@ -28,7 +28,7 @@ export function cameraFrame(width, height, zoom, map, hud = !!map) {
       : width <= 1150 || height <= 560
         ? 11
         : Math.min(18, Math.max(12, width * 0.0108));
-  const marginY = 5.6 * dockFont + height * 0.017 + 4;
+  const marginY = (changingBoard ? 4.2 : 5.6) * dockFont + height * 0.017 + 4;
   const base = Math.max(vertical, horizontal / aspect);
   const safe = Math.max(
     base,

@@ -334,8 +334,9 @@ export function dye(k, play = null) {
     const dye = pick(colors);
     cyl(g, dye, x, 2.28, z, 4.65, 0.18);
     k.shade(g, x, 0.1, z, 10, 10);
-    k.ring(g, gold, x, 2.39, z, 2.87, 0.13);
-    k.ring(g, cream, x, 2.4, z, 1.46, 0.092);
+    box(g, maple, x - 1.14, 2.51, z, 0.62, 0.26, 5.12);
+    cyl(g, cream, x + 0.9, 2.39, z + 1.1, 0.39, 0.17);
+    cyl(g, cream, x + 1.4, 2.4, z + 0.7, 0.23, 0.23);
     k.beam(g, maple, [x, z, 2.36], [x + 2.1, z - 1.21, 5.2], 0.42, 0.54);
     box(g, dye, x, 1.51, z + 2.73, 2.02, 2, 0.62);
     box(g, cream, x, 1.05, z + 2.74, 2.1, 0.26, 0.73);
