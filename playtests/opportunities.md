@@ -49,3 +49,7 @@ HERO=1,3,5 BOARD=pans,yard,light,thaw,bridge,palace POLICIES=combined node scrip
 ## In-game views
 
 [Mill Pond](../art/tabletop/pond-0.jpg) shows the future crossing and interrupt point. [Harvest Road](../art/tabletop/harvest-14.jpg) shows the new shortcut during the free move window. [The Dead Lighthouse](../art/tabletop/light-0.jpg) and [The Lantern Fair](../art/tabletop/fair-0.jpg) show the two night palettes and the build-phase tips.
+
+## Replaying the Roundhouse check
+
+Start a local server, set `CHROME` to a Chromium executable and run `node scripts/roundhouse-browser.js`. Set `URL` to a running game with a trailing slash to check a deployment. The test uses the regular browser clock, diverts the column at B, places four towers, dashes, checks for salvage and a stage change, zooms, pauses and resumes. It reports browser frame timing over 17.5 seconds. Results depend on the renderer and hardware.

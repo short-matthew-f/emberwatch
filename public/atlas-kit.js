@@ -17,12 +17,12 @@ export const ease = (v) => clamp(v) ** 2 * (3 - 2 * clamp(v));
 export const phase = (t, a, b) => ease((t - a) / (b - a));
 export const mix = (a, b, p) => a + (b - a) * p;
 
-export function workshop(scene, map, cast = false) {
+export function workshop(scene, map, terrain = false) {
   const materials = new Map(),
     geos = new Map(),
     actions = [],
     labels = [];
-  const actors = batchActors(scene, materials, cast),
+  const actors = batchActors(scene, materials, terrain),
     root = actors.root;
   let seed = map.id * 9137;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

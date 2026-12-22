@@ -212,7 +212,13 @@ export function sceneryCache(renderer, scene, camera) {
     centerX = centerZ = NaN;
   }
 
-  function prepare(cull, frame) {
+  function prepare(cull, frame, direct = false) {
+    if (direct) {
+      scene.background = sky;
+      centerX = centerZ = NaN;
+      camera.layers.enableAll();
+      return;
+    }
     const { x, z } = camera.position;
     const dx = (x - centerX) * scaleX;
     const dy = (centerZ - z) * scaleZ;

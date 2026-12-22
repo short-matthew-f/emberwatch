@@ -214,7 +214,8 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const shadowSize = trialId && width < 1600 ? 1280 : 2048;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(sun.shadow.camera, {
     left: -26,
     right: 26,
@@ -484,6 +485,9 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     rand,
     batchScenery,
   });
+  // Fog is applied in different color spaces on the canvas and on a cached
+  // render target. Keep the painted board consistent through a transition.
+  if (custom?.backdropKey) scene.fog = null;
   if (!custom) {
     const reach = Math.max(W * 2 + 100, 200);
     for (let i = -15; i <= 15; i++) {
@@ -2671,7 +2675,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
   let gateKey = "",
     gatePlan,
     seal;
-  let lastShadowKey;
+  let lastShadowKey, lastBackdrop;
   function draw(s, id, type, point, selected, online, heading, relocating) {
     renderer.info.reset();
     const allowed = type >= 0 && spot(s, point, relocating);
@@ -3554,13 +3558,17 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     }
     actors.sync(camera);
     movingScenery?.sync(camera);
-    scenery.prepare(cull, frame);
-    // Live boards run on the actor layer, after the cached terrain pass.
-    if (custom?.shadowKey) {
+    let direct = false;
+    if (custom?.backdropKey) {
+      const background = custom.backdropKey();
+      direct = zoom !== 1 || background === null;
+      if (!direct && background !== lastBackdrop) scenery.resize(frame, zoom);
+      lastBackdrop = background;
       const key = custom.shadowKey();
       if (key !== lastShadowKey) renderer.shadowMap.needsUpdate = true;
       lastShadowKey = key;
     }
+    scenery.prepare(cull, frame, direct);
     renderer.render(scene, camera);
   }
   function listKind(o) {

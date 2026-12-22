@@ -135,7 +135,9 @@ export function coastBoard(
   const siding =
     id === "roundhouse" &&
     coastStages(id).map((m) => {
-      const g = k.group(live);
+      // The switch track belongs behind the gate and crystal in both passes.
+      const g = k.group(k.root);
+      g.scale.set(1 / scale, 1 / scale, 80 / book.depth);
       k.line(g, 0x6f401e, m.paths[3], 2.4, 0.14, 1.1);
       k.line(g, "#ffcb58", m.paths[3], 0.69, 0.14, 1.22);
       return g;
@@ -171,6 +173,11 @@ export function coastBoard(
   let lastAmbient;
   return {
     objectives: true,
+    // The same key that invalidates instance matrices invalidates the
+    // overview texture. Moving scenes draw directly to avoid an extra pass.
+    backdropKey() {
+      return ambient || iceTime % 8 ? null : cached;
+    },
     // Cache shadow depth between changes. Quantize the moving landscape
     // independently of ambient lights, rides and the beam.
     shadowKey() {
@@ -232,6 +239,7 @@ export function coastBoard(
         frame,
         ambient && Math.floor(12 * (k.ambient ?? 0)),
         k.growth,
+        siding && s.points === s.wave,
         s.poles?.[1],
         s.poles?.[2],
         camera.position.x,
