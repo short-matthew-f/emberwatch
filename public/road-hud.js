@@ -6,16 +6,18 @@ import {
   treasures,
   modeName,
   patrons,
+  waveNumber,
   relics,
 } from "./realm-data.js";
 import { victory, equipReward, emblem } from "./finale.js";
 import { pendingDraft, choices } from "./quest.js";
 import { slotInfo } from "./economy.js";
-import { forecast, limit, towers } from "./game.js";
+import { limit, towers } from "./game.js";
 import { battlefields, heroes } from "./campaign.js";
 import { works } from "./works.js";
 import { arts } from "./arts.js";
-import { gateForecast, enemies } from "./tactics.js";
+import { entranceForecast } from "./entrance-preview.js";
+import { enemies } from "./tactics.js";
 import { rememberNight } from "./road-client.js";
 import { recapLine, voice } from "./watch-voices.js";
 import { load, save } from "./road-save.js";
@@ -24,7 +26,7 @@ import { label } from "./bindings.js";
 import { dilemmas } from "./briefing.js";
 const $ = (id) => document.getElementById(id);
 const desc = ([name, text]) => `<strong>${name}</strong><small>${text}</small>`;
-export function roadHud(road, action, html) {
+export function roadHud(road, action, html, id) {
   const map = () => road?.s.board ?? battlefields[road?.s.map];
   const panel = $("roadPanel");
   const online = road?.online;
@@ -118,7 +120,7 @@ export function roadHud(road, action, html) {
     const checkpoint =
       !online && ["Build", "Battle"].includes(s.phase)
         ? road.saved
-          ? "Solo saved · Resume at wave " + s.wave + " setup"
+          ? "Solo saved · Resume at wave " + waveNumber(s) + " setup"
           : "Autosave unavailable · Check browser storage or other tabs"
         : "";
     html(
@@ -220,22 +222,14 @@ export function roadHud(road, action, html) {
             : "",
     );
   }
-  function scout(s, p) {
+  function scout(s, p, selectedGate) {
     const m = s.board ?? battlefields[s.map],
       r = s.realm;
-    const { gates, total } = r?.core ? gateForecast(s) : forecast(s);
+    const { gates, total } = entranceForecast(s, id);
     const title = heroes[p.hero],
       patron = patrons[r?.patron];
     const boss = patron?.[0] ?? m.boss;
-    const gateLabel = (g, i) => {
-      const route = g.queue[0].route;
-      const name =
-        m.gateNames?.[i] ??
-        m.entrances?.[i]?.name ??
-        m.gates?.[i]?.name ??
-        String.fromCharCode(65 + i);
-      const origin = m.paths[route]?.[0];
-      if (!origin) return name;
+    const gateLabel = ({ name, start: origin }) => {
       const direction = [
         origin[1] < -10 ? "north" : origin[1] > 10 ? "south" : "",
         origin[0] < -10 ? "west" : origin[0] > 10 ? "east" : "",
@@ -250,7 +244,7 @@ export function roadHud(road, action, html) {
     );
     const gate = (g, i) => {
       if (!g.count) return "";
-      return `<p><b>${gateLabel(g, i)} · ${g.count}</b><br>${g.types
+      return `<p class="${i === selectedGate ? "pickedGate" : ""}"><b>${gateLabel(g)} · ${g.count}</b><br>${g.types
         .map((n, j) =>
           n ? `${n} × ${j === 3 ? boss : enemies[j]?.[0] || "Troop"}` : "",
         )
@@ -258,20 +252,30 @@ export function roadHud(road, action, html) {
         .join(" · ")}</p>`;
     };
     const types = enemies.filter((_, i) => gates.some((g) => g.types[i]));
-    $("intel").innerHTML = `<h2>Wave ${s.wave} · ${total} arrivals</h2>
+    $("intel").innerHTML = `<h2>Wave ${waveNumber(s)} · ${total} arrivals</h2>
    ${p.art ? desc([arts[p.hero][p.art - 1].name + " [" + label("b") + "]", arts[p.hero][p.art - 1].text + " · 25 mana · 14s cooldown"]) : ""}
    <p>${dilemmas[r?.id] ?? ""}</p>
    ${r && r.id !== "shore" ? "<p>Every crystal must survive. The first time one falls to 15% health, it shields itself for three seconds. Rush to the blue ring.</p>" : ""}
    ${guardOrder(s) ? `<p><b>Gold shields · ${guardOrder(s)}</b><br>Strike with a hero at any range. Two different defense types can break the shield before it reaches the last 10 units around a crystal. A broken shield exposes the target for 1.5 seconds.</p>` : ""}
    ${r?.kind === "long" ? `<p>${desc(weather[r.hazard])}${desc(treasures[r.gift])}</p>Planned waves · ${r.waves.join(" → ")}` : ""}
-   ${s.phase === "Build" && r?.turn === 0 && gates[busiest]?.count ? `<p><b>Start with ${towers[title.kit[0]].short} [1] covering the approach from ${gateLabel(gates[busiest], busiest)}.</b> ${m.sites.length > 1 ? "Cover each crystal before doubling up." : "Add a second defense type where their ranges overlap."}</p>` : ""}
-   ${r?.kind === "story" ? "<p>From wave 4, alternate hits from two of your tower types within two seconds for 25% extra damage on the second hit.</p>" : ""}
+   ${s.phase === "Build" && r?.turn === 0 && gates[busiest]?.count ? `<p><b>Start with ${towers[title.kit[0]].short} [1] covering the approach from ${gateLabel(gates[busiest])}.</b> ${m.sites.length > 1 ? "Cover each crystal before doubling up." : "Add a second defense type where their ranges overlap."}</p>` : ""}
+   ${
+     r?.kind === "story"
+       ? `<p>From wave ${waveNumber(
+           s,
+           r.waves.find((w) => w >= 4),
+         )}, alternate hits from two of your tower types within two seconds for 25% extra damage on the second hit.</p>`
+       : ""
+   }
    ${gates.map(gate).join("")}
    <p>${types.map((t) => t[0] + " · " + t[1]).join("<br>")}</p>
    ${patron ? desc(patron) : ""}
    <p>${works[s.map]?.tip ?? ""}</p><p>${title.style} ${title.skill} [${label("q")}] · ${title.ability}</p>
 `;
     $("scouting").showModal();
+    $("intel")
+      .querySelector(".pickedGate")
+      ?.scrollIntoView({ block: "nearest" });
   }
   return { update, showPanel, scout };
 }

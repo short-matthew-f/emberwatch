@@ -1441,7 +1441,7 @@ export function act(s, p, a) {
       }
   }
   if (a.op === "dash" && p.dash <= 0) {
-    p.dash = dashLength(p)*(has(p,9)?.7:1);
+    p.dash = dashLength(p);
     if(s.realm && s.phase==="Battle")ability(s,p,"dash",hit);
     if (s.phase === "Battle") {
       if (p.sets[1]) {
@@ -1948,8 +1948,9 @@ export const skillLength = (p) =>
     p.spec === 6 ? 9 : 11,
     p.spec === 4 ? 8 : 10,
   ][p.hero];
-export const dashLength = (p) => (p.hero === 0 && p.spec === 4 ? 2 : 3);
-export const dashing = (p) => p.dash > dashLength(p)*(has(p,9)?.7:1) - 0.2;
+export const dashLength = (p) =>
+  (p.hero === 0 && p.spec === 4 ? 2 : 3) * (has(p, 9) ? 0.7 : 1);
+export const dashing = (p) => p.dash > dashLength(p) - 0.2;
 function aim(a, b) {
   return Math.atan2(b.x - a.x, b.z - a.z);
 }

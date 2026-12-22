@@ -1,4 +1,5 @@
 import { trialDisplay, defeatReason, objectiveRule } from "./trial-display.js";
+import { encounters } from "./encounters.js";
 import { eruptionSound } from "./eruption.js";
 import { opportunity } from "./trial-actions.js";
 import { boardAudio } from "./board-audio.js";
@@ -111,8 +112,9 @@ import { startRoad } from "./road-client.js";
 import { roadHud } from "./road-hud.js";
 import { goldOf, slotInfo } from "./economy.js";
 import { limit, priorities } from "./game.js";
-import { patrons } from "./realm-data.js";
+import { patrons, waveNumber, waveText } from "./realm-data.js";
 import { works } from "./works.js";
+import { soundtrack } from "./score.js";
 import { musicDeck, mood } from "./music.js";
 const road =
   params.has("party") || params.has("kind")
@@ -165,23 +167,38 @@ let s =
   );
 for (const h of document.querySelectorAll("h1,dialog:first-of-type h2"))
   h.textContent = maps[s.map].name;
+for (const el of document.querySelectorAll(
+  "#coastHelp, #hearthHelp, #dyeHelp, #marketHelp",
+))
+  el.textContent = waveText(s, el.textContent);
 document.title = maps[s.map].name + " · Emberwatch";
 let player = road?.player ?? s.players[0];
 const hero = heroes[player.hero];
 let ctx,
   audio,
   accent,
-  muted = false;
+  muted = localStorage.emberMuted === "yes";
+const volume = Number(localStorage.volume ?? 0.52);
 function sound(kind, event) {
   if (kind.startsWith("board-")) accent?.(kind.slice(6));
   else audio?.play(kind, event, player);
 }
 const music = musicDeck(show);
+music.muted = muted;
+$("sound").textContent = muted ? "Muted" : "Sound";
 function unlock() {
   music.switchTo(mood(s), id);
   if (ctx || !window.AudioContext) return;
   ctx = new AudioContext();
-  audio = combatAudio(ctx, () => (muted ? 0 : 0.52));
+  audio = combatAudio(ctx, () => (muted ? 0 : volume));
+  soundtrack(
+    ctx,
+    () => (mood(s) === 3 ? 2 : s.phase === "Battle" ? 1 : 0),
+    () =>
+      !muted && !music.custom && !document.hidden && !menu.open
+        ? music.volume
+        : 0,
+  );
   accent = boardAudio(ctx, audio.effects);
 }
 for (const event of ["pointerdown", "keydown"])
@@ -253,7 +270,7 @@ function action(op, props = {}) {
   }
   effects();
   if (typeof why === "string") {
-    show(why);
+    show(waveText(s, why));
     return false;
   }
   return true;
@@ -313,7 +330,7 @@ function recap() {
     : streak > 1
       ? `${streak} waves without a breach`
       : "No breaches";
-  return `Wave ${wave} clear · ${result}${lost ? " · " + lost + (lost === 1 ? " defense lost" : " defenses lost") : ""}`;
+  return `Wave ${waveNumber(s, wave)} clear · ${result}${lost ? " · " + lost + (lost === 1 ? " defense lost" : " defenses lost") : ""}`;
 }
 import { fanfare } from "./finale.js";
 let celebrating = null;
@@ -359,7 +376,7 @@ function pause() {
     s.phase === "Defeat"
       ? defeatReason(s, id)
       : done
-        ? s.phase + " · Wave " + s.wave + " · " + s.kills + " defeated"
+        ? s.phase + " · Wave " + waveNumber(s) + " · " + s.kills + " defeated"
         : road?.online
           ? "Party · Combat continues"
           : road
@@ -398,12 +415,17 @@ keyHints();
 window.addEventListener("emberbindings", keyHints);
 $("resume").onclick = () => menu.close();
 $("menu").onclick = $("partyLine").onclick = pause;
-const controls = roadHud(road, action, html);
-$("scoutWave").onclick = () => {
+const controls = roadHud(road, action, html, id);
+$("approaches").onclick = (e) => {
+  const b = e.target.closest("[data-gate]");
+  if (b) openScout(Number(b.dataset.gate));
+};
+$("scoutWave").onclick = () => openScout();
+function openScout(gate) {
   keys.clear();
   fire = false;
-  controls.scout(s, player);
-};
+  controls.scout(s, player, gate);
+}
 $("closeScout").onclick = () => $("scouting").close();
 $("art").onclick = () => action("art");
 $("auto").onclick = () => {
@@ -412,6 +434,7 @@ $("auto").onclick = () => {
 };
 $("sound").onclick = () => {
   music.muted = muted = !muted;
+  localStorage.emberMuted = muted ? "yes" : "no";
   audio?.refresh();
   $("sound").textContent = muted ? "Muted" : "Sound";
 };
@@ -987,7 +1010,7 @@ function labels(map) {
     return html("places", labels.join(""));
   }
   if (paired) {
-    if (build || warn || s.scrambleUntil)
+    if (!build && (warn || s.scrambleUntil))
       for (const [
         i,
         {
@@ -1022,7 +1045,7 @@ function labels(map) {
     return html("places", labels.join(""));
   }
   if (market) {
-    if (build || warn || s.scrambleUntil) {
+    if (!build && (warn || s.scrambleUntil)) {
       for (const [i, [[x, z]]] of map.paths.entries()) {
         if (i >= 4 + map.stage + Number(warn)) break;
         add(gates[i], x * 0.94, z * 0.95, i >= 4 ? "new" : "");
@@ -1032,8 +1055,8 @@ function labels(map) {
   }
   if (pond) {
     if (build || warn || s.scrambleUntil) {
-      add("A · West", -54, -24);
-      add("B · Forest", -13, innerHeight < 540 ? -27 : -34);
+      if (!build) add("A · West", -54, -24);
+      if (!build) add("B · Forest", -13, innerHeight < 540 ? -27 : -34);
       if (build && !map.stage) add("Island +4", -8, -5);
       if (map.stage) add("A · Crossing", -17, -14, "new");
       if (map.stage === 1) add("Drowned church", 5, 16, "new");
@@ -1062,9 +1085,9 @@ function labels(map) {
   }
   if (kiln) {
     if (build || warn || s.scrambleUntil) {
-      add("A · Clay", -50, -32);
-      add("B · Fuel", -50, 2);
-      add("C · Bricks", 1, 31);
+      if (!build) add("A · Clay", -50, -32);
+      if (!build) add("B · Fuel", -50, 2);
+      if (!build) add("C · Bricks", 1, 31);
       if (map.stage === 0 && s.time < 5) add("Cracked · +55%", -11, -1, "new");
       if (map.stage === 1) add("B + C · Merged", 21, 25, "new");
       if (map.stage === 2) add("B · 45% faster", 11, 1, "new");
@@ -1077,19 +1100,20 @@ function labels(map) {
     return html("places", labels.join(""));
   }
   if (build || warn || s.scrambleUntil) {
-    add("A · West pier", -43, -10);
+    if (!build) add("A · West pier", -43, -10);
     if (!map.stage && (build || !warn)) add("Eel marsh", -18, -27);
     if (map.stage === 1) add("New landing", 17, -29, "new");
     if (warn && map.stage === 0 && s.time < 5)
       add("Future shore", -22, -16, "new");
     if (warn && map.stage === 1) add("Ferry approach", 9, 25, "new");
-    if (map.stage === 2) add("C · Ferry", 5, 24, "new");
-    add(
-      map.stage === 2 ? "B · South pier" : "Empty landing",
-      map.stage === 2 ? 46 : 37,
-      map.stage === 2 ? 29 : 27,
-      map.stage === 2 ? "new" : "",
-    );
+    if (!build && map.stage === 2) add("C · Ferry", 5, 24, "new");
+    if (!build || map.stage !== 2)
+      add(
+        map.stage === 2 ? "B · South pier" : "Empty landing",
+        map.stage === 2 ? 46 : 37,
+        map.stage === 2 ? 29 : 27,
+        map.stage === 2 ? "new" : "",
+      );
     if (build && choice < 0 && !selected)
       add("Orchard Hill  +" + map.hillBonus, 0, -6);
   }
@@ -1230,7 +1254,7 @@ function hud() {
     "wave",
     s.realm?.kind === "long"
       ? `Act ${s.realm.stage + 1} · Wave ${s.wave} · ${s.realm.turn + 1}/${s.realm.waves.length}`
-      : `${s.phase} · ${s.wave} / 8`,
+      : `${s.phase} · ${waveNumber(s)} / ${s.realm?.waves.length ?? 8}`,
   );
   html(
     "economy",
@@ -1333,10 +1357,19 @@ function hud() {
     const order = guardOrder(s);
     if (order) notice += `<small>${order}. See Scout [N] for shields.</small>`;
     const rule = s.wave === 1 ? objectiveRule(map, id) : "";
-    if (s.wave === 8)
+    if (s.wave === 8) {
+      if (core && s.campaign) {
+        const tip =
+          id === "keep"
+            ? (s.players.length > 1 ? "Everyone must leave" : "Leave") +
+              " the marked circle before impact so towers can hit the King."
+            : encounters[s.map].tip;
+        notice = tip + (notice ? `<small>${notice}</small>` : "");
+      }
       notice =
         `Boss · ${patrons[s.realm?.patron]?.[0] ?? map.boss}` +
         (notice ? `<small>${notice}</small>` : "");
+    }
     if (rule) notice += `<small>${rule}</small>`;
   }
   if (
@@ -1370,7 +1403,9 @@ function hud() {
   );
   html(
     "warning",
-    notice.replace(/<small>/g, (tag, offset) => (offset ? "<small> · " : tag)),
+    waveText(s, notice).replace(/<small>/g, (tag, offset) =>
+      offset ? "<small> · " : tag,
+    ),
   );
   $("warning").classList.toggle("scramble", free);
   $("portrait").title = voice(s, player, 0);
@@ -1408,7 +1443,7 @@ function hud() {
         ? player.ready
           ? "Unready [G]"
           : "Ready [G]"
-        : `Start wave ${s.wave} [G]`
+        : `Start wave ${waveNumber(s)} [G]`
       : s.collector?.loot
         ? "Knock loose [E]"
         : `${s.left + s.enemies.length} remaining`,
@@ -1576,7 +1611,7 @@ walk.onpointermove = (e) => {
 };
 walk.onlostpointercapture = () => (stick = null);
 if (road?.online) {
-  road.notice = show;
+  road.notice = (text) => show(waveText(s, text));
   road.refreshPanel = () => {
     if (menu.open) {
       controls.showPanel();

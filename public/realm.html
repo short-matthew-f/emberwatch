@@ -13,7 +13,7 @@
       <header>
         <a href="/">‹ Emberwatch</a
         ><button id="camp">Armory &amp; paths</button
-        ><button id="keysMenu">Keyboard</button><strong id="roster"></strong>
+        ><button id="keysMenu">Keyboard</button><button id="roster" title="Manage hero saves"></button>
       </header>
       <nav id="modes" aria-label="Expedition type">
         <button data-kind="story">Campaign</button
@@ -46,6 +46,15 @@
         <button id="start"></button>
       </div>
     </main>
+    <dialog id="saves">
+      <form method="dialog">
+        <h2>Hero saves</h2>
+        <p>Main and Friends keep separate heroes, gear, road clears and solo runs on this browser. Switch anytime to level up together.</p>
+        <button type="button" id="switchRoster"></button>
+        <button type="button" id="resetHero"></button>
+        <button>Done</button>
+      </form>
+    </dialog>
     <dialog id="panel" class="smithy" aria-label="Armory and paths"><div id="armory"></div></dialog>
     <script type="module" src="realm.js"></script>
   </body>

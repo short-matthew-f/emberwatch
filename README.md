@@ -1,28 +1,44 @@
 # Emberwatch
 
-A real-time, one-to-four-player tower defense game. Six heroes, 26 maps, a five-act campaign, branching Long Night runs and classic endless survival. Desktop Chrome, Firefox or Safari with WebGL 2 and a keyboard and mouse are recommended. Touch controls work best in landscape.
+A real-time tower defense game for one to four players, with six heroes and 26 maps. Use a desktop browser with WebGL 2, a keyboard and a mouse.
 
-## Five Acts and The Long Night
+## Play
 
-Choose **Five Acts · The Long Night** on the title screen to open the [war table](public/realm.html). Campaign follows 17 chapters with branching roads. Free Play opens every board. The Long Night starts everyone together with fresh heroes for five seeded battles. The classic campaign, Game Night and the original map trials remain accessible through Play Solo and Multiplayer.
+Choose **Play** to open the [War Table](public/realm.html).
 
-For co-op, choose **Host party**, start the map and open **Party → Copy invite**. Wait for friends to join before building. They can also enter the six-character code on the war table. These rooms are separate from the original five-character rooms. Use Scout (N) to inspect the incoming lanes, Space to dash, Shift to toggle auto-attack, X to ping and E for the map action. Open the [rules and balance report](playtests/war-table.md) for progression, rewards, recovery and the test commands.
+- **Campaign** follows 17 chapters across five acts. Clear one road per chapter. Adventure has six waves per road. Veteran and Nightmare replays have eight.
+- **Free Play** opens all 26 maps and awards gear and experience without changing campaign progress.
+- **The Long Night** starts the party fresh for five seeded battles. Draft powers, collect relics and vote on which road to take.
 
-## Original changing maps in solo Free Play
+Select an entrance badge during construction to see its enemy mix, or press **N** for the full forecast. Dash with **Space**, toggle auto-attack with **Shift**, ping with **F** and use the map action with **E**. See the [six-wave balance check](playtests/adventure-six-waves.md).
 
-Start the local game with `npm start` and choose **Solo → Free Play**. The links above the normal map selector open [Ferry Landing](art/ferry/README.md), [Kiln Yard](art/kiln/README.md), [Mill Pond](art/pond/README.md), [Market Cross](art/market/README.md), [Twin Hearths](art/hearths/README.md) and [The Dyeworks](art/dye/README.md). [Maps 7–12](art/road-to-light/README.md) add Harvest Road, The Glasshouse, Salt Pans, The Shipyard, Beacon Shore and The Dead Lighthouse. [Maps 13–18](art/final-six/README.md) finish the set with The Roundhouse, Old Man Hill, The Thaw, The Long Bridge, The Buried Palace and The Lantern Fair. All eighteen are standalone eight-wave trials with a level-one version of your chosen hero. They leave your saves and campaign progress untouched. **Pause** lets you jump to the map changes. The [map atlas](art/atlas/README.md) shows the layouts and transitions for boards 4–18 and links directly to each trial.
+## Playing with friends
+
+Choose **Host party**, start the map and copy the invitation in the lobby. Wait for everyone before opening construction. Friends can use **Join Friends** with the link or six-character room code. The server accepts WebSocket connections on `/road`.
+
+## Saves
+
+Both Main and Friends start fresh in this release. The game ignores earlier rosters, clear records, checkpoints and backup files. Browser preferences for sound, graphics and controls carry over.
+
+Select **Main save** or **Friends save** on the War Table to switch rosters or reset the selected hero. Resetting a hero leaves other heroes and cleared roads intact. Each roster keeps a solo checkpoint per mode on this browser. Select a mode and choose **Resume** to continue from the last build phase. Settings can export and import the active roster’s heroes and road clears.
+
+## Local checks
+
+Run `npm ci`, then `npm start`. Open http://localhost:3000. See [Run locally](#run-locally) for setup details. Use `npm test` and `npm run test:claims` to check the simulation and server. With Chromium installed, run `npm run test:desktop`, `npm run test:realm` and `npm run test:realm-travel` against the local server.
+
+## Changing maps
+
+See the design sheets for [Ferry Landing](art/ferry/README.md), [Kiln Yard](art/kiln/README.md), [Mill Pond](art/pond/README.md), [Market Cross](art/market/README.md), [Twin Hearths](art/hearths/README.md) and [The Dyeworks](art/dye/README.md). [Maps 7–12](art/road-to-light/README.md) add Harvest Road, The Glasshouse, Salt Pans, The Shipyard, Beacon Shore and The Dead Lighthouse. [Maps 13–18](art/final-six/README.md) finish the set with The Roundhouse, Old Man Hill, The Thaw, The Long Bridge, The Buried Palace and The Lantern Fair. The [atlas](art/atlas/README.md) shows the layouts and transitions for boards 4–18.
 
 Gold dashes preview the routes affected by a change. On Mill Pond and Old Man Hill, look for a diamond and interrupt the Invoker to stun its escort. [Forward defense tests](playtests/forward.md) compare keeping towers at home with moving one or two to the new road.
 
 Each of the other sixteen boards rewards a different move. Look for the tip above the abilities before a wave, or open Pause. The [tactical guide and balance checks](playtests/opportunities.md) cover all sixteen moves, comparisons with defensive play, and the limits of the scripted runs.
 
-On **The Glasshouse** and **The Buried Palace**, open **Pause** to jump to wave 5 or 7. Watch for the marked tunnel exit and listen for knocking eight seconds before the ground breaks. See the [eruption preview and balance results](playtests/eruptions.md).
+On **The Glasshouse** and **The Buried Palace**, watch for the marked tunnel exit and listen for knocking before the eruption.
 
-## Playing with friends
+## Earlier releases
 
-In the hero picker, choose **Save · Main → Switch to Friends** to start six level-one heroes. Each save has its own campaign progress, equipment and solo checkpoint on this browser. Switch back from **Save · Friends** to continue your original heroes. Switching keeps both saves. Settings imports and exports apply to the active save.
-
-**Reset** in the same menu permanently resets the selected hero in the active save after confirmation. Campaign clears, the other heroes and the other save are preserved.
+The notes below document previous builds, including retired Classic controls, room codes and browser scripts. Current modes and save behavior are described above.
 
 ## The watch · v4.8.0-beta.1
 
@@ -77,7 +93,7 @@ Run `npm run balance:pacing` for simulated Adventure matches on all eight maps w
 
 ## Optional playtest reports
 
-**Settings → Game options → Share match reports** is off by default. Each browser chooses separately. Turn it on before starting a new map. Online reporting requires every seat, including guests who join late. If anyone declines or turns it off, the whole map’s pending report is discarded. Opting back in takes effect on the next map. Previously submitted reports cannot be linked back to a player.
+The War Table does not submit Classic match reports. The reporting API remains available for existing data during its retention period. The fields below describe historical reports.
 
 - A report covers one map from the first build through victory, defeat or leaving after combat starts. A Game Night stage counts as one map. Restored solo checkpoints skip that map. Closing a tab, a server restart or a network failure can lose a report. A room is considered abandoned after the final seat leaves, including the reconnect grace period.
 - Wave times run from the first spawn. The dashboard averages cleared waves and separates Rush. Breaches count different enemies that damaged a base by lane. HP loss counts all their hits. Left counts exits during a wave or in the following build phase. Endless retains the last 64 waves and whole-run totals.

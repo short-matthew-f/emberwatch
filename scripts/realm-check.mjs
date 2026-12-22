@@ -8,6 +8,8 @@ import {
 } from "../public/quest.js";
 import {
   catalog,
+  campaignWaves,
+  campaignXP,
   regionOf,
   chapter,
   forks,
@@ -39,11 +41,11 @@ function loadout(seed, hero, ordinal, tier) {
     const stage = roads[n % roads.length],
       mode = Math.floor(n / roads.length);
     const core = originals.indexOf(stage.options[0]);
-    for (let wave = 1; wave <= 8; wave++)
+    for (const wave of campaignWaves(stage.options[0], mode))
       receive(heroSave, {
         ...loot(wave, mode, core < 0 ? stage.region + 1 : core),
         wave,
-        xp: (wave === 8 ? 41 : 22) + mode * 5,
+        xp: campaignXP(wave, mode, mode === 0),
       });
   }
   Math.random = saved;

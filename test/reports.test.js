@@ -125,60 +125,35 @@ test("Strict report schema, private summaries and source filters", async (t) => 
   assert.equal((await read(url, "?build=" + summary.build)).totals.matches, 1);
   assert.equal((await read(url, "?map=2")).totals.matches, 0);
 });
-test(
-  "Online reporting requires every seat, respects withdrawal and reports only once",
-  { timeout: 20000 },
-  async (t) => {
-    const url = await server(t);
-    async function open(reports, code) {
-      const socket = new WebSocket(url.replace("http", "ws"));
-      t.after(() => socket.terminate());
-      await once(socket, "open");
-      const send = (data) => socket.send(JSON.stringify(data));
-      send({ op: "join", reports, code, name: "DoNotStore" });
-      const info = JSON.parse((await once(socket, "message"))[0]);
-      return {
-        send,
-        code: info.code,
-        async leave() {
-          send({ op: "leave" });
-          await once(socket, "close");
-        },
-      };
-    }
-    for (const scenario of ["default", "mixed", "withdraw", "yes"]) {
-      const host = await open(scenario === "default" ? undefined : true);
-      const guest = await open(scenario !== "mixed", host.code);
-      host.send({ op: "place", type: 0, x: 0, z: 0 });
-      guest.send({ op: "buildIssue", type: 1, kind: "canceled" });
-      for (const c of [host, guest]) c.send({ op: "ready" });
-      await delay(800);
-      if (scenario === "withdraw") {
-        guest.send({ op: "reports", enabled: false });
-        guest.send({ op: "reports", enabled: true });
-      }
-      await guest.leave();
-      await host.leave();
-      await delay(80);
-      const summary = await read(url, "?source=online");
-      assert.equal(
-        summary.totals.matches,
-        Number(scenario === "yes"),
-        scenario,
-      );
-      if (scenario === "yes") {
-        assert.equal(summary.totals.left, 1);
-        assert.equal(summary.totals.spent, 35);
-        assert.equal(summary.waves[0].clears, 0);
-        assert.equal(
-          summary.towers.find((v) => v.name === "Volley Platform").canceled,
-          1,
-        );
-        assert.ok(!JSON.stringify(summary).includes("DoNotStore"));
-      }
-    }
-  },
-);
+test("Retired room endpoints refuse connections and current parties do not submit Classic reports", async (t) => {
+  const url = await server(t);
+  const base = url.replace("http", "ws");
+  const old = new WebSocket(base);
+  const [error] = await once(old, "error");
+  assert.match(error.message, /Unexpected server response: 400/);
+  const socket = new WebSocket(base + "/road");
+  t.after(() => socket.terminate());
+  await once(socket, "open");
+  const send = (data) => socket.send(JSON.stringify({ road: "keep", ...data }));
+  send({
+    op: "join",
+    kind: "story",
+    tier: 0,
+    seed: 305,
+    reports: true,
+    name: "DoNotStore",
+  });
+  const info = JSON.parse((await once(socket, "message"))[0]);
+  assert.match(info.code, /^R[A-Z2-9]{5}$/);
+  send({ op: "begin" });
+  send({ op: "ready" });
+  await delay(400);
+  send({ op: "leave" });
+  await once(socket, "close");
+  const summary = await read(url, "?source=online");
+  assert.equal(summary.totals.matches, 0);
+  assert.ok(!JSON.stringify(summary).includes("DoNotStore"));
+});
 
 test("One enemy striking the base repeatedly counts once per wave", () => {
   const s = fresh();

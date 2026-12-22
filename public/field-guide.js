@@ -9,7 +9,7 @@ const pages = [
       [
         "!",
         "Siege rune",
-        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. On Adventure, waves 6–8 bring siege to every map after the Keep for 220 HP per hit. Use a basic attack on the Invoker during its 3s cast. Rangers can interrupt on approach. Disrupt gives it priority.",
+        "Watch for the orange rune from wave 3 in the Mines, Pass, Citadel and Temple. A siege hit costs 110 HP. Late Adventure waves bring siege to every map after the Keep for 220 HP per hit. Use a basic attack on the Invoker during its 3s cast. Rangers can interrupt on approach. Disrupt gives it priority.",
       ],
       [
         "◆",
@@ -54,7 +54,7 @@ const pages = [
       [
         "4",
         "Recover",
-        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. The boss arrives on wave eight in the Campaign and The Long Night.",
+        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. The boss arrives on the final wave. At Emberfall Keep, everyone must dodge the King’s circle so towers can hit him.",
       ],
     ],
   ],
@@ -70,17 +70,17 @@ const pages = [
       [
         "Q / B",
         "Hero skills",
-        "Q casts your signature. B costs 25 mana and recharges in 14s. Choose it in Armory → Skills at levels 8 and 14, or draft it in Game Night.",
+        "Q casts your signature. B costs 25 mana and recharges in 14s. Choose it in Armory → Skills at levels 8 and 14, or draft it in The Long Night.",
       ],
       [
         "F",
         "Ping a target",
-        "Point and press F. Classic also supports Defend on the tactical map. While your marker is visible, Q can aim a meteor, cleanse, oil pool or summoned guard there. Ping again to move active skeletons.",
+        "Point and press F. While your marker is visible, Q can aim a meteor, cleanse, oil pool or summoned guard there. Ping again to move active skeletons.",
       ],
       [
         "Space",
         "Dash",
-        "Dodge an attack or close a gap. Use E for the local map action. Classic uses Z and E for jumps on large maps.",
+        "Dodge an attack or close a gap. Use E for the local map action.",
       ],
       [
         "P",
@@ -105,7 +105,7 @@ const pages = [
       [
         "V",
         "Camera",
-        "Scroll to zoom. Drag the minimap or middle-drag the ground to scout. Press X to follow your hero.",
+        "Scroll to zoom. Use V for the Adventure camera. Press X to follow your hero.",
       ],
       [
         "G",
@@ -121,12 +121,12 @@ const pages = [
       [
         "01",
         "Multiplayer",
-        "Select Host party and choose a map. Copy an invite in the lobby and wait for everyone before beginning construction. Join Friends accepts both the six-character War Table code and five-character Classic code.",
+        "Select Host party and choose a map. Copy an invite in the lobby and wait for everyone before beginning construction. Use Join Friends with the six-character code or invite link.",
       ],
       [
         "●",
         "Personal Gold",
-        "Earnings split evenly. Open Party during setup to give a teammate 25 gold. Classic also offers shared gold.",
+        "Earnings split evenly. Open Party during setup to give a teammate 25 gold.",
       ],
       [
         "♜",
@@ -140,18 +140,18 @@ const pages = [
       ],
       [
         "C",
-        "Party camp",
-        "Pick your hero before joining. Friends may choose the same hero. Classic also lets you swap in camp.",
+        "Choosing heroes",
+        "Pick your hero before joining. Friends may choose the same hero.",
       ],
       [
         "02",
         "Campaign",
-        "Choose one road per chapter in Five Acts. All 26 maps can earn a clear. Adventure wins open Veteran and Nightmare replays for that map.",
+        "Choose one road per chapter across five acts. Adventure has six waves per road. Veteran and Nightmare have eight. All 26 maps can earn a clear. Adventure wins open Veteran and Nightmare replays for that map.",
       ],
       [
         "03",
         "The Long Night",
-        "Choose one road each act, starting fresh. Pick a calling, draft twice per map and evolve your calling from Act III. Relics benefit your party and a repeated relic gives 45 gold on the next map. One retry covers the whole run. Classic has a separate Game Night.",
+        "Choose one road each act, starting fresh. Pick a calling, draft twice per map and evolve your calling from Act III. Relics benefit your party and a repeated relic gives 45 gold on the next map. One retry covers the whole run.",
       ],
       [
         "04",
@@ -167,7 +167,7 @@ const pages = [
       [
         "I",
         "Equipment",
-        "Visit Heroes & Armory between maps to spend points or choose abilities. In Classic, I opens equipment. Compare weapons side by side before you equip or temper them.",
+        "Visit Heroes & Armory between maps to spend points or choose abilities. Compare weapons side by side before you equip or temper them.",
       ],
       [
         "◆",
@@ -202,7 +202,7 @@ const pages = [
       [
         "04",
         "Relics",
-        "Earn a unique legendary weapon from each map on wave eight. Each relic rewards a particular target or position and recharges in 2s.",
+        "Earn a unique legendary weapon from each map on the final wave. Each relic rewards a particular target or position and recharges in 2s.",
       ],
     ],
   ],
@@ -255,7 +255,7 @@ export function fieldGuide(root, map = 0) {
         [
           "N",
           "Scout the next wave",
-          "Check gate counts and enemy counters. Start with your first defense at a bend. Gold shields break when a hero hits them or two different defenses connect.",
+          "Select an entrance badge for the full enemy list, or press N to scout every active gate. Start with your first defense at a bend. Gold shields break when a hero hits them or two different defenses connect.",
         ],
         [
           "1–5",

@@ -1,9 +1,23 @@
 import { soloSlot } from "./recovery.js";
 import { encodeState, restoreState } from "./quest.js";
-import { catalog, originals, schedule } from "./realm-data.js";
-import { roster } from "./road-save.js";
-const keyFor = (kind) =>
-  (roster === "Friends" ? "friends." : "") + "emberRoadSave." + kind;
+import {
+  catalog,
+  originals,
+  schedule,
+  waveNumber,
+  campaignWaves,
+} from "./realm-data.js";
+import { saveKey } from "./road-save.js";
+const keyFor = (kind) => saveKey("emberRoadSave." + kind);
+export function clearCheckpoints(hero) {
+  for (const kind of ["story", "free", "long"]) {
+    if (
+      hero === undefined ||
+      (kind !== "long" && pendingRoad(kind)?.hero === hero)
+    )
+      localStorage.removeItem(keyFor(kind));
+  }
+}
 const version = 1;
 function decode(text, kind) {
   try {
@@ -35,6 +49,9 @@ function decode(text, kind) {
       !Number.isInteger(s.wave) ||
       s.wave < 1 ||
       s.wave > 8 ||
+      !Array.isArray(r.waves) ||
+      (kind === "story" &&
+        r.waves.join() !== campaignWaves(r.id, s.mode).join()) ||
       r.waves[r.turn] !== s.wave
     )
       return null;
@@ -61,7 +78,12 @@ export function pendingRoad(kind) {
     tier: s.mode,
     resume: run,
   });
-  return { hero, wave: s.wave, id: s.realm.id, url: "ferry.html?" + args };
+  return {
+    hero,
+    wave: waveNumber(s),
+    id: s.realm.id,
+    url: "ferry.html?" + args,
+  };
 }
 export function roadSlot(kind) {
   const slot = soloSlot(localStorage, keyFor(kind));

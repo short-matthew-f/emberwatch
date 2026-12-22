@@ -21,7 +21,6 @@
     <link rel="stylesheet" href="bindings.css" />
   </head>
   <body>
-    <div id="game" hidden><div id="hud"></div></div>
     <main>
       <div id="sparks"></div>
       <section class="menu">
@@ -62,24 +61,15 @@
           <i></i><span>Co-op Tower Defense</span><i></i>
         </div>
         <nav>
-          <button id="resumeSolo" class="primary" hidden></button>
           <button id="warTable" class="primary" data-icon="swords">Play</button>
           <button id="friends" data-icon="team">Join Friends</button>
           <button id="gearMenu" data-icon="guardian">Heroes &amp; Armory</button>
           <button id="help" data-icon="book">How to Play</button>
-          <div class="classicLinks"><button id="solo">Classic</button><button id="multi">Classic party</button></div>
         </nav>
       </section>
       <small class="version">v4.8.0-beta.1</small>
     </main>
     <div class="tools">
-      <button
-        hidden
-        id="camera"
-        data-icon="magnify"
-        aria-label="Zoom to hero"
-        title="Zoom to hero [V]"
-      ></button>
       <button
         data-icon="sound"
         id="sound"

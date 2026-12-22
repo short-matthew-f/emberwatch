@@ -27,7 +27,7 @@ import { changes, patchFrame } from "../public/road-wire.js";
 import { forecast } from "../public/game.js";
 import { battlefields } from "../public/campaign.js";
 const copy = (v) => JSON.parse(JSON.stringify(v));
-test("17 campaign stops cover each road exactly once and preserve classic progress", () => {
+test("17 campaign stops cover each road exactly once and count only completed chapters", () => {
   const ids = roads.flatMap((r) => r.options);
   assert.equal(roads.length, 17);
   assert.equal(ids.length, 26);
@@ -36,15 +36,15 @@ test("17 campaign stops cover each road exactly once and preserve classic progre
   for (const [i, stop] of roads.entries()) {
     assert.equal(progress(marks), i);
     for (const id of stop.options) {
-      assert(openRoad(marks, [], id));
-      assert(!openRoad(marks, [], id, 1));
+      assert(openRoad(marks, id));
+      assert(!openRoad(marks, id, 1));
     }
     marks[stop.options[0]] = 1;
-    assert(openRoad(marks, [], stop.options[0], 2));
+    assert(openRoad(marks, stop.options[0], 2));
   }
   assert.equal(progress(marks), 17);
-  assert.equal(progress({}, [1, 1]), 4);
-  assert(!openRoad({}, [], "bastion"));
+  assert.equal(progress({ mines: 1 }), 0);
+  assert(!openRoad({}, "bastion"));
 });
 test("All 26 boards can host a party, forecast, start, and rehydrate an ordered delta", () => {
   for (const id of catalog.keys()) {

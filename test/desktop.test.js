@@ -6,14 +6,14 @@ import { preview, dilemmas } from "../public/briefing.js";
 import { guardHit, guardSpawn } from "../public/road-guard.js";
 import { ability, realmDamage } from "../public/realm-combat.js";
 import { createQuest, recruit, command, advance } from "../public/quest.js";
-test("Both lobbies accept complete invitations without truncation", () => {
+test("Party invitations accept complete six-character codes and reject retired rooms", () => {
   assert.equal(inviteCode(" r23456 "), "R23456");
   assert.equal(
     inviteCode("https://emberwatch.fly.dev/realm.html?party=r23456&hero=3"),
     "R23456",
   );
-  assert.equal(inviteCode("https://emberwatch.fly.dev/?room=R3AJ8"), "R3AJ8");
-  for (const bad of ["", "R2323!", "abcdef", "Q34567", "A".repeat(7)])
+  assert.equal(inviteCode("https://emberwatch.fly.dev/?room=R3AJ8"), "");
+  for (const bad of ["", "R3AJ8", "R2323!", "abcdef", "Q34567", "A".repeat(7)])
     assert.equal(inviteCode(bad), "");
 });
 test("All roads have a tactical brief and finite board preview", () => {
@@ -189,4 +189,50 @@ test("Twin Hearths starts friends on both banks with distinct positions", () => 
     }
     assert.equal(new Set(s.players.map((p) => [p.x, p.z].join(","))).size, 4);
   }
+});
+
+test("Only the new save generation contributes gear, XP, progress and run history", async () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => store.get(k) ?? null,
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  };
+  globalThis.sessionStorage = {};
+  const { saveKey, heroSave, record, unlocked, save, load } =
+    await import("../public/road-save.js");
+  const { roadSlot, pendingRoad } =
+    await import("../public/road-checkpoint.js");
+  const quest = createQuest({ kind: "story", id: "keep", seed: 11 });
+  recruit(quest, 1, "Ember", { hero: 0 });
+  const slot = roadSlot("story");
+  assert(slot.write("1234", quest));
+  const valid = store.get(saveKey("emberRoadSave.story"));
+  assert(valid);
+  store.clear();
+  for (const prefix of ["", "friends."]) {
+    for (let i = 0; i < 6; i++)
+      store.set(
+        prefix + "emberHero" + i,
+        JSON.stringify({ xp: 2900, gear: [{ value: 25 }] }),
+      );
+    store.set(prefix + "emberCampaign", "[1,1,1]");
+    store.set(prefix + "emberRoads", '{"keep":7}');
+    store.set(prefix + "nightJournal", '{"best":5}');
+    store.set(prefix + "emberRoadSave.story", valid);
+    store.set(prefix + "emberSoloRun", valid);
+  }
+  for (let i = 0; i < 6; i++) {
+    assert.equal(heroSave(i).xp, 0);
+    assert(heroSave(i).gear.every((g) => g === null));
+  }
+  assert.deepEqual(record(), {});
+  assert(!unlocked("ferry", 0));
+  assert(!pendingRoad("story"));
+  assert.equal(load("nightJournal", null), null);
+  save("emberHero0", { ...heroSave(0), xp: 195 });
+  store.set("emberHero0", '{"xp":800}');
+  assert.equal(heroSave(0).xp, 195);
+  assert(roadSlot("story").write("5678", quest));
+  assert.equal(pendingRoad("story").wave, 1);
 });

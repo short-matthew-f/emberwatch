@@ -506,3 +506,18 @@ body.joining main {
   background: linear-gradient(90deg, #64d6cc var(--xp), #0c1a29 var(--xp));
   margin-top: 5px;
 }
+
+#saves {
+  background: #102431;
+  color: #f8e8c2;
+  max-width: min(440px, 86vw);
+  border: 1px solid #bf9761;
+  padding: 1.3rem;
+  border-radius: 12px;
+}
+#saves::backdrop { background: #020c16de; }
+#saves form { display:grid; gap: .75rem; }
+#saves h2, #saves p { margin:0; }
+#saves p { line-height:1.45; }
+#switchRoster { background: #255655; }
+#resetHero { color: #ffbd99; }

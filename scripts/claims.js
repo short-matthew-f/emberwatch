@@ -17,9 +17,10 @@ test(
     const port = parseInt((await once(server.stdout, "data"))[0]);
 
     async function join(data = {}) {
-      const c = new WebSocket("ws://127.0.0.1:" + port);
+      const c = new WebSocket("ws://127.0.0.1:" + port + "/road");
       t.after(() => c.terminate());
-      c.write = (payload) => c.send(JSON.stringify(payload));
+      c.write = (payload) =>
+        c.send(JSON.stringify({ road: "keep", ...payload }));
       const packets = [];
       c.on("message", (raw) => packets.push(JSON.parse(raw)));
       c.read = async (pred) => {
@@ -28,13 +29,21 @@ test(
       };
       c.receivedDrop = () => packets.some((m) => m.reward);
       await once(c, "open");
-      c.write({ op: "join", reconnect: true, ...data });
+      c.write({
+        op: "join",
+        kind: "story",
+        tier: 0,
+        seed: 305,
+        load: { hero: 0 },
+        ...data,
+      });
       c.hello = await c.read((m) => m.id);
       return c;
     }
 
     const a = await join();
-    const { code, resume } = a.hello;
+    const { code, token } = a.hello;
+    a.write({ op: "begin" });
     for (const [x, z] of [
       [0, 2.4],
       [2.2, 3.4],
@@ -48,22 +57,25 @@ test(
     t.after(() => clearInterval(auto));
     const first = await a.read((m) => m.reward);
     clearInterval(auto);
-    assert.ok(first.claim);
-    a.write({ op: "claim", wave: 1, claim: "stale" });
+    assert.equal(first.reward.road, "keep");
+    assert.equal(first.reward.drop.xp, 30);
+    assert.ok(first.reward.token);
+    a.write({ op: "claim", token: "stale" });
     a.close();
     await once(a, "close");
 
-    const b = await join({ code, resume });
+    const b = await join({ code, token });
     const second = await b.read((m) => m.reward);
     assert.deepEqual(second, first);
-    b.write({ op: "claim", wave: 1, claim: first.claim });
+    b.write({ op: "claim", token: first.reward.token });
     b.close();
     await once(b, "close");
 
-    const c = await join({ code, resume });
+    const c = await join({ code, token });
     // Wait for the next idle snapshot, past delivery of any queued drop.
-    const frame = await c.read((m) => m.frame);
-    await c.read((m) => m.frame && m.tick > frame.tick);
+    const { frame } = await c.read((m) => m.frame);
+    assert.equal(frame.wave, 2);
+    await c.read((m) => m.delta);
     assert.equal(c.receivedDrop(), false);
     c.write({ op: "leave" });
   },

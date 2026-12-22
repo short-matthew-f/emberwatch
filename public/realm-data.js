@@ -48,19 +48,15 @@ export const catalog = new Map([
 ]);
 export const chapter = (id) => roads.findIndex((v) => v.options.includes(id));
 export const regionOf = (id) => roads[chapter(id)].region;
-export function progress(clears = {}, legacy = []) {
-  // Older saves can revisit all roads behind their furthest core victory.
-  let through = -1;
-  for (const [i, r] of roads.entries())
-    if (r.options.some((id) => legacy[originals.indexOf(id)] & 1)) through = i;
-  let next = through + 1;
+export function progress(clears = {}) {
+  let next = 0;
   while (roads[next]?.options.some((id) => clears[id] & 1)) next++;
   return next;
 }
-export const openRoad = (clears, legacy, id, tier = 0) =>
+export const openRoad = (clears, id, tier = 0) =>
   catalog.has(id) &&
-  chapter(id) <= progress(clears, legacy) &&
-  (!tier || !!((clears[id] || legacy[originals.indexOf(id)]) & 1));
+  chapter(id) <= progress(clears) &&
+  (!tier || !!(clears[id] & 1));
 export const weather = [
   ["Clear skies", "Standard march"],
   ["Stampede", "Ground troops sprint until hit"],
@@ -203,6 +199,37 @@ export function offersFor(seed, p) {
     priority.push(signature);
   return priority.concat(deck.filter((k) => !priority.includes(k))).slice(0, 3);
 }
+// Keep authored wave IDs for map triggers and bosses. The
+// campaign presents consecutive numbers for the encounters actually played.
+export function campaignWaves(id, tier) {
+  if (tier) return [1, 2, 3, 4, 5, 6, 7, 8];
+  // Both tunnelling waves and both possible bell delays must still exist.
+  if (["glass", "palace", "hill"].includes(id)) return [1, 4, 5, 6, 7, 8];
+  if (id === "dye") return [1, 2, 3, 5, 6, 8];
+  if (id === "ferry") return [1, 2, 4, 5, 6, 8];
+  return [1, 2, 3, 4, 6, 8];
+}
+export const shortCampaign = (r) =>
+  r?.kind === "story" && r.waves?.length === 6;
+export function waveNumber(s, wave = s.wave) {
+  if (!shortCampaign(s.realm)) return wave;
+  const index = s.realm.waves.indexOf(wave);
+  return index < 0 ? wave : index + 1;
+}
+export function waveText(s, text) {
+  if (!shortCampaign(s.realm)) return text;
+  // Help and authored notices refer to the same event IDs as the maps.
+  return text.replace(
+    /(waves?\s+)(\d)(?:( and |–)(\d))?/gi,
+    (_, label, first, join, last) =>
+      label +
+      waveNumber(s, Number(first)) +
+      (last ? join + waveNumber(s, Number(last)) : ""),
+  );
+}
+export const campaignXP = (wave, tier, short) =>
+  short ? (wave === 8 ? 45 : 30) : (wave === 8 ? 41 : 22) + tier * 5;
+
 export const schedule = (id) =>
   ["glass", "palace", "hill"].includes(id)
     ? [1, 4, 5, 6, 7, 8]

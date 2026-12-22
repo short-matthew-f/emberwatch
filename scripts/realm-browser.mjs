@@ -51,13 +51,30 @@ try {
       const page = await open("ferry.html?kind=free&map=" + id + "&seed=1867");
       await page.waitForSelector("#wave:not(:empty)");
       await shot(page, id);
+      const markers = page.locator("#approaches button:visible");
+      await markers.first().waitFor();
+      assert(
+        await markers.evaluateAll((buttons) =>
+          buttons.every(
+            (b) =>
+              b.title.includes("×") &&
+              b.scrollWidth <= b.clientWidth &&
+              b.scrollHeight <= b.clientHeight,
+          ),
+        ),
+        id + " gate text",
+      );
+      await markers.first().click();
+      await page.waitForSelector("#intel .pickedGate");
+      await page.keyboard.press("n");
+      await page.waitForSelector("#scouting", { state: "hidden" });
       await page.keyboard.press("n");
       await page.waitForSelector("#scouting[open]");
       const advice = await page.innerText("#intel");
       assert.match(advice, /Start with .+ covering the approach from/);
       assert.doesNotMatch(advice, /NaN|undefined|object Object/);
       await page.keyboard.press("n");
-      await page.waitForSelector("#scouting",{state:"hidden"});
+      await page.waitForSelector("#scouting", { state: "hidden" });
       await page.keyboard.press("1");
       await page.waitForSelector("#inspect");
       await page.keyboard.press("Escape");
@@ -65,6 +82,7 @@ try {
       await page.waitForFunction(() =>
         document.querySelector("#wave").textContent.includes("Battle"),
       );
+      await page.waitForSelector("#approaches", { state: "hidden" });
       await page.close();
       console.log(id, "OK");
     }

@@ -1,26 +1,35 @@
 import { kit, profile, grant, itemName, level } from "./campaign.js";
-import { campaignRecord, recordVictory } from "./progression.js";
-import { openRoad, originals } from "./realm-data.js";
-const prefix =
-  (sessionStorage.emberRoster ?? localStorage.emberRoster) === "friends"
-    ? "friends."
-    : "";
-export const roster = prefix ? "Friends" : "Main";
+import { openRoad } from "./realm-data.js";
+
+// A new save generation keeps pre-launch tabs from writing into a fresh roster.
+const generation = "emberwatch.2.";
+const rosterKey = generation + "roster";
+const current =
+  (sessionStorage[rosterKey] ?? localStorage[rosterKey]) === "friends"
+    ? "friends"
+    : "main";
+sessionStorage[rosterKey] = current;
+export const roster = current === "friends" ? "Friends" : "Main";
+export const saveKey = (key) => generation + current + "." + key;
+export function switchRoster() {
+  const next = current === "friends" ? "main" : "friends";
+  sessionStorage[rosterKey] = localStorage[rosterKey] = next;
+  location.reload();
+}
 export function load(key, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(prefix + key)) ?? fallback;
+    return JSON.parse(localStorage.getItem(saveKey(key))) ?? fallback;
   } catch {
     return fallback;
   }
 }
 export function save(key, value) {
-  localStorage.setItem(prefix + key, JSON.stringify(value));
+  localStorage.setItem(saveKey(key), JSON.stringify(value));
 }
-export const historyOf = () => campaignRecord(load("emberCampaign", []));
 export const heroSave = (h) => load("emberHero" + h, profile());
 export const heroKit = (h) => kit(h, heroSave(h));
 export const record = () => load("emberRoads", {});
-export const unlocked = (id, tier) => openRoad(record(), historyOf(), id, tier);
+export const unlocked = (id, tier) => openRoad(record(), id, tier);
 export function give({ drop, token, hero, kind, road, tier, clear }, received) {
   const receipts = load("emberRoadClaims", []);
   if (receipts.includes(token) || kind === "long") return;
@@ -32,9 +41,6 @@ export function give({ drop, token, hero, kind, road, tier, clear }, received) {
     const marks = record();
     marks[road] = (marks[road] || 0) | (1 << tier);
     save("emberRoads", marks);
-    const legacy = historyOf();
-    if (recordVictory(legacy, originals.indexOf(road), tier))
-      save("emberCampaign", legacy);
   }
   save("emberRoadClaims", [token, ...receipts.slice(0, 127)]);
   received?.({

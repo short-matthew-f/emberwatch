@@ -2726,6 +2726,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
             body = group(g);
           shadow(g, coin ? 0.57 : mob ? 1.24 : 1.82);
           if (player) {
+            body.rotation.order = "YXZ";
             hero(body, o);
             if (id === o.id) {
               ring(g, "#172139", 0, 0.115, 0, 1.36, 0.24);
@@ -3109,8 +3110,13 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
             if(o.hero===4)rig.grip.rotation.z-=.27+.19*breath;
             if(o.hero===5)rig.grip.rotation.x-=.25+.25*breath;
           }
-          if (!settings.reduced && dashing(o))
-            body.rotation.x = Math.PI * 10 * (dashLength(o) - o.dash);
+          if (!settings.reduced && dashing(o)) {
+            // Lean in the hero's forward direction, then plant both feet.
+            const progress = Math.max(0, (dashLength(o) - o.dash) / 0.2);
+            const drive = Math.sin(Math.PI * progress);
+            body.rotation.x = 0.32 * drive;
+            body.position.y = -0.08 * drive;
+          }
           if (s.salute != null) {
             // Brace, then raise the bow, hammer, staff, blossom, sceptre or flask.
             const u = Math.min(1, Math.max(0, (s.salute - 0.32) * 3.8));

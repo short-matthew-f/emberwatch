@@ -1,5 +1,5 @@
 import { battlefields as maps } from "./campaign.js";
-import { patrons } from "./realm-data.js";
+import { patrons, waveNumber } from "./realm-data.js";
 import { changing } from "./shift.js";
 import { mark, street } from "./market.js";
 import { turns } from "./coast.js";
@@ -7,6 +7,31 @@ import { floorHeight, roadHeight } from "./elevation.js";
 import { enemies } from "./tactics.js";
 import { towers, objectiveFor } from "./game.js";
 import { opportunity } from "./trial-actions.js";
+
+import { entranceForecast, mountApproaches } from "./entrance-preview.js";
+import { encounters, CHALLENGE } from "./encounters.js";
+
+export function bossCue(s, boss) {
+  const attack = encounters[s.map];
+  if (!attack) return "";
+  const cast = s.marks.find(
+    (m) => m.source === boss.id && m.kind === attack.kind,
+  );
+  if (cast) {
+    const action =
+      attack.kind === CHALLENGE && boss.towerGuard
+        ? "Leave the circle to break the shield"
+        : attack.instruction;
+    return `${action} · ${(Math.ceil(cast.warning * 10) / 10).toFixed(1)}s`;
+  }
+  if (boss.shielded) return "Get within 10 units to break the shield";
+  if (boss.towerGuard) {
+    if (attack.kind === CHALLENGE && s.players.length === 1)
+      return "Dodge the circle to break his shield";
+    return attack.shield ?? attack.instruction;
+  }
+  return boss.exposed > 0 ? "Exposed · +25% damage" : "";
+}
 
 export function previewPaths(s, id) {
   if (!changing(s)) return [];
@@ -49,10 +74,10 @@ export function defeatReason(s, id) {
   const hit = s.watch.fallen;
   if (!hit)
     return id === "shore"
-      ? "Flood · Fewer than two villages survived wave " + s.wave
-      : "Defeat · Wave " + s.wave;
+      ? "Flood · Fewer than two villages survived wave " + waveNumber(s)
+      : "Defeat · Wave " + waveNumber(s);
   const map = maps[s.map];
-  return `${siteName(map, id, hit.key)} fell to ${name(map, hit.type, s)} on wave ${hit.wave}${id === "shore" ? " · Two villages must survive" : ""}`;
+  return `${siteName(map, id, hit.key)} fell to ${name(map, hit.type, s)} on wave ${waveNumber(s, hit.wave)}${id === "shore" ? " · Two villages must survive" : ""}`;
 }
 export function objectiveRule(map, id) {
   if (id === "shore") return "Keep at least two villages standing";
@@ -94,6 +119,7 @@ export function approaching(s, site) {
   return urgent || count >= 3 ? count : 0;
 }
 export function trialDisplay(id, html, sound) {
+  const approaches = mountApproaches();
   let buildKey,
     paths,
     frameKey,
@@ -116,6 +142,10 @@ export function trialDisplay(id, html, sound) {
       ? [
           s.map,
           s.wave,
+          s.roll,
+          s.players.length,
+          s.works,
+          s.realm?.lobby,
           s.dikes,
           s.pruned,
           s.sealed,
@@ -126,11 +156,14 @@ export function trialDisplay(id, html, sound) {
           ...map.sites.map((v) => s[v.key]),
         ].join(":")
       : null;
+    let gates;
     if (key !== buildKey) {
       buildKey = key;
       frameKey = null;
       paths = build ? previewPaths(s, id) : [];
       const preview = build && map.plan?.(s.wave, s);
+      gates =
+        build && !s.realm?.lobby ? entranceForecast(s, id, preview) : null;
       rune = preview?.rune;
       plannedMouth = preview?.eruption;
     }
@@ -227,7 +260,7 @@ export function trialDisplay(id, html, sound) {
           const phase =
             e.stage === 3 ? "Frenzy" : e.stage === 2 ? "Armored" : "Phase 1";
           return `<b>${percent}%</b>${name(map, 3, s)}${bosses.length > 1 ? " " + (i + 1) : ""} · ${phase}
-      <i style="--hp:${percent}%"></i><small>${e.towerGuard ? "Hero attacks needed" : Math.ceil(e.hp) + " / " + Math.ceil(e.max) + " HP"}</small>`;
+      <i style="--hp:${percent}%"></i><small>${bossCue(s, e) || Math.ceil(e.hp) + " / " + Math.ceil(e.max) + " HP"}</small>`;
         })
         .join(""),
     );
@@ -293,6 +326,14 @@ export function trialDisplay(id, html, sound) {
       frameKey = camera;
       html("routes", paths.map((path) => track(path, project)).join(""));
     }
+    approaches(
+      gates,
+      project,
+      build
+        ? [w, h, f.x, f.z, f.halfWidth, f.halfDepth, f.slope].join(",")
+        : "",
+      inspecting,
+    );
     html("threats", icons);
     html("alarms", notices.join(""));
     const caption = warning

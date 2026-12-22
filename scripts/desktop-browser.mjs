@@ -22,6 +22,16 @@ const shot = async (n) => {
 };
 try {
   await p.goto(url);
+  await p.evaluate(() => {
+    localStorage.emberCampaign = "[7,7,7,7,7,7,7,7]";
+    localStorage.emberRoads = '{"keep":7}';
+    localStorage.emberRoster = "friends";
+    localStorage.emberSoloRun = '{"wave":4}';
+    for (const prefix of ["", "friends."])
+      for (let i = 0; i < 6; i++)
+        localStorage[prefix + "emberHero" + i] = '{"xp":2900,"gear":[]}';
+  });
+  await p.reload();
   await p.waitForSelector("#warTable");
   await shot("title");
   await p.click("#friends");
@@ -31,6 +41,11 @@ try {
   await p.goto(url);
   await p.click("#warTable");
   await p.waitForSelector("[data-id=keep]");
+  assert.match(await p.innerText("#roster"), /Main.*0 \/ 26/);
+  assert.deepEqual(
+    await p.locator("#heroes small").allInnerTexts(),
+    Array(6).fill("Level 1"),
+  );
   await shot("campaign");
   await p.click("#keysMenu");
   await p.click('[data-bind="g"]');
@@ -49,7 +64,7 @@ try {
   await shot("place");
   await p.mouse.up();
   await p.waitForFunction(() =>
-    document.querySelector("#economy").textContent.includes("115"),
+    document.querySelector("#economy").textContent.includes("160"),
   );
   await p.keyboard.press("g");
   await p.keyboard.press("h");
@@ -65,7 +80,7 @@ try {
   await p.reload();
   await p.waitForSelector("#wave:not(:empty)");
   assert.match(await p.innerText("#wave"), /Build/i);
-  assert.match(await p.innerText("#economy"), /115/);
+  assert.match(await p.innerText("#economy"), /160/);
   await p.mouse.click(725, 455);
   await p.waitForSelector(".towerStats");
   await shot("upgrade");
@@ -76,7 +91,7 @@ try {
   await p.waitForSelector("#continueRoad a");
   await p.click("#continueRoad a");
   await p.waitForSelector("#wave:not(:empty)");
-  assert.match(await p.innerText("#economy"), /115/);
+  assert.match(await p.innerText("#economy"), /160/);
   await p.goto(url + "realm.html?kind=long&seed=305&hero=1");
   await p.click("#start");
   await p.waitForSelector("[data-pick]");
@@ -93,13 +108,29 @@ try {
   await p.click("#leaveLobby");
   await p.waitForSelector("#start");
   await p.goto(url);
-  await p.click("#solo");
-  await p.click("#enter");
-  await p.waitForSelector("#ready");
-  assert.match(await p.innerText("#ready"), /\[H\]/);
+  assert.equal(await p.locator("#solo, #multi, #resumeSolo").count(), 0);
+  await p.click("#settings");
+  await p.click("#guide");
+  await p.click("#ok");
+  await p.click("#return");
+  await p.click("#gearMenu");
+  await p.waitForSelector("#armory #done");
+  await p.click("#armory #done");
+  await p.click("#roster");
+  await p.click("#switchRoster");
+  await p.waitForFunction(() =>
+    document.getElementById("roster")?.textContent.includes("Friends"),
+  );
+  assert.equal(await p.isVisible("#continueRoad"), false);
+  await p.click("#roster");
+  await p.click("#switchRoster");
+  await p.waitForSelector("#continueRoad a");
+  await p.click("#continueRoad a");
+  await p.waitForSelector("#wave:not(:empty)");
+  assert.match(await p.innerText("#go"), /\[H\]/);
   assert.deepEqual(errors, []);
   console.log(
-    "Passed · menu, bindings, placement, save, drafts, lobby and Classic",
+    "Passed · menu, settings, bindings, placement, saves, drafts, lobby, armory and roster switching",
   );
 } finally {
   await b.close();

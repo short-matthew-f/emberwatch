@@ -294,7 +294,10 @@ export function coastNotice(s, map) {
       ? "Long Dark lit · Towers can hit"
       : "Light the Long Dark · Aim [E] or tap Light";
   if (build) {
-    if (s.wave + 1 === map.changeWave && s.lullaby !== map.changeWave)
+    if (
+      (s.realm?.waves[s.realm.turn + 1] ?? s.wave + 1) === map.changeWave &&
+      s.lullaby !== map.changeWave
+    )
       return (
         "Wave " +
         map.changeWave +
@@ -339,7 +342,7 @@ export function coastLabels(s, map, add, placing, slope = 0.75) {
     add("Seal W", -10, -8, "door", true);
     add("Seal E", 10, -8, "door", true);
   }
-  if (build || changing(s) || s.scrambleUntil) {
+  if (!build && (changing(s) || s.scrambleUntil)) {
     const shown = new Set();
     for (const { gate, path } of book.stages[map.stage].paths) {
       if (!gate || shown.has(gate)) continue;

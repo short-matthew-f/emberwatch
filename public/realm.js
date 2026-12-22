@@ -1,4 +1,4 @@
-import { heroes, level, settings } from "./campaign.js";
+import { heroes, level, settings, profile } from "./campaign.js";
 import {
   acts,
   catalog,
@@ -10,18 +10,17 @@ import {
   treasures,
   roads,
   schedule,
-  originals,
 } from "./realm-data.js";
 import {
   record,
-  historyOf,
+  switchRoster,
   load,
   save,
   roster,
   unlocked,
   heroSave,
 } from "./road-save.js";
-import { pendingRoad } from "./road-checkpoint.js";
+import { pendingRoad, clearCheckpoints } from "./road-checkpoint.js";
 import { inviteCode } from "./invites.js";
 import { dilemmas, preview } from "./briefing.js";
 import { towers } from "./game.js";
@@ -35,7 +34,7 @@ const q = new URLSearchParams(location.search),
   code = inviteCode(q.get("party") || ""),
   joining = !!code || q.has("join");
 const journal = load("nightJournal", { best: 0, heroes: [], cards: [] });
-const next = progress(record(), historyOf()),
+const next = progress(record()),
   marks = record();
 const random = () => crypto.getRandomValues(new Uint32Array(1))[0];
 let hero = Math.max(
@@ -52,14 +51,28 @@ if (!["long", "story", "free"].includes(kind)) kind = "story";
 $("roster").textContent =
   roster +
   " save · " +
-  [...catalog.keys()].filter(
-    (id) => marks[id] || historyOf()[originals.indexOf(id)],
-  ).length +
+  [...catalog.keys()].filter((id) => marks[id]).length +
   " / 26 roads";
 $("roster").insertAdjacentHTML(
   "beforebegin",
   campLights(load("shoreHomes", 0)),
 );
+$("roster").onclick = () => $("saves").showModal();
+$("switchRoster").textContent =
+  "Switch to " + (roster === "Friends" ? "Main" : "Friends");
+$("switchRoster").onclick = switchRoster;
+$("resetHero").onclick = () => {
+  if (
+    !confirm(
+      `Reset ${heroes[hero].name} in ${roster} to level 1? This removes their gear, XP, shards, paths and solo campaign and free play checkpoints. Other heroes and chapter clears stay intact.`,
+    )
+  )
+    return;
+  save("emberHero" + hero, profile());
+  clearCheckpoints(hero);
+  $("saves").close();
+  draw();
+};
 $("name").value = localStorage.ranger ?? "";
 if (code) $("code").value = code;
 $("code").oninput = () => $("code").setCustomValidity("");
@@ -92,15 +105,12 @@ $("join").onsubmit = (e) => {
   const value = inviteCode($("code").value);
   if (!value) {
     $("code").setCustomValidity(
-      "Enter a five-character Classic code, a six-character War Table code or a room link.",
+      "Enter the six-character code starting with R or paste a party link.",
     );
     return $("code").reportValidity();
   }
   remember();
-  location.href =
-    value.length === 5
-      ? "/?room=" + value
-      : "ferry.html?party=" + value + "&hero=" + hero;
+  location.href = "ferry.html?party=" + value + "&hero=" + hero;
 };
 $("solo").onclick = () => {
   multi = false;
@@ -126,6 +136,7 @@ $("heroes").onclick = (e) => {
   }
 };
 function draw() {
+  $("resetHero").textContent = "Reset " + heroes[hero].name;
   const long = kind === "long",
     story = kind === "story";
   $("camp").hidden = long;
@@ -166,7 +177,7 @@ function draw() {
        `<option value="${i}" ${tier === i ? "selected" : ""} ${story && !unlocked(id, i) ? "disabled" : ""}>${v}</option>`,
    )
    .join("")}</select></div>
- <p>${story ? acts[region][1] + " Clear one road per numbered chapter. Revisit the others anytime." : "All 26 maps · Earn loot and experience without changing campaign progress."}</p>`;
+ <p>${story ? acts[region][1] + ` Clear one road per chapter · ${tier ? 8 : 6} waves per road.` : "All 26 maps · Earn loot and experience without changing campaign progress."}</p>`;
   if (long) {
     $("seed").onchange = (e) => {
       seed = Number(e.target.value) >>> 0;
@@ -196,7 +207,7 @@ function draw() {
   $("options").innerHTML = options
     .map((o) => {
       const v = o.id,
-        done = (marks[v] || 0) | (historyOf()[originals.indexOf(v)] || 0);
+        done = marks[v] || 0;
       return `<button data-id="${v}" aria-pressed="${v === id}" ${available(o) ? "" : "disabled"}>
  ${preview(v)}<small>${long ? weather[o.hazard][0] : available(o) ? "Chapter " + (chapter(v) + 1) + (done ? " · " + "★".repeat([1, 2, 4].filter((n) => n & done).length) : "") : "Locked"}</small>
  <strong>${catalog.get(v)}</strong>
@@ -258,3 +269,8 @@ $("start").onclick = () => {
 };
 draw();
 if (joining) $("code").focus();
+else if (q.has("armory")) {
+  q.delete("armory");
+  history.replaceState(null, "", location.pathname + (q.size ? "?" + q : ""));
+  $("camp").click();
+}

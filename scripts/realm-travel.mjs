@@ -88,6 +88,7 @@ try {
       }
       if (result.phase === "Defeat") throw Error("Defeat");
       if (result.phase === "Victory") {
+        if (journey === "story") assert.equal(result.turn, 6);
         await page.waitForSelector("dialog.won[open]");
         await page.waitForTimeout(1150);
         assert.equal(await page.locator("#movementHelp").isVisible(), false);
@@ -100,7 +101,7 @@ try {
           if (await button.isVisible()) await button.click();
           assert.match(await page.innerText(".prize"), /Equipped/);
           const gear = await page.evaluate(
-            () => JSON.parse(localStorage.emberHero0).gear[0],
+            () => JSON.parse(localStorage["emberwatch.2.main.emberHero0"]).gear[0],
           );
           assert.equal(gear.boss, true);
         } else if (act < 4) {
@@ -133,15 +134,15 @@ try {
   if (journey === "long") {
     assert(shown, "Rendered a shielded enemy and cleared its model");
     const run = await page.evaluate(() => [
-      JSON.parse(localStorage.nightJournal).best,
-      localStorage.emberHero0,
+      JSON.parse(localStorage["emberwatch.2.main.nightJournal"]).best,
+      localStorage["emberwatch.2.main.emberHero0"],
     ]);
     assert.equal(run[0], 5);
     assert(!run[1]);
   } else {
     const [marks, xp] = await page.evaluate(() => [
-      JSON.parse(localStorage.emberRoads),
-      JSON.parse(localStorage.emberHero0).xp,
+      JSON.parse(localStorage["emberwatch.2.main.emberRoads"]),
+      JSON.parse(localStorage["emberwatch.2.main.emberHero0"]).xp,
     ]);
     assert.equal(marks.keep, 1);
     assert.equal(xp, 195);

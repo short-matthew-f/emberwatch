@@ -431,3 +431,85 @@ dialog.won > :not(#roadPanel) {
     font-size: 12px;
   }
 }
+
+#approaches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#approaches button,
+#approaches i {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+#approaches i {
+  height: 2px;
+  background: #ffdc88;
+  box-shadow: 0 1px 2px #26130a;
+  transform-origin: left center;
+}
+#approaches i::before {
+  content: "";
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: #ffdc88;
+  border-radius: 50%;
+  border: 1px solid #673923;
+}
+#approaches button {
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 134px;
+  height: 46px;
+  gap: 2px;
+  padding: 0;
+  border: 1px solid #f0bb71;
+  border-radius: 8px;
+  background: linear-gradient(#253a41f7, #102331fb);
+  color: #ffeac1;
+  box-shadow: 0 2px 6px #2c160f88;
+  font:
+    600 13px/1.13 Watch,
+    system-ui;
+  white-space: nowrap;
+}
+#approaches .boss {
+  background: linear-gradient(#742939, #3c1826);
+  border-color: #ff9577;
+}
+#approaches button:is(:hover, :focus-visible),
+#intel .pickedGate {
+  background: #2a5152;
+  outline: 2px solid #ffe59a;
+}
+#approaches b {
+  color: #ffd076;
+  margin-left: 3px;
+}
+#approaches small {
+  font-family: Watch, system-ui;
+  text-transform: none;
+  letter-spacing: normal;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+  color: #f2f5ff;
+}
+#approaches svg {
+  width: 16px;
+  height: 16px;
+}
+#approaches.placing button {
+  pointer-events: none;
+  opacity: 0.58;
+}
+#hud:has(#draft:not([hidden])) #approaches {
+  display: none;
+}

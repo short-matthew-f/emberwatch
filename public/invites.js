@@ -8,5 +8,5 @@ export function inviteCode(value) {
     /* A plain code is expected most of the time. */
   }
   raw = raw.trim().toUpperCase();
-  return /^(?:R?[A-Z2-9]{5})$/.test(raw) ? raw : "";
+  return /^R[A-Z2-9]{5}$/.test(raw) ? raw : "";
 }

@@ -6,16 +6,14 @@ import {
   advance,
   choices,
 } from "./quest.js";
-import { heroKit, give, unlocked, load, save } from "./road-save.js";
+import { heroKit, give, unlocked, load, save, saveKey } from "./road-save.js";
 import { patchFrame } from "./road-wire.js";
 
 import { roadSlot } from "./road-checkpoint.js";
 import { journalId } from "./night-paths.js";
-const seatKey = (code) => "emberSeat." + code;
+const seatKey = (code) => saveKey("seat." + code);
 const uuid = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
 export async function startRoad(q) {
-  sessionStorage.emberRoster ??=
-    localStorage.emberRoster === "friends" ? "friends" : "main";
   const hero = Math.min(5, Math.max(0, +q.get("hero") | 0)),
     name = localStorage.ranger || "Ember";
   const args = {
@@ -34,7 +32,8 @@ export async function startRoad(q) {
     const resume = q.get("resume");
     const run = resume || uuid();
     const key = q.get("run");
-    const carry = key && JSON.parse(sessionStorage["night." + key] || "null");
+    const carry =
+      key && JSON.parse(sessionStorage[saveKey("night." + key)] || "null");
     if (
       key &&
       (!carry ||
@@ -65,7 +64,7 @@ export async function startRoad(q) {
       q.set("resume", run);
       q.delete("run");
       history.replaceState(null, "", "ferry.html?" + q);
-      if (key) sessionStorage.removeItem("night." + key);
+      if (key) sessionStorage.removeItem(saveKey("night." + key));
     }
     window.addEventListener("pagehide", () => {
       if (s.phase === "Build") checkpoint();
@@ -112,7 +111,7 @@ export async function startRoad(q) {
         params.set("tier", "0");
         if (s.realm.kind === "long") {
           const token = uuid();
-          sessionStorage["night." + token] = JSON.stringify({
+          sessionStorage[saveKey("night." + token)] = JSON.stringify({
             id: opt.id,
             stage: s.realm.stage + 1,
             relics: [...s.realm.relics, s.realm.gift],
@@ -122,7 +121,7 @@ export async function startRoad(q) {
             seed: s.realm.seed,
           });
           params.set("run", token);
-          if (key) sessionStorage.removeItem("night." + key);
+          if (key) sessionStorage.removeItem(saveKey("night." + key));
         }
         location.replace("ferry.html?" + params);
       },

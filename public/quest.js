@@ -10,6 +10,9 @@ import {
   forks,
   offersFor,
   schedule,
+  campaignWaves,
+  shortCampaign,
+  campaignXP,
   roll,
 } from "./realm-data.js";
 import { startFerry, cutRope } from "./ferry.js";
@@ -94,7 +97,11 @@ export function createQuest({
   s.hand = [];
   s.mode = long ? 0 : tier;
   const cap = core && kind !== "story" ? 10 + region : limit(s);
-  const waves = long ? schedule(id) : [1, 2, 3, 4, 5, 6, 7, 8];
+  const waves = long
+    ? schedule(id)
+    : kind === "story"
+      ? campaignWaves(id, tier)
+      : [1, 2, 3, 4, 5, 6, 7, 8];
   const r = (s.realm = {
     id,
     kind,
@@ -130,6 +137,7 @@ export function createQuest({
       for (const site of maps[s.map].sites)
         s[site.key] = Math.ceil(site.max / 2);
   }
+  if (shortCampaign(r) && id === "keep") s.gold += 45;
   if (online) resetWallets(s);
   return s;
 }
@@ -356,6 +364,12 @@ export function command(s, p, a) {
       if (r.kind !== "free" && !s.mode && s.wave >= 4)
         r.strength *=
           s.wave === 8 ? 0.92 : r.kind === "story" && s.wave >= 5 ? 1.18 : 1.12;
+      if (shortCampaign(r) && r.id === "keep")
+        r.strength *= s.wave <= 3 ? 0.85 : 0.9;
+      // With two fewer build phases, four wallets have less upgrade money
+      // when the Glasshouse opens both tunnel and air approaches.
+      if (shortCampaign(r) && r.id === "glass" && s.wave >= 4)
+        r.strength *= 1 - mult * 0.045;
       if (!r.used && (!s.mode || r.kind === "long")) {
         const snap = structuredClone(encodeState(s));
         for (const u of snap.players) delete u.reward;
@@ -384,7 +398,8 @@ export function advance(s, inputs) {
     if (ward.wave === s.wave && s[key] > 0) r.saves = (r.saves || 0) + 1;
   if (s.phase === "Build") {
     const wave = r.waves[r.turn];
-    if (wave > s.wave) earn(s, 85 * (wave - s.wave));
+    // Compensate the skipped clear bonus and part of its kill income.
+    if (wave > s.wave) earn(s, (shortCampaign(r) ? 145 : 85) * (wave - s.wave));
     s.wave = wave;
     if (r.kind === "long" && r.turn === 2) r.draft = 2;
     const repair =
@@ -400,7 +415,7 @@ export function advance(s, inputs) {
   for (const p of s.players)
     if (p.reward) {
       if (r.kind === "story")
-        p.reward.xp = (p.reward.wave === 8 ? 41 : 22) + s.mode * 5;
+        p.reward.xp = campaignXP(p.reward.wave, s.mode, shortCampaign(r));
       delete p.reward.clear;
     }
 }

@@ -59,21 +59,35 @@ test("The build HUD draws all eight waves on every changing map", (t) => {
   // no next street once the second Collector has opened the last road.
   globalThis.innerWidth = 1280;
   globalThis.innerHeight = 720;
+  let markers;
+  const approaches = {
+    classList: { toggle() {} },
+    replaceChildren(...children) {
+      markers = children.filter((c) => c.tag === "button");
+    },
+  };
   globalThis.document = {
-    getElementById: () => ({ classList: { toggle() {} } }),
+    getElementById: () => approaches,
+    querySelectorAll: () => [],
+    createElement: (tag) => ({ tag, dataset: {}, style: {}, setAttribute() {} }),
   };
   t.after(() => {
     delete globalThis.innerWidth;
     delete globalThis.innerHeight;
     delete globalThis.document;
   });
-  const frame = { x: 0, z: 0, halfWidth: 64, halfDepth: 36 };
+  const frame = { x: 0, z: 0, halfWidth: 64, halfDepth: 36, slope: 0.75 };
   for (const [id, start] of Object.entries(starts)) {
     const hud = {};
     const draw = trialDisplay(id, (key, value) => (hud[key] = value));
     for (let wave = 1; wave <= 8; wave++) {
       const s = start(0, wave);
       draw(s, s.board ?? maps[s.map], frame, false);
+      assert.ok(markers.length > 0, id + " wave " + wave);
+      for (const marker of markers) {
+        assert.match(marker.title, /×/);
+        if (!marker.hidden) assert.doesNotMatch(marker.style.transform, /NaN/);
+      }
       assert.equal(
         hud.routes.includes("<polyline"),
         previewPaths(s, id).length > 0,
