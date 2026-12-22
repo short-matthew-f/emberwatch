@@ -1,3 +1,5 @@
+import { rosette } from "./marquetry.js";
+import { stronghold } from "./strongholds.js";
 import { weatherFinish, prizeBurst } from "./tabletop.js";
 import { woodcuts } from "./woodcuts.js";
 import { carvings } from "./figures.js";
@@ -41,9 +43,6 @@ import {
 } from "./motion.js";
 import {
   coast,
-  inland,
-  inBasin,
-  onShelf,
   clearShot,
   directFire,
 } from "./terrain.js";
@@ -84,7 +83,7 @@ import * as T from "./three.module.js";
 import { graphicsBudget } from "./graphics.js";
 import { batchActors } from "./instances.js";
 import { batchScenery, sceneryCache } from "./scenery.js";
-import { cameraFrame, clampCamera, followTarget } from "./camera.js";
+import { cameraFrame, clampCamera, followTarget, zoomAt } from "./camera.js";
 import { battlefields as maps, heroes } from "./campaign.js";
 import {
   huntTarget,
@@ -142,12 +141,13 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     frame,
     scouting = null,
     heroPosition = { x: 0, z: 0 },
-    zoom = 1;
+    zoom = 1,
+    transition = null;
   function positionCamera() {
     const target = scouting ?? heroPosition;
     const center = clampCamera(frame, target.x, target.z);
     camera.position.x = center.x + frame.offsetX;
-    camera.position.z = 39 + center.z;
+    camera.position.z = frame.eyeZ + center.z;
     camera.updateMatrixWorld();
   }
   function resize() {
@@ -162,7 +162,9 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       !!root.querySelector("#hud"),
       !!buildBoard,
     );
-    root.style.setProperty("--tray-width", frame.trayWidth + "px");
+    if (resized) root.style.setProperty("--tray-width", frame.trayWidth + "px");
+    camera.position.y = frame.eyeY;
+    camera.rotation.x = -Math.atan2(frame.eyeY, frame.eyeZ);
     Object.assign(camera, {
       left: -frame.halfWidth,
       right: frame.halfWidth,
@@ -173,7 +175,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     // show tabletop past that plane in both directions. Extend the clipping
     // range without moving the eye or changing the picking transform.
     if (buildBoard) {
-      const depth = frame.halfDepth * 0.6 + 12;
+      const depth = frame.halfDepth * frame.eyeZ / 65 + 16;
       camera.near = Math.min(0.1, 65 - depth);
       camera.far = Math.max(180, 65 + depth);
     }
@@ -192,9 +194,6 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     );
     resize();
   }
-  camera.position.set(0, 52, 39);
-  camera.lookAt(0, 0, 0);
-  camera.updateMatrixWorld();
   quality();
   function pick(x, z) {
     // In a tall overview the ground below the HUD can be behind the
@@ -204,8 +203,9 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       new T.Vector3(
         camera.position.x + ((2 * x) / width - 1) * frame.halfWidth,
         0,
-        camera.position.z - 39 + ((2 * z) / height - 1) * frame.halfDepth,
+        camera.position.z - frame.eyeZ + ((2 * z) / height - 1) * frame.halfDepth,
       ),
+      frame.slope,
     );
   }
   const sun = new T.DirectionalLight(0xffecd0, 2.36);
@@ -465,9 +465,12 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
   }
   const portals = [];
   let span = null;
-  const movingScenery = buildBoard && batchActors(scene, materials);
+  // One instance batch per shared geometry/material. Combat resets clear
+  // only the figures and leave the permanent moving pieces attached.
+  const liveBatch = batchActors(scene, materials);
+  const movingScenery = group(liveBatch.root);
   const custom = buildBoard?.({
-    live: movingScenery?.root,
+    live: movingScenery,
     camera,
     build,
     shake,
@@ -505,13 +508,11 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         ),
       );
     }
-    for (let i = 0; i < (wide ? 460 : 290); i++) {
-      const x = (rand() - 0.5) * (W * 2 + 54),
-        z = (rand() - 0.5) * (D * 2 + 48);
-      if (inland(biome, x, z, -2.8)) continue;
-      if (rand() < (mapId === 0 ? 0.68 : 0.51))
-        pine(x, -3, z, 2.3 + rand() * 4.6);
-    }
+    const fort = stronghold(
+      { group, mesh, cyl, ball, box, gem, scene, sun, motion, grain, live: movingScenery },
+      world, biome, mapId, stain, roofPaint, finial,
+    );
+    fort.yard();
     // The top and its stepped basalt skirt follow the same cross-sections
     // used by player prediction and tower placement.
     const groundShape = new T.Shape(
@@ -560,24 +561,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       0x596473, 0x4c3857, 0x6f9fbc, 0x426362, 0xb9a68d, 0x432937, 0x896341,
       0x34325c,
     ][mapId];
-    for (const [i, [x, z]] of biome.outline.entries()) {
-      const [u, v] = biome.outline[(i + 1) % biome.outline.length];
-      const steps = Math.ceil(Math.hypot(u - x, v - z));
-      for (let j = 0; j < steps; j++) {
-        const a = x + ((u - x) * j) / steps,
-          b = z + ((v - z) * j) / steps;
-        const gate = paths.some(
-          ([[gx, gz]]) => Math.hypot(gx - a, gz - b) < 2.15,
-        );
-        if (gate) continue;
-        const wall = group(world, a, 0, b);
-        wall.rotation.y = Math.atan2(z - v, u - x);
-        const peg = j % 7 === 0;
-        grain(box(wall, peg ? roofPaint : maple, 0, 0.285, 0, 1, 0.75, 0.84));
-        box(wall, peg ? finial : 0xf5bc78, 0, 0.675, 0, 0.93, 0.075, 0.77);
-        box(wall, stain, 0, 0.08, -0.42, 0.975, 0.12, 0.06);
-      }
-    }
+    fort.wall();
     // The same open sightline reads differently in each region. A sunken
     // lake, a lava vent or an open shaft has a low rim, unlike a tall shelf.
     for (const [x, z, a, b] of biome.basins) {
@@ -681,10 +665,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       ][mapId];
       const mass = group(world, x, 0, z);
       if (mapId === 0) {
-        grain(ball(mass, 0x545f61, 0, 0.22, 0, a, 1.24, b));
-        grain(ball(mass, 0x84908d, -0.12*a, 0.64, -0.08*b, a*0.76, 1.93, b*0.78));
-        grain(ball(mass, 0x798077, 0.27*a, 0.51, 0.12*b, a*0.4, 1.23, b*0.59));
-        grain(ball(mass, 0x7d963e, -0.16*a, 1.38, -0.12*b, a*0.45, 0.54, b*0.45));
+        fort.garden(mass, a, b, x, z);
         continue;
       }
       if (mapId === 6) {
@@ -832,33 +813,6 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
               mesh(mass, gem, gold, px, 2.36, pz, 0.52, 0.75, 0.52);
           }
       }
-    }
-    function turret(x, z) {
-      if (mapId === 0) return;
-      let g = group(world, x, 0, z);
-      shadow(g, 3.2, 0.45, 0.38);
-      cyl(g, dark, 0, 0.25, 0, 2.5, 0.6);
-      cyl(g, stone, 0, 1.5, 0, 2.1, 2.5, 0.86);
-      cyl(g, dark, 0, 2.55, 0, 2.25, 0.42);
-      cyl(g, roofPaint, 0, 3.62, 0, 2.8, 1.9, 0);
-      cyl(g, gold, 0, 4.65, 0, 0.18, 1);
-      const flag = group(scene, x, 4.9, z);
-      const cloth = box(
-        flag,
-        mapId === 3 ? 0x258c98 : 0xc73425,
-        0.59,
-        0,
-        0,
-        1.19,
-        0.62,
-        0.08,
-      );
-      motion.push((time) => {
-        flag.rotation.y = 0.25 * Math.sin(time * 0.003 + x);
-        flag.rotation.z = 0.1 * Math.cos(time * 0.006 + z);
-        cloth.scale.x = 1.15 + 0.08 * Math.sin(time * 0.005 + x + z);
-      });
-      box(g, "#ffbe55", 0, 1.65, 1, 0.3, 0.76, 0.1);
     }
     // Stone steps, the pass below the bridge and castle rooms all use the same
     // placement coordinates as the simulation. No imported meshes or textures.
@@ -1172,7 +1126,8 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       for (const k of [-1, 1]) sconce(x + k * 2.27, z - 0.85);
     }
 
-    const paved = new Set();
+    const paved = new Set(), waymarks = [];
+    const markColor = [0xaf642f, 0xffba63, 0xc3e5fc, 0xb76634, 0xbd762f, 0xffd263, 0xa54f23, 0x66569e][mapId];
     // The road lies flush with the ground. Keep the decagonal footprint and
     // both paving heights without submitting the sides and underside of each tile.
     const paving = new T.CircleGeometry(0.5, 10, Math.PI / 2).rotateX(
@@ -1209,80 +1164,34 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
             continue;
           grain(mesh(g, paving, stain, 0, 0.026, j, 3.54, 0.02, 3.54));
           grain(mesh(g, paving, road, 0, 0.04, j, 3.32, 0.02, 3.32));
+          // Stamp the inlay in road space. Shared lanes only get one set.
+          if (
+            (l > 2.4 && (j < 0.7 || l - j < 0.7)) ||
+            Math.hypot(roadX - core.x, roadZ - core.z) < 4 ||
+            Math.hypot(roadX - path[0][0], roadZ - path[0][1]) < 4 ||
+            waymarks.some(([u, v]) => Math.hypot(roadX - u, roadZ - v) < 6)
+          ) continue;
+          waymarks.push([roadX, roadZ]);
+          // Pairs of inlaid rivets flank each waypoint.
+          for (const side of [-1, 1])
+            for (const end of [-1, 1])
+              cyl(g, markColor, side * 1.41, 0.071, j + end * 0.61, 0.21, 0.053, 0.75, 6);
+          for (const side of [-1, 1]) {
+            box(g, markColor, side * 0.31, 0.067, j, 0.21, 0.031, 1.01).rotation.y = -side * 0.72;
+            box(g, markColor, side * 1.41, 0.067, j, 0.12, 0.032, 0.78);
+          }
         }
       }
       if (biome.entrances[biome.gateForRoute[route]].routes[0] !== route)
         continue;
       let [x, z] = path[0],
-        g = group(scene, x, 0.1, z);
+        g = group(movingScenery, x, 0.1, z);
       g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
       {
-        const roof = route === 1 || Math.abs(x) < 2 ? finial : roofPaint;
-        for (const side of [-1, 1]) {
-          box(g, roofPaint, side * 1.56, 1.14, 0, 0.57, 2.37, 1.51);
-          box(g, maple, side * 1.56, 2.2, 0, 0.75, 0.28, 1.61);
-          box(g, walnut, side * 1.56, 0.1, 0, 0.78, 0.22, 1.72);
-        }
-        box(g, walnut, 0, 2.58, 0, 3.94, 0.54, 1.84);
-        if (mapId === 1 || mapId === 7) {
-          // Mine lintels and paired crystal horns.
-          box(g, roof, 0, 2.96, 0, 4.3, 0.27, 2.05);
-          for (const side of [-1, 1])
-            mesh(
-              g,
-              gem,
-              finial,
-              side * 1.47,
-              3.58,
-              0,
-              1.06,
-              2.17,
-              1.04,
-            ).rotation.z = -side * 0.23;
-          cyl(g, maple, 0, 3.61, 0, 0.14, 1.56);
-        } else if (mapId === 4 || mapId === 3) {
-          for (const h of [0, 1])
-            cyl(
-              g,
-              roof,
-              0,
-              3.2 + h * 0.77,
-              0,
-              5.56 - h * 1.5,
-              0.83,
-              0.54,
-              4,
-            ).rotation.y = Math.PI / 4;
-        } else {
-          cyl(g, roof, 0, 3.58, 0, 5.52, 1.74, 0.12, 4).rotation.y =
-            Math.PI / 4;
-          if (mapId === 2)
-            cyl(g, 0xecfcff, 0, 4, 0, 3.26, 0.99, 0.09, 4).rotation.y =
-              Math.PI / 4;
-          if (mapId === 5)
-            for (const side of [-1, 1])
-              cyl(
-                g,
-                finial,
-                1.54 * side,
-                3.56,
-                0,
-                0.81,
-                2.93,
-                0,
-                5,
-              ).rotation.z = -side * 0.27;
-        }
-        cyl(g, maple, 0, 4.78, 0, 0.12, 1.03);
-        box(g, 0xe74420, 0.55, 5.03, 0, 1.08, 0.53, 0.15);
-        for (const dir of [0, Math.PI]) {
-          const face = group(g);
-          face.rotation.y = dir;
-          leaf(face, 0, 2.36, 0.947);
-        }
+        fort.entrance(x, z, g.rotation.y);
         const portal = group(g),
           iris = group(portal),
-          pool = group(scene, x, 0.08, z);
+          pool = group(movingScenery, x, 0.08, z);
         box(portal, 0x32192a, 0, 1.13, -0.15, 2.72, 2.45, 0.33);
         ring(pool, "#ffd582", 0, 0, 0, 1.57, 0.045);
         const doors = [-1, 1].map((side) => {
@@ -1294,93 +1203,6 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           return door;
         });
         portals.push({ portal, iris, pool, doors, open: 0, last: -Infinity });
-      }
-    }
-    for (let k of [-1, 1]) {
-      turret(k * 3, -D + 0.4);
-      const gateZ = paths[k < 0 ? 0 : 2][0][1];
-      for (const z of [gateZ - 3, gateZ + 3, D - 2]) {
-        if (z >= D || z <= -D) continue;
-        const x = coast(biome, z)[k < 0 ? 0 : 1] - k * 0.47;
-        if ([0, 3, 5].includes(mapId)) turret(x, z);
-        else pine(x, 0, z, 3.7);
-      }
-      const groves =
-        mapId === 6
-          ? [
-              [7, -16],
-              [18, -11],
-              [25, -15],
-              [7, 1],
-              [24, 10],
-              [15, 14],
-              [26, 16],
-              [21, -2],
-            ]
-          : mapId === 7
-            ? [
-                [10, -18],
-                [26, -18],
-                [17, -7],
-                [5, -6],
-                [5, 7],
-                [26, 5],
-                [31, 14],
-                [8, 18],
-                [30, -1],
-              ]
-            : [
-                [6, -10],
-                [14, 7],
-                [16, 2],
-                [10, 10],
-                [14, -11],
-                [6, -4],
-              ];
-      for (let [x, z] of groves) {
-        for (let i = 0; i < 6; i++) {
-          let a = k * (x + rand() * 3 - 1.5),
-            b = z + rand() * 2 - 1;
-          if (!inland(biome, a, b, 1.3) || onShelf(biome, a, b, 1.6)) continue;
-          if (
-            inBasin(biome, a, b, 1.5) ||
-            biome.perches.some(([x, z]) => Math.hypot(a - x, b - z) < 3.1)
-          )
-            continue;
-          if (mapId === 6 && Math.hypot(Math.abs(a) - 24, b - 8) < 3.3)
-            continue;
-          if (
-            biome.roads.some((path) =>
-              path.slice(1).some(([x, z], i) => {
-                const [sx, sz] = path[i],
-                  vx = x - sx,
-                  vz = z - sz,
-                  t = Math.max(
-                    0,
-                    Math.min(
-                      1,
-                      ((a - sx) * vx + (b - sz) * vz) / (vx * vx + vz * vz),
-                    ),
-                  );
-                return Math.hypot(a - sx - t * vx, b - sz - t * vz) < 2.3;
-              }),
-            )
-          )
-            continue;
-          shadow(world, 1.9, a + 0.2, b + 0.25);
-          if (i < 2) pine(a, 0, b, 2 + rand() * 2.1);
-          else
-            ball(
-              world,
-              choose([0x447d41, 0x538c42, 0xc26724, 0x777883]),
-              a,
-              0.39,
-              b,
-              1.65,
-              1.4,
-              1.4,
-            );
-        }
       }
     }
     if (mapId === 0) {
@@ -1466,7 +1288,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         mesh(spoke, gem, "#6ae7ef", 0, 0.15, 3.48, 0.58, 0.06, 1.14);
         if (i % 2) mesh(spoke, gem, 0xb2bfff, 0, 1.16, 4.52, 0.77, 3, 0.77);
       }
-      const orbit = group(scene, 0, 2, 2);
+      const orbit = group(movingScenery, 0, 2, 2);
       mesh(orbit, gem, 0x8d7bed, 0, 0, 0, 2.45, 3.6, 2.45);
       ring(orbit, "#b0fcff", 0, 0, 0, 1.85, 0.045).rotation.x += 0.58;
       motion.push((time) => {
@@ -1485,7 +1307,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       spoke.rotation.y = (k * Math.PI) / 4;
       mesh(spoke, gem, tone, 0, 0.128, 1.42, 0.34, 0.04, 0.52);
     }
-    const halo = group(scene, pad.x, 0.15, pad.z);
+    const halo = group(movingScenery, pad.x, 0.15, pad.z);
     ring(halo, tone, 0, 0, 0, 1.06, 0.075);
     const rune = mesh(halo, gem, tone, 0, 0.02, 0, 0.7, 0.04, 1.3);
     motion.push((time, s) => {
@@ -1500,6 +1322,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     const baseY = custom ? floorHeight(biome, core.x, core.z) : 0;
     const altar = group(world, core.x, baseY, core.z);
     shadow(altar, 4);
+    rosette({ group, box, cyl }, altar, 0, 0.08, 0, 2.74);
     for (let i = 0; i < 4; i++)
       cyl(
         altar,
@@ -1538,7 +1361,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       cyl(tower, iron, 0, 0.32, 0, 3.4, 0.65, 0.78, 6);
       cyl(tower, 0x865292, 0, 0.88, 0, 2.7, 0.56, 0.62, 6);
       ring(tower, "#ff99df", 0, 1.18, 0, 1.32, 0.07);
-      const star = group(scene, x, 2.55, z);
+      const star = group(movingScenery, x, 2.55, z);
       mesh(star, gem, 0xff5bc0, 0, 0, 0, 1.65, 3.65, 1.65);
       for (const dir of [-1, 1]) {
         const hoop = ring(star, "#ffb6e7", 0, 0, 0, 1.28, 0.055);
@@ -1549,7 +1372,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         star.position.y = 2.7 + Math.sin(time * 0.002) * 0.18;
       });
     }
-    const crystal = group(scene, core.x, baseY + 2.5, core.z);
+    const crystal = group(movingScenery, core.x, baseY + 2.5, core.z);
     mesh(crystal, gem, 0x1ce7ff, 0, 0, 0, 1.94, 3.35, 1.94);
     ring(crystal, "#edffff", 0, 0, 0, 1.08).rotation.x += 0.25;
     motion.push((time) => {
@@ -1750,22 +1573,12 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       : (rand() - 0.5) * (i % 3 === 0 ? W * 2 : D * 2 - 2),
   );
   weather.setAttribute("position", new T.BufferAttribute(dust, 3));
-  const finish = trialId && weatherFinish(trialId, W, D);
-  const burst = trialId && prizeBurst(movingScenery.root, group, mesh, gem);
-  const motes = new T.Points(
-    weather,
-    finish || new T.PointsMaterial({
-      size: mapId === 2 ? 0.11 : 0.072,
-      color: [
-        0xffcf68, 0xc791ff, 0xffffff, 0x87fffc, 0xe8faff, 0xff7047, 0xffec75,
-        0xdc98ff,
-      ][mapId],
-      transparent: true,
-      opacity: 0.82,
-    }),
-  );
+  const climate = trialId || ["keep", "mines", "pass", "citadel", "temple", "crown", "vale", "bastion"][mapId];
+  const finish = weatherFinish(climate, W, D);
+  const burst = trialId && prizeBurst(movingScenery, group, mesh, gem);
+  const motes = new T.Points(weather, finish);
   scene.add(motes);
-  const actors = batchActors(scene, materials);
+  const figures = group(liveBatch.root);
   const models = new Map(),
     dying = [],
     scars = battleScars(scene, biome),
@@ -2077,6 +1890,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     if (kind !== "damage")
       sound(cue.tower === 11 && kind === "heal" ? "bell" : kind, {
         ...cue,
+        close: zoom > 1.3 && cue.source === localHero,
         x: f.x,
         z: f.z,
       });
@@ -2136,7 +1950,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     shot = null;
     lastReaction.clear();
     particles.clear();
-    actors.root.clear();
+    figures.clear();
     models.clear();
     dying.length = 0;
     clearTimeout(bannerTimer);
@@ -2161,7 +1975,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
   let arrows = (custom ? [] : biome.entrances).map(({ routes }) => {
     const path = paths[routes[0]];
     let [x, z] = path[0],
-      g = group(scene, x, 0, z);
+      g = group(movingScenery, x, 0, z);
     g.rotation.y = Math.atan2(path[1][0] - x, path[1][1] - z);
     for (let i = 0; i < 3; i++)
       for (let k of [-1, 1])
@@ -2181,7 +1995,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     ? [paths[1], paths[3]].map((path) => {
         const [x, z] = path[1],
           [a, b] = path[2],
-          fork = group(scene, x, 0, z);
+          fork = group(movingScenery, x, 0, z);
         fork.rotation.y = Math.atan2(a - x, b - z);
         for (let i = 0; i < 3; i++)
           for (const k of [-1, 1])
@@ -2273,7 +2087,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     if (overlay.instanceColor) overlay.instanceColor.needsUpdate = true;
   }
   const practice = biome.dummy ?? dummy;
-  const targetDummy = group(scene, practice.x, 0, practice.z);
+  const targetDummy = group(movingScenery, practice.x, 0, practice.z);
   cyl(targetDummy, wood, 0, 0.6, 0, 0.28, 1.2);
   for (let j = 0; j < 3; j++)
     cyl(
@@ -2667,8 +2481,34 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     gatePlan,
     seal;
   let lastShadowKey, lastBackdrop;
-  function draw(s, id, type, point, selected, online, heading, relocating) {
+  function draw(s, id, type, point, selected, online, heading, relocating, pointer) {
     renderer.info.reset();
+    const now = performance.now(),
+      time = animationTime(now),
+      active = new Set(),
+      me = s.players.find((p) => p.id === id);
+    const dt = Math.min(0.12, Math.max(0.001, ((now - previousFrame) * rate) / 1000));
+    const resized = width !== innerWidth || height !== innerHeight;
+    const adjust = !resized && previousFrame && budget.sample(now - previousFrame);
+    previousFrame = now;
+    if (transition) {
+      const { from, to, start } = transition;
+      zoom = settings.reduced ? to : zoomAt(from, to, now - start);
+      if (zoom === to) transition = null;
+      if (zoom === 1 && !transition) scouting = null;
+    }
+    // Remember a position snapshot. A local hero may be mutated by the next tick.
+    const target = followTarget(
+      heroPosition, me, dt, !settings.reduced && zoom > 1 && !scouting,
+    );
+    heroPosition = { x: target.x, z: target.z, id: target.id, dead: target.dead };
+    if (resized) quality();
+    else if (adjust || transition || frame.zoom !== zoom) resize();
+    else if (zoom > 1 && !scouting) positionCamera();
+
+    // Reproject only an unanchored cursor. Both the HUD and the ghost use
+    // this exact sample. Click-and-drag anchors remain fixed on the board.
+    if (pointer) point = pick(pointer.x, pointer.y);
     const allowed = type >= 0 && spot(s, point, relocating);
     if (custom) {
       if (biome !== (s.board ?? maps[s.map])) {
@@ -2694,17 +2534,6 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     lastPhase = s.phase;
     lastWave = s.wave;
     localHero = "p" + id;
-    const now = performance.now(),
-      time = animationTime(now),
-      active = new Set(),
-      me = s.players.find((p) => p.id === id);
-    if (width !== innerWidth || height !== innerHeight) quality();
-    else if (previousFrame && budget.sample(now - previousFrame)) resize();
-    const dt = Math.min(
-      0.12,
-      Math.max(0.001, ((now - previousFrame) * rate) / 1000),
-    );
-    previousFrame = now;
     flush(time);
     drawFields(s, time);
     for (const update of motion) update(settings.reduced ? 0 : time, s);
@@ -2737,33 +2566,11 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     }
     for (const [index, arrow] of forkGuides.entries())
       arrow.visible = s.phase === "Build" && gatePlan.routes[index ? 3 : 1] > 0;
-    if (finish) {
-      motes.visible = !settings.reduced;
-      finish.uniforms.clock.value = time * .001;
-      finish.uniforms.scale.value = renderer.domElement.width / (2 * frame.halfWidth);
-      burst(s, biome, time, settings.reduced);
-    } else if (!settings.reduced) {
-      for (let i = 1; i < dust.length; i += 3) {
-        const wind = mapId === 2 || mapId === 6 || mapId === 4;
-        const drift =
-          mapId === 7
-            ? Math.cos(time * 0.0017 + i)
-            : mapId === 3
-              ? 0.18
-              : mapId === 5
-                ? 1.7
-                : wind
-                  ? -1.45
-                  : 0.74;
-        dust[i] = (dust[i] + 8 + dt * drift * (1 + (i % 5) * 0.13)) % 8;
-        dust[i - 1] =
-          ((dust[i - 1] + W + dt * (mapId === 4 ? 4.8 : wind ? 1.14 : 0.26)) %
-            (W * 2)) -
-          W;
-      }
-      weather.attributes.position.needsUpdate = true;
-      motes.position.z = Math.sin(time * 0.0008) * 0.56;
-    }
+    motes.visible = !settings.reduced;
+    finish.uniforms.clock.value = time * 0.001;
+    finish.uniforms.scale.value =
+      ((trialId ? 1 : 0.44) * renderer.domElement.width) / (2 * frame.halfWidth);
+    if (burst) burst(s, biome, time, settings.reduced);
     const hunt = huntTarget(s);
     huntLine.visible = !!hunt && !s.hunt;
     if (huntLine.visible)
@@ -2849,13 +2656,6 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
                           : castDuration(a.kind)),
       );
     });
-    heroPosition = followTarget(
-      heroPosition,
-      me,
-      dt,
-      online && !settings.reduced && zoom > 1 && !scouting,
-    );
-    if (zoom > 1 && !scouting) positionCamera();
     portals.forEach((m, i) => {
       const on = biome.entrances[i].routes.some((r) => gatePlan.routes[r]);
       const build = s.phase === "Build";
@@ -2921,11 +2721,15 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           m = null;
         }
         if (!m) {
-          let g = group(actors.root, o.x, 0, o.z),
+          let g = group(figures, o.x, 0, o.z),
             body = group(g);
           shadow(g, coin ? 0.57 : mob ? 1.24 : 1.82);
           if (player) {
             hero(body, o);
+            if (id === o.id) {
+              ring(g, "#172139", 0, 0.115, 0, 1.36, 0.24);
+              ring(g, "#fff1a2", 0, 0.13, 0, 1.29, 0.12);
+            }
             ring(
               g,
               id === o.id ? "#fff4a0" : "#98ddff",
@@ -2946,6 +2750,22 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           }
           if (tower) {
             build(body, o);
+            // Brass inlays read along the front rim even while the turret turns.
+            if (o.level > 1)
+              for (let i = 0; i < o.level; i++) {
+                const a = (i - (o.level - 1) / 2) * 0.33;
+                mesh(
+                  g,
+                  gem,
+                  o.level === 5 ? "#91fffc" : "#ffdc72",
+                  1.03 * Math.sin(a),
+                  0.35,
+                  1.03 * Math.cos(a),
+                  0.29,
+                  0.41,
+                  0.29,
+                );
+              }
             if (o.element) {
               const tint = o.element === 1 ? "#ff8146" : "#69e9ff";
               ring(g, tint, 0, 0.17, 0, 1.07, 0.085);
@@ -3005,6 +2825,23 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
             hurt: -Infinity,
             arrived: -Infinity,
           };
+          if (mob && o.roadGuard) {
+            const shield = (m.roadGuard = group(g, 0, 1.65, 0));
+            for (const side of [-1, 1]) {
+              const wing = box(
+                shield,
+                "#ffcb53",
+                side * 0.27,
+                0.07,
+                0,
+                0.68,
+                0.2,
+                0.32,
+              );
+              wing.rotation.z = side * 0.52;
+            }
+            mesh(shield, gem, "#fff4c6", 0, 0.34, 0, 0.38, 0.63, 0.41);
+          }
           if (mob && o.type === HERALD)
             m.banner = ring(g, "#ffcc4c", 0, 0.09, 0, BANNER_RANGE, 0.012);
           if (mob && o.type === 3)
@@ -3159,6 +2996,12 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         if (body.userData.shell)
           body.userData.shell.visible =
             !!o.plated || (!settings.reduced && time < m.plateAt);
+        if (m.roadGuard) {
+          m.roadGuard.visible = !!o.roadGuard;
+          m.roadGuard.position.y =
+            2.12 +
+            (settings.reduced ? 0 : 0.11 * Math.sin(time * 0.005 + o.id));
+        }
         if (m.banner) m.banner.visible = !(o.stun > 0);
         if (m.opening) {
           if (m.guard) {
@@ -3176,7 +3019,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           Math.hypot(o.x - g.position.x, o.z - g.position.z) > 8
             ? 1
             : 1 - Math.exp(-dt * 42);
-        const travel = mob
+        const travel = mob || player
           ? Math.hypot(o.x - g.position.x, o.z - g.position.z) * blend
           : 0;
         g.position.x += (o.x - g.position.x) * blend;
@@ -3239,7 +3082,32 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           const cast = settings.reduced
             ? 0
             : Math.max(0, 1 - (time - m.cast) / 510);
-          strike(body, o, motionPose, cast, time, settings.reduced);
+          // Use distance for both foot contacts and the visible stride.
+          // Ignore warps, knockbacks and the dash, which has its own effect.
+          const walking = o.moving && !o.dead && !o.ride && !dashing(o) && travel < 1.25;
+          const phase = m.walkPhase ?? 0;
+          m.walkPhase = walking ? phase + travel * 2.26 : phase;
+          if (o === me && zoom > 1.3 && walking &&
+              Math.floor(phase / Math.PI) !== Math.floor(m.walkPhase / Math.PI)) {
+            sound("footstep", { source: "p" + id, hero: o.hero });
+          }
+          if (walking && !settings.reduced) body.position.y = 0.115 * Math.abs(Math.sin(m.walkPhase));
+          strike(body, o, motionPose, cast, time, settings.reduced, m.walkPhase);
+          if(!settings.reduced&&!o.moving&&!o.dead&&!cast&&!motionPose.load&&!motionPose.strike){
+            const t=time*.001+o.id,rig=body.userData;
+            const breath=Math.sin(t*(1.7+o.hero*.17));
+            // Each figure waits differently, keeping the feet on the base.
+            if(rig.head){
+              rig.head.rotation.x+=.045*breath;
+              rig.head.rotation.y+=Math.sin(t*1.4)*[.39,.09,.51,.16,.18,.28][o.hero];
+            }
+            if(o.hero===0&&rig.tail)rig.tail.rotation.y+=breath*.38;
+            if(o.hero===1&&rig.shield)rig.shield.rotation.y+=.14*breath;
+            if(o.hero===2&&rig.mantle)rig.mantle.forEach((v,i)=>v.rotation.z+=(i?1:-1)*(.14+.11*breath));
+            if(o.hero===3)rig.cape.rotation.x+=.17*breath;
+            if(o.hero===4)rig.grip.rotation.z-=.27+.19*breath;
+            if(o.hero===5)rig.grip.rotation.x-=.25+.25*breath;
+          }
           if (!settings.reduced && dashing(o))
             body.rotation.x = Math.PI * 10 * (dashLength(o) - o.dash);
           if (o.dead) body.position.y = 0.1;
@@ -3413,9 +3281,11 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
         fill.position.x = -0.7 * (1 - ratio);
         // Enlarge the pieces as the camera pulls back. Combat distances,
         // picking and the footprints of buildings stay in world units.
+        if (!custom && player && o.id === id) g.scale.setScalar(1.16);
         if (custom && (player || mob || tower))
           g.scale.setScalar(1 + Math.min(player ? 0.95 : mob ? 0.7 : 0.32,
             Math.max(0, (frame.halfWidth - 28) / 48)));
+        if (mob && o.elite) g.scale.setScalar((custom ? g.scale.x : 1) * 1.14);
         custom?.position?.(s,o,m,body,g,bar);
       }
     if (notices.length) announce(notices);
@@ -3456,6 +3326,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           m.yaw = m.body.rotation.y;
           m.pitch = m.body.rotation.x;
           m.roll = m.body.rotation.z;
+          if (m.roadGuard) m.roadGuard.visible = false;
           if (m.banner) m.banner.visible = false;
           if (m.guard) m.guard.visible = false;
           if (m.opening) m.opening.visible = false;
@@ -3547,8 +3418,7 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       }
       if (preview) preview.rotation.y = heading;
     }
-    actors.sync(camera);
-    movingScenery?.sync(camera);
+    liveBatch.sync(camera);
     let direct = false;
     if (custom?.backdropKey) {
       const background = custom.backdropKey();
@@ -3559,8 +3429,9 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
       if (key !== lastShadowKey) renderer.shadowMap.needsUpdate = true;
       lastShadowKey = key;
     }
-    scenery.prepare(cull, frame, direct);
+    scenery.prepare(cull, frame, direct || !!transition);
     renderer.render(scene, camera);
+    return point;
   }
   function listKind(o) {
     return o.slot !== undefined
@@ -3575,12 +3446,14 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     frame: () => ({
       ...frame,
       x: camera.position.x,
-      z: camera.position.z - 39,
+      z: camera.position.z - frame.eyeZ,
       following: scouting === null,
     }),
     pan(x, z) {
-      if (zoom === 1) return;
-      scouting = clampCamera(frame, x, z);
+      if ((transition?.to ?? zoom) === 1) return;
+      // A Scout jump can start on the same frame as the zoom. Keep its
+      // destination and clamp against each intermediate frame as it opens.
+      scouting = { x, z };
       positionCamera();
     },
     follow() {
@@ -3626,8 +3499,13 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
     },
     pick,
     fx,
-    zoom: (v) => {
-      if (v === zoom) return;
+    zoom(v, animate = false) {
+      if (v === (transition?.to ?? zoom)) return;
+      if (animate && !settings.reduced && v !== zoom) {
+        transition = { from: zoom, to: v, start: performance.now() };
+        return;
+      }
+      transition = null;
       zoom = v;
       if (v === 1) scouting = null;
       resize();

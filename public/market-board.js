@@ -1,3 +1,4 @@
+import { waygate } from "./marquetry.js";
 import { atlas } from "./atlas-maps.js";
 import { market } from "./atlas-country.js";
 import { workshop, phase } from "./atlas-kit.js";
@@ -65,6 +66,7 @@ export function marketBoard(tools) {
     const [x, z] = path[0];
     k.disk(parent, 0x702128, x, 0.55, z, 3.54);
     k.ring(parent, 0xffd469, x, 0.59, z, 1.81, 0.11);
+    waygate(k, parent, path, 0.41, 0x175863);
   }
   const base = group(scene);
   base.add(k.root);

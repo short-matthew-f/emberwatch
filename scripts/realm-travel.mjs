@@ -15,6 +15,7 @@ page.on("pageerror", (e) => {
 const url = process.env.URL ?? "http://127.0.0.1:3000/";
 const journey = process.env.STORY ? "story" : "long";
 const play = `
+window.savedTurn=()=>[s.realm.turn,player.cards.length];
 window.drive=()=>{
  const map=()=>s.board??maps[s.map];
  const goals=()=>map().sites.slice();
@@ -36,8 +37,10 @@ window.drive=()=>{
  if(id==="hill")road.action({op:"operate"});
  const current=s.map;
  ready();
- let i=0;
+ let i=0,guard=false;
+ const draw=()=>view.draw(s,player.id,-1,point,null,false,0);
  while(s.phase==="Battle"&&i++<5000){
+   if(!guard && s.enemies.some(e=>e.roadGuard)){draw();guard=true}
    for(const b of [...s.hand])put(b);
    const focus=s.enemies.find(e=>e.type===3||e.rune||e.attackingSite)??s.enemies.find(e=>distance(goals()[0].point,e)<16);
    const aim=focus??goals()[0].point;
@@ -47,7 +50,8 @@ window.drive=()=>{
  }
  if(i>=5000)throw Error("Stalled wave");
  afterStep(current,"Battle");hud();
- return {id,phase:s.phase,turn:s.realm.turn,cards:player.cards?.length,relics:s.realm.relics};
+ if(guard)draw();
+ return {id,guard,phase:s.phase,turn:s.realm.turn,cards:player.cards?.length,relics:s.realm.relics};
 };
 `;
 try {
@@ -60,12 +64,28 @@ try {
   });
   await page.goto(url + "realm.html?kind=" + journey + "&hero=0&seed=305");
   await page.click("#start");
+  let shown = false;
   for (let act = 0; act < (process.env.STORY ? 1 : 5); act++) {
     await page.waitForFunction(() => !!window.drive);
     for (let i = 0; i < 10; i++) {
       if (await page.isVisible("#draft")) await page.click("[data-pick]");
       const result = await page.evaluate(() => window.drive());
-      console.log(result.id, result.turn, result.phase, result.cards);
+      console.log(
+        result.id,
+        result.turn,
+        result.phase,
+        result.cards,
+        result.guard,
+      );
+      shown ||= result.guard;
+      if (act === 1 && i === 0) {
+        await page.reload();
+        await page.waitForFunction(() => !!window.drive);
+        assert.deepEqual(await page.evaluate(() => window.savedTurn()), [
+          result.turn,
+          result.cards,
+        ]);
+      }
       if (result.phase === "Defeat") throw Error("Defeat");
       if (result.phase === "Victory") {
         if (journey === "long") {
@@ -84,6 +104,7 @@ try {
     }
   }
   if (journey === "long") {
+    assert(shown, "Rendered a shielded enemy and cleared its model");
     const run = await page.evaluate(() => [
       JSON.parse(localStorage.nightJournal).best,
       localStorage.emberHero0,

@@ -50,6 +50,13 @@ export function market(k, playable = false) {
   disk(g, oak, 0, 0.13, 0, 58, 46);
   disk(g, 0xe0b475, 0, 0.2, 0, 57, 45);
   ring(g, cream, 0, 0.23, 0, 9);
+  // A compass mosaic, recessed below both original and revealed streets.
+  for (let i = 0; i < 16; i++) {
+    const petal = group(g);
+    petal.rotation.y = i * PI / 8;
+    box(petal, i % 2 ? 0xc68343 : cream, 0, 0.242, 6.9, 1.82, 0.045, 1.82).rotation.y = PI / 4;
+    box(petal, i % 2 ? gold : 0xad5635, 0, 0.271, 6.9, 0.83, 0.025, 0.83).rotation.y = PI / 4;
+  }
   line(
     g,
     0xd49b5a,
@@ -165,6 +172,16 @@ export function hearths(k, play = null) {
     waves,
   } = k;
   deck(0x432a28);
+  // Stepped strata in the ravine. The landing zone stays open for the slide.
+  for (const side of [-1, 1]) {
+    for (let j = 0; j < 38; j++) {
+      const z = 2 * j - 37;
+      if (Math.abs(z) < 9 || z > 21 && z < 31) continue;
+      const x = side * (8.2 + sin(j * 0.66));
+      box(g, j % 2 ? 0x643b30 : 0x573232, x, 0.09, z, 5.2, 0.17, 2.3);
+      ball(g, 0x956047, x + side * 1.4, 0.1, z, 3.4, 1.2, 3.8);
+    }
+  }
   for (const d of [-1, 1]) {
     for (let j = -8; j <= 8; j++) {
       const z = j * 4.55;
@@ -177,6 +194,12 @@ export function hearths(k, play = null) {
     }
     const basket = group(play?.moving ?? g, 0, 3.4, d * 17);
     box(basket, maple, 0, -1.5, 0, 3.4, 1.45, 2.45);
+    box(basket, oak, 0, -0.76, 0, 2.91, 0.13, 2.08);
+    for (const side of [-1, 1]) {
+      box(basket, gold, 0, -0.69, side * 1.21, 3.6, 0.21, 0.26);
+      k.cyl(basket, ink, side * 1.21, 0.13, 0, 1.06, 0.43).rotation.x = PI / 2;
+      k.cyl(basket, gold, side * 1.21, 0.13, 0, 0.64, 0.55).rotation.x = PI / 2;
+    }
     for (const u of [-1, 1]) {
       beam(basket, oak, [0, 0, 0.7], [1.6 * u, 0, -1.12], 0.21, 0.25);
       box(basket, d > 0 ? teal : red, 0, -1.15, 1.26 * u, 3.44, 0.58, 0.26);
@@ -245,6 +268,11 @@ export function hearths(k, play = null) {
     for (const s of [-1, 1]) {
       box(g, oak, 22 * d, 2.6, 17 * s, 1, 5.2, 1);
       ball(g, gold, 22 * d, 5.3, 17 * s, 1.4);
+      const stop = group(g, 22 * d, 0, 17 * s);
+      k.cyl(stop, oak, 0, 0.45, 0, 2.8, 0.93);
+      k.cyl(stop, gold, 0, 1, 0, 2.53, 0.19);
+      k.cyl(stop, "#ffc15a", 0, 3.72, 0, 1.58, 1.48, 1, 6);
+      k.cyl(stop, d > 0 ? teal : red, 0, 4.77, 0, 2.74, 1.27, 0.14, 6);
       beam(
         play?.moving ?? g,
         oak,
@@ -333,6 +361,14 @@ export function dye(k, play = null) {
     cyl(g, ink, x, 1.82, z, 5.77, 0.39);
     const dye = pick(colors);
     cyl(g, dye, x, 2.28, z, 4.65, 0.18);
+    // A folded bolt hung across each vat distinguishes it from a tower pad.
+    for (const side of [-1, 1]) {
+      box(g, oak, x + side * 2.16, 2.47, z - 1.14, 0.38, 4.76, 0.42);
+      k.ball(g, gold, x + side * 2.16, 4.88, z - 1.14, 0.62);
+    }
+    box(g, maple, x, 4.6, z - 1.14, 4.76, 0.39, 0.41);
+    box(g, dye, x - 0.68, 3.58, z - 1.14, 1.91, 2.56, 0.6);
+    box(g, cream, x - 0.68, 4.37, z - 1.14, 1.93, 0.31, 0.68);
     k.shade(g, x, 0.1, z, 10, 10);
     box(g, maple, x - 1.14, 2.51, z, 0.62, 0.26, 5.12);
     cyl(g, cream, x + 0.9, 2.39, z + 1.1, 0.39, 0.17);
@@ -555,6 +591,9 @@ export function harvest(k) {
           );
         box(blade, oak, 0, 3, 0, 0.34, 6, 0.45);
         box(blade, cream, 0.77, 4.1, 0, 1.27, 3.84, 0.27);
+        box(blade, red, 0.77, 5.69, 0, 1.31, 0.61, 0.32);
+        for (const v of [2.36, 3.35, 4.34])
+          box(blade, maple, 0.77, v, 0.17, 1.31, 0.13, 0.13);
       }
       animate((t) => (sails.rotation.z = -0.64 * t));
     }
@@ -661,6 +700,13 @@ export function glass(k) {
     }
     k.cyl(gazebo, 0x329a8d, 0, 7.12, 0, 10.6, 4.53, 0.18, 8);
     k.cyl(gazebo, gold, 0, 5.1, 0, 11, 0.54, 1, 8);
+    const flower = group(gazebo, 0, 9.46, 0);
+    flower.userData.surface = "ignore";
+    for (let j = 0; j < 7; j++) {
+      const petal = group(flower);
+      petal.rotation.y = 2 * j * PI / 7;
+      ball(petal, x === 15 ? 0xffb630 : 0xf56886, 0, 0, 1.41, 1.38, 0.71, 2.35).rotation.x = 0.34;
+    }
     ball(gazebo, gold, 0, 10.14, 0, 1.45);
   }
   for (const x of [-12, 28]) {

@@ -118,9 +118,14 @@ export function createQuest({
     draft: long ? 1 : 0,
   });
   if (long) {
+    // Convert a repeat on the previous road once, before splitting wallets.
+    if (relics.length && relics.slice(0, -1).includes(relics.at(-1))) {
+      r.salvage = 45;
+    }
     s.gold += 25 + stage * 12 + (r.relics.includes(4) ? 30 : 0);
     if (gift === 0) s.gold += 55;
     if (gift === 1) s.gold = Math.floor(s.gold * 1.5);
+    if (r.salvage) s.gold += r.salvage;
     if (gift === 2)
       for (const site of maps[s.map].sites)
         s[site.key] = Math.ceil(site.max / 2);
@@ -142,6 +147,12 @@ export function recruit(s, id, name, load, carry = []) {
   join(s, id, name, r.kind === "long" ? { hero } : load);
   const p = s.players.at(-1);
   if (r.spawn) Object.assign(p, r.spawn);
+  // The banks are disconnected until the crossing appears. Give both
+  // crystals a defender from the start, keeping the host on the west.
+  if (r.id === "hearths") {
+    if (p.slot % 2) p.x = -p.x;
+    if (p.slot >= 2) p.z += 3.5;
+  }
   if (r.kind === "long") {
     p.cards = carry.slice();
     train(p, r);

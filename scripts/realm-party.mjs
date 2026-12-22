@@ -53,6 +53,7 @@ function advance(n) {
 try {
   const host = connect(0);
   for (const h of [2, 4, 3]) connect(h, host.code);
+  host.act("begin");
   const team = seats.slice();
   for (let round = 0; round < 4; round++) {
     const s = restoreState(host.raw),

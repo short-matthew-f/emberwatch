@@ -80,6 +80,7 @@ function run(id, kind, team, seed) {
     recruit(s, i + 1, "P" + i, load, cards);
   }
   const results = [];
+  const style = process.env.STYLE || "active";
   const send = (p, op, args = {}) => command(s, p, { op, ...args });
   while (s.phase === "Build") {
     const wave = s.wave;
@@ -96,6 +97,8 @@ function run(id, kind, team, seed) {
     for (const p of s.players)
       if (pendingDraft(s, p)) assert(!send(p, "pick", { index: 0 }));
     if (
+      style === "active" &&
+      !process.env.IGNORE &&
       [
         "glass",
         "palace",
@@ -108,12 +111,18 @@ function run(id, kind, team, seed) {
       ].includes(id)
     )
       send(s.players[0], "operate");
-    if (!process.env.IGNORE && id === "thaw" && [4, 6].includes(s.wave)) {
+    if (
+      style === "active" &&
+      !process.env.IGNORE &&
+      id === "thaw" &&
+      [4, 6].includes(s.wave)
+    ) {
       const p = s.players[0],
         b = s.builds[0];
       for (let t = 0; b && distance(p, b) > 0.4 && t < 240; t++)
         advance(s, { [p.id]: { x: b.x - p.x, z: b.z - p.z } });
-      if (send(p, "operate")) console.error("Pole unavailable", team, s.wave);
+      if (!process.env.SKIP_POLE && send(p, "operate"))
+        console.error("Pole unavailable", team, s.wave);
     }
     forecast(s);
     function place(p, held) {
@@ -178,7 +187,7 @@ function run(id, kind, team, seed) {
     let i = 0,
       inputs = {};
     while (s.phase === "Battle" && i++ < 4000) {
-      if (i % 6 === 1) {
+      if (style === "active" && i % 6 === 1) {
         if (!process.env.IGNORE && id === "thaw" && s.scrambleUntil > s.time) {
           const b = s.builds.find((b) =>
             goals().every((v) => distance(b, v.point) > 12),
@@ -220,12 +229,16 @@ function run(id, kind, team, seed) {
           )
             send(p, "art");
           if (
+            !process.env.IGNORE &&
             !p.slot &&
             ["light", "yard", "harvest", "pans", "fair"].includes(id)
           )
             send(p, "operate", { x: aim.x, z: aim.z });
         }
       }
+      if (style === "parked")
+        for (const p of s.players)
+          inputs[p.id] = { x: 0, z: 0, auto: true, fire: true };
       advance(s, inputs);
     }
     if (s.phase === "Battle") {
@@ -239,7 +252,13 @@ function run(id, kind, team, seed) {
       );
       break;
     }
-    results.push([wave, i / 20, s.watch.damage || 0]);
+    results.push([
+      wave,
+      i / 20,
+      s.watch.damage || 0,
+      s.lastWave?.hero,
+      s.lastWave?.defense,
+    ]);
   }
   console.log(
     JSON.stringify({
@@ -249,6 +268,10 @@ function run(id, kind, team, seed) {
       team,
       seed: rseed,
       route: seed,
+      style,
+      heroDamage: s.heroDamage,
+      defenseDamage: s.defenseDamage,
+      hp: s.hp,
       win: s.phase === "Victory",
       results,
     }),

@@ -6,34 +6,37 @@
     <title>War Table · Emberwatch</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="realm.css" />
+    <link rel="stylesheet" href="bindings.css" />
   </head>
   <body>
     <main>
       <header>
         <a href="/">‹ Emberwatch</a
         ><a id="camp" href="/?camp=1">Armory &amp; paths</a
-        ><strong id="roster"></strong>
+        ><button id="keysMenu">Keyboard</button><strong id="roster"></strong>
       </header>
       <nav id="modes" aria-label="Expedition type">
         <button data-kind="story">Campaign</button
         ><button data-kind="long">The Long Night</button
         ><button data-kind="free">Free Play</button>
       </nav>
+      <section id="continueRoad" hidden></section>
       <div id="heroes" aria-label="Choose a hero"></div>
+      <section id="dossier"></section>
       <section id="brief"></section>
       <section id="options"></section>
       <section id="party">
+        <h1 id="inviteTitle" hidden>Join friends</h1>
         <button id="solo">Solo</button><button id="host">Host party</button>
         <label id="player"
           >Name <input id="name" maxlength="14" placeholder="Ember"
         /></label>
         <form id="join">
           <input
-            aria-label="Expedition code"
+            aria-label="Room code or invite link"
             required
-            maxlength="6"
-            placeholder="R•••••"
-            pattern="[Rr][A-Za-z2-9]{5}"
+            placeholder="Code or invite link"
+            autocomplete="off"
             id="code"
           /><button>Join room</button>
         </form>

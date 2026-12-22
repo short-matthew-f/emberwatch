@@ -72,7 +72,7 @@ export const treasures = [
   ["Traveling forge", "Carry an extra 55 starting gold"],
   ["Golden crown", "50% more starting gold, two fewer slots"],
   ["Last lantern", "Repair 75 per wave, half objective health"],
-  ["Broken hourglass", "Q recovers twice as fast, enemies move 20% faster"],
+  ["Broken hourglass", "Skills recover twice as fast, enemies move 20% faster"],
   ["Builder’s seal", "One extra defense slot"],
 ];
 // The gift lasts one battle. Its relic stays with the party after victory.
@@ -152,7 +152,9 @@ export const common = [
   ["Harvester", "Start each remaining battle with 40 more gold."],
   ["Sundering", "Hero attacks expose targets for 1.5 seconds."],
 ];
-export const card = (hero, k) => (k < 3 ? cards[hero][k] : common[k - 3]);
+import { nightCard, nightExtras, chooseCalling } from "./night-paths.js";
+export const card = (hero, k) =>
+  k < 3 ? cards[hero][k] : k < 12 ? common[k - 3] : nightCard(hero, k);
 export function roll(seed, salt) {
   let n = (seed + Math.imul(salt, 0x9e3779b1)) >>> 0;
   n = Math.imul(n ^ (n >>> 16), 0x21f0aaad);
@@ -172,28 +174,34 @@ export function forks(seed, stage) {
   const ids = shuffle(pool, seed, stage * 100);
   const hazards = shuffle([1, 2, 3, 4], seed, stage * 100 + 20);
   const gifts = shuffle([1, 2, 3, 4], seed, stage * 100 + 40);
-  return ids
-    .slice(0, 3)
-    .map((id, i) => ({
-      id,
-      hazard: i ? hazards[i - 1] : 0,
-      gift: i ? gifts[i - 1] : 0,
-    }));
+  return ids.slice(0, 3).map((id, i) => ({
+    id,
+    hazard: i ? hazards[i - 1] : 0,
+    gift: i ? gifts[i - 1] : 0,
+  }));
 }
 export function offersFor(seed, p) {
-  const available = cards[p.hero]
-    .concat(common)
-    .map((_, i) => i)
-    .filter((i) => !p.cards.includes(i));
+  const priority = chooseCalling(seed, p, shuffle);
+  if (priority.length === 3) return priority;
+  const available = Array.from(
+    { length: 18 + nightExtras.length },
+    (_, i) => i,
+  ).filter(
+    (i) =>
+      (i < 12 || i >= 18) &&
+      !p.cards.includes(i) &&
+      !(i === 10 && p.cards.length >= 8),
+  );
   const deck = shuffle(
     available,
     seed,
     800 + p.cards.length * 30 + p.hero * 211,
   );
-  const signature = deck.find((i) => i < 3);
-  return signature === undefined
-    ? deck.slice(0, 3)
-    : [signature, ...deck.filter((i) => i !== signature).slice(0, 2)];
+  // Guarantee a hero option early, then let later drafts vary.
+  const signature = deck.find((k) => k < 3);
+  if (!priority.length && signature !== undefined && p.cards.length <= 2)
+    priority.push(signature);
+  return priority.concat(deck.filter((k) => !priority.includes(k))).slice(0, 3);
 }
 export const schedule = (id) =>
   ["glass", "palace", "hill"].includes(id)

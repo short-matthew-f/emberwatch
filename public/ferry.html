@@ -6,6 +6,7 @@
     <title>Ferry Landing · Emberwatch</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="ferry.css" />
+    <link rel="stylesheet" href="bindings.css" />
   </head>
   <body>
     <main id="game">
@@ -54,16 +55,13 @@
       <p id="record" hidden></p>
       <section id="roadPanel" hidden></section>
       <button id="resume">Resume</button>
+      <button id="keysMenu">Keyboard</button>
+      <p id="movementHelp"></p>
       <p>
-        Protect the crystals. Scout with N. Press X to ping the map. Move with
-        WASD. On touchscreens, tap open ground to walk. Hold the mouse to aim,
-        tap Shift for auto-attack and press Space to dash. Scroll to zoom. Drag
-        with the middle button to pan.
-      </p>
-      <p>
-        Pick a defense and click to build. Drag to aim it. Select a tower to
-        upgrade or move it. Right-click to cancel. The horn gives you 12 seconds
-        of free moves. Rescued towers stay in hand.
+        Pick a defense and click to build. Drag to aim it. Drag an aimed tower
+        to rotate it, even during free moves. Select a tower to upgrade or move
+        it. Right-click to cancel. The horn gives you 12 seconds of free moves.
+        Rescued towers stay in hand.
       </p>
       <p id="rules"></p>
       <p>
@@ -117,6 +115,22 @@
         </p>
       </section>
       <a href="atlas.html">Map atlas</a> · <a href="/">Return to Emberwatch</a>
+    </dialog>
+    <dialog id="assembly">
+      <small id="partyMap"></small>
+      <h2>Gather your party</h2>
+      <div id="seats"></div>
+      <p>
+        Invite friends before construction. Each hero has their own gold. You
+        can repair and upgrade each other’s towers.
+      </p>
+      <div class="lobbyActions">
+        <strong id="lobbyCode"></strong
+        ><button id="copyLobby">Copy invite</button
+        ><button id="beginBuild">Begin building</button>
+      </div>
+      <p id="lobbyStatus" role="status"></p>
+      <a id="leaveLobby" href="realm.html">Leave party</a>
     </dialog>
     <dialog id="scouting">
       <button id="closeScout">Back</button>

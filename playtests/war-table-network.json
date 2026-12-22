@@ -1,0 +1,513 @@
+{
+  "local": {
+    "connection": {
+      "url": "127.0.0.1:3173",
+      "websocketMs": [
+        10.99,
+        9.97,
+        1.77,
+        5.52
+      ],
+      "firstStateMs": [
+        26.48,
+        11.35,
+        2.92,
+        7.63
+      ],
+      "lobby": true
+    },
+    "phases": [
+      {
+        "phase": "build 1",
+        "seconds": 4.89,
+        "downKBps": 3.15,
+        "upKBps": 2.27,
+        "down1sKBps": {
+          "n": 16,
+          "p50": 2.62,
+          "p95": 5.44,
+          "p99": 5.44,
+          "max": 5.44
+        },
+        "roomOutKBps": 12.6,
+        "updatesPerSecond": 10.02,
+        "rttMs": {
+          "n": 16,
+          "p50": 0.65,
+          "p95": 3.76,
+          "p99": 3.76,
+          "max": 3.76
+        },
+        "gapMs": {
+          "n": 192,
+          "p50": 99.99,
+          "p95": 103.51,
+          "p99": 106.93,
+          "max": 106.93
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 9,
+          "p50": 92.72,
+          "p95": 98.76,
+          "p99": 98.76,
+          "max": 98.76
+        },
+        "movementMs": {
+          "n": 0
+        },
+        "attempts": 0,
+        "parsePatchMs": {
+          "n": 196,
+          "p50": 0.03,
+          "p95": 0.09,
+          "p99": 0.18,
+          "max": 0.29
+        },
+        "peakEnemies": 0,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "combat 1",
+        "seconds": 82.6,
+        "downKBps": 20.81,
+        "upKBps": 2.23,
+        "down1sKBps": {
+          "n": 328,
+          "p50": 22.11,
+          "p95": 32.01,
+          "p99": 34.66,
+          "max": 34.66
+        },
+        "roomOutKBps": 83.24,
+        "updatesPerSecond": 10.01,
+        "rttMs": {
+          "n": 332,
+          "p50": 0.44,
+          "p95": 4.45,
+          "p99": 7.36,
+          "max": 7.4
+        },
+        "gapMs": {
+          "n": 3304,
+          "p50": 99.98,
+          "p95": 103.52,
+          "p99": 106.85,
+          "max": 108.54
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 304,
+          "p50": 48.96,
+          "p95": 98.65,
+          "p99": 101.94,
+          "max": 104.8
+        },
+        "attempts": 304,
+        "parsePatchMs": {
+          "n": 3308,
+          "p50": 0.08,
+          "p95": 0.15,
+          "p99": 0.21,
+          "max": 1.27
+        },
+        "peakEnemies": 22,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "build 4",
+        "seconds": 4,
+        "downKBps": 2.66,
+        "upKBps": 2.27,
+        "down1sKBps": {
+          "n": 16,
+          "p50": 2.39,
+          "p95": 3.47,
+          "p99": 3.47,
+          "max": 3.47
+        },
+        "roomOutKBps": 10.64,
+        "updatesPerSecond": 10,
+        "rttMs": {
+          "n": 16,
+          "p50": 0.3,
+          "p95": 0.61,
+          "p99": 0.61,
+          "max": 0.61
+        },
+        "gapMs": {
+          "n": 156,
+          "p50": 99.89,
+          "p95": 101.61,
+          "p99": 104.17,
+          "max": 104.21
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 0
+        },
+        "attempts": 0,
+        "parsePatchMs": {
+          "n": 160,
+          "p50": 0.02,
+          "p95": 0.06,
+          "p99": 0.1,
+          "max": 0.32
+        },
+        "peakEnemies": 0,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "combat 4",
+        "seconds": 90.95,
+        "downKBps": 22.48,
+        "upKBps": 2.23,
+        "down1sKBps": {
+          "n": 360,
+          "p50": 23.39,
+          "p95": 36.31,
+          "p99": 43.3,
+          "max": 43.3
+        },
+        "roomOutKBps": 89.91,
+        "updatesPerSecond": 10.01,
+        "rttMs": {
+          "n": 364,
+          "p50": 0.44,
+          "p95": 2.61,
+          "p99": 11.19,
+          "max": 11.36
+        },
+        "gapMs": {
+          "n": 3636,
+          "p50": 99.95,
+          "p95": 103.87,
+          "p99": 107.11,
+          "max": 110.63
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 336,
+          "p50": 51.08,
+          "p95": 96.02,
+          "p99": 102.27,
+          "max": 110.81
+        },
+        "attempts": 336,
+        "parsePatchMs": {
+          "n": 3640,
+          "p50": 0.1,
+          "p95": 0.2,
+          "p99": 0.37,
+          "max": 3.66
+        },
+        "peakEnemies": 26,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      }
+    ],
+    "combat": {
+      "seconds": 173.55,
+      "downKBps": 21.69,
+      "upKBps": 2.23,
+      "MBperHour": 86.1,
+      "serverOutMBperHour": 312.3
+    }
+  },
+  "live": {
+    "connection": {
+      "url": "emberwatch.fly.dev",
+      "websocketMs": [
+        176.39,
+        127.06,
+        154.58,
+        131.41
+      ],
+      "firstStateMs": [
+        201.15,
+        150.75,
+        187.15,
+        161.82
+      ],
+      "lobby": false
+    },
+    "phases": [
+      {
+        "phase": "build 1",
+        "seconds": 4.9,
+        "downKBps": 3.08,
+        "upKBps": 2.27,
+        "down1sKBps": {
+          "n": 16,
+          "p50": 2.55,
+          "p95": 5.38,
+          "p99": 5.38,
+          "max": 5.38
+        },
+        "roomOutKBps": 12.31,
+        "updatesPerSecond": 10,
+        "rttMs": {
+          "n": 16,
+          "p50": 23.91,
+          "p95": 30.83,
+          "p99": 30.83,
+          "max": 30.83
+        },
+        "gapMs": {
+          "n": 192,
+          "p50": 99.95,
+          "p95": 105.42,
+          "p99": 107.1,
+          "max": 110.97
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 9,
+          "p50": 93.13,
+          "p95": 103.83,
+          "p99": 103.83,
+          "max": 103.83
+        },
+        "movementMs": {
+          "n": 0
+        },
+        "attempts": 0,
+        "parsePatchMs": {
+          "n": 196,
+          "p50": 0.04,
+          "p95": 0.09,
+          "p99": 0.25,
+          "max": 0.28
+        },
+        "peakEnemies": 0,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "combat 1",
+        "seconds": 82.79,
+        "downKBps": 20.7,
+        "upKBps": 2.23,
+        "down1sKBps": {
+          "n": 328,
+          "p50": 22.05,
+          "p95": 32,
+          "p99": 34.52,
+          "max": 34.52
+        },
+        "roomOutKBps": 82.82,
+        "updatesPerSecond": 10.01,
+        "rttMs": {
+          "n": 328,
+          "p50": 22.64,
+          "p95": 30.5,
+          "p99": 35.82,
+          "max": 163.53
+        },
+        "gapMs": {
+          "n": 3312,
+          "p50": 99.93,
+          "p95": 106.73,
+          "p99": 111.77,
+          "max": 292.56
+        },
+        "over200ms": 11,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 304,
+          "p50": 76.82,
+          "p95": 119.59,
+          "p99": 172.16,
+          "max": 257.66
+        },
+        "attempts": 304,
+        "parsePatchMs": {
+          "n": 3316,
+          "p50": 0.1,
+          "p95": 0.18,
+          "p99": 0.29,
+          "max": 6.76
+        },
+        "peakEnemies": 22,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "build 4",
+        "seconds": 4,
+        "downKBps": 2.61,
+        "upKBps": 2.27,
+        "down1sKBps": {
+          "n": 16,
+          "p50": 2.34,
+          "p95": 3.42,
+          "p99": 3.42,
+          "max": 3.42
+        },
+        "roomOutKBps": 10.44,
+        "updatesPerSecond": 10,
+        "rttMs": {
+          "n": 16,
+          "p50": 22.4,
+          "p95": 25.11,
+          "p99": 25.11,
+          "max": 25.11
+        },
+        "gapMs": {
+          "n": 156,
+          "p50": 100.01,
+          "p95": 106.48,
+          "p99": 111.99,
+          "max": 113.32
+        },
+        "over200ms": 0,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 0
+        },
+        "attempts": 0,
+        "parsePatchMs": {
+          "n": 160,
+          "p50": 0.04,
+          "p95": 0.09,
+          "p99": 0.29,
+          "max": 0.92
+        },
+        "peakEnemies": 0,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      },
+      {
+        "phase": "combat 4",
+        "seconds": 89.04,
+        "downKBps": 22.46,
+        "upKBps": 2.23,
+        "down1sKBps": {
+          "n": 356,
+          "p50": 23.77,
+          "p95": 36.39,
+          "p99": 39.1,
+          "max": 39.1
+        },
+        "roomOutKBps": 89.83,
+        "updatesPerSecond": 10,
+        "rttMs": {
+          "n": 356,
+          "p50": 23.05,
+          "p95": 30.07,
+          "p99": 32.98,
+          "max": 192.25
+        },
+        "gapMs": {
+          "n": 3559,
+          "p50": 100.03,
+          "p95": 106.06,
+          "p99": 110.03,
+          "max": 330.66
+        },
+        "over200ms": 4,
+        "placementMs": {
+          "n": 0
+        },
+        "movementMs": {
+          "n": 328,
+          "p50": 73.28,
+          "p95": 121.79,
+          "p99": 125.94,
+          "max": 292.64
+        },
+        "attempts": 328,
+        "parsePatchMs": {
+          "n": 3563,
+          "p50": 0.12,
+          "p95": 0.24,
+          "p99": 0.41,
+          "max": 3.84
+        },
+        "peakEnemies": 25,
+        "extraFullFrames": 0,
+        "towers": 9,
+        "phaseAtEnd": "Build"
+      }
+    ],
+    "combat": {
+      "seconds": 171.83,
+      "downKBps": 21.61,
+      "upKBps": 2.23,
+      "MBperHour": 85.8,
+      "serverOutMBperHour": 311.2
+    }
+  },
+  "browser1": {
+    "pages": 1,
+    "presses": 18,
+    "responses": 18,
+    "fpsPerPage": [
+      27.4
+    ],
+    "keyToSendMs": {
+      "median": 0.3,
+      "p95": 154.2,
+      "max": 154.2
+    },
+    "sendToReplyMs": {
+      "median": 106.0,
+      "p95": 246.5,
+      "max": 246.5
+    },
+    "keyToNextAnimationFrameAfterReplyMs": {
+      "median": 117.1,
+      "p95": 315.8,
+      "max": 315.8
+    }
+  },
+  "browser4": {
+    "pages": 4,
+    "presses": 72,
+    "responses": 72,
+    "fpsPerPage": [
+      7.0,
+      7.0,
+      6.9,
+      6.9
+    ],
+    "keyToSendMs": {
+      "median": 0.3,
+      "p95": 4,
+      "max": 34
+    },
+    "sendToReplyMs": {
+      "median": 267.7,
+      "p95": 599.7,
+      "max": 617.7
+    },
+    "keyToNextAnimationFrameAfterReplyMs": {
+      "median": 273.4,
+      "p95": 607.5,
+      "max": 625.7
+    }
+  }
+}

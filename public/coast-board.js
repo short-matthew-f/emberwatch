@@ -125,9 +125,20 @@ export function coastBoard(
         0,
         1.6 + 1.4 * (i >> 1),
       );
-      ball(villager, 0xed8443, 0, 0.85, 0, 1.06, 1.56, 1.06);
+      const coat = [0xb7392a, 0x248687, 0xe99824, 0x995888][i];
+      for (const side of [-1, 1])
+        ball(villager, 0x482727, side * 0.27, 0.23, -0.06, 0.47, 0.48, 0.68);
+      k.cyl(villager, coat, 0, 0.89, 0, 1.36, 1.25, 0.64, 7);
+      box(villager, 0x7e3926, 0, 1, 0.48, 0.89, 0.86, 0.44);
+      box(villager, 0xe6ae4e, 0, 1.15, 0.71, 0.91, 0.19, 0.12);
       ball(villager, 0xffc885, 0, 1.74, 0, 0.93);
-      box(villager, 0x734029, 0, 2.18, 0, 1.1, 0.31, 1.1);
+      k.cyl(villager, 0xf4c27b, 0, 2.08, 0, 1.39, 0.2);
+      k.cyl(villager, coat, 0, 2.37, 0, 1.04, 0.53, 0.34, 7);
+      if (i > 1) {
+        const side = i === 2 ? -1 : 1;
+        box(villager, 0x703416, side * 0.94, 1.41, 0, 0.17, 1.36, 0.17);
+        ball(villager, "#ffef96", side * 0.94, 2.17, 0, 0.58, 0.76, 0.58);
+      }
     }
   const signal = k.group(live);
   if (id === "light") {
@@ -221,6 +232,7 @@ export function coastBoard(
           Math.min(0.15, (now - (lastAmbient ?? now)) / 1000);
         lastAmbient = now;
       }
+      k.combat = s.phase === "Battle";
       k.poles = s.poles;
       iceTime = frame;
       if (siding)
@@ -309,6 +321,11 @@ export function coastBoard(
         const p = s.players.find(u=>u.id===s.party.guide&&!u.offline)??s.players[0];
         walkers.position.set(p.x, 1.1, p.z);
         walkers.rotation.y = p.angle + Math.PI;
+        for (const [i, child] of walkers.children.entries()) {
+          const step = reduced ? 0 : Math.sin(s.time * 8 + i * 2.4);
+          child.position.y = 0.16 * Math.abs(step);
+          child.rotation.z = step * 0.095;
+        }
       }
     },
     equip(body, o) {
@@ -340,6 +357,11 @@ export function coastBoard(
             0.35,
             2.9 - Math.abs(j) * 0.52,
           );
+        for (const sign of [-1, 1]) {
+          box(boat, 0xe59449, sign * 0.86, 0.34, 0, 0.18, 0.25, 2.44);
+          box(boat, 0x5c2e1d, 0, 0.31, sign * 0.83, 1.58, 0.24, 0.33);
+          box(boat, 0xe59449, 0, 0.28, sign * 1.32, 0.69, 0.34, 0.87).rotation.y = 0.785;
+        }
         body.userData.skiff = boat;
       }
       if (o.type === 3 && id === "light") {

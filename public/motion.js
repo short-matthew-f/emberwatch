@@ -106,6 +106,7 @@ export function strike(
   cast,
   time,
   reduced,
+  stridePhase = time * 0.016,
 ) {
   const { grip, joints, cape, limbs, arrow, bottle } = body.userData;
   let pitch = 0,
@@ -167,7 +168,7 @@ export function strike(
   grip.rotation.set(pitch - lift, yaw, roll - lift * 0.36);
   grip.position.z = o.hero === 0 ? 0.43 * load : o.hero === 1 ? 0.27 * hit : 0;
   grip.position.y = 1.15 + (o.hero === 0 ? 0.229 * load : 0);
-  const gait = o.moving && !reduced ? Math.sin(time * 0.016) : 0;
+  const gait = o.moving && !reduced ? Math.sin(stridePhase) : 0;
   for (const joint of joints) {
     const side = joint.userData.sign;
     const stride = 0.67 * side * gait * (1 - brace);
@@ -210,7 +211,8 @@ export function strike(
   cape.rotation.x = 0.42 + 0.37 * Math.abs(gait) + 0.52 * hit - 0.15 * load;
   cape.rotation.z = twist * 0.49;
   body.rotation.y += twist;
-  body.rotation.x = -0.14 * load + 0.22 * hit;
+  body.rotation.x =
+    -(o.hero === 1 ? 0.24 : 0.16) * load + (o.hero === 1 ? 0.33 : 0.23) * hit;
   body.position.y = body.position.y * (1 - brace) + cast * 0.21 - 0.09 * load;
 }
 
@@ -218,7 +220,7 @@ export function recoil(body, o, pose, time = 0, age = 0, plan) {
   const drive = body.userData.drive;
   if (drive) drive(pose, time, o, age, plan);
   else if (!o.delay && !body.userData.hammer)
-    body.scale.y *= 1 + pose.strike * 0.12 - pose.load * 0.06;
+    body.scale.y *= 1 + pose.strike * 0.15 - pose.load * 0.085;
 }
 
 // The head loads against the front hooves. Recoil is a temporary render
@@ -323,7 +325,12 @@ export function enemyPose(m, o, attack, warning, time, reduced, channel = 0) {
     : 1;
   body.position.x = body.position.z = 0;
   if (!reduced && time >= m.hurt && age < 230) {
-    const kick = power * (m.critical ? 1.48 : 1) * (1 - age / 230) ** 2;
+    // Heavy pieces settle back on their base with a smaller counterstroke.
+    const kick =
+      power *
+      (m.critical ? 1.56 : 1.09) *
+      (1 - age / 230) ** 1.6 *
+      Math.cos(age * (heavy ? 0.012 : 0.014));
     const angle = (m.direction ?? body.rotation.y + Math.PI) - body.rotation.y;
     if (m.direction != null) {
       const distance = kick * (heavy ? 0.1 : m.critical ? 0.25 : 0.1);

@@ -196,6 +196,13 @@ test("Server accepts four clients and restores a seat without exposing its priva
     other.close();
     const replacement = open(code, prior.token);
     assert.equal(replacement.packets[0].id, prior.id);
+    replacement.act({ op: "begin" });
+    host.act({ op: "ready" });
+    assert.equal(host.packets.find((m) => m.frame).frame.realm.lobby, true);
+    host.act({ op: "begin" });
+    assert.equal(replacement.packets.at(-1).delta.realm.lobby[0], false);
+    const late = open(code);
+    assert.match(late.packets[0].error, /Construction/);
     for (const c of clients) if (c.readyState === 1) c.act({ op: "ready" });
     stepRoads(2, performance.now(), 2);
     assert.equal(replacement.packets.at(-1).delta.phase[0], "Battle");

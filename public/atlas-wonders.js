@@ -274,6 +274,13 @@ export function thaw(k) {
           cyl(ice, teal, x, 4.41, z, 1.76, 0.37);
           box(ice, "#ffe6a2", x, 5.2, z, 1.14, 1.53, 1.17);
           cyl(ice, red, x, 6.4, z, 2.11, 1.11, 0.08);
+          const lamp = group(ice, x, 0, z);
+          lamp.userData.surface = "ignore";
+          for (const d of [-1, 1]) {
+            box(lamp, oak, d * 0.51, 5.23, 0, 0.12, 1.6, 1.2);
+            box(lamp, "#b4f6ff", d * 0.72, 5.46, 0.63, 0.23, 1.23, 0.23);
+          }
+          cyl(lamp, 0xf0fcff, 0, 6.68, 0, 1.43, 0.79, 0.07);
           k.glow(ice, x, 5.52, z, 6);
           k.glow(ice, x, 0.72, z, 10);
         }
@@ -377,7 +384,17 @@ export function bridge(k) {
           1.67,
           1.46,
         ).rotation.z = -0.42 * a;
-      box(m, red, 0, 4.22, d * 7.75, 2.28, 4, 0.31);
+      // Each stone span takes its own rail and lamps down as it falls.
+      const rail = group(m, 0, 0, d * 6.89);
+      rail.userData.surface = "ignore";
+      box(rail, oak, 0, 6.38, 0, 6.97, 0.26, 0.59);
+      box(rail, gold, 0, 6.54, 0, 6.97, 0.13, 0.62);
+      for (let i = -2; i <= 2; i++)
+        box(rail, cream, 1.34 * i, 6.8, 0, 0.49, 0.77, 0.58);
+      cyl(rail, oak, 2.99, 8.24, 0, 1.35, 0.29, 1, 6);
+      cyl(rail, j < 0 ? teal : red, 2.99, 9.57, 0, 1.86, 0.91, 0.19, 6);
+      ball(rail, gold, 2.99, 10.14, 0, 0.49);
+      box(m, j < 0 ? teal : red, 0, 4.22, d * 7.75, 2.28, 4, 0.31);
       box(m, gold, 0, 4.27, d * 7.95, 1.09, 1.1, 0.26).rotation.z = 0.785;
       cyl(m, oak, 2.99, 7, d * 6.78, 0.41, 3.12);
       ball(m, "#ffe586", 2.99, 8.8, d * 6.78, 1.07);
@@ -542,6 +559,14 @@ export function palace(k) {
       cyl(pavilion, gold, 0, 11.5, 0, 1.18, 2.92, 0.15);
       ball(pavilion, gold, 0, 12.47, 0, 1.12);
       box(pavilion, oak, 0, 2, 3.61, 2.52, 4, 0.48);
+      const entry = group(pavilion, 0, 0, 3.82);
+      entry.userData.surface = "ignore";
+      box(entry, 0x17334c, 0, 2, 0, 2, 3.99, 0.27);
+      for (const side of [-1, 1]) {
+        box(entry, gold, side * 1.18, 1.68, 0, 0.27, 3.34, 0.41);
+        box(entry, gold, side * 0.6, 3.96, 0, 0.29, 2.03, 0.42).rotation.z = side * 0.74;
+      }
+      box(entry, "#ffd465", 0, 2.65, 0.16, 0.89, 0.89, 0.21).rotation.z = PI / 4;
       ribs(pavilion, 0, 7.7, 3.69, 3.69, 8);
     }
     for (let j = 0; j < 9; j++)
@@ -811,6 +836,8 @@ export function fair(k) {
   chips(-57, 19, 2, 14.19, maple, 12, 52);
   animate((t) => {
     const p = clamp((t - 10) / 4.45);
+    pool.scale.x = k.combat ? 17 : 30;
+    pool.scale.z = k.combat ? 11 : 19;
     ride.rotation.y = t * 0.96 + (k.ambient ?? 0) * 0.47;
     axle.rotation.x = 0.22 * sin(PI * p);
     axle.position.set(

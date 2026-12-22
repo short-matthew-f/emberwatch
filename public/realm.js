@@ -21,9 +21,19 @@ import {
   unlocked,
   heroSave,
 } from "./road-save.js";
+import { pendingRoad } from "./road-checkpoint.js";
+import { inviteCode } from "./invites.js";
+import { dilemmas, preview } from "./briefing.js";
+import { towers } from "./game.js";
+import { campLights } from "./watch-voices.js";
+import { journalSize } from "./night-paths.js";
+import { emblem } from "./insignia.js";
 const $ = (id) => document.getElementById(id);
+import { editKeys } from "./bindings.js";
+$("keysMenu").onclick = editKeys;
 const q = new URLSearchParams(location.search),
-  code = q.get("party")?.toUpperCase();
+  code = inviteCode(q.get("party") || ""),
+  joining = !!code || q.has("join");
 const journal = load("nightJournal", { best: 0, heroes: [], cards: [] });
 const next = progress(record(), historyOf()),
   marks = record();
@@ -46,21 +56,35 @@ $("roster").textContent =
     (id) => marks[id] || historyOf()[originals.indexOf(id)],
   ).length +
   " / 26 roads";
+$("roster").insertAdjacentHTML(
+  "beforebegin",
+  campLights(load("shoreHomes", 0)),
+);
 $("name").value = localStorage.ranger ?? "";
-if (code && /^R[A-Z2-9]{5}$/.test(code)) $("code").value = code;
+if (code) $("code").value = code;
+$("code").oninput = () => $("code").setCustomValidity("");
 function remember() {
   save("champion", hero);
   if ($("name").value.trim()) localStorage.ranger = $("name").value.trim();
 }
 $("camp").onclick = remember;
+$("name").oninput = () => {
+  localStorage.ranger = $("name").value.trim();
+};
 $("join").onsubmit = (e) => {
   e.preventDefault();
+  const value = inviteCode($("code").value);
+  if (!value) {
+    $("code").setCustomValidity(
+      "Enter a five-character Classic code, a six-character War Table code or a room link.",
+    );
+    return $("code").reportValidity();
+  }
   remember();
   location.href =
-    "ferry.html?party=" +
-    encodeURIComponent($("code").value.toUpperCase()) +
-    "&hero=" +
-    hero;
+    value.length === 5
+      ? "/?room=" + value
+      : "ferry.html?party=" + value + "&hero=" + hero;
 };
 $("solo").onclick = () => {
   multi = false;
@@ -89,6 +113,11 @@ function draw() {
   const long = kind === "long",
     story = kind === "story";
   $("camp").hidden = long;
+  const prior = pendingRoad(kind);
+  $("continueRoad").hidden = !prior || joining || multi;
+  if (prior)
+    $("continueRoad").innerHTML =
+      `<a href="${prior.url}">Resume · ${catalog.get(prior.id)} · ${heroes[prior.hero].name} · Wave ${prior.wave} ›</a>`;
   for (const btn of $("modes").children)
     btn.setAttribute("aria-pressed", btn.dataset.kind === kind);
   $("heroes").innerHTML = heroes
@@ -97,6 +126,10 @@ function draw() {
         `<button data-hero="${i}" aria-pressed="${hero === i}"><img src="carved-hero-${i}.webp" alt=""><span>${h.name}<small>${long ? h.role : "Level " + level(heroSave(i).xp)}</small></span></button>`,
     )
     .join("");
+  const h = heroes[hero],
+    opener = h.kit[0];
+  $("dossier").innerHTML =
+    `<div>${emblem(opener)}<span><small>First defense</small><b>${towers[opener].short} · ${towers[opener].price} gold</b></span></div><div><strong>${h.name}</strong> · ${h.style}<small><b>${h.skill}</b> · ${h.ability}</small></div>`;
   const options = long
     ? forks(seed, 0)
     : acts[region][2].flat().map((id) => ({ id }));
@@ -108,7 +141,7 @@ function draw() {
   if (story && !unlocked(id, tier)) tier = 0;
   $("brief").innerHTML = long
     ? `<div class="line"><h1>The Long Night</h1><label>Run seed <input id="seed" type="number" min="0" max="4294967295" value="${seed}"></label><button id="reroll">Roll again</button></div>
- <p>Choose one road per act. Draft two powers on each map and keep them for the night. Win a party relic for the rest of this run. Duplicates don’t stack. One shared retry. Your campaign gear and XP stay home.</p>`
+ <p>Choose one road per act. Draft two powers on each map and keep them for the night. Choose a calling, then evolve it from Act III. Repeat relics give 45 gold on the next map. One shared retry. Your campaign gear and XP stay home.</p>`
     : `<div class="line" id="acts">${acts.map(([name, , groups], i) => `<button data-act="${i}" aria-pressed="${i === region}" ${story && !unlocked(groups[0][0], 0) ? "disabled" : ""}><small>ACT ${i + 1}</small>${name}</button>`).join("")}</div>
  <div class="line"><h1>${acts[region][0]}</h1><select id="tier" aria-label="Difficulty">${settings
    .slice(0, 3)
@@ -149,9 +182,9 @@ function draw() {
       const v = o.id,
         done = (marks[v] || 0) | (historyOf()[originals.indexOf(v)] || 0);
       return `<button data-id="${v}" aria-pressed="${v === id}" ${available(o) ? "" : "disabled"}>
- <small>${long ? weather[o.hazard][0] : available(o) ? "Chapter " + (chapter(v) + 1) + (done ? " · " + "★".repeat([1, 2, 4].filter((n) => n & done).length) : "") : "Locked"}</small>
+ ${preview(v)}<small>${long ? weather[o.hazard][0] : available(o) ? "Chapter " + (chapter(v) + 1) + (done ? " · " + "★".repeat([1, 2, 4].filter((n) => n & done).length) : "") : "Locked"}</small>
  <strong>${catalog.get(v)}</strong>
- ${long ? `<span>${weather[o.hazard][1]} · ${schedule(v).length} waves</span><b>${treasures[o.gift][0]}</b><span>${treasures[o.gift][1]}</span><b>Win · ${relics[o.gift][0]}</b><span>${relics[o.gift][1]}</span>` : `<span>${originals.includes(v) ? "Stronghold" : "Changing terrain"}</span>`}</button>`;
+ ${long ? `<span>${weather[o.hazard][1]} · ${schedule(v).length} waves</span><b>${treasures[o.gift][0]}</b><span>${treasures[o.gift][1]}</span><b>Win · ${relics[o.gift][0]}</b><span>${relics[o.gift][1]}</span>` : `<span>${dilemmas[v]}</span>`}</button>`;
     })
     .join("");
   $("options").onclick = (e) => {
@@ -166,7 +199,7 @@ function draw() {
   $("tip").textContent = code
     ? "Select a hero and join " + code
     : multi
-      ? "Open Party to copy your invite. Wait for friends before building."
+      ? "Share the invite in your lobby. Only the host can open construction."
       : long
         ? "Best " +
           journal.best +
@@ -174,26 +207,38 @@ function draw() {
           journal.heroes.length +
           " heroes at dawn · " +
           journal.cards.length +
-          "/27 powers discovered"
+          "/" +
+          journalSize +
+          " powers discovered"
         : story
           ? next +
             " of " +
             roads.length +
             " chapters complete · Adventure unlocks harder replays."
-          : "Tap a road to select it.";
+          : "Choose a road · Gold marks gates, blue marks objectives.";
   $("start").textContent = (multi ? "Host · " : "Play · ") + catalog.get(id);
   $("start").disabled = !id;
 }
-if (code) {
+if (joining) {
+  $("inviteTitle").hidden = false;
+  document.body.classList.add("joining");
   $("foot").hidden = true;
   $("solo").hidden = $("host").hidden = true;
   $("brief").hidden = $("options").hidden = $("modes").hidden = true;
 }
 $("start").onclick = () => {
+  if (
+    !multi &&
+    pendingRoad(kind) &&
+    !confirm(
+      "Start fresh and replace your solo checkpoint for this mode? Your gear and progress are safe.",
+    )
+  )
+    return;
   remember();
   const args = new URLSearchParams({ map: id, kind, hero, tier, seed });
   if (multi) args.set("host", "1");
   location.href = "ferry.html?" + args;
 };
 draw();
-if (code) $("join").scrollIntoView({ block: "center" });
+if (joining) $("code").focus();

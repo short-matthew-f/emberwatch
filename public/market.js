@@ -128,12 +128,12 @@ function bank(p) {
 function roof(x, z) {
   return this.blocks.find((b) => onRoof(b, { x, z }))?.top ?? 0;
 }
-function pickRoof(p) {
+function pickRoof(p, slope = 0.75) {
   const b = this.blocks.find(
     (b) =>
       b.roof &&
       Math.abs(p.x - b.x) < 2.33 &&
-      Math.abs(p.z - b.z + 0.75 * b.top) < 2.06,
+      Math.abs(p.z - b.z + slope * b.top) < 2.06,
   );
   if (b) Object.assign(p, { x: b.x, z: b.z, y: b.top });
   return p;

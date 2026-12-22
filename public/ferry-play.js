@@ -62,7 +62,8 @@ import {
 } from "./market.js";
 import { gates } from "./market-layout.js";
 import { ferryBoard } from "./ferry-board.js";
-import { dragPosition, maxZoom } from "./camera.js";
+import { battleZoom, dragPosition, maxZoom } from "./camera.js";
+import { soloFrame } from "./net.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -134,6 +135,7 @@ const board = core
   stageNames = board.names;
 const coastal = !!board.book;
 if (coastal) $("game").classList.add("coastal");
+if (core) $("game").classList.add("stronghold");
 const help =
   board.help ??
   {
@@ -154,7 +156,7 @@ let s =
     Number(params.get("hero")),
     (board.waves ?? [1, 4, 6]).includes(start) ? start : 1,
   );
-for (const h of document.querySelectorAll("h1,h2"))
+for (const h of document.querySelectorAll("h1,dialog:first-of-type h2"))
   h.textContent = maps[s.map].name;
 document.title = maps[s.map].name + " · Emberwatch";
 let player = road?.player ?? s.players[0];
@@ -185,13 +187,18 @@ const view = createView(
   core ? undefined : id,
 );
 const display = trialDisplay(id, html, sound);
+import { fieldInspect } from "./field-inspect.js";
+import { voice } from "./watch-voices.js";
+import { guardOrder } from "./road-guard.js";
+import { infusionHint, infusions } from "./infusion.js";
 const canvas = view.canvas;
+const inspectField = fieldInspect(canvas);
 const menu = document.querySelector("dialog");
 const keys = new Set();
 let rallying = false;
 let zoom = 1,
   speed = 1,
-  auto = true,
+  auto = localStorage.emberAuto !== "off",
   fire = false,
   walkTo = null,
   selected = null,
@@ -199,6 +206,8 @@ let zoom = 1,
   choice = -1,
   heading = 0,
   drag = null,
+  pointer = null,
+  priorSolo = null,
   point = { x: 0, z: 0 },
   toastTimer;
 
@@ -223,6 +232,7 @@ function action(op, props = {}) {
     ? road.action({ op, ...props })
     : act(s, player, { op, ...props });
   if (op === "retry" && !road.online && !why) {
+    priorSolo = null;
     player = road.player;
     clear();
     menu.close();
@@ -235,6 +245,7 @@ function action(op, props = {}) {
   return true;
 }
 function build(k, b = null) {
+  if (!$("draft").hidden) return show("Choose a power first");
   clear();
   moving = b;
   choice = k;
@@ -254,9 +265,15 @@ function ready() {
   if (changing(s) && zoom > 1) focus(1);
   sound("wave");
 }
+function cameraHint() {
+  const label = hint(zoom === 1 ? "Adventure view [V] · Follow [X]" : "Commander view [V] · Follow [X]");
+  $("zoom").title = label;
+  $("zoom").setAttribute("aria-label", label);
+}
 function focus(next) {
   zoom = Math.min(maxZoom(maps[s.map]), Math.max(1, next));
-  view.zoom(zoom);
+  view.zoom(zoom, true);
+  cameraHint();
   $("zoom").textContent = zoom === 1 ? "+" : "−";
 }
 let cleared = 0,
@@ -318,6 +335,17 @@ menu.onclose = () => {
   ctx?.resume();
   audio?.visibility(false);
 };
+import { keyOf, editKeys, label, hint } from "./bindings.js";
+$("keysMenu").onclick = editKeys;
+function keyHints() {
+  $("scoutWave").textContent = hint("Scout [N]");
+  $("speed").title = hint("Double speed [P]");
+  cameraHint();
+  $("movementHelp").textContent =
+    `Move with ${["w", "a", "s", "d"].map(label).join("")} or arrow keys. Hold left click to fire. ${label("shift")} toggles auto-attack and ${label(" ")} dashes. ${label("f")} pings at the cursor. Press ${label("v")} to switch between Commander and Adventure views. Scroll to zoom, middle-drag to pan, ${label("x")} to follow your hero.${road?.online ? "" : " " + label("p") + " toggles double speed."}`;
+}
+keyHints();
+window.addEventListener("emberbindings", keyHints);
 $("resume").onclick = () => menu.close();
 $("menu").onclick = $("partyLine").onclick = pause;
 const controls = roadHud(road, action, html);
@@ -330,6 +358,7 @@ $("closeScout").onclick = () => $("scouting").close();
 $("art").onclick = () => action("art");
 $("auto").onclick = () => {
   auto = !auto;
+  localStorage.emberAuto = auto ? "on" : "off";
 };
 $("sound").onclick = () => {
   music.muted = muted = !muted;
@@ -337,7 +366,7 @@ $("sound").onclick = () => {
   $("sound").textContent = muted ? "Muted" : "Sound";
 };
 $("speed").onclick = () => pace(3 - speed);
-$("zoom").onclick = () => focus(zoom === 1 ? 2.2 : 1);
+$("zoom").onclick = () => focus(zoom === 1 ? battleZoom(maps[s.map]) : 1);
 // Use a stationary touch target. A button attached to the retreating
 // Collector can move out from under a finger between press and release.
 $("go").onclick = () => (s.collector?.loot ? interact() : ready());
@@ -366,7 +395,7 @@ form.elements.wave.value = String(s.wave);
 $("rack").innerHTML = hero.kit
   .map(
     (k, i) =>
-      `<button data-type="${k}" title="${towerRole(k)} · ${towers[k].desc}${directional(k) ? " · Drag to aim" : ""}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<small>${i === 0 ? "Start here" : towerRole(k)}</small><span>● ${towers[k].price}</span></button>`,
+      `<button data-type="${k}"><b>${i + 1}</b>${emblem(k)}${towers[k].short}<small>${i === 0 ? "Start here" : towerRole(k)}</small><span>● ${towers[k].price}</span></button>`,
   )
   .join("");
 $("rack").onclick = (e) => {
@@ -378,6 +407,12 @@ $("inspect").onclick = (e) => {
   const op = b?.dataset.op;
   if (op === "cancel") return clear();
   if (!b || !selected || e.detail > 1) return;
+  if (op === "infuse")
+    return action(op, {
+      id: selected.id,
+      from: selected.element || 0,
+      element: +b.dataset.element,
+    });
   if (op === "rally") {
     rallying = !rallying;
     return;
@@ -490,44 +525,102 @@ $("places").onclick = (e) => {
     interact(false, { x, z });
   } else interact();
 };
+let toggleOnRelease = false;
+window.addEventListener(
+  "pointerdown",
+  () => {
+    toggleOnRelease = false;
+  },
+  true,
+);
 window.addEventListener("keydown", (e) => {
-  if (menu.open || $("scouting").open || e.ctrlKey || e.altKey || e.metaKey)
+  if (
+    $("bindings")?.open ||
+    s.realm?.lobby ||
+    menu.open ||
+    $("scouting").open ||
+    e.ctrlKey ||
+    e.altKey ||
+    e.metaKey
+  )
     return;
-  const k = e.key.toLowerCase();
-  if (k === " ") e.preventDefault();
+  const k = keyOf(e);
+  if (!$("draft").hidden && k !== "escape" && k !== "n") return;
+  if (k === " " || e.key === " " || k.startsWith("arrow")) e.preventDefault();
   if (e.repeat) return;
+  if (
+    ![
+      "shift",
+      "w",
+      "a",
+      "s",
+      "d",
+      "arrowup",
+      "arrowdown",
+      "arrowleft",
+      "arrowright",
+    ].includes(k)
+  )
+    toggleOnRelease = false;
   keys.add(k);
-  if (k === "escape") clear();
-  else if (k === "g") ready();
+  if (k === "escape") {
+    e.preventDefault();
+    if (choice >= 0 || selected || drag || rallying) clear();
+    else pause();
+  } else if (k === "g") ready();
   else if (k === "n") $("scoutWave").click();
   else if (k === "b") action("art");
-  else if (k === "x") action("pingMap", point);
+  else if (k === "f") action("pingMap", point);
   else if (k === "e") interact();
-  else if (k === "q") action("burst");
+  else if (k === "q") action("burst", player.hero === 2 ? point : {});
   else if (k === " ") action("dash");
-  else if (k === "shift") auto = !auto;
-  else if (k === "p") pause();
-  else if (k === "f") view.follow();
+  else if (k === "shift") toggleOnRelease = !fire && !drag;
+  else if (k === "p" && !road?.online) $("speed").click();
+  else if (k === "x") view.follow();
+  else if (k === "v") $("zoom").click();
+  else if (k === "t") $("inspect").querySelector("[data-op=priority]")?.click();
   else if (/^[1-5]$/.test(k)) build(hero.kit[Number(k) - 1]);
 });
-window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
+window.addEventListener("keyup", (e) => {
+  const k = keyOf(e);
+  keys.delete(k);
+  if (k === "shift" && toggleOnRelease) {
+    toggleOnRelease = false;
+    if (!menu.open && !$("scouting").open && !s.realm?.lobby) $("auto").click();
+  }
+});
 window.addEventListener("blur", () => {
+  toggleOnRelease = false;
   keys.clear();
   fire = false;
   drag = null;
   walkTo = null;
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && !menu.open && !road?.online && !$("scouting").open)
+  if (
+    document.hidden &&
+    !s.realm?.lobby &&
+    !menu.open &&
+    !road?.online &&
+    !$("scouting").open
+  )
     pause();
 });
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onwheel = (e) => {
   e.preventDefault();
+  pointer = { x: e.clientX, y: e.clientY };
   focus(zoom + (e.deltaY < 0 ? 0.35 : -0.35));
 };
-const pick = (e) => view.pick(e.clientX, e.clientY);
+function pick(e) {
+  pointer = e.pointerType === "touch" ? null : { x: e.clientX, y: e.clientY };
+  return view.pick(e.clientX, e.clientY);
+}
+function freePointer() {
+  return drag?.pan || (drag && choice >= 0) ? null : pointer;
+}
 canvas.onpointerdown = (e) => {
+  if (!$("draft").hidden) return;
   if (drag || e.button === 2) return clear();
   canvas.setPointerCapture(e.pointerId);
   const anchor = (point = pick(e));
@@ -557,6 +650,7 @@ canvas.onpointerdown = (e) => {
     return;
   }
   selected = near || null;
+  if (selected) drag.anchor = selected;
   if (!selected) {
     if (e.pointerType === "touch") walkTo = anchor;
     else fire = true;
@@ -578,6 +672,7 @@ canvas.onpointermove = (e) => {
   }
   if (
     selected &&
+    !directional(selected.type) &&
     (s.scrambleUntil || (market && canBait(s))) &&
     distance(point, drag.anchor) > 1.6
   ) {
@@ -588,7 +683,10 @@ canvas.onpointermove = (e) => {
     heading = moving.heading;
   }
   if (drag.carry) return;
-  if (distance(point, drag.anchor) > 0.65) {
+  if (
+    Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4 &&
+    distance(point, drag.anchor) > 0.45
+  ) {
     drag.turned = true;
     heading = Math.atan2(point.x - drag.anchor.x, point.z - drag.anchor.z);
   }
@@ -629,8 +727,12 @@ canvas.onpointerup = (e) => {
 function step() {
   const previous = s.map,
     phase = s.phase;
-  let x = +keys.has("d") - keys.has("a"),
-    z = +keys.has("s") - keys.has("w");
+  let x =
+      +(keys.has("d") || keys.has("arrowright")) -
+      (keys.has("a") || keys.has("arrowleft")),
+    z =
+      +(keys.has("s") || keys.has("arrowdown")) -
+      (keys.has("w") || keys.has("arrowup"));
   if (stick) {
     x = stick.x;
     z = stick.z;
@@ -648,6 +750,10 @@ function step() {
     ax: point.x,
     az: point.z,
   };
+  if (s.realm?.lobby) return;
+  if (!road?.online && zoom > 1)
+    priorSolo = { player, x: player.x, z: player.z, dead: player.dead };
+  else priorSolo = null;
   if (road) road.step(input);
   else tick(s, { 1: input }, 0.05);
   if (!road?.online) afterStep(previous, phase);
@@ -695,6 +801,8 @@ function afterStep(previous, phase) {
     }
   }
   if (s.map !== previous) {
+    if (road && s.phase === "Battle" && s.wave === 4 && $("toast").hidden)
+      show(hero.name + " · " + voice(s, player, 1));
     if (pond && s.wave === 6) sound("board-toll");
     if (paired || coastal) sound("board-toll");
     else if (market) sound("board-break");
@@ -741,6 +849,8 @@ function afterStep(previous, phase) {
 }
 const cache = {};
 function html(id, content) {
+  if (["skill", "auto", "dash", "go", "art", "operate", "warning"].includes(id))
+    content = hint(content);
   if (cache[id] !== content) {
     $(id).innerHTML = content;
     cache[id] = content;
@@ -794,7 +904,7 @@ function labels(map) {
           : "",
       );
     }
-    coastLabels(s, map, add, choice >= 0);
+    coastLabels(s, map, add, choice >= 0, f.slope);
     return html("places", labels.join(""));
   }
   if (paired) {
@@ -1038,7 +1148,7 @@ function hud() {
   );
   html(
     "economy",
-    `${crystal}${coastal || core ? map.sites.map((v) => `<div style="color:${v.color}">${s[v.key] || "–"}<small>№ ${v.number ?? v.key}</small></div>`).join("") : `<div>${Math.ceil(s.hp)}${paired ? "" : " / 1000"}<small>${twin ? "West" : dye ? "North" : "Crystal"}</small></div>${paired ? `<div style="color:#ffbce5">${Math.ceil(s.spire)}<small>${twin ? "East" : "South"}</small></div>` : ""}`}<div><strong>${goldOf(s, player)}</strong><small>Gold</small></div><div>${road?.online ? slotInfo(s, player, limit(s)).open : s.builds.length + s.hand.length + Number(!!(s.collector?.loot || s.held))} / ${s.realm?.cap ?? map.capacity}<small>${road?.online ? "Open / team" : "Slots"}</small></div>`,
+    `${crystal}${coastal || core ? map.sites.map((v) => `<div style="color:${v.color}">${s[v.key] || "–"}<small>${v.number ? "Crystal " + v.number : v.name || "Crystal"}</small></div>`).join("") : `<div>${Math.ceil(s.hp)}${paired ? "" : " / 1000"}<small>${twin ? "West" : dye ? "North" : "Crystal"}</small></div>${paired ? `<div style="color:#ffbce5">${Math.ceil(s.spire)}<small>${twin ? "East" : "South"}</small></div>` : ""}`}<div><strong>${goldOf(s, player)}</strong><small>Gold</small></div><div>${road?.online ? slotInfo(s, player, limit(s)).open : s.builds.length + s.hand.length + Number(!!(s.collector?.loot || s.held))} / ${s.realm?.cap ?? map.capacity}<small>${road?.online ? "Open / team" : "Slots"}</small></div>`,
   );
   const tip = pond
     ? map.stage === 1
@@ -1078,7 +1188,7 @@ function hud() {
             : "Ferry grounding · South pier opens";
   const opening = pond && s.wave === 4 ? "to lakebed" : "to change";
   let notice = core
-    ? build && s.wave === 1
+    ? build && s.wave === 1 && !s.builds.length
       ? "Open with " +
         towers[hero.kit[0]].short +
         " near each crystal · Scout [N]"
@@ -1134,6 +1244,9 @@ function hud() {
           ? "Steering " + s.poles[map.stage + 1]
           : "Stand by your strongest towers · Pole [E] before the split") +
         "<small>Steered defenses get 35 seconds of frost</small>";
+    const order = guardOrder(s);
+    if (order)
+      notice += `<small>Gold shields · ${order} · Hero hit or two tower types early</small>`;
     const rule = objectiveRule(map, id);
     if (s.wave === 8)
       notice =
@@ -1141,8 +1254,22 @@ function hud() {
         (notice ? `<small>${notice}</small>` : "");
     if (rule) notice += `<small>${rule}</small>`;
   }
+  if (
+    build &&
+    s.wave === 1 &&
+    !s.builds.length &&
+    road &&
+    !s.realm.lobby &&
+    $("draft").hidden
+  ) {
+    if (!core)
+      notice += `<small>Open with ${towers[hero.kit[0]].short} · Scout [N]</small>`;
+    else if (id === "keep")
+      notice = `North gate · Cover the bend with ${towers[hero.kit[0]].short}<small>1 selects · ${directional(hero.kit[0]) ? "Drag to aim" : "Click to build"} · Scout [N]</small>`;
+  }
   html("warning", notice);
   $("warning").classList.toggle("scramble", free);
+  $("portrait").title = voice(s, player, 0);
   html(
     "portrait",
     `<img src="carved-hero-${player.hero}.webp" alt=""><div>${hero.name} · ${player.dead ? seconds(player.dead) + "s" : Math.ceil(player.hp) + " HP"}<small>${Math.floor(player.mana)} mana</small></div>`,
@@ -1232,7 +1359,17 @@ function hud() {
           : "";
     // A branch choice opens above the row, leaving Move, Repair and Sell
     // fixed and no live purchase underneath the previous Upgrade button.
-    info = `${paths ? `<div class="paths">${paths}</div>` : ""}
+    const elements =
+      b.level >= 4 && !helping && build
+        ? `<div class="attune" title="${infusionHint}">Free infusion · ${infusions
+            .slice(1)
+            .map(
+              (name, i) =>
+                `<button data-op="infuse" data-element="${i + 1}" class="${b.element === i + 1 ? "active" : ""}">${name} · ${i ? "Slow" : "Damage"}</button>`,
+            )
+            .join("")} Combine both for steam</div>`
+        : "";
+    info = `${elements}${paths ? `<div class="paths">${paths}</div>` : ""}
       <div class="towerStats">${towers[b.type].short} · L${b.level}<small>${Math.ceil(b.hp)} / ${b.max} HP${extra}</small></div>
       ${target}${rally}<button data-op="move" ${!helping && canMove ? "" : "disabled"}>Move free</button>
       <button data-op="upgrade" ${paths || b.level >= 5 ? "disabled" : ""}>${paths ? "Pick a path" : b.level >= 5 ? "Max level" : "Upgrade " + cost}</button>
@@ -1246,7 +1383,7 @@ function hud() {
       towerRole(choice) +
       " · " +
       (directional(choice) ? "Drag to aim · " : "") +
-      (blocked || "Open · release to place");
+      (blocked || (drag ? "Release to place" : "Click to place"));
     const bonus = heightBonus(map, { type: choice, ...point });
     if (kiln && s.stoked && map.stage === 2 && onGlass(point) && !blocked)
       info += " · Scorch";
@@ -1275,17 +1412,24 @@ function frame(now) {
       acc -= 0.05;
     }
     if (road?.online) s.localSeat = player.id;
-    view.draw(
-      s,
+    const cursor = freePointer();
+    const displayState = !road?.online && zoom > 1
+      ? soloFrame(s, priorSolo, acc / 0.05) : s;
+    point = view.draw(
+      displayState,
       player.id,
       choice,
       point,
-      selected,
+      drag?.turned && selected
+        ? { ...selected, heading, angle: heading }
+        : selected,
       !!road?.online,
       heading,
       moving?.id,
+      cursor,
     );
     hud();
+    inspectField(s, s.board ?? maps[s.map], view, choice, selected, now);
   }
 
   last = now;
@@ -1310,6 +1454,7 @@ walk.onlostpointercapture = () => (stick = null);
 if (road?.online) {
   road.notice = show;
   road.disconnect = (text) => {
+    $("assembly").close();
     pause();
     $("resume").hidden = true;
     $("result").textContent = text;

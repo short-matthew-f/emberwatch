@@ -1,3 +1,5 @@
+import { inviteCode } from "./invites.js";
+import { keyOf, editKeys, label as keyLabel } from "./bindings.js";
 import { directional, summons, rallyRange } from "./emplacements.js";
 import { chapterTip } from "./fronts.js";
 import {
@@ -421,7 +423,7 @@ function settings() {
             : "Game paused.") +
           "</p>"
         : "") +
-      '<button id="guide">How to Play</button><button class="primary" id="return">' +
+      '<button id="keysMenu">Keyboard</button><button id="guide">How to Play</button><button class="primary" id="return">' +
       (s ? "Resume" : "Done") +
       "</button>" +
       (s
@@ -442,6 +444,7 @@ function settings() {
       ) +
       "</label>",
   );
+  $("#keysMenu").onclick = editKeys;
   $("#graphics").onchange = (e) => {
     localStorage.graphics = e.target.value;
     view?.quality();
@@ -943,12 +946,12 @@ function showResume() {
   const run = readRun(),
     resume = $("#resumeSolo");
   resume.hidden = !run;
-  $("#solo").classList.toggle("primary", !run);
+
   if (run) {
     const p = run.players[0];
     resume.innerHTML =
       portrait(p.hero) +
-      `<span>Resume solo${friends ? " · Friends" : ""}<small>${maps[run.map].name} · Wave ${run.wave}</small></span>`;
+      `<span>Resume Classic${friends ? " · Friends" : ""}<small>${maps[run.map].name} · Wave ${run.wave}</small></span>`;
     resume.title =
       heroes[p.hero].name +
       " · " +
@@ -1006,7 +1009,7 @@ function camp(multi = false, invite = "") {
  ${updates.length ? `<div class="campUpgrades">${updates.map((c) => `<button data-advance="${c.tab}">✦ ${c.label}</button>`).join("")}</div>` : ""}
  <div class="loadoutStrip">${h.kit.map((i) => `<button class="kitItem" data-defense="${i}" aria-pressed="false" title="${towers[i].desc}">${emblem(i)}<span>${towers[i].short}<b>${towers[i].price} gold</b></span></button>`).join("")}</div>
  <div id="kitTip" role="status" hidden></div></section>
- ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code" maxlength="5"><button id="join">Join Room</button></div>` : ""}
+ ${multi ? `<div class="row"><input id="name" placeholder="Hero name" maxlength="14" aria-label="Hero name"><input id="code" placeholder="Room code" aria-label="Room code or invite link"><button id="join">Join Room</button></div>` : ""}
  ${journey(record, mapId, mode, multi ? "create" : "enter", joining, nightChoice, selected)}`,
   );
   panel.classList.add("wide", "routePanel");
@@ -1025,8 +1028,7 @@ function camp(multi = false, invite = "") {
         tip.innerHTML = `<strong>${t.name}</strong> · ${t.desc} <span>${t.life} HP${t.damage ? " · " + Math.round(t.damage * defensePower(1)) + " solo damage · " + t.range + " range" : ""}</span>${forms[btn.dataset.defense] ? `<br><b>Lv 3 · ${forms[btn.dataset.defense].name}</b> · ${forms[btn.dataset.defense].text}` : ""}`;
       }),
   );
-  const currentCode = () =>
-    multi ? $("#code").value.trim().toUpperCase() : "";
+  const currentCode = () => (multi ? $("#code").value.trim() : "");
   panel.querySelectorAll("[data-h]").forEach(
     (btn) =>
       (btn.onclick = () => {
@@ -1078,6 +1080,16 @@ function camp(multi = false, invite = "") {
         );
       } catch {
         return toast("Could not save the reset. Check browser storage.");
+      }
+      for (const kind of ["story", "free"]) {
+        const key = saveKey("emberRoadSave." + kind);
+        try {
+          if (
+            JSON.parse(localStorage.getItem(key))?.state?.players?.[0]?.hero ===
+            selected
+          )
+            localStorage.removeItem(key);
+        } catch {}
       }
       saves[selected] = reset;
       showResume();
@@ -1165,9 +1177,11 @@ function camp(multi = false, invite = "") {
   $("#code").value = invite;
   $("#create").onclick = () => connect("");
   $("#join").onclick = () => {
-    const c = currentCode();
-    if (c.length === 5) connect(c);
-    else toast("Enter a five-character room code");
+    const c = inviteCode(currentCode());
+    if (c.length === 6)
+      location.assign("realm.html?party=" + c + "&hero=" + selected);
+    else if (c.length === 5) connect(c);
+    else toast("Enter a room code or paste an invite link");
   };
   $("#code").onkeydown = (e) => {
     if (e.key === "Enter") $("#join").click();
@@ -1320,6 +1334,8 @@ function armory(h, back = close, initialTab = 0) {
   $(".close").onclick = finish;
   openArmory($("#armory"), h, save, () => persist(h), finish, initialTab);
 }
+$("#friends").onclick = () => location.assign("realm.html?join=1");
+$("#gearMenu").onclick = () => armory(selected, () => openCamp());
 $("#warTable").onclick = () => location.assign("realm.html");
 $("#solo").onclick = () => openCamp();
 $("#multi").onclick = () => openCamp(true);
@@ -1582,7 +1598,9 @@ function setSoloSpeed(rate) {
   button.textContent = rate + "×";
   button.setAttribute("aria-pressed", String(rate === 2));
   button.title =
-    rate === 2 ? "Return to normal speed [P]" : "Double wave speed [P]";
+    rate === 2
+      ? "Return to normal speed [" + keyLabel("p") + "]"
+      : "Double wave speed [" + keyLabel("p") + "]";
 }
 let last = 0,
   acc = 0;
@@ -2276,7 +2294,8 @@ function updateUI(b, point) {
           : "";
     label(
       "#forecast",
-      (status ? "Scout · " + status : "Scout wave") + (touch ? "" : " [N]"),
+      (status ? "Scout · " + status : "Scout wave") +
+        (touch ? "" : " [" + keyLabel("n") + "]"),
     );
     $("#forecast").classList.toggle("rushAvailable", !!offer);
   }
@@ -2291,10 +2310,10 @@ function updateUI(b, point) {
           s.players.filter((u) => u.ready).length +
           "/" +
           s.players.length +
-          (touch ? "" : " [G]")
+          (touch ? "" : " [" + keyLabel("g") + "]")
         : touch
           ? "Start Wave"
-          : "Start Wave  [G]",
+          : "Start Wave  [" + keyLabel("g") + "]",
   );
   const artButton = $("#art");
   const art = arts[p.hero][p.art - 1];
@@ -2316,14 +2335,16 @@ function updateUI(b, point) {
         ? art.name + " · " + Math.ceil(p.artTime) + "s"
         : p.mana < artCost
           ? "Need " + artCost + " mana"
-          : art.name) + (touch ? "" : " [B]"),
+          : art.name) + (touch ? "" : " [" + keyLabel("b") + "]"),
     );
   }
   const ultimate = mastered(p.spec, p.level) ? branch?.mastery : null;
   // Four signatures can follow a ping even before the player picks a path.
   const canAim = branch?.radius || p.hero >= 2;
   const aiming = canAim && fieldPing(s, p);
-  const aimControl = touch ? "Tactical map → Defend" : "Point and press F";
+  const aimControl = touch
+    ? "Tactical map → Defend"
+    : "Point and press " + keyLabel("f");
   const fieldTip = branch?.radius
     ? aiming
       ? "At your ping"
@@ -2348,8 +2369,9 @@ function updateUI(b, point) {
   label(
     "#burst",
     p.skill > 0
-      ? (touch ? "Skill · " : "Q · ") + Math.ceil(p.skill) + "s"
-      : (ultimate?.[0] ?? hero.skill) + (touch ? "" : " [Q]"),
+      ? (touch ? "Skill · " : keyLabel("q") + " · ") + Math.ceil(p.skill) + "s"
+      : (ultimate?.[0] ?? hero.skill) +
+          (touch ? "" : " [" + keyLabel("q") + "]"),
   );
   label(
     "#dash",
@@ -2357,7 +2379,7 @@ function updateUI(b, point) {
       ? "Dash " + Math.ceil(p.dash) + "s"
       : touch
         ? "Dash"
-        : "Dash [Space]",
+        : "Dash [" + keyLabel(" ") + "]",
   );
   for (let el of $("#tray").children) {
     const type = hero.kit[+el.dataset.type];
@@ -2745,6 +2767,7 @@ function loop(time) {
     !!ws,
     aimDrag?.angle ?? heading,
     relocating,
+    aimDrag || choice < 0 ? null : { x: mx, y: my },
   );
   drawScout(s, id, zoom, time);
   drawGates(s, view.frame(), choice >= 0 || !!b);
@@ -2761,9 +2784,9 @@ function setZoom(value) {
     Math.min(maxZoom(maps[s.map]), Math.round(value * 10) / 10),
   );
   if (zoom > 1) lastZoom = zoom;
-  view.zoom(zoom);
+  view.zoom(zoom, true);
   const button = $("#camera");
-  const title = zoom === 1 ? "Zoom to hero [V]" : "Full map [V]";
+  const title = zoom === 1 ? "Adventure view [V]" : "Commander view [V]";
   button.title = title;
   button.setAttribute("aria-label", title);
   button.innerHTML = icon(zoom === 1 ? "magnify" : "overview");
@@ -2806,7 +2829,7 @@ window.addEventListener(
   true,
 );
 window.onkeydown = (e) => {
-  let k = e.key.toLowerCase();
+  let k = keyOf(e);
   if (!e.repeat && k !== "shift" && !movementKeys.includes(k)) shiftTap = false;
   if (k === "f2" && s && !game.hidden) {
     e.preventDefault();
@@ -2830,7 +2853,7 @@ window.onkeydown = (e) => {
     return;
   }
   if (!s || disconnected || paused || game.hidden) return;
-  if (k === " ") e.preventDefault();
+  if (k === " " || e.key === " ") e.preventDefault();
   if (e.repeat) return;
   $("#lootBanner")?.remove();
   if (k === "shift")
@@ -2891,7 +2914,7 @@ window.onkeydown = (e) => {
   }
 };
 window.onkeyup = (e) => {
-  const key = e.key.toLowerCase();
+  const key = keyOf(e);
   keys[key] = false;
   if (key === "shift" && shiftTap) {
     shiftTap = false;
@@ -3103,6 +3126,8 @@ if (seat) {
   connect(code, true);
 } else {
   saveSeat();
-  if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
+  if (inviteCode(invite || "").length === 6)
+    location.replace("realm.html?party=" + inviteCode(invite));
+  else if (invite && /^[A-Z0-9]{5}$/.test(invite)) openCamp(true, invite);
   else if (new URL(location.href).searchParams.has("camp")) openCamp();
 }

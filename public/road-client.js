@@ -9,6 +9,8 @@ import {
 import { heroKit, give, unlocked, load, save } from "./road-save.js";
 import { patchFrame } from "./road-wire.js";
 
+import { roadSlot } from "./road-checkpoint.js";
+import { journalId } from "./night-paths.js";
 const seatKey = (code) => "emberSeat." + code;
 const uuid = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
 export async function startRoad(q) {
@@ -28,6 +30,9 @@ export async function startRoad(q) {
   if (!code && !q.has("host")) {
     if (args.kind === "story" && !unlocked(args.road, args.tier))
       throw Error("Complete the previous chapter to unlock this road.");
+    const slot = roadSlot(args.kind);
+    const resume = q.get("resume");
+    const run = resume || uuid();
     const key = q.get("run");
     const carry = key && JSON.parse(sessionStorage["night." + key] || "null");
     if (
@@ -39,41 +44,67 @@ export async function startRoad(q) {
         args.kind !== "long")
     )
       throw Error("This night has ended.");
-    const s = createQuest({
-      ...args,
-      id: args.road,
-      stage: carry?.stage ?? 0,
-      used: carry?.used,
-      relics: carry?.relics,
+    const s = resume
+      ? slot.restore(run, args)
+      : createQuest({
+          ...args,
+          id: args.road,
+          stage: carry?.stage ?? 0,
+          used: carry?.used,
+          relics: carry?.relics,
+        });
+    let player = resume
+      ? s.players[0]
+      : recruit(s, 1, name, args.load, carry?.cards);
+    let saved = true;
+    const checkpoint = () => {
+      saved = slot.write(run, s);
+    };
+    checkpoint();
+    if (saved) {
+      q.set("resume", run);
+      q.delete("run");
+      history.replaceState(null, "", "ferry.html?" + q);
+      if (key) sessionStorage.removeItem("night." + key);
+    }
+    window.addEventListener("pagehide", () => {
+      if (s.phase === "Build") checkpoint();
     });
-    let player = recruit(s, 1, name, args.load, carry?.cards);
     return {
       s,
+      get saved() {
+        return saved;
+      },
       get player() {
         return player;
       },
       action(a) {
+        if (a.op === "ready" && s.phase === "Build") checkpoint();
         const why = command(s, player, a);
+        if (!why && s.phase === "Build") checkpoint();
         player = s.players[0];
         return why;
       },
       step(input) {
+        const before = s.phase;
         advance(s, { 1: input });
         if (player.reward) {
           this.loot = give({
             ...args,
             hero,
-            token: uuid(),
+            token: run + "." + player.reward.wave,
             drop: player.reward,
             clear: s.phase === "Victory",
           });
           delete player.reward;
         }
+        if (before === "Battle" && s.phase !== before) checkpoint();
       },
       vote(index) {
         const opt = choices(s.realm)[index];
         if (!opt) return;
         const params = new URLSearchParams(q);
+        params.delete("resume");
         params.set("map", opt.id);
         params.set("tier", "0");
         if (s.realm.kind === "long") {
@@ -177,7 +208,7 @@ export function rememberNight(s, p) {
   log.best = Math.max(r.stage + 1, log.best);
   if (r.stage === 4 && !log.heroes.includes(p.hero)) log.heroes.push(p.hero);
   for (const id of p.cards) {
-    const k = id < 3 ? p.hero + "-" + id : "*" + id;
+    const k = journalId(p.hero, id);
     if (!log.cards.includes(k)) log.cards.push(k);
   }
   log.seed = r.seed;

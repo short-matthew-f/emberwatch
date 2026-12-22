@@ -4664,9 +4664,9 @@ export function tick(s, inputs, dt) {
             ...(p.reward.awakened ? { awakened: true } : {}),
           };
       }
-      if (bounty) p.reward.bounty = huntShards(s.mode);
+      if (bounty && p.reward) p.reward.bounty = huntShards(s.mode);
       // Only participants receiving a victory reward can earn personal credit.
-      if (cleared) {
+      if (cleared && p.reward) {
         p.reward.clear = { map: s.map, mode: s.mode };
         if (s.mode === 0 && chapters[p.cleared] === s.map) p.cleared++;
       }

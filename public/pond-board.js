@@ -1,3 +1,4 @@
+import { waygate } from "./marquetry.js";
 import { riverTrim, dormer } from "./tabletop.js";
 import { decoration } from "./scenery.js";
 import {
@@ -253,6 +254,7 @@ export function pondBoard(tools) {
       cyl(g, oak, x, 0.37, z, 3.9, 0.5);
       cyl(g, 0xb92a1e, x, 0.68, z, 3.22, 0.21);
       ring(g, "#ffeabb", x, 0.81, z, 1.57, 0.106);
+      waygate(tools, g, p, 0.6, teal);
     }
     if (map.stage) {
       ribbon(g, creek.slice(-3), [
@@ -304,11 +306,24 @@ export function pondBoard(tools) {
   cyl(millhouse, red, 0, 8.96, 0, 5.39, 2.32, 0.16, 12);
   ball(millhouse, brass, 0, 10.18, 0, 0.74);
   box(millhouse, oak, 0, 1.71, 2.9, 1.64, 2.65, 0.41);
+  // The copper gallery and lantern windows sit behind the working sails.
+  cyl(millhouse, brass, 0, 7.92, 0, 5.55, 0.17, 1, 12);
+  cyl(millhouse, oak, 0, 3.74, 0, 6.24, 0.34, 1, 12);
+  for (let i = 0; i < 8; i++) {
+    const arch = group(millhouse);
+    arch.rotation.y = i * PI / 4;
+    box(arch, oak, 0, 5.33, 2.52, 1.07, 1.75, 0.31);
+    box(arch, "#ffc854", 0, 5.33, 2.72, 0.73, 1.38, 0.14);
+    box(arch, oak, 0, 5.33, 2.82, 0.12, 1.38, 0.13);
+    box(arch, brass, 0, 4.56, 2.75, 1.26, 0.25, 0.45);
+  }
   const sails = group(millhouse, 0, 7.69, 3.34);
   sails.rotation.x = -0.33;
   for (let j = 0; j < 4; j++) {
     const blade = group(sails);
     blade.rotation.z = (j * PI) / 2;
+    box(blade, brass, 0, 1.15, 0, 0.61, 0.41, 0.54);
+    box(blade, maple, 1.3, 4.02, 0, 0.12, 4.86, 0.37);
     box(blade, oak, 0, 3.31, 0, 0.42, 6.75, 0.36);
     box(blade, cream, 0.56, 4.02, 0, 1.49, 4.86, 0.31);
     box(blade, red, 0.56, 6.26, 0, 1.5, 0.71, 0.4);

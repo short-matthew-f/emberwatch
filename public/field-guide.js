@@ -1,4 +1,5 @@
 import { maps } from "./campaign.js";
+import { label } from "./bindings.js";
 const pages = [
   ["First wave", "", []],
   [
@@ -53,7 +54,7 @@ const pages = [
       [
         "4",
         "Recover",
-        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. The boss arrives on wave eight in standard play and wave six in Game Night.",
+        "Stand near a crystal to heal or a fallen ally to revive them faster. Uncollected gold goes to the team when the wave ends. The boss arrives on wave eight in the Campaign and The Long Night.",
       ],
     ],
   ],
@@ -74,17 +75,17 @@ const pages = [
       [
         "F",
         "Ping a target",
-        "Point and press F, or open the tactical map, select Defend and tap a spot. While your marker is visible, Q can aim a meteor, cleanse, oil pool or summoned guard there. Ping again to move active skeletons.",
+        "Point and press F. Classic also supports Defend on the tactical map. While your marker is visible, Q can aim a meteor, cleanse, oil pool or summoned guard there. Ping again to move active skeletons.",
       ],
       [
         "Space",
         "Dash",
-        "Dodge an attack or close a gap. Jump west with Z and east with E on large maps.",
+        "Dodge an attack or close a gap. Use E for the local map action. Classic uses Z and E for jumps on large maps.",
       ],
       [
         "P",
         "Solo speed",
-        "Press P or tap the speed beside the enemy count to switch between 1× and 2×. Your choice carries into the next wave. Co-op stays at 1×.",
+        "Press P in solo play to switch between 1× and 2×. The War Table returns to 1× between waves and during terrain changes. Co-op stays at 1×.",
       ],
       [
         "1–5",
@@ -114,23 +115,23 @@ const pages = [
     ],
   ],
   [
-    "Game night",
+    "Party",
     "Campaign and co-op",
     [
       [
         "01",
         "Multiplayer",
-        "Open Party and select the room code to copy an invitation. Friends can also enter the five-character code in Multiplayer.",
+        "Select Host party and choose a map. Copy an invite in the lobby and wait for everyone before beginning construction. Join Friends accepts both the six-character War Table code and five-character Classic code.",
       ],
       [
         "●",
         "Personal Gold",
-        "Invite everyone before spending. Earnings split evenly. Open Party and select a teammate to send 10, 25 or 50 gold or ask for help. Hosts can choose Shared Gold when creating a room.",
+        "Earnings split evenly. Open Party during setup to give a teammate 25 gold. Classic also offers shared gold.",
       ],
       [
         "♜",
         "Defense slots",
-        "In Personal Gold, everyone has a protected share. The remainder is open to all. Your first two light defenses (key 4) share one slot. Select the slot count below your gold during Build to lend space. A borrowed slot returns when the defense or its last paired light is gone.",
+        "In Personal Gold, everyone has a protected share. The remainder is open to all. Your first two light defenses (key 4) share one slot. Open Party during setup to lend space. A borrowed slot returns when the defense or its last paired light is gone.",
       ],
       [
         "Lv 3",
@@ -140,17 +141,17 @@ const pages = [
       [
         "C",
         "Party camp",
-        "Check your party’s progress and swap heroes before building. Everyone can choose the same hero.",
+        "Pick your hero before joining. Friends may choose the same hero. Classic also lets you swap in camp.",
       ],
       [
         "02",
         "Campaign",
-        "Clear each chapter on Adventure to open the next. The Journal tracks shared progress across your heroes. Replay cleared maps on Veteran, Nightmare or Endless.",
+        "Choose one road per chapter in Five Acts. All 26 maps can earn a clear. Adventure wins open Veteran and Nightmare replays for that map.",
       ],
       [
         "03",
-        "Game Night",
-        "Start fresh. Draft B after three waves, then choose a dash, relic and charm rune. Five maps, one wave retry for the entire run. Campaign progress stays separate.",
+        "The Long Night",
+        "Choose one road each act, starting fresh. Pick a calling, draft twice per map and evolve your calling from Act III. Relics benefit your party and a repeated relic gives 45 gold on the next map. One retry covers the whole run. Classic has a separate Game Night.",
       ],
       [
         "04",
@@ -166,7 +167,7 @@ const pages = [
       [
         "I",
         "Equipment",
-        "Tap your glowing portrait to spend points or choose abilities. I opens equipment. Compare weapons side by side before you equip or temper them.",
+        "Visit Heroes & Armory between maps to spend points or choose abilities. In Classic, I opens equipment. Compare weapons side by side before you equip or temper them.",
       ],
       [
         "◆",
@@ -244,9 +245,18 @@ export function fieldGuide(root, map = 0) {
   function select(index) {
     let [, title, entries] = pages[index];
     if (index === 0) {
-      title = maps[map].name;
+      title = "Defend the crystal · " + maps[map].name;
       entries = [
-        ["N", "Scout the next wave", maps[map].desc],
+        [
+          "◆",
+          "Play or join friends",
+          "Play opens the five-act Campaign, Free Play and The Long Night. Host a party to copy an invite. Wait for your friends before choosing Begin building. Join Friends takes a link or room code.",
+        ],
+        [
+          "N",
+          "Scout the next wave",
+          "Check gate counts and enemy counters. Start with your first defense at a bend. Gold shields break when a hero hits them or two different defenses connect.",
+        ],
         [
           "1–5",
           "Build",
@@ -255,20 +265,26 @@ export function fieldGuide(root, map = 0) {
         [
           "Q",
           "Fight",
-          "Auto-attack starts on for keyboard players. Tap Shift to toggle, hold left click to aim or hold Fire on touch. Use Q on groups. Dash with Space.",
+          "Hold left click to aim. Tap Shift to toggle auto-attack. Use Q on groups. Dash with Space. Drag from a defense to aim, right-click to cancel. Choose Move to relocate.",
         ],
         [
           "G",
           "Ready",
-          "All players must ready. Rush is optional on waves 2 and 4. Try standard speed on your first clear. Protect every base. Adventure restores 35 HP between waves. Retry a failed wave with the same party.",
+          "All players must ready. Watch for gold paths before the terrain changes. Rescue displaced towers from your hand. Solo games save at wave setup. The Long Night has one retry for the whole run.",
         ],
       ];
     }
+    const bound = (text) =>
+      text.replace(/\b(WASD|Shift|Space|[QNBGPFXTVE])\b/g, (k) =>
+        k === "WASD"
+          ? [..."wasd"].map(label).join("")
+          : label(k === "Space" ? " " : k.toLowerCase()),
+      );
     buttons.forEach((button, i) =>
       button.setAttribute("aria-pressed", i === index),
     );
     root.querySelector("section").innerHTML =
-      `<h3>${title}</h3>${entries.map(([key, name, text]) => `<article><kbd>${key}</kbd><div><strong>${name}</strong><p>${text}</p></div></article>`).join("")}`;
+      `<h3>${title}</h3>${entries.map(([key, name, text]) => `<article><kbd>${bound(key)}</kbd><div><strong>${name}</strong><p>${bound(text)}</p></div></article>`).join("")}`;
   }
   buttons.forEach((button, i) => (button.onclick = () => select(i)));
   select(0);

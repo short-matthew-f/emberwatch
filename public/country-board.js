@@ -1,3 +1,4 @@
+import { waygate, rosette } from "./marquetry.js";
 import { workshop } from "./atlas-kit.js";
 import { hearths, dye } from "./atlas-country.js";
 import { hearthBook, dyeBook } from "./country-layout.js";
@@ -63,8 +64,22 @@ function countryBoard(
       const [x, z] = path[0];
       if (!cross && !portals.has(lane.gate)) {
         portals.add(lane.gate);
+        if (twin && lane.gate === "N") {
+          // The trestle ends at this stage’s fork, never beyond the landslide.
+          const end = path[1][1], span = end - z;
+          for (const side of [-1, 1]) {
+            k.box(g, 0x67402b, side * 2, y, z + span / 2, 0.41, 0.54, span);
+            for (let v = z + 3; v < end - 1; v += 4) {
+              k.box(g, 0x693621, side * 2, y + 0.29, v, 0.62, 0.93, 0.68);
+              k.box(g, 0xffbd55, side * 2, y + 0.81, v, 0.67, 0.15, 0.71);
+            }
+          }
+          for (let v = z + 2; v < end; v += 1.5)
+            k.box(g, 0xb96431, 0, y + 0.14, v, 3.4, 0.016, 0.065);
+        }
         k.disk(g, 0x592633, x, y + 0.18, z, 3.3);
         k.ring(g, 0xffcb56, x, y + 0.24, z, 1.76, 0.13);
+        waygate(k, g, path, y + 0.19, twin ? 0x156057 : 0x622856);
       }
       const hints = k.group(g);
       for (let j = 1; j < path.length; j++) {
@@ -105,6 +120,7 @@ function countryBoard(
   });
   // Both crystals sit above the road paint, including the last crossing.
   book.stages[0].crystals.forEach(([x, z], i) => {
+    rosette(k, moving, x, 0.54, z, 3.08);
     k.disk(moving, 0x532d27, x, 0.76, z, 4.1, 4.1, 0.68);
     k.disk(moving, 0xe9ae44, x, 0.94, z, 3.7, 3.7, 0.26);
     k.disk(moving, i ? 0x823865 : 0x117d85, x, 1.08, z, 3.1, 3.1, 0.25);

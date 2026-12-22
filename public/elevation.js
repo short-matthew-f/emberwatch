@@ -163,19 +163,19 @@ export function keepOffRamps(map, p, fromZ = p.z) {
   )
     p.z = b.z + (fromZ < b.z ? -1 : 1) * (b.half + 0.02);
 }
-export function pickBuildSite(map, p) {
-  if (map.pickRoof) return map.pickRoof(p);
+export function pickBuildSite(map, p, slope = 0.75) {
+  if (map.pickRoof) return map.pickRoof(p, slope);
   const b = map.bridge;
   if (
     b &&
-    Math.hypot(Math.abs(p.x) - b.pad, p.z - (b.z - 0.75 * b.height)) < 0.92
+    Math.hypot(Math.abs(p.x) - b.pad, p.z - (b.z - slope * b.height)) < 0.92
   ) {
     p.x = Math.sign(p.x) * b.pad;
     p.z = b.z;
     p.y = b.height;
     return p;
   }
-  return unprojectFloor(map, p);
+  return unprojectFloor(map, p, slope);
 }
 // The trench walls act as rails. Enter or leave at either ramp mouth.
 export function slideAlongCut(map, p, fromX, fromZ) {
@@ -190,17 +190,24 @@ export function slideAlongCut(map, p, fromX, fromZ) {
       p.x = wall + (fromX < wall ? -0.03 : 0.03);
   }
 }
-// At this fixed ortho angle, y units above ground project 0.75*y north.
-// Along a fixed x the slopes are shallow enough for a unique inverse.
-export function unprojectFloor(map, p) {
+// Invert the orthographic projection using the current viewing angle.
+export function unprojectFloor(map, p, slope = 0.75) {
   if (!map.hill && !map.trench && !map.perches.length) return p;
   const screenZ = p.z;
+  // A shallow camera can see the near lip over the far side of a perch.
+  // Prefer the flat upper face when both project onto the same pixel.
+  const topZ = screenZ + slope * perchHeight;
+  if (floorHeight(map, p.x, topZ) === perchHeight) {
+    p.z = topZ;
+    p.y = perchHeight;
+    return p;
+  }
   if (!floorHeight(map, p.x, screenZ)) return p;
-  let lo = screenZ - (map.trench?.depth ?? 0),
-    hi = screenZ + perchHeight;
+  let lo = screenZ - slope * (map.trench?.depth ?? 0),
+    hi = screenZ + slope * perchHeight;
   for (let i = 0; i < 15; i++) {
     const mid = (lo + hi) / 2;
-    if (mid - 0.75 * floorHeight(map, p.x, mid) < screenZ) lo = mid;
+    if (mid - slope * floorHeight(map, p.x, mid) < screenZ) lo = mid;
     else hi = mid;
   }
   p.z = (lo + hi) / 2;

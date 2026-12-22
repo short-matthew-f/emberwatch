@@ -42,7 +42,9 @@ function siteName(map, id, key) {
   return (id === "shore" ? "Village" : "Crystal") + (n ? " " + n : "");
 }
 const name = (map, type, s) =>
-  type === 3 ? (patrons[s.realm?.patron]?.[0] ?? map.boss) : (enemies[type]?.[0] ?? "Enemy");
+  type === 3
+    ? (patrons[s.realm?.patron]?.[0] ?? map.boss)
+    : (enemies[type]?.[0] ?? "Enemy");
 export function defeatReason(s, id) {
   const hit = s.watch.fallen;
   if (!hit)
@@ -85,7 +87,7 @@ export function trialDisplay(id, html, sound) {
       build = s.phase === "Build";
     const project = (o, y = floorHeight(map, o.x, o.z)) => [
       Math.round(w * 0.5 * (1 + (o.x - f.x) / f.halfWidth)),
-      Math.round(h * 0.5 * (1 + (o.z - 0.75 * y - f.z) / f.halfDepth)),
+      Math.round(h * 0.5 * (1 + (o.z - f.slope * y - f.z) / f.halfDepth)),
     ];
     const key = build
       ? [
@@ -118,12 +120,24 @@ export function trialDisplay(id, html, sound) {
         s.enemies.some((e) => e.rune) ||
         plan.queue.some((e, i) => i >= plan.total - s.left && e.rune));
     let icons = "";
+    const hero = s.players.find((u) => u.id === (s.localSeat ?? 1));
+    if (hero && !hero.dead && !inspecting) {
+      const [x, y] = project(hero);
+      const lift = Math.max(32, Math.min(54, (2.8 * h) / f.halfDepth));
+      icons += `<path transform="translate(${x} ${y - lift})" d="M-9 -5L0 0L9 -5L0 8Z" stroke="#28203c" fill="#fff49a" stroke-width="2"/>`;
+    }
     if (showRune) {
       const [x, y] = project(target);
       icons += `<g transform="translate(${x} ${y})"><path d="M0 -15L15 0L0 15L-15 0Z" fill="#601638" stroke="#ffdfa7" stroke-width="2"/><path d="${enemies[8][3]}" transform="translate(-12 -12)" stroke="#ffe7bb" stroke-width="2"/></g>`;
     }
     for (const e of s.enemies) {
-      if (!e.attackingSite && !e.rune) continue;
+      if (!e.attackingSite && !e.rune) {
+        if (e.elite || e.type === 3) {
+          const [x, y] = project(e, roadHeight(map, e) + 3);
+          icons += `<path transform="translate(${x} ${y - 11})" d="M-8 -5L-4 0L0 -7L4 0L8 -5L6 5H-6Z" fill="${e.type === 3 ? "#ff7456" : "#efa0ff"}" stroke="#311737" stroke-width="2"/>`;
+        }
+        continue;
+      }
       const [x, y] = project(e, roadHeight(map, e) + (e.type === 7 ? 2 : 1));
       icons += `<g transform="translate(${x} ${y})"><circle r="12" fill="${e.rune ? "#601638" : "#a81326"}" stroke="#ffe5b9" stroke-width="2"/><path d="${enemies[e.type]?.[3] ?? ""}" transform="translate(-9 -9) scale(.75)" stroke="white" stroke-width="2"/></g>`;
     }
@@ -153,15 +167,16 @@ export function trialDisplay(id, html, sound) {
       const [x, y] = project(pt);
       icons += `<ellipse cx="${x}" cy="${y}" rx="${(r * w) / 2 / f.halfWidth}" ry="${(r * h) / 2 / f.halfDepth}" stroke="${tint}" fill="${tint}" fill-opacity=".15" stroke-width="1.5" stroke-dasharray="5 5"/>`;
     };
-    if (!build && s.watch.fault) area(s.watch.fault,5,"#ff6537");
-    if (!build && s.realm?.aura) area(s.realm.aura,9,"#fff279");
+    if (!build && s.watch.fault) area(s.watch.fault, 5, "#ff6537");
+    if (!build && s.realm?.aura) area(s.realm.aura, 9, "#fff279");
     if (!build && s.watch.wake?.until > s.time)
       area(s.watch.wake, 12, "#8eeeff");
     if (s.dyePool?.wave === s.wave && (build || s.dyePool.until > s.time))
       area(s.dyePool, 14, "#fa93ff");
     if (!build && s.watch.frostUntil > s.time)
       for (const b of s.builds)
-        if ((s.watch.frost.has?.(b.id) ?? s.watch.frost.includes(b.id))) area(b, 2.5, "#99ecff");
+        if (s.watch.frost.has?.(b.id) ?? s.watch.frost.includes(b.id))
+          area(b, 2.5, "#99ecff");
     if (!build && s.watch.rapidUntil > s.time) {
       const prize = s.builds.find((b) => b.id === s.watch.prize);
       if (prize) area(prize, 2.8, "#ffd179");

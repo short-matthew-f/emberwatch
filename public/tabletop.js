@@ -1,14 +1,21 @@
+import { clasp } from "./marquetry.js";
 import * as T from "./three.module.js";
 
 // One static point buffer for the whole board. Drifting paper, floating
 // cinders and snow share the same shader and need no frame-by-frame uploads.
 export function weatherFinish(id, width, depth) {
-  const snow = id === "thaw" || id === "hearths";
+  const snow = ["thaw", "hearths", "pass", "temple"].includes(id);
+  const leaf = id === "keep" || id === "vale";
   const paper = ["market", "fair", "dye", "harvest", "glass", "hill"].includes(
     id,
   );
-  const ember = ["kiln", "shore", "roundhouse"].includes(id);
+  const ember = ["kiln", "shore", "roundhouse", "crown"].includes(id);
   const pigments = {
+    keep: [0xd44a1b, 0xffcb52],
+    vale: [0xf68821, 0xffec76],
+    mines: [0xbe77ff, 0xffe0af],
+    bastion: [0x9677ff, 0x6efaff],
+    temple: [0xffe18a, 0xfffefa],
     harvest: [0xff9128, 0xffdf74],
     glass: [0xaaff89, 0xff9fca],
     hill: [0xff6d28, 0xfec65b],
@@ -29,9 +36,9 @@ export function weatherFinish(id, width, depth) {
       scale: { value: 1 },
       hue: { value: new T.Color(a) },
       tip: { value: new T.Color(b) },
-      fall: { value: snow ? -2.6 : paper ? -1.65 : ember ? 2.3 : 0.55 },
+      fall: { value: snow ? -2.6 : leaf ? -1.27 : paper ? -1.65 : ember ? 2.3 : 0.55 },
     },
-    defines: paper ? { PAPER: 1 } : snow ? { SNOW: 1 } : {},
+    defines: leaf ? { LEAF: 1 } : paper ? { PAPER: 1 } : snow ? { SNOW: 1 } : {},
     vertexShader: `
       uniform float clock, scale, fall;
       uniform vec2 extent;
@@ -57,7 +64,13 @@ export function weatherFinish(id, width, depth) {
         float a=clock*(.7+seed)+seed*31.;
         float r=length(q);
         float opacity;
-        #ifdef PAPER
+        #ifdef LEAF
+          vec2 uv=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
+          uv.y*=1.55+.52*sin(a*2.);
+          float edge=length(uv)+.095*cos(6.*atan(uv.y,uv.x+.0001));
+          opacity=1.-smoothstep(.57,.8,edge);
+          opacity*=.65+.35*smoothstep(.0,.12,abs(uv.y));
+        #elif defined(PAPER)
           vec2 uv=mat2(cos(a),-sin(a),sin(a),cos(a))*q;
           opacity=1.-smoothstep(.62,.95,abs(uv.x)+abs(uv.y)*(1.6+sin(a*1.7)*.46));
         #elif defined(SNOW)
@@ -134,11 +147,7 @@ export function riverTrim(g, { group, box, cyl, ball }, w, d, inset, enamel) {
     }
     for (const side of [-1, 1]) {
       const detail = group(g, w * sign, inset + 0.29, d * side);
-      cyl(detail, 0x4f2923, 0, 0.1, 0, 3.54, 0.37, 1, 8);
-      cyl(detail, gold, 0, 0.4, 0, 3.29, 0.43, 0.86, 8);
-      cyl(detail, 0x5e2b28, 0, 0.63, 0, 2.18, 0.27, 1, 8);
-      ball(detail, enamel, 0, 0.8, 0, 1.97, 1.34, 1.97);
-      ball(detail, "#fff4be", -0.32, 1.36, 0.12, 0.42);
+      clasp({ group, box, cyl, ball }, detail, 0, 0, 0, 1.04);
       for (let j = 0; j < 3; j++) {
         const length = 2.38 + 1.4 * j;
         box(

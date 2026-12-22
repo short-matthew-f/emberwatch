@@ -168,6 +168,7 @@ export function roadConnection(c) {
           inputs: {},
           rewards: new Map(),
         };
+        room.s.realm.lobby = true;
         rooms.set(code, room);
       } else room = rooms.get(code);
       if (!room) return fail("This expedition has ended.");
@@ -196,6 +197,8 @@ export function roadConnection(c) {
         }
         delete room.inputs[id];
       } else {
+        if (!room.s.realm.lobby)
+          return fail("Construction has begun. Ask the host for a new lobby.");
         if (room.s.realm.kind === "long" && room.s.realm.stage > 0)
           return fail("This night is already underway.");
         if (a.token) return fail("Your seat has expired.");
@@ -237,6 +240,15 @@ export function roadConnection(c) {
       return;
     }
     if (a.road !== s.realm.id) return;
+    if (s.realm.lobby) {
+      if (a.op === "begin" && s.players[0] === p) {
+        if (s.players.some((u) => u.offline))
+          return send(c, { notice: "Waiting for a hero to reconnect." });
+        s.realm.lobby = false;
+        publish(room);
+      }
+      return;
+    }
     if (a.op === "input") {
       room.inputs[id] = {
         x: coord(a.x, 1),
@@ -273,6 +285,10 @@ export function stepRoads(steps, now, sequence) {
   for (const room of rooms.values()) {
     if (!room.clients.size) continue;
     const s = room.s;
+    if (s.realm.lobby) {
+      if (sequence % 5 === 0) publish(room);
+      continue;
+    }
     for (const id in room.inputs)
       if (now - room.inputs[id].time > 500) delete room.inputs[id];
     const fx = s.fx;

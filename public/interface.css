@@ -2978,3 +2978,10 @@ span#slots:before {
 .warLink {color: #ffda8b;white-space:nowrap;font-size:.9em;}
 #warTable {font-size:1.23em;color: #ffdf97;min-height:44px}
 @media(max-height:760px){.menu nav{gap:.56em}.menu nav button{height:2.6em}}
+.menu #warTable{font-size:1.56em;color:#392011}
+.menu #gearMenu {font-size:1.24em}
+.menu .classicLinks {display:flex;gap:1em;justify-content:center}
+.menu .classicLinks button{font:1.02em Body;height:2.2em;flex:1;color:#f9dfac}
+.menu .classicLinks button:before,.menu .classicLinks button:after{display:none}
+.menu:has(#resumeSolo:not([hidden])) nav{gap:.62em}
+.menu:has(#resumeSolo:not([hidden])) nav>button{height:2.55em}

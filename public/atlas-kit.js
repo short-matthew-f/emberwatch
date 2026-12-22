@@ -1,3 +1,4 @@
+import { clasp, rosette } from "./marquetry.js";
 import { clearRoad } from "./country-layout.js";
 import * as T from "./three.module.js";
 import { batchActors } from "./instances.js";
@@ -228,6 +229,8 @@ export function workshop(scene, map, terrain = false) {
     for (const d of [-1, 1]) {
       box(root, accent, 0, -0.28, d * 40.62, 121, 1, 1.24);
       box(root, accent, d * 60.62, -0.28, 0, 1.24, 1, 81);
+      box(root, gold, 0, 0.23, d * 41.14, 121, 0.12, 0.13);
+      box(root, gold, d * 61.14, 0.23, 0, 0.13, 0.12, 81);
       box(root, gold, 0, 0.23, d * 40.11, 121, 0.12, 0.16);
       box(root, gold, d * 60.11, 0.23, 0, 0.16, 0.12, 81);
       for (let i = -5; i <= 5; i++)
@@ -258,16 +261,7 @@ export function workshop(scene, map, terrain = false) {
             0.95,
           ).rotation.y = 0.785;
         }
-        cyl(root, oak, x, 0.08, z, 2.5, 0.42, 1, 8);
-        cyl(root, gold, x, 0.34, z, 1.6, 0.29, 1, 8);
-        box(root, oak, x, 0.52, z, 1, 0.06, 0.22).rotation.y = 0.7;
-        // A brass rosette with a cabochon in the province's enamel.
-        const stud = group(root, x, 0.55, z);
-        stud.userData.surface = "ignore";
-        cyl(stud, gold, 0, 0, 0, 3.25, 0.38, 0.82, 8);
-        cyl(stud, oak, 0, 0.22, 0, 2.23, 0.24, 1, 8);
-        ball(stud, accent, 0, 0.47, 0, 1.89, 1.2, 1.89);
-        ball(stud, "#ffecaf", -0.29, 0.96, 0.16, 0.39);
+        clasp({ group, box, cyl, ball }, root, x, 0.42, z, 1.1);
       }
   }
   function waves(g = root, y = 0.06, n = 235, x = 0, z = 0, w = 118, d = 78) {
@@ -402,7 +396,15 @@ export function workshop(scene, map, terrain = false) {
       const tint = j % 2 ? cream : c;
       box(m, tint, j, 3.32, 0, 0.99, 0.27, 4.18).rotation.x = 0.31;
       box(m, tint, j, 2.55, 2, 0.99, 0.65, 0.19);
+      const goods = group(m);
+      goods.userData.surface = "ignore";
+      ball(goods, tint, j, 2.27, 2, 0.98, 0.81, 0.24);
+      box(goods, gold, j, 2.86, 2.08, 0.98, 0.13, 0.15);
       ball(m, j % 2 ? red : gold, j * 0.84, 1.66, 0.8, 0.69);
+      if (map.id === 4) {
+        box(goods, maple, j * 0.86, 1.38, 1.5, 0.81, 0.36, 0.66);
+        ball(goods, j % 2 ? 0xe43a24 : 0x89bf39, j * 0.86, 1.77, 1.56, 0.68);
+      }
     }
     return m;
   }
@@ -484,6 +486,7 @@ export function workshop(scene, map, terrain = false) {
   function crystal(x, z, y = 0, n = 1) {
     const g = group(root, x, y, z);
     shine(g, 0, 1.69, 0, 12, 14);
+    rosette({ group, cyl, box }, g, 0, 0.12, 0, 3.71);
     cyl(g, oak, 0, 0.48, 0, 5, 0.92, 0.89);
     cyl(g, gold, 0, 1, 0, 4.5, 0.44, 0.82);
     cyl(g, teal, 0, 1.34, 0, 3.83, 0.43);

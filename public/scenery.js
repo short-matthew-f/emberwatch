@@ -1,3 +1,4 @@
+import { tableSlope, adventureSlope } from "./camera.js";
 import { finishBoard } from "./carved.js";
 import { uploadInstances } from "./instances.js";
 import * as T from "./three.module.js";
@@ -36,7 +37,7 @@ export function batchScenery(world, scene, materials) {
       groups.set(key, { shadow, style, tiles: new Map(), count: 0 });
     const batch = groups.get(key);
     const pos = m.matrixWorld.elements;
-    // Ground projection for the fixed orthographic angle (52 high, 39 back).
+    // Group nearby pieces at overview pitch, then bound both camera angles.
     const prop = m.parent.userData.decoration;
     if (prop) props.add(prop);
     const tileKey =
@@ -58,8 +59,10 @@ export function batchScenery(world, scene, materials) {
     bounds.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
     tile.left = Math.min(tile.left, bounds.min.x);
     tile.right = Math.max(tile.right, bounds.max.x);
-    tile.near = Math.min(tile.near, bounds.min.z - 0.75 * bounds.max.y);
-    tile.far = Math.max(tile.far, bounds.max.z - 0.75 * bounds.min.y);
+    for (const slope of [tableSlope, adventureSlope]) {
+      tile.near = Math.min(tile.near, bounds.min.z - slope * bounds.max.y);
+      tile.far = Math.max(tile.far, bounds.max.z - slope * bounds.min.y);
+    }
     tile.items.push(m);
     batch.count++;
   });
@@ -172,7 +175,7 @@ export function batchScenery(world, scene, materials) {
   return cull;
 }
 
-// The camera translates without rotating. Render a small border around the
+// At a settled pitch the camera only translates. Render a border around the
 // visible ground so following a hero can reuse the same image across frames.
 // Keep the gameplay camera (and therefore picking) at the exact live position.
 export function sceneryCache(renderer, scene, camera) {
@@ -218,6 +221,7 @@ export function sceneryCache(renderer, scene, camera) {
 
   function prepare(cull, frame, direct = false) {
     if (direct) {
+      cull(camera.position.x, camera.position.z - frame.eyeZ, frame, renderer.shadowMap.needsUpdate);
       scene.background = sky;
       centerX = centerZ = NaN;
       camera.layers.enableAll();
@@ -241,14 +245,14 @@ export function sceneryCache(renderer, scene, camera) {
       // Fast drags and jumps use one pass, without paying for an unused border.
       if (fast && !overview) {
         centerX = centerZ = NaN;
-        cull(x, z - 39, frame, renderer.shadowMap.needsUpdate);
+        cull(x, z - frame.eyeZ, frame, renderer.shadowMap.needsUpdate);
         camera.layers.enableAll();
         return;
       }
       centerX = x;
       centerZ = z;
       padded.position.copy(camera.position);
-      cull(x, z - 39, extent, overview || renderer.shadowMap.needsUpdate);
+      cull(x, z - frame.eyeZ, extent, overview || renderer.shadowMap.needsUpdate);
       renderer.setRenderTarget(target);
       renderer.render(scene, padded);
       renderer.setRenderTarget(null);

@@ -16,6 +16,11 @@ import { works } from "./works.js";
 import { arts } from "./arts.js";
 import { gateForecast, enemies } from "./tactics.js";
 import { rememberNight } from "./road-client.js";
+import { recapLine, voice } from "./watch-voices.js";
+import { load, save } from "./road-save.js";
+import { guardOrder } from "./road-guard.js";
+import { label } from "./bindings.js";
+import { dilemmas } from "./briefing.js";
 const $ = (id) => document.getElementById(id);
 const desc = ([name, text]) => `<strong>${name}</strong><small>${text}</small>`;
 export function roadHud(road, action, html) {
@@ -28,6 +33,19 @@ export function roadHud(road, action, html) {
     $("speed").hidden = !!online;
     $("menu").textContent = online ? "Party" : "Pause";
     $("trialForm").hidden = true;
+    const lobby = $("assembly");
+    lobby.oncancel = (e) => e.preventDefault();
+    $("copyLobby").onclick = async () => {
+      const url = new URL("realm.html?party=" + road.code, location.href).href;
+      try {
+        await navigator.clipboard.writeText(url);
+        $("copyLobby").textContent = "Copied!";
+      } catch {
+        prompt("Party link", url);
+      }
+    };
+    $("beginBuild").onclick = () => action("begin");
+    $("leaveLobby").onclick = () => road.leave();
     $("draft").onclick = (e) => {
       const btn = e.target.closest("[data-pick]");
       if (btn) action("pick", { index: +btn.dataset.pick });
@@ -41,15 +59,6 @@ export function roadHud(road, action, html) {
       if (b.dataset.slot)
         action(b.dataset.slot, { from: road.player.offered || 0 });
       if (b.id === "retryRoad") action("retry");
-      if (b.id === "invite") {
-        const link = new URL("realm.html?party=" + road.code, location.href)
-          .href;
-        navigator.clipboard
-          ?.writeText(link)
-          .then(() => (b.textContent = "Copied!"))
-          .catch(() => prompt("Party link", link)) ??
-          prompt("Party link", link);
-      }
     };
     document.querySelector("dialog").addEventListener("click", (e) => {
       if (e.target.closest("a")) road.leave?.();
@@ -63,20 +72,29 @@ export function roadHud(road, action, html) {
       options = s.phase === "Victory" ? choices(r) : [];
     if (!recorded && s.phase === "Victory") {
       rememberNight(s, p);
+      if (r.kind === "story" && r.id === "shore" && s.saved?.length)
+        save("shoreHomes", Math.max(load("shoreHomes", 0), s.saved.length));
       recorded = true;
     }
     const slot = slotInfo(s, p, limit(s));
     const summary = long
-      ? `Night ${r.seed} · Act ${r.stage + 1}/5 · ${r.used ? "Retry spent" : "One retry"}<p>${desc(weather[r.hazard])} ${desc(treasures[r.gift])}</p>${p.cards.map((k) => card(p.hero, k)[0]).join(" · ")}<p>Party relics · ${r.relics.map((k) => desc(relics[k])).join(" ") || "None yet"}</p>`
+      ? `Night ${r.seed} · Act ${r.stage + 1}/5 · ${r.used ? "Retry spent" : "One retry"}${r.salvage ? " · Repeat relic +45 gold" : ""}<p>${desc(weather[r.hazard])} ${desc(treasures[r.gift])}</p>${p.cards.map((k) => card(p.hero, k)[0]).join(" · ")}<p>Party relics · ${r.relics.map((k) => desc(relics[k])).join(" ") || "None yet"}</p>`
       : modeName(r.kind);
+    const checkpoint =
+      !online && ["Build", "Battle"].includes(s.phase)
+        ? road.saved
+          ? "Solo saved · Resume at wave " + s.wave + " setup"
+          : "Autosave unavailable · Check browser storage or other tabs"
+        : "";
+    panel.dataset.ending = s.phase;
     html(
       "roadPanel",
-      `<p>${summary}</p>${road.loot ? "<b>" + road.loot + "</b>" : ""}
+      `${recapLine(s, p)}<p>${summary}</p><small>${checkpoint}</small>${road.loot ? "<b>" + road.loot + "</b>" : ""}
   ${r.retry && s.phase === "Defeat" ? (s.players[0] === p ? '<button id="retryRoad">Retry this wave</button>' : "Party leader can retry") : ""}
-  ${options.length ? `<h3>${online ? "Vote for" : "Choose"} the next road</h3>${options.map(({ id, hazard, gift }, i) => `<button data-vote="${i}" class="${p.vote === i ? "active" : ""}">${catalog.get(id)} ${online ? "· " + s.players.filter((u) => u.vote === i).length + " votes" : ""}${long ? "<small>" + weather[hazard].join(" · ") + "</small>" + desc(treasures[gift]) + "Relic · " + desc(relics[gift]) : ""}</button>`).join("")}${online ? "<p>Everyone votes. The first seated voter among tied choices breaks a tie.</p>" : ""}` : long && s.phase === "Victory" ? "<h3>Dawn breaks · Five acts survived</h3>" : ""}
+  ${options.length ? `<h3>${online ? "Vote for" : "Choose"} the next road</h3>${options.map(({ id, hazard, gift }, i) => `<button data-vote="${i}" class="${p.vote === i ? "active" : ""}">${catalog.get(id)}<small>${dilemmas[id]}</small> ${online ? "· " + s.players.filter((u) => u.vote === i).length + " votes" : ""}${long ? "<small>" + weather[hazard].join(" · ") + "</small>" + desc(treasures[gift]) + (r.stage === 3 ? "<small>Final battle · Reach dawn</small>" : r.relics.includes(gift) || gift === r.gift ? "<small>Repeat relic · +45 gold on the following road</small>" : "Relic · " + desc(relics[gift])) : ""}</button>`).join("")}${online ? "<p>Everyone votes. The first seated voter among tied choices breaks a tie.</p>" : ""}` : long && s.phase === "Victory" ? "<h3>Dawn breaks · Five acts survived</h3>" : ""}
   ${
     online
-      ? `<p>Room ${road.code} ${s.phase === "Build" && s.wave === 1 && !s.builds.length && s.players.length < 4 && (!long || !r.stage) ? '<button id="invite">Copy invite</button><small>Invite friends before placing a tower.</small>' : ""}</p>${s.players.map((u) => `<div>${u.name} · ${heroes[u.hero].name} · ${u.offline ? "Away" : u.gold + " gold"} ${u !== p && s.phase === "Build" ? `<button data-send="${u.id}">Give 25</button>` : ""}</div>`).join("")}
+      ? `<p>Room ${road.code} · Battle continues while this menu is open</p>${s.players.map((u) => `<div>${u.name} · ${heroes[u.hero].name} · ${u.offline ? "Away" : u.gold + " gold"} ${u !== p && s.phase === "Build" ? `<button data-send="${u.id}">Give 25</button>` : ""}</div>`).join("")}
   ${s.phase === "Build" ? `<p>${slot.held} protected · ${slot.shared} shared · ${slot.offered} offered</p><button data-slot="lendSlot" ${slot.canLend ? "" : "disabled"}>Lend a slot</button><button data-slot="reclaimSlot" ${slot.offered ? "" : "disabled"}>Take back</button>` : ""}`
       : ""
   }
@@ -95,7 +113,35 @@ export function roadHud(road, action, html) {
     $("art").disabled = p.artTime > 0 || s.phase !== "Battle";
     if (!r) return;
 
-    const draft = pendingDraft(s, p);
+    if (online) {
+      const lobby = $("assembly");
+      if (r.lobby) {
+        const host = s.players[0];
+        $("partyMap").textContent =
+          modeName(r.kind) + " · " + catalog.get(r.id);
+        $("lobbyCode").textContent = road.code;
+        html(
+          "seats",
+          Array.from({ length: 4 }, (_, i) => {
+            const u = s.players[i];
+            return u
+              ? `<div><img src="carved-hero-${u.hero}.webp" alt=""><b>${u.name}</b><small>${heroes[u.hero].name} · ${u.offline ? "Rejoining" : u === host ? "Host" : "Joined"}</small></div>`
+              : "<div>Open seat</div>";
+          }).join(""),
+        );
+        $("beginBuild").hidden = host !== p;
+        $("beginBuild").disabled = s.players.some((u) => u.offline);
+        $("lobbyStatus").textContent = $("beginBuild").disabled
+          ? "Waiting for a hero to reconnect…"
+          : (host === p
+              ? "Beginning construction closes new seats."
+              : "Waiting for " + host.name + " to start construction.") +
+            " · " +
+            voice(s, p, 0);
+        if (!lobby.open) lobby.showModal();
+      } else if (lobby.open) lobby.close();
+    }
+    const draft = !r.lobby && pendingDraft(s, p);
     const state = [
       r.draft,
       draft,
@@ -109,13 +155,13 @@ export function roadHud(road, action, html) {
       html(
         "draft",
         draft
-          ? `<b>Choose a power · Act ${r.stage + 1}</b><div>${offersFor(
+          ? `<b>${!p.cards.length ? "Choose one calling for the night" : "Choose a power"} · Act ${r.stage + 1}</b><div>${offersFor(
               r.seed,
               p,
             )
               .map(
                 (k, i) =>
-                  `<button data-pick="${i}">${desc(card(p.hero, k))}</button>`,
+                  `<button data-pick="${i}">${k >= 15 && k < 18 ? "Evolve " + card(p.hero, k - 3)[0] : ""}${desc(card(p.hero, k))}</button>`,
               )
               .join("")}</div>`
           : "",
@@ -147,16 +193,30 @@ export function roadHud(road, action, html) {
     const title = heroes[p.hero],
       patron = patrons[r?.patron];
     const boss = patron?.[0] ?? m.boss;
-    const gate = (g, i) => {
-      if (!g.count) return "";
+    const gateLabel = (g, i) => {
       const route = g.queue[0].route;
-      const label =
+      const name =
         m.gateNames?.[i] ??
         m.entrances?.[i]?.name ??
         m.gates?.[i]?.name ??
         String.fromCharCode(65 + i);
       const origin = m.paths[route]?.[0];
-      return `<p><b>${label} · ${g.count}${origin ? " · " + (origin[1] < -10 ? "North" : origin[1] > 10 ? "South" : "") + (origin[0] < -10 ? " west" : origin[0] > 10 ? " east" : "") : ""}</b><br>${g.types
+      if (!origin) return name;
+      const direction = [
+        origin[1] < -10 ? "north" : origin[1] > 10 ? "south" : "",
+        origin[0] < -10 ? "west" : origin[0] > 10 ? "east" : "",
+      ].join("");
+      return direction && direction !== String(name).toLowerCase()
+        ? `${name} (${direction})`
+        : name;
+    };
+    const busiest = gates.reduce(
+      (a, g, i) => (g.count > gates[a].count ? i : a),
+      0,
+    );
+    const gate = (g, i) => {
+      if (!g.count) return "";
+      return `<p><b>${gateLabel(g, i)} · ${g.count}</b><br>${g.types
         .map((n, j) =>
           n ? `${n} × ${j === 3 ? boss : enemies[j]?.[0] || "Troop"}` : "",
         )
@@ -165,12 +225,15 @@ export function roadHud(road, action, html) {
     };
     const types = enemies.filter((_, i) => gates.some((g) => g.types[i]));
     $("intel").innerHTML = `<h2>Wave ${s.wave} · ${total} arrivals</h2>
+   <p>${dilemmas[r?.id] ?? ""}</p>
+   ${guardOrder(s) ? `<p><b>Gold shields · ${guardOrder(s)}</b><br>Strike with a hero at any range. Two different defense types can break the shield before it reaches the last 10 units around a crystal. A broken shield exposes the target for 1.5 seconds.</p>` : ""}
    ${r?.kind === "long" ? `<p>${desc(weather[r.hazard])}${desc(treasures[r.gift])}</p>Planned waves · ${r.waves.join(" → ")}` : ""}
+   ${s.phase === "Build" && r?.turn === 0 && gates[busiest]?.count ? `<p><b>Start with ${towers[title.kit[0]].short} [1] covering the approach from ${gateLabel(gates[busiest], busiest)}.</b> ${m.sites.length > 1 ? "Cover each crystal before doubling up." : "Add a second defense type where their ranges overlap."}</p>` : ""}
    ${gates.map(gate).join("")}
    <p>${types.map((t) => t[0] + " · " + t[1]).join("<br>")}</p>
    ${patron ? desc(patron) : ""}
-   <p>${works[s.map]?.tip ?? ""}</p><p>${title.style} ${title.skill} [Q] · ${title.ability}</p>
-   <b>Open with ${towers[title.kit[0]].short} near each threatened crystal. Add support after you have damage.</b>`;
+   <p>${works[s.map]?.tip ?? ""}</p><p>${title.style} ${title.skill} [${label("q")}] · ${title.ability}</p>
+`;
     $("scouting").showModal();
   }
   return { update, showPanel, scout };

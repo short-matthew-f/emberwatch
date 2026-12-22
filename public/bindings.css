@@ -1,0 +1,52 @@
+#bindings {
+  width: min(650px, 94vw);
+  max-height: 92vh;
+  overflow: auto;
+  padding: 1.6em;
+  border: 1px solid #c0a16c;
+  border-radius: 12px;
+  background: #0c202b;
+  color: #fff1cb;
+  font: 600 15px system-ui;
+  line-height: 1.3;
+}
+#bindings::backdrop {
+  background: #021118cb;
+}
+#bindings h2 {
+  font: 700 1.5em serif;
+  margin: 0;
+}
+#bindings section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 14px 0;
+}
+#bindings button {
+  font: inherit;
+  color: #ffeabe;
+  padding: 8px 12px;
+  border: 1px solid #637879;
+  background: #172f3f;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#bindings button:hover,
+#bindings [aria-pressed="true"] {
+  border-color: #ffde94;
+  background: #234754;
+}
+#bindings kbd {
+  padding: 0.25em 0.55em;
+  background: #061d29;
+  color: #89e4ed;
+  border-radius: 5px;
+}
+#bindings #keysDone {
+  background: #f5c777;
+  color: #14232e;
+  float: right;
+}

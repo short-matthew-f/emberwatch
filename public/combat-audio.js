@@ -27,6 +27,7 @@ const voices = {
   arrow: ["bow", 0.28, 0.16],
   thud: ["hit", 0.23, 0.13, 1.12],
   armor: ["hit", 0.54, 0.24, 0.65],
+  footstep: ["wood", 0.098, 0.145, 1.52],
   tread: ["hit", 0.31, 0.36, 0.48],
   gallop: ["dash", 0.48, 0.32, 0.72],
   hoof: ["wood", 0.4, 0.085, 1.94],
@@ -312,6 +313,8 @@ export function combatAudio(ctx, volume, currentMap = () => undefined) {
       }
     } else {
       const [name, strength, , rate = 1] = preset;
+      if (event.close && (kind === "thud" || kind === "crush" || kind === "shatter"))
+        layer("wood", 0.24, 0.89, 0.008);
       if (kind === "arrival")
         layer(
           "horn",

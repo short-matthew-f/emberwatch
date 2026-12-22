@@ -97,7 +97,7 @@ export function windHammer(model, wind, now, reduced) {
 
 // Finish only the static, cached board. Grain is evaluated in tabletop
 // coordinates, so moving the camera never causes the pattern to slide.
-export function finishBoard(material, kind) {
+export function finishBoard(material, kind, sunlight = true) {
   material.customProgramCacheKey = () => "carved-" + kind;
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
@@ -117,7 +117,8 @@ export function finishBoard(material, kind) {
       flecks+=dot(flecks,flecks.yzx+33.33);
       float fuzz=fract((flecks.x+flecks.y)*flecks.z);
       float mottling=sin(.6*p.x+sin(.84*p.y))*cos(.8*p.y+sin(.9*p.x));
-      diffuseColor.rgb*=.875+.20*fuzz+.055*mottling;
+      float wash=sin(.19*p.x-.24*p.y+.63*sin(.34*p.x))*cos(.13*p.y+.22*p.x);
+      diffuseColor.rgb*=.89+.19*fuzz+.084*mottling+.089*wash;
     `
         : `
       float bend=sin(.38*p.x+.5*p.y)+.33*sin(.86*p.x-p.y);
@@ -131,7 +132,14 @@ export function finishBoard(material, kind) {
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         "#include <color_fragment>\nvec2 p=boardPoint.xz+boardPoint.y*vec2(.1,1.);\n" +
-          grain,
+          grain +
+          // The atlas applies its own moving glaze after this pass.
+          (!sunlight ? "" : `
+            vec2 uvBoard = p / vec2(64.,46.);
+            float field = sin(p.x*.122 + p.y*.104 + .46*sin(p.y*.38));
+            diffuseColor.rgb *= mix(vec3(.77,.85,1.),vec3(1.16,1.105,.96),.5+.5*field);
+            diffuseColor.rgb *= clamp(1.09-.235*dot(uvBoard,uvBoard),.52,1.09);
+          `),
       );
   };
 }

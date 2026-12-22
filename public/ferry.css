@@ -113,6 +113,19 @@ form {
   text-align: center;
   top: 0;
 }
+/* Give the tallest part of a north gate room above the approaching column. */
+@media (min-width: 1100px) {
+  .stronghold #map {
+    display: flex;
+    padding: 0.55em 1em;
+  }
+  .stronghold #map h1 {
+    font-size: 1.28em;
+  }
+  .stronghold #stage {
+    display: none;
+  }
+}
 h1,
 h2,
 h3 {
@@ -832,5 +845,203 @@ h2,
     max-width: 54vw;
     flex-wrap: wrap;
     justify-content: center;
+  }
+}
+#assembly {
+  width: min(760px, 92vw);
+  padding: 2rem;
+  background: linear-gradient(135deg, #17393b, #071823);
+  border: 1px solid #cfab67;
+}
+#assembly h2 {
+  font-size: 2em;
+  margin: 0.5em 0;
+}
+#assembly::backdrop {
+  background: #051720aa;
+  backdrop-filter: blur(6px);
+}
+#seats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin: 1.4em 0;
+}
+#seats div {
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 5px;
+  background: #0d222c;
+  border: 1px solid #766c52;
+  border-radius: 9px;
+  color: #c9e6dc;
+}
+#seats img {
+  width: 100px;
+  border-radius: 6px;
+  margin: auto;
+}
+#seats b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffeac1;
+}
+.lobbyActions {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+#lobbyCode {
+  font-size: 1.45em;
+  letter-spacing: 0.15em;
+  color: #ffd072;
+}
+#beginBuild {
+  margin-left: auto;
+  background: #efbd70;
+  color: #191921;
+}
+#fieldTip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9;
+  background: linear-gradient(135deg, #0f3037fa, #091a2bfa);
+  border: 1px solid #c9aa6f;
+  box-shadow: 0 8px 24px #020c1a88;
+  border-radius: 10px;
+  padding: 14px 17px;
+  max-width: 315px;
+  font: 500 14px/1.45 system-ui;
+  color: #c7e6e4;
+}
+#fieldTip b {
+  display: block;
+  color: #ffda8d;
+  font-size: 16px;
+}
+#fieldTip p {
+  margin: 8px 0;
+  color: white;
+}
+#inspect .attune {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7em;
+  grid-column: 1/-1;
+}
+#inspect .attune .active {
+  background: #346563;
+  border-color: #fdc574;
+}
+#inspect:has(.towerStats) {
+  width: min(75em, 84vw);
+  grid-template-columns: 1.45fr repeat(5, 1fr) 0.44fr;
+}
+#inspect:has(.towerStats):not(:has([data-op="priority"], [data-op="rally"])) {
+  grid-template-columns: 1.4fr repeat(4, 1fr) 0.44fr;
+}
+#inspect:has([data-op="priority"]):has([data-op="rally"]) {
+  grid-template-columns: 1.4fr repeat(6, 1fr) 0.44fr;
+}
+@font-face {
+  font-family: Carved;
+  src: url(cinzel700.woff2);
+}
+@font-face {
+  font-family: Watch;
+  src: url(nunito-sans700.woff2);
+}
+body {
+  font-family: Watch, system-ui;
+}
+/* Give the tallest part of a north gate room above the approaching column. */
+@media (min-width: 1100px) {
+  .stronghold #map {
+    display: flex;
+    padding: 0.55em 1em;
+  }
+  .stronghold #map h1 {
+    font-size: 1.28em;
+  }
+  .stronghold #stage {
+    display: none;
+  }
+}
+h1,
+h2,
+h3 {
+  font-family: Carved, serif;
+}
+.lastWord {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  margin: 0.6em 0;
+  gap: 12px;
+  background: #0a1e27;
+  border: 1px solid #725b3c;
+  border-radius: 8px;
+  padding: 7px;
+}
+.lastWord img {
+  width: 74px;
+}
+.lastWord p {
+  margin: 0.22em 0;
+  font-size: 1.17em;
+}
+#roadPanel [data-vote] {
+  text-align: left;
+  display: block;
+  width: 100%;
+}
+#roadPanel [data-vote] small {
+  margin: 0.2em 0;
+  font-weight: 500;
+}
+dialog:first-of-type {
+  width: min(660px, 94vw);
+}
+#hud #warning {
+  white-space: normal;
+  line-height: 1.32;
+}
+#warning small {
+  display: block;
+}
+#rack button {
+  font-size: 1em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #roadPanel[data-ending="Victory"] .lastWord img {
+    animation: salute 0.86s ease-out;
+  }
+  #roadPanel[data-ending="Defeat"] .lastWord img {
+    animation: regroup 0.75s ease-out both;
+  }
+  @keyframes salute {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    25% {
+      transform: translateY(4px) rotate(-6deg);
+    }
+    52% {
+      transform: translateY(-10px) rotate(7deg);
+    }
+    80% {
+      transform: translateY(2px);
+    }
+  }
+  @keyframes regroup {
+    to {
+      transform: translateY(4px) rotate(-7deg);
+      filter: saturate(0.63);
+    }
   }
 }

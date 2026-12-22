@@ -1,3 +1,4 @@
+import { waygate } from "./marquetry.js";
 import { riverTrim, dormer } from "./tabletop.js";
 import { decoration } from "./scenery.js";
 import { tide } from "./tide.js";
@@ -134,6 +135,17 @@ export function ferryBoard(tools) {
     }
     cyl(f, oak, 3.1, 3, -1.86, 0.24, 6);
     box(f, red, 4.27, 5.47, -1.86, 2.4, 1.04, 0.21);
+    ball(f, honey, 3.1, 6.18, -1.86, 0.62);
+    box(f, cream, 4.1, 5.48, -1.86, 0.61, 0.61, 0.26).rotation.z = 0.785;
+    // A matching pair of cabin lamps and a line coiled at the stern.
+    for (const side of [-1, 1]) {
+      box(f, honey, -0.5, 3.24, side * 2.5, 5.78, 0.21, 0.23);
+      cyl(f, oak, -3.47, 2.62, side * 2.26, 0.94, 0.28, 0.5, 6);
+      cyl(f, "#ffe690", -3.47, 2.04, side * 2.26, 0.68, 0.89, 1, 6);
+      cyl(f, teak, -3.47, 1.52, side * 2.26, 0.84, 0.23, 1, 6);
+    }
+    for (let i = 0; i < 3; i++)
+      ring(f, cream, -5.12, 0.46 + i * 0.05, 0, 0.5 + i * 0.24, 0.1);
     box(f, teak, 4.32, 0.7, 0.11, 1.57, 0.65, 1.78);
     for (const d of [-1, 1])
       for (const e of [-1, 1])
@@ -371,6 +383,7 @@ export function ferryBoard(tools) {
       cyl(g, oak, a, y, b, 3.6, 0.52);
       cyl(g, red, a, y + 0.27, b, 3.13, 0.19);
       ring(g, cream, a, y + 0.43, b, 1.5, 0.108);
+      waygate(tools, g, map.paths[i], y + 0.28, blue);
     }
     return { batch, cull: batchScenery(g, batch, materials) };
   }

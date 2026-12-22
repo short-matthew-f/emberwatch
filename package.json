@@ -5,6 +5,8 @@
   "main": "server.js",
   "scripts": {
     "test": "node --test",
+    "test:adventure": "node scripts/adventure-browser.mjs",
+    "test:desktop": "node scripts/desktop-browser.mjs",
     "test:realm": "node scripts/realm-browser.mjs",
     "test:realm-party": "node scripts/realm-party.mjs",
     "test:realm-travel": "node scripts/realm-travel.mjs",

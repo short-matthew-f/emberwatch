@@ -18,6 +18,7 @@
       rel="icon"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%2320dcef' stroke='%23ffde96' stroke-width='2' d='M16 2L27 15L16 30L5 15Z'/%3E%3Cpath fill='%23fff' d='M16 4L16 16L7 15Z'/%3E%3C/svg%3E"
     />
+    <link rel="stylesheet" href="bindings.css" />
   </head>
   <body>
     <div id="game" hidden><div id="hud"></div></div>
@@ -62,12 +63,11 @@
         </div>
         <nav>
           <button id="resumeSolo" class="primary" hidden></button>
-          <button class="primary" id="solo" data-icon="swords">
-            Play Solo
-          </button>
-          <button id="multi" data-icon="team">Multiplayer</button>
-          <button id="warTable" data-icon="book">Five Acts · The Long Night</button>
+          <button id="warTable" class="primary" data-icon="swords">Play</button>
+          <button id="friends" data-icon="team">Join Friends</button>
+          <button id="gearMenu" data-icon="guardian">Heroes &amp; Armory</button>
           <button id="help" data-icon="book">How to Play</button>
+          <div class="classicLinks"><button id="solo">Classic</button><button id="multi">Classic party</button></div>
         </nav>
       </section>
       <small class="version">v4.8.0-beta.1</small>

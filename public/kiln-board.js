@@ -1,3 +1,4 @@
+import { waygate } from "./marquetry.js";
 import { riverTrim, dormer } from "./tabletop.js";
 import {
   stages,
@@ -138,6 +139,13 @@ export function kilnBoard({
     }
     if (!broken) {
       cyl(g, iron, 0, 4.62, 0, 4.51, 0.24);
+      // Brass vent caps around the mouth, glowing slots around a stoked kiln.
+      for (let i = 0; i < 8; i++) {
+        const vent = group(g);
+        vent.rotation.y = (i * PI) / 4;
+        box(vent, hot ? "#ffac28" : iron, 0, 4.61, 2.45, 1.5, 0.31, 0.76);
+        box(vent, hot ? brass : 0x867064, 0, 4.96, 2.49, 0.88, 0.49, 1.23);
+      }
       if (hot) {
         oval(g, "#ff640b", 0, 4.76, 0, 4.05);
         oval(g, "#ffdf52", 0, 4.77, 0, 3.23);
@@ -295,6 +303,7 @@ export function kilnBoard({
       cyl(g, oak, x, 0.34, z, 3.82, 0.52);
       cyl(g, 0xc93724, x, 0.66, z, 3.23, 0.22);
       ring(g, "#fff1c4", x, 0.8, z, 1.57, 0.12);
+      waygate({ group, box, ball, cyl }, g, map.paths[i], 0.6, iron);
     }
     return { batch, cull: batchScenery(g, batch, materials) };
   }

@@ -278,7 +278,7 @@ export function coastNotice(s, map) {
   }
   return "";
 }
-export function coastLabels(s, map, add, placing) {
+export function coastLabels(s, map, add, placing, slope = 0.75) {
   const build = s.phase === "Build",
     book = trials[map.trial].book;
   if (blackout(s)) {
@@ -326,7 +326,7 @@ export function coastLabels(s, map, add, placing) {
       add(
         v.number + " · " + (s[v.key] || "Out"),
         x,
-        z - 0.75 * map.surface(x, z) + 5.1,
+        z - slope * map.surface(x, z) + 5.1,
         s[v.key] < 600 ? "new" : "",
       );
   }

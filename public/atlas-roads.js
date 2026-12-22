@@ -198,7 +198,10 @@ export function roads(k, map, overlay) {
     }
     box(m, red, 0, 2.93, 0, 4.68, 0.65, 0.73);
     const crest = group(m, 0, 3.54, 0);
-    const tile = map.id === 15 ? 0xd8fafb : map.id === 18 ? 0xab1653 : 0x154454;
+    const tile = {
+      7: 0xa6381b, 8: 0x0d805d, 9: 0x28758a, 10: 0x274868,
+      11: 0xa63629, 15: 0xd8fafb, 16: 0x8b3123, 17: 0x097773, 18: 0xab1653,
+    }[map.id] ?? 0x154454;
     box(crest, gold, 0, 0, 0, 5.43, 0.22, 1.97);
     for (const d of [-1, 1]) {
       box(crest, tile, 0, 0.42, d * 0.52, 5.62, 0.41, 1.36).rotation.x =

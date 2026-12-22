@@ -45,6 +45,15 @@ export function pans(k) {
     cyl(g, maple, x, 0.42, z, 9, 0.74, 0.93);
     cyl(g, cream, x, 1.76, z, 10.7, 2.62, 0.71, 9);
     k.terrace(g, 0xfff6dc, x, 3.23, z, 7.8, 7.8, 0.22, 12);
+    const salt = group(g, x, 0, z);
+    salt.userData.surface = "ignore";
+    for (let j = 0; j < 12; j++) {
+      const a = j * PI / 6;
+      const cluster = group(salt, 4.51 * cos(a), 1.51, 4.51 * sin(a));
+      cluster.rotation.y = -a;
+      box(cluster, j % 2 ? 0x97d4df : 0xd8f9fa, 0, 0, 0, 0.92, 2.22, 1.62).rotation.z = 0.32;
+      box(cluster, 0xfff6e4, -0.25, 0.92, 0, 0.82, 0.62, 1.37).rotation.z = 0.57;
+    }
     for (let n = 0; n < 5; n++) {
       const u = x + 4.24 * sin(n * 2),
         v = z + 4.24 * cos(n * 2);
@@ -230,6 +239,16 @@ export function yard(k) {
       beam(crane, ink, [0, 0, 11], [9, 0, 11], 0.24, 0.24);
       box(crane, ink, 9, 8.8, 0, 0.17, 4, 0.17);
       box(crane, maple, 9, 6.65, 0, 1.8, 1.86, 1.8);
+      const rig = group(crane);
+      rig.userData.surface = "ignore";
+      for (const side of [-1, 1]) {
+        cyl(rig, ink, 0, 7.78, side * 0.81, 2.48, 0.36).rotation.x = PI / 2;
+        cyl(rig, gold, 0, 7.78, side * 1.06, 1.55, 0.38).rotation.x = PI / 2;
+        box(rig, ink, 9 + side * 0.54, 6.65, 0, 0.19, 1.96, 1.92);
+      }
+      box(rig, red, -1.86, 7.1, 0, 2.91, 2.76, 1.89);
+      box(rig, "#ffcb68", -1.86, 7.44, 0, 2.1, 1.16, 1.95);
+      box(rig, ink, -1.86, 8.59, 0, 3.31, 0.4, 2.5);
       crane.rotation.y = x > 0 ? PI - 0.4 : -0.4;
     }
     if (x === -20)

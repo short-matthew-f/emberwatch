@@ -217,13 +217,13 @@ export function land(book, stage) {
       return id !== 12 && surface(x, z) > 1.6 * scale ? surface(x, z) : 0;
     },
     hillBonus: id === 7 ? 9 : 4,
-    pickRoof(p) {
+    pickRoof(p, slope = 0.75) {
       // Look down the orthographic ray from the highest walk to the ground.
       for (let h = id === 14 || id === 17 ? 15 : 8; h >= 0.5; h -= 0.25) {
-        const z = p.z + 0.75 * h * scale,
+        const z = p.z + slope * h * scale,
           y = surface(p.x, z);
         if (Math.abs(h * scale - y) < 0.15 * scale) {
-          p.z += 0.75 * y;
+          p.z += slope * y;
           p.y = y;
           break;
         }

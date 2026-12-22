@@ -52,6 +52,9 @@ try {
       await shot(page, id);
       await page.keyboard.press("n");
       await page.waitForSelector("#scouting[open]");
+      const advice = await page.innerText("#intel");
+      assert.match(advice, /Start with .+ covering the approach from/);
+      assert.doesNotMatch(advice, /NaN|undefined|object Object/);
       await page.keyboard.press("Escape");
       await page.keyboard.press("1");
       await page.waitForSelector("#inspect");
@@ -78,6 +81,9 @@ try {
         await open("ferry.html?party=" + party + "&hero=" + i, 900, 600),
       );
     await pages[2].reload();
+    await pages[2].waitForSelector("#assembly[open]");
+    await p.waitForSelector("#beginBuild:enabled");
+    await p.click("#beginBuild");
     for (const [i, page] of pages.entries()) {
       await page.waitForFunction(() =>
         document.querySelector("#partyLine").textContent.includes("/4"),

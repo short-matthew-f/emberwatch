@@ -32,7 +32,7 @@ export function setLight(id, sky, sun) {
 
 // Shallow ripples in the blue lacquer. Reuse the game's wood finish on land.
 export function varnish(material, animate) {
-  finishBoard(material, "wood");
+  finishBoard(material, "wood", false);
   const finish = material.onBeforeCompile,
     clock = { value: 0 };
   animate((t) => (clock.value = t));
