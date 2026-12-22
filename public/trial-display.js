@@ -96,7 +96,7 @@ export function trialDisplay(id, html, sound) {
           s.lullaby,
           s.points,
           s.broken,
-          id === "market" && JSON.stringify(mark(s)),
+          id === "market" && changing(s) && JSON.stringify(mark(s)),
           ...map.sites.map((v) => s[v.key]),
         ].join(":")
       : null;
