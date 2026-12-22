@@ -36,6 +36,43 @@ export const trials = Object.fromEntries(
     },
   ]),
 );
+import { iceAnchor } from "./ice.js";
+export function coastUnavailable(s, map, p) {
+  if (p.dead) return "Hero down";
+  if (map.trial === "bridge") {
+    if (s.ropeAt > s.time)
+      return "Rope · " + Math.ceil(s.ropeAt - s.time) + "s";
+    const gap = Math.ceil(Math.hypot(p.x - post.x, p.z - post.z) - 10);
+    if (gap > 0) return "Rope · " + gap + " away";
+  }
+  if (map.trial === "shore") {
+    const targets = map.sites.filter(
+      (v) =>
+        [1, 5].includes(v.number) &&
+        s[v.key] > 0 &&
+        !s.saved.includes(v.number),
+    );
+    const gap =
+      Math.min(
+        ...targets.map((v) => Math.hypot(v.point.x - p.x, v.point.z - p.z)),
+      ) - 9;
+    if (gap >= 0 && Number.isFinite(gap))
+      return "Approach village · " + Math.max(1, Math.ceil(gap)) + " away";
+  }
+  if (
+    map.trial === "thaw" &&
+    !iceAnchor(p, books[coastIds.indexOf("thaw")], map.stage, s.poles)
+  )
+    return "Stand on a floe";
+  if (map.trial === "harvest" && s.baleWave === s.wave && s.baleAt > s.time)
+    return "Bale · " + Math.ceil(s.baleAt - s.time) + "s";
+  if (map.trial === "pans") {
+    if (s.phase !== "Battle" || changing(s)) return "Wait for settled ground";
+    if (s.crack?.until > s.time)
+      return "Crack · " + Math.ceil(s.crack.until - s.time) + "s";
+  }
+  return "";
+}
 export function coastAction(s, map) {
   const build = s.phase === "Build";
   switch (map.trial) {

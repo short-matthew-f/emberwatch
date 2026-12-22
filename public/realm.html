@@ -6,13 +6,13 @@
     <title>War Table · Emberwatch</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="realm.css" />
-    <link rel="stylesheet" href="bindings.css" />
+    <link rel="stylesheet" href="bindings.css" /><link rel="stylesheet" href="armory.css" />
   </head>
   <body>
     <main>
       <header>
         <a href="/">‹ Emberwatch</a
-        ><a id="camp" href="/?camp=1">Armory &amp; paths</a
+        ><button id="camp">Armory &amp; paths</button
         ><button id="keysMenu">Keyboard</button><strong id="roster"></strong>
       </header>
       <nav id="modes" aria-label="Expedition type">
@@ -46,6 +46,7 @@
         <button id="start"></button>
       </div>
     </main>
+    <dialog id="panel" class="smithy" aria-label="Armory and paths"><div id="armory"></div></dialog>
     <script type="module" src="realm.js"></script>
   </body>
 </html>

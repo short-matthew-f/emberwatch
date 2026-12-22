@@ -8,6 +8,7 @@ import {
   patrons,
   relics,
 } from "./realm-data.js";
+import { victory, equipReward, emblem } from "./finale.js";
 import { pendingDraft, choices } from "./quest.js";
 import { slotInfo } from "./economy.js";
 import { forecast, limit, towers } from "./game.js";
@@ -27,6 +28,7 @@ export function roadHud(road, action, html) {
   const map = () => road?.s.board ?? battlefields[road?.s.map];
   const panel = $("roadPanel");
   const online = road?.online;
+  let shownReceipt;
   let key,
     recorded = false;
   if (road) {
@@ -53,6 +55,11 @@ export function roadHud(road, action, html) {
     panel.onclick = (e) => {
       const b = e.target.closest("button");
       if (!b) return;
+      if (b.id === "equipDrop") {
+        equipReward(road);
+        showPanel();
+        if (!road.receipt?.equipped) b.textContent = "Check Armory";
+      }
       if (b.dataset.vote) road.vote(+b.dataset.vote);
       if (b.dataset.send)
         action("giveGold", { to: +b.dataset.send, amount: 25 });
@@ -76,6 +83,34 @@ export function roadHud(road, action, html) {
         save("shoreHomes", Math.max(load("shoreHomes", 0), s.saved.length));
       recorded = true;
     }
+    panel.dataset.ending = s.phase;
+    if (s.phase === "Victory") {
+      // A teammate's vote must not restart the loot reveal or steal focus.
+      const votes = panel.querySelectorAll("[data-vote]");
+      if (
+        online &&
+        votes.length &&
+        shownReceipt === road.receipt &&
+        panel.dataset.equipped === String(!!road.receipt?.equipped)
+      ) {
+        votes.forEach((button, i) => {
+          const selected = p.vote === i;
+          button.classList.toggle("active", selected);
+          button.setAttribute("aria-pressed", String(selected));
+          button.querySelector(".voteCount").textContent =
+            (selected ? "Your vote · " : "") +
+            s.players.filter((u) => u.vote === i).length +
+            " / " +
+            s.players.length +
+            " votes";
+        });
+        return;
+      }
+      shownReceipt = road.receipt;
+      panel.dataset.equipped = String(!!road.receipt?.equipped);
+      html("roadPanel", victory(road, options));
+      return;
+    }
     const slot = slotInfo(s, p, limit(s));
     const summary = long
       ? `Night ${r.seed} · Act ${r.stage + 1}/5 · ${r.used ? "Retry spent" : "One retry"}${r.salvage ? " · Repeat relic +45 gold" : ""}<p>${desc(weather[r.hazard])} ${desc(treasures[r.gift])}</p>${p.cards.map((k) => card(p.hero, k)[0]).join(" · ")}<p>Party relics · ${r.relics.map((k) => desc(relics[k])).join(" ") || "None yet"}</p>`
@@ -86,12 +121,10 @@ export function roadHud(road, action, html) {
           ? "Solo saved · Resume at wave " + s.wave + " setup"
           : "Autosave unavailable · Check browser storage or other tabs"
         : "";
-    panel.dataset.ending = s.phase;
     html(
       "roadPanel",
       `${recapLine(s, p)}<p>${summary}</p><small>${checkpoint}</small>${road.loot ? "<b>" + road.loot + "</b>" : ""}
   ${r.retry && s.phase === "Defeat" ? (s.players[0] === p ? '<button id="retryRoad">Retry this wave</button>' : "Party leader can retry") : ""}
-  ${options.length ? `<h3>${online ? "Vote for" : "Choose"} the next road</h3>${options.map(({ id, hazard, gift }, i) => `<button data-vote="${i}" class="${p.vote === i ? "active" : ""}">${catalog.get(id)}<small>${dilemmas[id]}</small> ${online ? "· " + s.players.filter((u) => u.vote === i).length + " votes" : ""}${long ? "<small>" + weather[hazard].join(" · ") + "</small>" + desc(treasures[gift]) + (r.stage === 3 ? "<small>Final battle · Reach dawn</small>" : r.relics.includes(gift) || gift === r.gift ? "<small>Repeat relic · +45 gold on the following road</small>" : "Relic · " + desc(relics[gift])) : ""}</button>`).join("")}${online ? "<p>Everyone votes. The first seated voter among tied choices breaks a tie.</p>" : ""}` : long && s.phase === "Victory" ? "<h3>Dawn breaks · Five acts survived</h3>" : ""}
   ${
     online
       ? `<p>Room ${road.code} · Battle continues while this menu is open</p>${s.players.map((u) => `<div>${u.name} · ${heroes[u.hero].name} · ${u.offline ? "Away" : u.gold + " gold"} ${u !== p && s.phase === "Build" ? `<button data-send="${u.id}">Give 25</button>` : ""}</div>`).join("")}
@@ -110,6 +143,7 @@ export function roadHud(road, action, html) {
         ? art.name + (p.artTime > 0 ? " " + Math.ceil(p.artTime) + "s" : " [B]")
         : "",
     );
+    if (art) $("art").title = art.text + " · 25 mana · 14s cooldown";
     $("art").disabled = p.artTime > 0 || s.phase !== "Battle";
     if (!r) return;
 
@@ -161,7 +195,7 @@ export function roadHud(road, action, html) {
             )
               .map(
                 (k, i) =>
-                  `<button data-pick="${i}">${k >= 15 && k < 18 ? "Evolve " + card(p.hero, k - 3)[0] : ""}${desc(card(p.hero, k))}</button>`,
+                  `<button data-pick="${i}">${emblem(k)}${k >= 15 && k < 18 ? "Evolve " + card(p.hero, k - 3)[0] : ""}${desc(card(p.hero, k))}</button>`,
               )
               .join("")}</div>`
           : "",
@@ -225,10 +259,13 @@ export function roadHud(road, action, html) {
     };
     const types = enemies.filter((_, i) => gates.some((g) => g.types[i]));
     $("intel").innerHTML = `<h2>Wave ${s.wave} · ${total} arrivals</h2>
+   ${p.art ? desc([arts[p.hero][p.art - 1].name + " [" + label("b") + "]", arts[p.hero][p.art - 1].text + " · 25 mana · 14s cooldown"]) : ""}
    <p>${dilemmas[r?.id] ?? ""}</p>
+   ${r && r.id !== "shore" ? "<p>Every crystal must survive. The first time one falls to 15% health, it shields itself for three seconds. Rush to the blue ring.</p>" : ""}
    ${guardOrder(s) ? `<p><b>Gold shields · ${guardOrder(s)}</b><br>Strike with a hero at any range. Two different defense types can break the shield before it reaches the last 10 units around a crystal. A broken shield exposes the target for 1.5 seconds.</p>` : ""}
    ${r?.kind === "long" ? `<p>${desc(weather[r.hazard])}${desc(treasures[r.gift])}</p>Planned waves · ${r.waves.join(" → ")}` : ""}
    ${s.phase === "Build" && r?.turn === 0 && gates[busiest]?.count ? `<p><b>Start with ${towers[title.kit[0]].short} [1] covering the approach from ${gateLabel(gates[busiest], busiest)}.</b> ${m.sites.length > 1 ? "Cover each crystal before doubling up." : "Add a second defense type where their ranges overlap."}</p>` : ""}
+   ${r?.kind === "story" ? "<p>From wave 4, alternate hits from two of your tower types within two seconds for 25% extra damage on the second hit.</p>" : ""}
    ${gates.map(gate).join("")}
    <p>${types.map((t) => t[0] + " · " + t[1]).join("<br>")}</p>
    ${patron ? desc(patron) : ""}

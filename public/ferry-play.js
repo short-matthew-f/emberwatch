@@ -10,6 +10,7 @@ import {
   cutRope,
   returnTower,
   mooring,
+  landing,
 } from "./ferry.js";
 import { battlefields as maps, heroes } from "./campaign.js";
 import {
@@ -78,7 +79,13 @@ import {
   fork,
 } from "./country.js";
 import { hearthBoard, dyeBoard } from "./country-board.js";
-import { trials, coastAction, coastLabels, coastNotice } from "./coast-hud.js";
+import {
+  trials,
+  coastAction,
+  coastUnavailable,
+  coastLabels,
+  coastNotice,
+} from "./coast-hud.js";
 import { blackout } from "./wonders.js";
 import { useCoast, switchDike } from "./coast.js";
 import { boardClock } from "./coast-board.js";
@@ -191,6 +198,13 @@ import { fieldInspect } from "./field-inspect.js";
 import { voice } from "./watch-voices.js";
 import { guardOrder } from "./road-guard.js";
 import { infusionHint, infusions } from "./infusion.js";
+import { arts } from "./arts.js";
+import { load, save } from "./road-save.js";
+let artKey, artSeen;
+$("artInfo").onclick = () => {
+  artSeen = true;
+  save(artKey, true);
+};
 const canvas = view.canvas;
 const inspectField = fieldInspect(canvas);
 const menu = document.querySelector("dialog");
@@ -266,7 +280,12 @@ function ready() {
   sound("wave");
 }
 function cameraHint() {
-  const label = hint(zoom === 1 ? "Adventure view [V] · Follow [X]" : "Commander view [V] · Follow [X]");
+  const label = hint(
+    zoom === 1
+      ? "Adventure view [V] · Follow [X]"
+      : "Commander view [V] · Follow [X]",
+  );
+  $("zoom").textContent = hint(zoom === 1 ? "Adventure [V]" : "Overview [V]");
   $("zoom").title = label;
   $("zoom").setAttribute("aria-label", label);
 }
@@ -274,7 +293,6 @@ function focus(next) {
   zoom = Math.min(maxZoom(maps[s.map]), Math.max(1, next));
   view.zoom(zoom, true);
   cameraHint();
-  $("zoom").textContent = zoom === 1 ? "+" : "−";
 }
 let cleared = 0,
   clean = 0,
@@ -297,7 +315,30 @@ function recap() {
       : "No breaches";
   return `Wave ${wave} clear · ${result}${lost ? " · " + lost + (lost === 1 ? " defense lost" : " defenses lost") : ""}`;
 }
+import { fanfare } from "./finale.js";
+let celebrating = null;
+function celebrate() {
+  keys.clear();
+  walkTo = drag = null;
+  fire = false;
+  const reduced =
+    view.effectStats().reduced ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("hud").hidden = true;
+  if (!muted) fanfare(ctx, audio?.effects);
+  if (menu.open) menu.close();
+  if (reduced) {
+    pause();
+    return;
+  }
+  celebrating = { start: performance.now(), zoom: view.frame().zoom };
+  view.follow();
+  view.setSpeed(0.74);
+  $("game").classList.add("salute");
+}
 function pause() {
+  if (celebrating) return;
+  menu.classList.toggle("won", !!road && s.phase === "Victory");
   keys.clear();
   fire = false;
   walkTo = drag = null;
@@ -325,6 +366,15 @@ function pause() {
             ? "Paused"
             : "Paused · Solo map test";
   if (!menu.open) menu.showModal();
+  if (s.phase === "Victory") {
+    ctx?.resume();
+    audio?.visibility(false);
+    if (road?.receipt?.drop.wave === s.wave)
+      sound("reward", { rarity: road.receipt.item.rarity });
+    else if (s.realm?.kind === "long")
+      sound("reward", { rarity: s.realm.stage === 4 ? 4 : 2 });
+    return;
+  }
   audio?.visibility(true);
   ctx?.suspend();
 }
@@ -534,6 +584,22 @@ window.addEventListener(
   true,
 );
 window.addEventListener("keydown", (e) => {
+  if (celebrating) {
+    if (e.key === "Escape" || e.key === "Enter") celebrating.start = -5000;
+    return;
+  }
+  if (
+    $("scouting").open &&
+    keyOf(e) === "n" &&
+    !e.repeat &&
+    !e.ctrlKey &&
+    !e.metaKey &&
+    !e.altKey
+  ) {
+    e.preventDefault();
+    $("scouting").close();
+    return;
+  }
   if (
     $("bindings")?.open ||
     s.realm?.lobby ||
@@ -834,9 +900,10 @@ function afterStep(previous, phase) {
     clear();
     const summary = s.phase !== "Defeat" && s.lastWave ? recap() : s.phase;
     if (s.phase === "Build") {
-      sound("reward");
+      sound("reward", { rarity: road?.receipt?.item.rarity ?? 0 });
       show(road?.loot && !road.online ? summary + " · " + road.loot : summary);
-    } else pause();
+    } else if (road && s.phase === "Victory") celebrate();
+    else pause();
   }
   if (selected && !s.builds.includes(selected)) clear();
   if (
@@ -872,6 +939,18 @@ function labels(map) {
   };
   const build = s.phase === "Build",
     warn = changing(s);
+  function promptAt(name, point, radius, z, battleOnly = false) {
+    const gap = Math.max(0, Math.ceil(distance(player, point) - radius));
+    const enabled = !player.dead && !gap && (!battleOnly || !build);
+    const suffix = gap
+      ? ` · ${gap} away`
+      : battleOnly && build
+        ? " · in battle"
+        : enabled
+          ? " [E]"
+          : "";
+    add(name + suffix, point.x, z, "", enabled);
+  }
   if (coastal) {
     if (id === "fair") {
       const dark = blackout(s);
@@ -972,13 +1051,12 @@ function labels(map) {
       else if (s.sailWave === s.wave && !s.sailEnd)
         add("Sails armed", winch.x, winch.z - 6, "new");
       else if (s.sailWave !== s.wave)
-        add("Turn sails [E]", winch.x, winch.z - 6, "", true);
+        promptAt("Turn sails", winch, 5, winch.z - 6, true);
     }
     if (map.stage === 2) {
       if (shut(s))
         add("Braced · " + seconds(s.doorEnd - s.time) + "s", door.x, 17, "new");
-      else if (s.doorWave !== s.wave)
-        add("C · Brace [E]", door.x, 17, "", true);
+      else if (s.doorWave !== s.wave) promptAt("Brace", door, 5, 17, true);
     }
     return html("places", labels.join(""));
   }
@@ -995,7 +1073,7 @@ function labels(map) {
         add("Terrace +2", 42, -8);
       }
     }
-    if (!s.stoked) add("Stoke [E]", stoker.x, stoker.z + 3, "", true);
+    if (!s.stoked) promptAt("Stoke", stoker, 4, stoker.z + 3);
     return html("places", labels.join(""));
   }
   if (build || warn || s.scrambleUntil) {
@@ -1015,8 +1093,16 @@ function labels(map) {
     if (build && choice < 0 && !selected)
       add("Orchard Hill  +" + map.hillBonus, 0, -6);
   }
-  if ([4, 5].includes(s.wave) && !build && s.cutWave !== s.wave)
-    add("Cut rope [E]", mooring.x, mooring.z + 3, "", true);
+  if ([4, 5].includes(s.wave) && !build && s.cutWave !== s.wave) {
+    const boat =
+      s.enemies.some(
+        (e) => e.route === 2 && e.hp > 0 && e.x < landing[0] - 2,
+      ) ||
+      s.round?.plan.queue
+        .slice(s.round.plan.total - s.left)
+        .some((e) => e.route === 2);
+    if (boat) promptAt("Cut rope", mooring, 4, mooring.z + 3);
+  }
   html("places", labels.join(""));
 }
 const seconds = (t) => Math.max(0, Math.ceil(t - 1e-7));
@@ -1054,7 +1140,7 @@ function countryNotice(map, build, free) {
           ? "Cliff collapse"
           : "The stream floods") +
       "<small>" +
-      (build ? "After the start · " : "") +
+      (build ? "Wave " + s.wave + " · " : "") +
       seconds(map.changeTime - (build ? 0 : s.time)) +
       "s to change · 12s free moves</small>"
     );
@@ -1245,9 +1331,8 @@ function hud() {
           : "Stand by your strongest towers · Pole [E] before the split") +
         "<small>Steered defenses get 35 seconds of frost</small>";
     const order = guardOrder(s);
-    if (order)
-      notice += `<small>Gold shields · ${order} · Hero hit or two tower types early</small>`;
-    const rule = objectiveRule(map, id);
+    if (order) notice += `<small>${order}. See Scout [N] for shields.</small>`;
+    const rule = s.wave === 1 ? objectiveRule(map, id) : "";
     if (s.wave === 8)
       notice =
         `Boss · ${patrons[s.realm?.patron]?.[0] ?? map.boss}` +
@@ -1267,7 +1352,26 @@ function hud() {
     else if (id === "keep")
       notice = `North gate · Cover the bend with ${towers[hero.kit[0]].short}<small>1 selects · ${directional(hero.kit[0]) ? "Drag to aim" : "Click to build"} · Scout [N]</small>`;
   }
-  html("warning", notice);
+  const art = player.art && arts[player.hero][player.art - 1];
+  const key = `seenArt.${player.hero}.${player.art}`;
+  if (art && key !== artKey) {
+    artKey = key;
+    artSeen = load(key, false);
+    $("artInfo").textContent = hint(
+      art.name + " [B] · " + art.text + " · 25 mana",
+    );
+  }
+  $("artInfo").hidden = !(
+    build &&
+    art &&
+    road &&
+    !artSeen &&
+    $("draft").hidden
+  );
+  html(
+    "warning",
+    notice.replace(/<small>/g, (tag, offset) => (offset ? "<small> · " : tag)),
+  );
   $("warning").classList.toggle("scramble", free);
   $("portrait").title = voice(s, player, 0);
   html(
@@ -1289,7 +1393,12 @@ function hud() {
   );
   html("auto", "Auto " + (auto ? "on" : "off") + " [Shift]");
   $("auto").classList.toggle("active", auto);
-  if (coastal) html("operate", coastAction(s, map));
+  if (coastal) {
+    const action = coastAction(s, map) ?? "";
+    const why = action && coastUnavailable(s, map, player);
+    html("operate", why || action);
+    $("operate").disabled = !!why;
+  }
   $("go").disabled = !build && !s.collector?.loot;
   $("speed").disabled = build || free || changing(s);
   html(
@@ -1405,16 +1514,31 @@ function hud() {
 let last = performance.now(),
   acc = 0;
 function frame(now) {
-  if (!menu.open && !$("scouting").open) {
+  if (celebrating) {
+    const t = Math.max(0, Math.min(1, (now - celebrating.start) / 2700));
+    const ease = (u) => u * u * (3 - 2 * u);
+    const close = Math.max(celebrating.zoom, maxZoom(maps[s.map]));
+    const lens =
+      t < 0.47
+        ? celebrating.zoom + (close - celebrating.zoom) * ease(t / 0.47)
+        : close - (close - 1) * ease(Math.max(0, (t - 0.68) / 0.32));
+    view.zoom(lens);
+    view.draw({ ...s, salute: t }, player.id, -1, point, null, false);
+    if (t >= 1) {
+      celebrating = null;
+      view.setSpeed(1);
+      pause();
+    }
+  } else if (!menu.open && !$("scouting").open) {
     acc += Math.min(0.25, (now - last) / 1000) * speed;
-    while (acc >= 0.05 && !menu.open) {
+    while (acc >= 0.05 && !menu.open && !celebrating) {
       step();
       acc -= 0.05;
     }
     if (road?.online) s.localSeat = player.id;
     const cursor = freePointer();
-    const displayState = !road?.online && zoom > 1
-      ? soloFrame(s, priorSolo, acc / 0.05) : s;
+    const displayState =
+      !road?.online && zoom > 1 ? soloFrame(s, priorSolo, acc / 0.05) : s;
     point = view.draw(
       displayState,
       player.id,
@@ -1453,7 +1577,25 @@ walk.onpointermove = (e) => {
 walk.onlostpointercapture = () => (stick = null);
 if (road?.online) {
   road.notice = show;
+  road.refreshPanel = () => {
+    if (menu.open) {
+      controls.showPanel();
+      if (road.receipt?.drop.wave === s.wave)
+        sound("reward", { rarity: road.receipt.item.rarity });
+    }
+  };
   road.disconnect = (text) => {
+    if (s.phase === "Victory") {
+      celebrating = null;
+      pause();
+      $("roadPanel")
+        .querySelectorAll("[data-vote]")
+        .forEach((b) => (b.disabled = true));
+      const alert = document.createElement("p");
+      alert.textContent = text;
+      $("roadPanel").prepend(alert);
+      return;
+    }
     $("assembly").close();
     pause();
     $("resume").hidden = true;
@@ -1468,7 +1610,10 @@ if (road?.online) {
     if (moving)
       moving = [...s.hand, ...s.builds].find((b) => b.id === moving.id);
     afterStep(previous, phase);
-    if (menu.open) controls.showPanel();
+    if (menu.open && !celebrating) {
+      if (s.phase === "Victory" && !menu.classList.contains("won")) pause();
+      else controls.showPanel();
+    }
   };
   if (["Defeat", "Victory"].includes(s.phase)) pause();
 }

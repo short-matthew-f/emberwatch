@@ -1,3 +1,4 @@
+import { chapter } from "./realm-data.js";
 import { heroes } from "./campaign.js";
 // Each line is spoken once on a transition or in a recap, outside the aiming area.
 const voices = [
@@ -46,7 +47,19 @@ const team = [
   "My hounds can cover your flank.",
   "I’ll soften the armor for you.",
 ];
+const triumphs = [
+  ["A clean string and a road home.", "That last arrow was for the crystal."],
+  ["Still standing. Every stone of it.", "Now that was a close repair."],
+  ["Just as I calculated.", "I left a little room for luck."],
+  ["Hear how gently it rings now?", "For a moment there, the bell went quiet."],
+  ["Back to sleep, my friends.", "Even the dead held their breath."],
+  ["I’m writing this recipe down.", "That was my last flask."],
+];
 export function voice(s, p, event) {
+  if (event === 2 && s.realm) {
+    if (s.realm.saves) return triumphs[p.hero][1];
+    if ((chapter(s.realm.id) + s.realm.stage) % 2) return triumphs[p.hero][0];
+  }
   const other = s.players.find((u) => u !== p && !u.offline);
   if (event === 0 && other)
     return heroes[other.hero].name + ", " + team[p.hero];

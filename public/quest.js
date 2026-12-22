@@ -346,12 +346,16 @@ export function command(s, p, a) {
                 : 0.22;
         r.strength *= 1 + ((peak * mult) / 3) * Math.min(1, (s.wave - 3) / 3);
       }
+      // Move some replay pressure off the last wave.
+      if (r.kind === "story" && s.mode && s.wave >= 5)
+        r.strength *= s.wave === 8 ? 0.96 : 1.08;
       if (r.id === "thaw" && s.wave >= 6) r.strength *= 0.88;
       if (r.id === "bastion" && s.wave === 7) r.strength *= 0.85;
       if (r.id === "crown" && s.wave >= 6) r.strength *= 1.14;
       // Spread Adventure pressure over the changing roads before the finale.
       if (r.kind !== "free" && !s.mode && s.wave >= 4)
-        r.strength *= s.wave === 8 ? 0.92 : 1.12;
+        r.strength *=
+          s.wave === 8 ? 0.92 : r.kind === "story" && s.wave >= 5 ? 1.18 : 1.12;
       if (!r.used && (!s.mode || r.kind === "long")) {
         const snap = structuredClone(encodeState(s));
         for (const u of snap.players) delete u.reward;
@@ -375,6 +379,9 @@ export function advance(s, inputs) {
   }
   r.aura = null;
   r.turn++;
+  if (!s.watch.damage) r.clean = (r.clean || 0) + 1;
+  for (const [key, ward] of Object.entries(r.wards ?? {}))
+    if (ward.wave === s.wave && s[key] > 0) r.saves = (r.saves || 0) + 1;
   if (s.phase === "Build") {
     const wave = r.waves[r.turn];
     if (wave > s.wave) earn(s, 85 * (wave - s.wave));

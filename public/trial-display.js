@@ -5,7 +5,7 @@ import { mark, street } from "./market.js";
 import { turns } from "./coast.js";
 import { floorHeight, roadHeight } from "./elevation.js";
 import { enemies } from "./tactics.js";
-import { towers } from "./game.js";
+import { towers, objectiveFor } from "./game.js";
 import { opportunity } from "./trial-actions.js";
 
 export function previewPaths(s, id) {
@@ -69,6 +69,29 @@ function track(path, project) {
     arrows += `<path transform="translate(${(x + u) / 2} ${(y + v) / 2}) rotate(${(Math.atan2(v - y, u - x) * 180) / Math.PI})" d="M-4 -5L2 0L-4 5"/>`;
   }
   return `<g><polyline points="${line}" stroke="#442223" stroke-width="6"/><polyline points="${line}" stroke="#ffcd5b" stroke-width="3" stroke-dasharray="7 8"/><circle cx="${points[0][0]}" cy="${points[0][1]}" r="5" fill="#ffcb54" stroke="#492220" stroke-width="2"/>${arrows}</g>`;
+}
+// Only call out the final approach. Ignore roads beside a different goal.
+// The offline simulator uses this same threshold to time the warning.
+export function approaching(s, site) {
+  let count = 0,
+    urgent = false;
+  for (const e of s.enemies) {
+    if (e.hp <= 0) continue;
+    const goal = objectiveFor(s, e);
+    if (goal.x !== site.point.x || goal.z !== site.point.z) continue;
+    const d2 = (e.x - goal.x) ** 2 + (e.z - goal.z) ** 2;
+    if (d2 > (e.type === 8 ? 169 : 100)) continue;
+    count++;
+    if (
+      e.type === 3 ||
+      e.type === 8 ||
+      e.rushing ||
+      d2 < 25 ||
+      s[site.key] < site.max * 0.3
+    )
+      urgent = true;
+  }
+  return urgent || count >= 3 ? count : 0;
 }
 export function trialDisplay(id, html, sound) {
   let buildKey,
@@ -193,29 +216,55 @@ export function trialDisplay(id, html, sound) {
         `<span class="dangerTag stopped" style="left:${Math.max(w * 0.22, Math.min(w * 0.78, x))}px;top:${Math.max(h * 0.26, Math.min(h * 0.75, y - 40))}px;border-color:${tint}">${reward.text}</span>`,
       );
     }
+    const bosses = build
+      ? []
+      : s.enemies.filter((e) => e.type === 3 && e.hp > 0);
+    html(
+      "bossLine",
+      bosses
+        .map((e, i) => {
+          const percent = Math.ceil((100 * e.hp) / e.max);
+          const phase =
+            e.stage === 3 ? "Frenzy" : e.stage === 2 ? "Armored" : "Phase 1";
+          return `<b>${percent}%</b>${name(map, 3, s)}${bosses.length > 1 ? " " + (i + 1) : ""} · ${phase}
+      <i style="--hp:${percent}%"></i><small>${e.towerGuard ? "Hero attacks needed" : Math.ceil(e.hp) + " / " + Math.ceil(e.max) + " HP"}</small>`;
+        })
+        .join(""),
+    );
     let active = false;
+    if (build) alerts.clear();
     if (!build) {
       for (const site of map.sites) {
         const hit = s.watch.hits[site.key];
-        if (!hit) continue;
-        if (alerts.get(site.key)?.hit !== hit) {
-          alerts.set(site.key, { hit, until: now + 2300 });
+        if (!s[site.key]) continue;
+        const ward = s.realm?.wards?.[site.key];
+        const stand =
+          ward?.wave === s.wave ? Math.ceil(ward.until - s.time) : 0;
+        const previous = alerts.get(site.key);
+        if (hit && (previous?.hp !== hit.hp || previous?.wave !== hit.wave)) {
+          alerts.set(site.key, {
+            hp: hit.hp,
+            wave: hit.wave,
+            until: now + 2300,
+          });
           if (now - lastHorn > 1350) {
             sound("breach");
             lastHorn = now;
           }
         }
-        if (alerts.get(site.key).until <= now) continue;
-        active = true;
+        const struck = hit && alerts.get(site.key)?.until > now;
+        const incoming = !struck && stand <= 0 ? approaching(s, site) : 0;
+        if (!struck && stand <= 0 && !incoming) continue;
+        active ||= !!struck || stand > 0;
         const [x, y] = project(site.point);
         const clamp = (a, l, u) => Math.max(l, Math.min(u, a));
         const cx = clamp(x, Math.min(w * 0.34, 165), w - 98),
           cy = clamp(y - 47, Math.min(h * 0.32, 145), h - 95);
         const angle = Math.atan2(y - cy, x - cx);
         notices.push(
-          `<span class="dangerTag" style="left:${cx}px;top:${cy}px"><i style="transform:rotate(${angle}rad)"></i>${siteName(map, id, site.key)} · ${name(map, hit.type, s)}${hit.hp ? "" : " · Lost"}</span>`,
+          `<span class="dangerTag ${stand > 0 ? "stand" : struck ? "" : "approach"}" style="left:${cx}px;top:${cy}px"><i style="transform:rotate(${angle}rad)"></i>${siteName(map, id, site.key)} · ${stand > 0 ? "Last stand · Shield " + stand + "s" : struck ? name(map, hit.type, s) + " · " + Math.ceil(s[site.key]) + " HP" : incoming + " closing in"}</span>`,
         );
-        icons += `<ellipse cx="${x}" cy="${y}" rx="25" ry="20" stroke="#ff5545" stroke-width="3"/>`;
+        icons += `<ellipse cx="${x}" cy="${y}" rx="25" ry="20" stroke="${stand > 0 ? "#9cffff" : struck ? "#ff5545" : "#ffd152"}" stroke-width="3"/>`;
       }
       if (s.watch.interrupted && stopped?.event !== s.watch.interrupted) {
         stopped = { event: s.watch.interrupted, until: now + 1550 };

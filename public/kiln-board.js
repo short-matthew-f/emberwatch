@@ -162,6 +162,36 @@ export function kilnBoard({
     const x = great.x + (i + 0.5) * 0.5;
     return { x, w: halfWidth(x) };
   });
+  // Join the banks into a continuous ribbon. Advance the visible index
+  // range instead of drawing hundreds of separate square-ended boxes.
+  const steps = 160;
+  let ribbons = 0;
+  function ribbon(parent, color, height, width, shift = 0) {
+    const geometry = new T.BufferGeometry(),
+      vertices = [],
+      indices = [];
+    for (let i = 0; i <= steps; i++) {
+      const x = great.x + ((end - great.x) * i) / steps,
+        w = halfWidth(x);
+      for (const side of [-1, 1])
+        vertices.push(
+          x,
+          height,
+          great.z + w * (side * width + shift * Math.sin(x * 0.37)),
+        );
+      const n = 2 * i;
+      if (i < steps) indices.push(n, n + 1, n + 2, n + 2, n + 1, n + 3);
+    }
+    geometry.setAttribute(
+      "position",
+      new T.Float32BufferAttribute(vertices, 3),
+    );
+    geometry.setIndex(indices);
+    geometry.computeVertexNormals();
+    shapes.set("kiln-ribbon-" + ribbons++, geometry);
+    mesh(parent, geometry, color, 0, 0, 0, 1, 1, 1);
+    return geometry;
+  }
   function sculpt(map) {
     const batch = group(scene),
       g = group(batch);
@@ -281,21 +311,11 @@ export function kilnBoard({
         0.7,
       ).rotation.y = PI / 4;
     }
-    if (map.stage === 2)
-      for (const { x, w } of slices) {
-        box(g, 0x272030, x, 0.14, 5, 0.52, 0.04, 2 * w);
-        box(g, 0x423c51, x, 0.167, 5, 0.52, 0.03, 1.77 * w);
-        box(
-          g,
-          0x73677c,
-          x,
-          0.19,
-          5 + sin(x * 0.37) * w * 0.57,
-          0.52,
-          0.02,
-          w * 0.09,
-        );
-      }
+    if (map.stage === 2) {
+      ribbon(g, 0x272030, 0.16, 1);
+      ribbon(g, 0x423c51, 0.182, 0.885);
+      ribbon(g, 0x73677c, 0.2, 0.045, 0.57);
+    }
     if (map.stage === 1) road(g, map.paths[1]);
     for (const i of map.open) {
       road(g, map.paths[i], i > 2);
@@ -334,15 +354,15 @@ export function kilnBoard({
     for (const side of [-1, 1])
       box(forecast, "#ffeb94", x, 0.4, 5 + w * side, 1.24, 0.08, 0.28);
   const melt = group(live);
-  const flow = slices.map(({ x, w }) => {
-    const strip = group(melt, x, 0, 5);
-    box(strip, "#63232b", 0, 0.38, 0, 0.52, 0.08, 2 * w);
-    box(strip, "#ff5f10", 0, 0.45, 0, 0.52, 0.07, 1.86 * w);
-    box(strip, "#ffac17", 0, 0.49, 0, 0.52, 0.06, 1.5 * w);
-    const stream = box(strip, "#ffe34b", 0, 0.54, 0, 0.52, 0.05, w * 0.77);
-    const crust = box(strip, 0x383344, 0, 0.64, 0, 0.52, 0.12, 2 * w);
-    return { strip, stream, crust, x, w };
-  });
+  const flow = [
+    ribbon(melt, "#63232b", 0.42, 1),
+    ribbon(melt, "#ff5f10", 0.485, 0.93),
+    ribbon(melt, "#ffac17", 0.52, 0.75),
+  ];
+  const stream = ribbon(melt, "#ffe34b", 0.565, 0.385);
+  const crust = ribbon(melt, 0x383344, 0.7, 1);
+  const indexAt = (x) =>
+    6 * Math.round(steps * clamp((x - great.x) / (end - great.x)));
   const sparks = Array.from({ length: 36 }, (_, i) =>
     ball(melt, i % 3 ? "#ffec7b" : "#ff8422", 0, 0, 0, 1),
   );
@@ -410,13 +430,21 @@ export function kilnBoard({
       const edge = front(s),
         cooling = active && s.wave === 6 && t >= -3.4;
       const line = end - (end - great.x) * clamp((t + 3.4) / 3.4);
-      if (melt.visible)
-        for (const { strip, stream, crust, x, w } of flow) {
-          strip.visible = x <= edge;
-          crust.visible = cooling && x > line;
-          stream.position.z = w * 0.29 * sin(x * 0.56 - clock * 2);
-        }
       if (melt.visible) {
+        const limit = indexAt(edge),
+          start = cooling ? indexAt(line) : limit;
+        for (const layer of flow) layer.setDrawRange(0, limit);
+        crust.setDrawRange(start, Math.max(0, limit - start));
+        stream.setDrawRange(0, start);
+        const pos = stream.attributes.position;
+        for (let i = 0; i <= steps; i++) {
+          const x = pos.getX(i * 2),
+            w = halfWidth(x),
+            z = great.z + w * 0.29 * sin(x * 0.56 - clock * 2);
+          pos.setZ(i * 2, z - w * 0.385);
+          pos.setZ(i * 2 + 1, z + w * 0.385);
+        }
+        pos.needsUpdate = true;
         forecast.visible = edge < end;
         if (forecast.visible)
           for (const marker of forecast.children)

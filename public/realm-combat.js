@@ -151,6 +151,20 @@ export function ability(s, p, op, hit) {
       }
   }
 }
+// Per-owner overlap rewards a complementary placement, even in a four-hero
+// party. Transient hit history is never serialized into room snapshots.
+const crossfire = new WeakMap();
+export function overlap(e, source, time) {
+  let byOwner = crossfire.get(e);
+  if (!byOwner) crossfire.set(e, (byOwner = new Map()));
+  const last = byOwner.get(source.owner);
+  const bonus = last && last.until > time && last.type !== source.type;
+  if (last) {
+    last.type = source.type;
+    last.until = time + 2;
+  } else byOwner.set(source.owner, { type: source.type, until: time + 2 });
+  return bonus ? 1.25 : 1;
+}
 export function realmDamage(s, p, e, source) {
   if (!source && p) {
     e.pierced = true;
@@ -167,6 +181,8 @@ export function realmDamage(s, p, e, source) {
   )
     mult *= 0.62;
   if (!source && p && s.realm.relics.includes(0)) mult *= 1.12;
+  if (source && s.realm.kind === "story" && s.wave >= 4)
+    mult *= overlap(e, source, s.time);
   if (source && s.realm.relics.includes(1)) {
     if (e.lastType !== source.type && e.chainUntil > s.time) mult *= 1.25;
     e.lastType = source.type;

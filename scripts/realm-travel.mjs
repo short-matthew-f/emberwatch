@@ -6,7 +6,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME,
   args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
 });
-const page = await browser.newPage();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on("pageerror", (e) => {
   console.log(e.stack);
@@ -88,6 +88,33 @@ try {
       }
       if (result.phase === "Defeat") throw Error("Defeat");
       if (result.phase === "Victory") {
+        await page.waitForSelector("dialog.won[open]");
+        await page.waitForTimeout(1150);
+        assert.equal(await page.locator("#movementHelp").isVisible(), false);
+        if (process.env.SHOTS)
+          await page.screenshot({
+            path: process.env.SHOTS + "/" + journey + act + ".png",
+          });
+        if (journey === "story") {
+          const button = page.locator("#equipDrop");
+          if (await button.isVisible()) await button.click();
+          assert.match(await page.innerText(".prize"), /Equipped/);
+          const gear = await page.evaluate(
+            () => JSON.parse(localStorage.emberHero0).gear[0],
+          );
+          assert.equal(gear.boss, true);
+        } else if (act < 4) {
+          assert.equal(await page.locator("[data-vote]").count(), 3);
+          assert.doesNotMatch(await page.innerText(".prize"), /None yet/);
+          assert(
+            await page
+              .locator("[data-vote]")
+              .last()
+              .evaluate(
+                (el) => el.getBoundingClientRect().bottom <= innerHeight,
+              ),
+          );
+        }
         if (journey === "long") {
           assert.equal(result.cards, 2 * (act + 1));
           if (act) assert(result.relics.length);

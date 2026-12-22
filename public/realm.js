@@ -67,7 +67,23 @@ function remember() {
   save("champion", hero);
   if ($("name").value.trim()) localStorage.ranger = $("name").value.trim();
 }
-$("camp").onclick = remember;
+import { openArmory } from "./armory.js";
+$("camp").onclick = () => {
+  remember();
+  const dialog = $("panel"),
+    h = hero,
+    value = heroSave(h);
+  $("armory").style.setProperty("--portrait", `url(carved-hero-${h}.webp)`);
+  openArmory(
+    $("armory"),
+    h,
+    value,
+    () => save("emberHero" + h, value),
+    () => dialog.close(),
+  );
+  dialog.showModal();
+};
+$("panel").onclose = () => draw();
 $("name").oninput = () => {
   localStorage.ranger = $("name").value.trim();
 };

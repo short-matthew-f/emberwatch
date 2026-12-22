@@ -6,7 +6,7 @@
     <title>Ferry Landing · Emberwatch</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="ferry.css" />
-    <link rel="stylesheet" href="bindings.css" />
+    <link rel="stylesheet" href="bindings.css" /><link rel="stylesheet" href="finale.css" />
   </head>
   <body>
     <main id="game">
@@ -15,7 +15,7 @@
       <svg id="threats" class="overlay" aria-hidden="true" hidden></svg>
       <div id="hud">
         <div id="alarms" role="alert" hidden></div>
-        <div id="signal" hidden></div>
+        <div id="bossLine" hidden></div><div id="signal" hidden></div>
         <header>
           <div id="economy" class="bar"></div>
           <section class="bar" id="map">
@@ -32,7 +32,7 @@
         </header>
         <button id="walk" hidden aria-label="Movement stick">✥</button>
         <section id="draft" class="bar" hidden></section>
-        <section id="warning" hidden aria-live="polite"></section>
+        <button id="artInfo" title="Dismiss" hidden></button><section id="warning" hidden aria-live="polite"></section>
         <div id="places"></div>
         <button id="operate" hidden></button>
         <nav class="bar" id="rack"></nav>

@@ -133,6 +133,7 @@ import {
   recordVictory,
 } from "./progression.js";
 import { relics, awakenedHit } from "./forge.js";
+import { crystalLoss } from "./last-stand.js";
 import { battlefields as maps, heroes, outfit, loot } from "./campaign.js";
 export const ward = maps[5].ward;
 export function objectiveFor(s, e) {
@@ -2150,7 +2151,7 @@ function hurt(s, t, dmg, attacker) {
   const site = maps[s.map].sites.find((site) => site.point === t);
   if (site) {
     const key = site.key;
-    const loss = Math.min(s[key], dmg);
+    const loss = crystalLoss(s, site, dmg, attacker);
     s[key] -= loss;
     if (loss && s.watch && attacker) {
       const strike = {

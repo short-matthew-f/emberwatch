@@ -452,3 +452,57 @@ body.joining main {
   padding: 4px 12px;
   min-height: 30px;
 }
+#brief .line #reroll {
+  flex: 0 0 auto;
+  width: auto;
+  justify-self: start;
+}
+#panel.smithy {
+  border: 1px solid #bf9761;
+  border-radius: 15px;
+}
+#panel::backdrop {
+  background: #020c16de;
+}
+#armory header .portrait {
+  background: var(--portrait) center 30% / cover;
+  border-radius: 10px;
+}
+#armory .tier0 {
+  color: #efdaba;
+}
+#armory .tier1 {
+  color: #91edba;
+}
+#armory .tier2 {
+  color: #85d7ff;
+}
+#armory .tier3 {
+  color: #d9a6ff;
+}
+#armory .tier4,
+#armory .primary {
+  color: #ffcd70;
+}
+#armory header {
+  margin: 0;
+}
+#armory button {
+  min-width: 0;
+}
+#panel #armory .portrait {
+  height: 58px;
+  flex-shrink: 0;
+  background-color: #13293c;
+}
+#armory header h2 {
+  margin: 0;
+  color: #ffe2ac;
+  font-family: Cinzel, serif;
+}
+#armory .xpTrack {
+  height: 5px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #64d6cc var(--xp), #0c1a29 var(--xp));
+  margin-top: 5px;
+}

@@ -89,13 +89,16 @@ export async function startRoad(q) {
         const before = s.phase;
         advance(s, { 1: input });
         if (player.reward) {
-          this.loot = give({
-            ...args,
-            hero,
-            token: run + "." + player.reward.wave,
-            drop: player.reward,
-            clear: s.phase === "Victory",
-          });
+          this.loot = give(
+            {
+              ...args,
+              hero,
+              token: run + "." + player.reward.wave,
+              drop: player.reward,
+              clear: s.phase === "Victory",
+            },
+            (receipt) => (this.receipt = receipt),
+          );
           delete player.reward;
         }
         if (before === "Battle" && s.phase !== before) checkpoint();
@@ -171,8 +174,9 @@ export async function startRoad(q) {
         );
       }
       if (msg.reward) {
-        client.loot = give(msg.reward);
-        if (client.loot) client.notice?.(client.loot);
+        client.loot = give(msg.reward, (receipt) => (client.receipt = receipt));
+        if (client.loot && !msg.reward.clear) client.notice?.(client.loot);
+        if (msg.reward.clear) client.refreshPanel?.();
         send({ op: "claim", token: msg.reward.token });
       }
       if (msg.travel) {

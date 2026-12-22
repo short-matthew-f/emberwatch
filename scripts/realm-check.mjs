@@ -28,6 +28,7 @@ import { goldOf, slotsLeft } from "../public/economy.js";
 import { start, receive, builds, random } from "./late-upgrades/profiles.mjs";
 import { turns } from "../public/coast.js";
 import assert from "node:assert/strict";
+import { approaching } from "../public/trial-display.js";
 const [, , worker = "0", count = "1"] = process.argv;
 // Rebuild preceding chapter drops on their own RNG stream.
 function loadout(seed, hero, ordinal, tier) {
@@ -79,7 +80,9 @@ function run(id, kind, team, seed) {
         cards.push(offersFor(seed, { hero, cards })[j % 3]);
     recruit(s, i + 1, "P" + i, load, cards);
   }
-  const results = [];
+  const results = [],
+    pressure = [];
+  const investment = new Map();
   const style = process.env.STYLE || "active";
   const send = (p, op, args = {}) => command(s, p, { op, ...args });
   while (s.phase === "Build") {
@@ -183,6 +186,13 @@ function run(id, kind, team, seed) {
           send(p, "upgrade", { id: b.id });
       }
     for (const p of s.players) assert(!send(p, "ready"));
+    const sites = new Map(),
+      priorHP = {},
+      alarm = {};
+    for (const site of maps[s.map].sites) priorHP[site.key] = s[site.key];
+    for (const b of s.builds)
+      investment.set(b.type, Math.max(investment.get(b.type) || 0, b.level));
+    let damage = 0;
     assert.equal(s.phase, "Battle");
     let i = 0,
       inputs = {};
@@ -240,6 +250,39 @@ function run(id, kind, team, seed) {
         for (const p of s.players)
           inputs[p.id] = { x: 0, z: 0, auto: true, fire: true };
       advance(s, inputs);
+      // Simulation only. Measure each objective separately, including secondary crystals.
+      for (const site of maps[s.map].sites) {
+        const key = site.key;
+        if (sites.has(key) || s.watch.hits[key]) continue;
+        if (approaching(s, site)) alarm[key] ??= i;
+        else delete alarm[key];
+      }
+      if ((s.watch.damage || 0) > damage) {
+        damage = s.watch.damage;
+        for (const site of maps[s.map].sites) {
+          const key = site.key,
+            hp = s[key],
+            strike = s.watch.hits[key];
+          if (!strike) continue;
+          if (!sites.has(key))
+            sites.set(key, {
+              key,
+              first: i / 20,
+              warningSeconds: (i - (alarm[key] ?? i)) / 20,
+              window: [],
+              peak: 0,
+            });
+          const v = sites.get(key);
+          if (v.last === strike) continue;
+          v.last = strike;
+          v.window.push([i, priorHP[key] ?? site.max]);
+          priorHP[key] = hp;
+          while (v.window[0][0] <= i - 100) v.window.shift();
+          v.peak = Math.max(v.peak, v.window[0][1] - hp);
+          if (!hp) v.fell = i / 20;
+          if (hp <= site.max * 0.2) v.critical = true;
+        }
+      }
     }
     if (s.phase === "Battle") {
       console.error(
@@ -252,6 +295,19 @@ function run(id, kind, team, seed) {
       );
       break;
     }
+    pressure.push(
+      [...sites.values()].map(
+        ({ key, first, peak, fell, critical, warningSeconds }) => ({
+          warningSeconds,
+          key,
+          wave,
+          peak,
+          first,
+          secondsToFall: fell === undefined ? null : +(fell - first).toFixed(2),
+          rescued: !!critical && !fell && s.phase !== "Defeat",
+        }),
+      ),
+    );
     results.push([
       wave,
       i / 20,
@@ -274,6 +330,8 @@ function run(id, kind, team, seed) {
       hp: s.hp,
       win: s.phase === "Victory",
       results,
+      pressure,
+      investment: Object.fromEntries(investment),
     }),
   );
 }

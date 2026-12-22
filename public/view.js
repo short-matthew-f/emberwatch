@@ -87,6 +87,7 @@ import { cameraFrame, clampCamera, followTarget, zoomAt } from "./camera.js";
 import { battlefields as maps, heroes } from "./campaign.js";
 import {
   huntTarget,
+  objectiveFor,
   CATAPULT_MIN_RANGE,
   dummy,
   dashLength,
@@ -3110,6 +3111,36 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
           }
           if (!settings.reduced && dashing(o))
             body.rotation.x = Math.PI * 10 * (dashLength(o) - o.dash);
+          if (s.salute != null) {
+            // Brace, then raise the bow, hammer, staff, blossom, sceptre or flask.
+            const u = Math.min(1, Math.max(0, (s.salute - 0.32) * 3.8));
+            const rise = u * u * (3 - 2 * u),
+              rig = body.userData;
+            const pitch = [-0.65, -0.62, -0.75, -0.42, -0.56, -1.42][o.hero] * rise;
+            body.rotation.y *= 1 - rise;
+            body.rotation.x = 0.16 * Math.sin(u * Math.PI * 2) - 0.08 * rise;
+            body.position.y = 0;
+            rig.grip.rotation.set(
+              pitch,
+              0,
+              [-0.58, -0.78, -0.48, -0.68, -0.25, 0.26][o.hero] * rise,
+            );
+            rig.grip.position.y = 1.15 + 0.26 * rise;
+            for (const joint of rig.joints)
+              if (joint.userData.arm) {
+                if (joint.userData.sign === -1) {
+                  joint.position.y = rig.grip.position.y;
+                  joint.rotation.copy(rig.grip.rotation);
+                } else
+                  joint.rotation.set(
+                    -[0.4, 0.28, 1.2, 1.55, 1.1, 0.18][o.hero] * rise,
+                    0,
+                    0.4 * rise,
+                  );
+              }
+            if (rig.head) rig.head.rotation.x = -0.28 * rise;
+            if (rig.bottle) rig.bottle.visible = true;
+          }
           if (o.dead) body.position.y = 0.1;
         }
         if (tower) {
@@ -3269,8 +3300,18 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
                 0.63),
           );
           if (o.type === 7) {
-            body.position.y += 1.22;
-            bar.position.y = 3.17;
+            // Fan out in flight. Converge at the target so contact stays exact.
+            const site = objectiveFor(s, o);
+            const spread = Math.min(
+              1,
+              Math.max(0, (Math.hypot(o.x - site.x, o.z - site.z) - 1.65) / 8),
+            );
+            const flank = ((o.id * 7) % 5) - 2,
+              tier = o.id % 3;
+            body.position.x = flank * 0.83 * spread;
+            body.position.z = (tier - 1) * 0.64 * spread;
+            body.position.y += 1.22 + tier * 0.53 * spread;
+            bar.position.set(body.position.x, body.position.y + 1.95, body.position.z);
           }
         }
         if (mob && o.type === HEXER) bar.position.y = 3;
@@ -3287,6 +3328,21 @@ export function createView(root, boardId = 0, sound = () => {}, buildBoard, tria
             Math.max(0, (frame.halfWidth - 28) / 48)));
         if (mob && o.elite) g.scale.setScalar((custom ? g.scale.x : 1) * 1.14);
         custom?.position?.(s,o,m,body,g,bar);
+        if (s.salute != null) {
+          bar.visible = false;
+          if (player) {
+            const flourish = Math.sin(s.salute * Math.PI);
+            g.scale.setScalar((custom ? g.scale.x : 1.16) * (1 + 0.55 * flourish));
+            if (!m.saluted && s.salute > 0.45) {
+              m.saluted = true;
+              particles.emit(
+                "scatter",
+                { x: gx, z: gz, y: g.position.y + 0.3, r: 1.8, color: 0xffd05f },
+                time,
+              );
+            }
+          }
+        }
       }
     if (notices.length) announce(notices);
     for (let [key, m] of models)

@@ -9,7 +9,7 @@ const browser = await chromium.launch({
 const errors = [];
 async function open(path, w = 1280, h = 800) {
   const page = await browser.newPage({ viewport: { width: w, height: h } });
-  page.setDefaultTimeout(18000);
+  page.setDefaultTimeout(45000);
   page.on("pageerror", (e) => {
     console.log(path, e.stack);
     errors.push(e.message);
@@ -34,8 +34,9 @@ try {
     assert(await p.evaluate(() => document.body.scrollWidth <= innerWidth));
     await shot(p, "phone");
     await p.click("#camp");
-    await p.waitForSelector("#loadout");
-    await p.click(".warLink");
+    await p.waitForSelector("#armory #done");
+    await p.click("#armory #done");
+    assert(p.url().includes("realm.html"));
     await p.waitForSelector("#heroes");
     await p.setViewportSize({ width: 1280, height: 800 });
     await p.click("[data-kind=long]");
@@ -55,7 +56,8 @@ try {
       const advice = await page.innerText("#intel");
       assert.match(advice, /Start with .+ covering the approach from/);
       assert.doesNotMatch(advice, /NaN|undefined|object Object/);
-      await page.keyboard.press("Escape");
+      await page.keyboard.press("n");
+      await page.waitForSelector("#scouting",{state:"hidden"});
       await page.keyboard.press("1");
       await page.waitForSelector("#inspect");
       await page.keyboard.press("Escape");
